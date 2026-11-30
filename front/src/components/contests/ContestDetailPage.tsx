@@ -288,6 +288,12 @@ export function ContestDetailPage({
             </div>
             <Row>
               <Tag tone="blue">{detail.dday}</Tag>
+              {challenge?.viewCount !== undefined && (
+                <DetailStat aria-label={`조회수 ${challenge.viewCount}회`}>
+                  <EyeIcon size={18} />
+                  <span aria-hidden="true">{formatCount(challenge.viewCount)}</span>
+                </DetailStat>
+              )}
               <IconButton
                 aria-label="북마크"
                 aria-pressed={saved}
@@ -300,12 +306,6 @@ export function ContestDetailPage({
               {challenge?.bookmarkCount !== undefined && (
                 <DetailStat aria-label={`하트 ${challenge.bookmarkCount}개`}>
                   {formatCount(challenge.bookmarkCount)}
-                </DetailStat>
-              )}
-              {challenge?.viewCount !== undefined && (
-                <DetailStat aria-label={`조회수 ${challenge.viewCount}회`}>
-                  <EyeIcon size={18} />
-                  <span aria-hidden="true">{formatCount(challenge.viewCount)}</span>
                 </DetailStat>
               )}
               <ShareMenu title={detail.title} />
@@ -619,7 +619,7 @@ const IconLink = styled(Link)({
   '&:active': { transform: 'scale(0.85)' },
 });
 // 주최(organizer) — 기업 프로필로 가는 링크. Muted와 같은 회색을 유지하고 호버에는 밑줄만 표시한다.
-// 상세 상단 하트 수·조회수 — 하트 버튼 바로 옆에 회색 숫자로 붙인다.
+// 상세 상단 조회수·하트 수 — 조회수 다음 하트 버튼 옆에 회색 숫자로 붙인다.
 const DetailStat = styled.span({
   display: 'inline-flex',
   alignItems: 'center',

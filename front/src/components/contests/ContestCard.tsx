@@ -180,21 +180,21 @@ export function ContestCard({
       <HeartIcon filled={saved} size={16} />
     </ScrapButton>
   );
-  // 하트 버튼 옆에 하트 수, 이어서 조회수를 붙인다(응답에 값이 없으면 숨김).
+  // 조회수 → 하트 버튼·하트 수 순서로 붙인다(응답에 값이 없으면 숨김).
   const scrapActions = (
     <Stats>
-      <span className="stat">
-        {scrapButton}
-        {contest.likeCount !== undefined && (
-          <span aria-label={`하트 ${contest.likeCount}개`}>{formatCount(contest.likeCount)}</span>
-        )}
-      </span>
       {contest.viewCount !== undefined && (
         <span className="stat" aria-label={`조회수 ${contest.viewCount}회`}>
           <EyeIcon size={16} />
           <span aria-hidden="true">{formatCount(contest.viewCount)}</span>
         </span>
       )}
+      <span className="stat">
+        {scrapButton}
+        {contest.likeCount !== undefined && (
+          <span aria-label={`하트 ${contest.likeCount}개`}>{formatCount(contest.likeCount)}</span>
+        )}
+      </span>
     </Stats>
   );
   const artworkSrc = contest.thumbnailUrl ?? contest.posterUrl;
