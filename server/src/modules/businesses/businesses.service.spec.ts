@@ -47,7 +47,6 @@ describe('BusinessesService', () => {
       db,
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
 
     await service.update('biz-1', { name: '새 이름', bannerImageFileId: 'file-1' }, 'user-1');
@@ -78,7 +77,6 @@ describe('BusinessesService', () => {
       db,
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
 
     await service.update('biz-1', { mapLatitude: 37.5665, mapLongitude: 126.978 }, 'user-1');
@@ -95,7 +93,6 @@ describe('BusinessesService', () => {
       db,
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
 
     await expect(service.update('biz-2', { name: '새 이름' }, 'user-1')).rejects.toThrow(
@@ -130,7 +127,6 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
     await expect(service.findById('biz-1', owner)).resolves.toMatchObject({
       id: 'biz-1',
@@ -144,7 +140,6 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
     await expect(service.findById('biz-1', admin)).resolves.toMatchObject({ id: 'biz-1' });
   });
@@ -154,7 +149,6 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
     await expect(service.findById('biz-1', stranger)).rejects.toThrow(ForbiddenException);
   });
@@ -164,7 +158,6 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(undefined),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
     await expect(service.findById('biz-x', admin)).rejects.toThrow(NotFoundException);
   });
@@ -196,7 +189,6 @@ describe('BusinessesService.listMyChallenges pagination', () => {
       createListDb(limit),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
 
     await expect(service.listMyChallenges('user-1', 'not-a-date', 20)).rejects.toThrow(
@@ -211,7 +203,6 @@ describe('BusinessesService.listMyChallenges pagination', () => {
       createListDb(limit),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
 
     const result = await service.listMyChallenges('user-1', undefined, Number('abc'));
@@ -228,7 +219,6 @@ describe('BusinessesService.listMyChallenges pagination', () => {
       createListDb(limit),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
-      {} as any,
     );
 
     const result = await service.listMyChallenges('user-1', undefined, 5000);
@@ -260,78 +250,46 @@ describe('BusinessesService.register', () => {
     return db;
   }
 
-  it.each(['registered', 'unavailable'])('allows a company when lookup is %s', async (result) => {
+  it('stores a company with only a format check (no NTS lookup)', async () => {
     const db = createRegisterDb([]);
-    const lookupRegistration =
-      result === 'unavailable'
-        ? vi.fn().mockRejectedValue(new Error('offline'))
-        : vi.fn().mockResolvedValue(result);
-    const service = new BusinessesService(
-      db,
-      { notify: vi.fn() } as any,
-      {} as any,
-      { lookupRegistration } as any,
+    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any);
+    const result = await service.register(
+      { type: '기업', registrationNumber: '1234567890' },
+      'user-1',
     );
-    await expect(
-      service.register({ type: '기업', registrationNumber: '1234567890' }, 'user-1'),
-    ).resolves.toMatchObject({ registrationLookupUnavailable: result === 'unavailable' });
-    // 자동 승인으로 생성되며, 국세청 조회 결과가 기관에 기록된다.
-    expect(db.inserted[0]).toMatchObject({ verificationStatus: 'verified', ntsResult: result });
+    expect(result).toMatchObject({ id: 'biz-new' });
+    expect(result).not.toHaveProperty('registrationLookupUnavailable');
+    // 자동 승인으로 생성되며, 국세청 조회 결과는 기록하지 않는다.
+    expect(db.inserted[0]).toMatchObject({ verificationStatus: 'verified' });
+    expect(db.inserted[0]).not.toHaveProperty('ntsResult');
   });
 
-  it('does not record an NTS result for organizations that are not looked up', async () => {
-    const db = createRegisterDb([]);
-    const lookupRegistration = vi.fn();
-    const service = new BusinessesService(
-      db,
-      { notify: vi.fn() } as any,
-      {} as any,
-      { lookupRegistration } as any,
-    );
-    await service.register({ type: '학교' }, 'user-1');
-    expect(lookupRegistration).not.toHaveBeenCalled();
-    expect(db.inserted[0]).toMatchObject({ verificationStatus: 'verified', ntsResult: null });
-  });
-
-  it('rejects unregistered or missing company numbers before creating a business', async () => {
+  it('rejects missing or malformed company numbers before creating a business', async () => {
     const db = createRegisterDb([]);
     const transaction = vi.spyOn(db, 'transaction');
-    const service = new BusinessesService(
-      db,
-      { notify: vi.fn() } as any,
-      {} as any,
-      { lookupRegistration: vi.fn().mockResolvedValue('unregistered') } as any,
-    );
-    await expect(
-      service.register({ type: '기업', registrationNumber: '1234567890' }, 'user-1'),
-    ).rejects.toThrow('국세청에 등록되지 않은');
+    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any);
     await expect(service.register({ type: '기업' }, 'user-1')).rejects.toThrow(BadRequestException);
+    await expect(
+      service.register({ type: '기업', registrationNumber: '12345' }, 'user-1'),
+    ).rejects.toThrow(BadRequestException);
     expect(transaction).not.toHaveBeenCalled();
   });
 
   it.each(['학교', '비영리', '협회'] as const)(
     'allows %s without a registration number',
     async (type) => {
-      const lookupRegistration = vi.fn();
       const service = new BusinessesService(
         createRegisterDb([]),
         { notify: vi.fn() } as any,
         {} as any,
-        { lookupRegistration } as any,
       );
       await expect(service.register({ type }, 'user-1')).resolves.toMatchObject({ id: 'biz-new' });
-      expect(lookupRegistration).not.toHaveBeenCalled();
     },
   );
 
   it('raises the newBusinessAlert admin alert with the business id only', async () => {
     const alerts = { notify: vi.fn().mockResolvedValue(undefined) };
-    const service = new BusinessesService(
-      createRegisterDb([]),
-      alerts as any,
-      {} as any,
-      {} as any,
-    );
+    const service = new BusinessesService(createRegisterDb([]), alerts as any, {} as any);
 
     await service.register(
       { name: '한빛협회', registrationNumber: '123-45-67890', type: 'corp' } as any,
@@ -348,7 +306,6 @@ describe('BusinessesService.register', () => {
     const service = new BusinessesService(
       createRegisterDb([{ id: 'biz-old' }]),
       alerts as any,
-      {} as any,
       {} as any,
     );
 
@@ -390,7 +347,6 @@ describe('BusinessesService.findPublicById', () => {
       createPublicDb(row),
       { notify: vi.fn() } as any,
       { resolvePublicUrls } as any,
-      {} as any,
     );
   }
 
@@ -492,12 +448,7 @@ describe('BusinessesService.listPublicChallenges', () => {
   }
 
   function createService(db: any, resolvePublicUrls = vi.fn(async () => new Map())) {
-    return new BusinessesService(
-      db,
-      { notify: vi.fn() } as any,
-      { resolvePublicUrls } as any,
-      {} as any,
-    );
+    return new BusinessesService(db, { notify: vi.fn() } as any, { resolvePublicUrls } as any);
   }
 
   it('returns public challenges with resolved poster URLs', async () => {
