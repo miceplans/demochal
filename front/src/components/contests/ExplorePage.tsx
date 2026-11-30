@@ -33,6 +33,7 @@ import {
   toggleValue,
 } from './ExploreFilters';
 import { daysUntil, isPastDeadline } from '@/lib/date';
+import { pageWindow } from './page-window';
 
 // 상금 필터 범위(만원). 전체 범위이면 서버에 상금 조건을 보내지 않는다.
 const PRIZE_MIN = 0;
@@ -42,6 +43,9 @@ const MOBILE_FILTER_MAX_WIDTH = 110;
 
 // 한 페이지에 보여줄 공모전 수(데스크톱 4열 × 4행).
 const PAGE_SIZE = 16;
+
+// 페이지네이션에 한 번에 보여줄 페이지 번호 버튼 수.
+const PAGE_BUTTON_LIMIT = 10;
 
 export function ExplorePage({
   teamMode = false,
@@ -400,7 +404,7 @@ export function ExplorePage({
                   >
                     ‹
                   </PageButton>
-                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((n) => (
+                  {pageWindow(page, totalPages, PAGE_BUTTON_LIMIT).map((n) => (
                     <PageButton
                       key={n}
                       type="button"
