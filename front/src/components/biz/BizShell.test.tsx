@@ -113,6 +113,14 @@ describe('BizSidebar 프로필 아바타', () => {
     await user.click(screen.getByRole('button', { name: '로그아웃' }));
     expect(mocks.logoutMutate).toHaveBeenCalled();
   });
+
+  it('사이드바 로고는 세모챌 메인 사이트로 이동한다', () => {
+    renderSidebar();
+
+    expect(screen.getByRole('link', { name: '세모챌 홈' }).getAttribute('href')).toBe(
+      'https://www.semochall.com',
+    );
+  });
 });
 
 describe('BizFooter 정책 링크', () => {

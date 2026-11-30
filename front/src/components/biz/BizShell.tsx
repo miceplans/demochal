@@ -19,6 +19,7 @@ import {
 } from './BizShell.logic';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLogout } from '@/features/auth/session';
+import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 
 export { isMenuActive, routeOf } from './BizShell.logic';
 
@@ -76,10 +77,20 @@ export const BizBrand = styled(Link)({
   gap: 6,
   whiteSpace: 'nowrap',
 });
-export function Logo({ size = 24, mono = false }: { size?: number; mono?: boolean }) {
+export function Logo({
+  size = 24,
+  mono = false,
+  href,
+  label = 'SEMO.BIZ 홈',
+}: {
+  size?: number;
+  mono?: boolean;
+  href?: string;
+  label?: string;
+}) {
   const hrefOf = useBizHref();
   return (
-    <BizBrand href={hrefOf('/dashboard')} aria-label="SEMO.BIZ 홈">
+    <BizBrand href={href ?? hrefOf('/dashboard')} aria-label={label}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={mono ? '/assets/SEMOBIZ-mono.png' : '/assets/SEMOBIZ.png'}
@@ -290,7 +301,8 @@ export function BizSidebar() {
   return (
     <SidebarBox>
       <SidebarTop>
-        <Logo size={28} />
+        {/* 사이드바 로고는 기업 콘솔 대시보드가 아닌 세모챌 메인 사이트로 보낸다. */}
+        <Logo size={28} href={SITE_ORIGIN || DEFAULT_SITE_ORIGIN} label="세모챌 홈" />
         <NavItems aria-label="기업 콘솔 메뉴">
           {menu.map(([href, label]) => (
             <NavItem
