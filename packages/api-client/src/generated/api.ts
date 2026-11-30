@@ -7579,10 +7579,8 @@ export const getRegisterBusinessUrl = () => {
 
 /**
  * 기업 회원가입 3단계(`/biz/login`: 약관 동의 → 계정 정보 → 기관 인증)의 마지막 단계.
- * 기업은 사업자등록번호가 필수이며 국세청 조회에서 계속·휴업·폐업 상태를 허용하고 미등록 번호는 거부한다.
- * 학교·비영리·협회는 번호가 선택 사항이다. 국세청 조회 장애 시 등록을 허용하고 응답에 `registrationLookupUnavailable=true`를 표시한다.
+ * 기관 정보만 받는다 — 국세청 조회 없이 기업은 사업자등록번호 10자리 형식만 확인하고, 학교·비영리·협회는 번호가 선택 사항이다.
  * 서류 심사 없이 등록 즉시 `verificationStatus=verified`로 자동 승인된다.
- * 국세청 조회 결과(`registered`/조회 장애)는 기관에 기록되어 관리자 콘솔 NTS 컬럼에 반영된다.
  * @summary 기업(기관) 등록
  */
 export const registerBusiness = async (registerBusinessRequest: RegisterBusinessRequest, options?: Parameters<typeof apiFetch>[1]): Promise<registerBusinessResponse> => {

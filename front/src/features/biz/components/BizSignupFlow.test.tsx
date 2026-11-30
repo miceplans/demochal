@@ -228,20 +228,14 @@ describe('BizSignupFlow', () => {
     );
   });
 
-  it('shows a warning after signup when the lookup was unavailable', async () => {
-    mocks.registerBusiness.mockResolvedValue({
-      data: { id: 'business-1', registrationLookupUnavailable: true },
-    });
+  it('completes signup with the plain success message', async () => {
+    mocks.registerBusiness.mockResolvedValue({ data: { id: 'business-1' } });
     const user = userEvent.setup();
     renderSignup();
     await advanceToBusinessInfo(user);
     await fillOrgInfo(user);
     await user.click(screen.getByRole('button', { name: '다음' }));
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith(
-        expect.stringContaining('조회는 일시적으로 이용할 수 없었어요'),
-      ),
-    );
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('가입이 완료됐어요.'));
   });
 
   it('rejects a company without a complete number before creating an account', async () => {
@@ -254,9 +248,9 @@ describe('BizSignupFlow', () => {
     expect(mocks.register).not.toHaveBeenCalled();
   });
 
-  it('shows a rejected number and retries business registration without creating another account', async () => {
+  it('shows a registration error and retries business registration without creating another account', async () => {
     mocks.registerBusiness
-      .mockRejectedValueOnce(new Error('국세청에 등록되지 않은 사업자등록번호입니다.'))
+      .mockRejectedValueOnce(new Error('기관 정보를 저장하지 못했어요.'))
       .mockResolvedValueOnce({ data: { id: 'business-1' } });
     const user = userEvent.setup();
     renderSignup();
@@ -265,7 +259,7 @@ describe('BizSignupFlow', () => {
     await user.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(
-        '국세청에 등록되지 않은 사업자등록번호입니다.',
+        '기관 정보를 저장하지 못했어요.',
         expect.any(String),
       ),
     );

@@ -15,7 +15,6 @@ import type { UpdateBusinessDto } from './dto/update-business.dto.js';
 import { verificationStatusPresentation } from './business-status.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { FilesService } from '../files/files.service.js';
-import { NtsClient } from '../verifications/clients/nts.client.js';
 
 const LIST_MAX_LIMIT = 100;
 // 공개 프로필 하단 "이 기관의 챌린지" — 최근 것부터 이 개수만큼 낸다.
@@ -29,7 +28,6 @@ export class BusinessesService {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly adminAlerts: AdminAlertsService,
     private readonly filesService: FilesService,
-    private readonly ntsClient: NtsClient,
   ) {}
 
   async register(dto: RegisterBusinessDto, ownerUserId: string) {
@@ -37,26 +35,12 @@ export class BusinessesService {
     if (await this.findByOwner(ownerUserId)) {
       throw new ConflictException('이미 등록된 기업 정보가 있습니다.');
     }
-    let registrationLookupUnavailable = false;
-    // 국세청 조회 결과 — 기업 유형만 조회하며, 관리자 콘솔 NTS 컬럼이 이 값을 쓴다.
-    let ntsResult: 'registered' | 'unavailable' | null = null;
-    if (dto.type === '기업') {
-      if (!dto.registrationNumber || !/^\d{10}$/.test(dto.registrationNumber)) {
-        throw new BadRequestException('사업자등록번호 10자리를 입력해주세요.');
-      }
-      // Provider failures are distinct from a confirmed unregistered number.
-      let result: 'registered' | 'unregistered' | undefined;
-      try {
-        result = await this.ntsClient.lookupRegistration(dto.registrationNumber);
-      } catch {
-        // 가입 정책에 따라 조회 장애 시 등록을 허용한다.
-        registrationLookupUnavailable = true;
-        ntsResult = 'unavailable';
-      }
-      if (result === 'unregistered') {
-        throw new BadRequestException('국세청에 등록되지 않은 사업자등록번호입니다.');
-      }
-      if (result === 'registered') ntsResult = 'registered';
+    // 가입 시에는 기관 정보만 받는다 — 국세청 조회 없이 형식만 확인한다.
+    if (
+      dto.type === '기업' &&
+      (!dto.registrationNumber || !/^\d{10}$/.test(dto.registrationNumber))
+    ) {
+      throw new BadRequestException('사업자등록번호 10자리를 입력해주세요.');
     }
     const business = await this.db.transaction(async (tx) => {
       const [created] = await tx
@@ -70,7 +54,6 @@ export class BusinessesService {
           ownerUserId,
           // 기관 가입은 서류 심사 없이 자동 승인한다.
           verificationStatus: 'verified',
-          ntsResult,
         })
         .returning();
       // 기업을 등록한 일반 회원은 기업 회원이 된다(BizAccessCover가 role로 콘솔 접근을 판단).
@@ -88,7 +71,6 @@ export class BusinessesService {
     return {
       ...business!,
       ...verificationStatusPresentation(business!.verificationStatus),
-      registrationLookupUnavailable,
     };
   }
 
