@@ -1,10 +1,48 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { bookmarks, challenges } from '../../db/schema.js';
+import { bookmarks, challenges, users } from '../../db/schema.js';
 import { FilesService } from '../files/files.service.js';
 
 export type BookmarkSort = 'deadline' | 'latest' | 'popular';
+
+export interface BookmarkStatEntry {
+  label: string;
+  count: number;
+}
+
+// 개별 사용자가 통계에서 식별되지 않도록 최소 이 인원 이상일 때만 분포를 공개한다.
+export const BOOKMARK_STATS_MIN_SAMPLE = 5;
+const BOOKMARK_STATS_TOP = 5;
+
+type BookmarkStatRow = {
+  position: string | null;
+  region: string | null;
+  interests: string[] | null;
+  stacks: string[] | null;
+};
+
+function topEntries(values: (string | null | undefined)[]): BookmarkStatEntry[] {
+  const counts = new Map<string, number>();
+  for (const value of values) {
+    const label = value?.trim();
+    if (!label) continue;
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ko'))
+    .slice(0, BOOKMARK_STATS_TOP);
+}
+
+function buildBookmarkStats(rows: BookmarkStatRow[]) {
+  return {
+    interests: topEntries(rows.flatMap((row) => row.interests ?? [])),
+    stacks: topEntries(rows.flatMap((row) => row.stacks ?? [])),
+    positions: topEntries(rows.map((row) => row.position)),
+    regions: topEntries(rows.map((row) => row.region)),
+  };
+}
 
 @Injectable()
 export class BookmarksService {
@@ -54,5 +92,43 @@ export class BookmarksService {
         .where(and(eq(bookmarks.userId, userId), eq(bookmarks.challengeId, challengeId)));
     }
     return { bookmarked };
+  }
+
+  // 공고 상세 "실시간 관심 현황". 집계 대상은 people 모듈과 같은 기준(탈퇴·정지 제외, 일반 사용자)이다.
+  async bookmarkStats(challengeId: string, viewerId: string) {
+    const [challenge] = await this.db
+      .select({ id: challenges.id })
+      .from(challenges)
+      .where(eq(challenges.id, challengeId));
+    if (!challenge) throw new NotFoundException('챌린지를 찾을 수 없습니다.');
+
+    const [viewer] = await this.db
+      .select({ interests: users.interests })
+      .from(users)
+      .where(eq(users.id, viewerId));
+    // "내 정보 입력" 게이트 — 관심분야를 1개 이상 설정해야 통계가 열린다.
+    const unlocked = (viewer?.interests ?? []).length > 0;
+
+    const rows: BookmarkStatRow[] = await this.db
+      .select({
+        position: users.position,
+        region: users.region,
+        interests: users.interests,
+        stacks: users.stacks,
+      })
+      .from(bookmarks)
+      .innerJoin(users, eq(bookmarks.userId, users.id))
+      .where(
+        and(
+          eq(bookmarks.challengeId, challengeId),
+          isNull(users.withdrawnAt),
+          eq(users.suspended, false),
+          eq(users.role, 'user'),
+        ),
+      );
+
+    const total = rows.length;
+    const stats = unlocked && total >= BOOKMARK_STATS_MIN_SAMPLE ? buildBookmarkStats(rows) : null;
+    return { total, unlocked, stats };
   }
 }
