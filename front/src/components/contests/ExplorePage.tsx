@@ -146,6 +146,8 @@ export function ExplorePage({
     posterUrl: challenge.posterUrl ?? null,
     thumbnailUrl: challenge.thumbnailUrl ?? null,
     prizeAmount: challenge.prizeAmount ?? null,
+    viewCount: challenge.viewCount,
+    likeCount: challenge.bookmarkCount,
   }));
   const totalPages = Math.ceil((challengesQuery.data?.data.total ?? 0) / PAGE_SIZE);
   const goToPage = (next: number) => {

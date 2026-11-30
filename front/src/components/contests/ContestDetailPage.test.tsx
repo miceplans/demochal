@@ -44,11 +44,18 @@ vi.mock('@/features/bookmarks/useBookmarks', () => ({
   useBookmarks: () => ({ bookmarks: [], toggleBookmark: vi.fn(), isToggling: false }),
 }));
 
+const recordViewMutate = vi.fn();
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ setQueryData: vi.fn() }),
+}));
+
 vi.mock('@semochal/api-client', () => ({
   generated: {
     useGetChallenge: vi.fn(),
     useListTeams: vi.fn(),
     useListSimilarChallenges: vi.fn(),
+    useRecordChallengeView: () => ({ mutate: recordViewMutate }),
+    getGetChallengeQueryKey: (id: string) => [`/challenges/${id}`],
   },
 }));
 
@@ -116,6 +123,13 @@ describe('ContestDetailPage 사이드바 포스터', () => {
   });
 
   afterEach(() => cleanup());
+
+  it('상세 진입 시 조회 기록을 한 번만 보내고, 다시 렌더링돼도 재전송하지 않는다', () => {
+    const { rerender } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    rerender(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(recordViewMutate).toHaveBeenCalledTimes(1);
+    expect(recordViewMutate).toHaveBeenCalledWith({ id: CHALLENGE.id });
+  });
 
   it('Intro가 화면에 보이면 사이드바에 포스터를 표시하지 않는다', () => {
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);

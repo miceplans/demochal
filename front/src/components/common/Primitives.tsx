@@ -42,6 +42,24 @@ export function HeartIcon({ filled, size = 18 }: { filled: boolean; size?: numbe
   );
 }
 
+/** 조회수 눈 아이콘(Material visibility). 색은 부모 color를 따른다. */
+export function EyeIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+      <path d="M15.19,14.69q1.31-1.31 1.31-3.19T15.19,8.31T12,7T8.81,8.31T7.5,11.5t1.31,3.19T12,16t3.19-1.31Zm-5.1-1.28Q9.3,12.63 9.3,11.5t0.79-1.91T12,8.8t1.91,0.79q0.79,0.79 0.79,1.91t-0.79,1.91T12,14.2t-1.91-0.79ZM5.89,17.2q-2.76-1.8-4.36-4.75Q1.4,12.23 1.34,11.99T1.28,11.5t0.06-0.49t0.19-0.46Q3.13,7.6 5.89,5.8T12,4t6.11,1.8t4.36,4.75q0.13,0.22 0.19,0.46t0.06,0.49t-0.06,0.49q-0.06,0.24-0.19,0.46q-1.6,2.95-4.36,4.75T12,19T5.89,17.2ZM12,11.5Zm5.19,4.01q2.36-1.49 3.61-4.01q-1.25-2.53-3.61-4.01T12,6Q9.18,6 6.81,7.49T3.2,11.5q1.25,2.52 3.61,4.01T12,17t5.19-1.49Z" />
+    </svg>
+  );
+}
+
+const compactCount = new Intl.NumberFormat('ko-KR', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+/** 조회수·하트 수 표기: 1,000 미만은 그대로, 이상은 '1.2천'·'3.4만'처럼 줄인다. */
+export function formatCount(value: number) {
+  return compactCount.format(Math.max(0, value));
+}
+
 export function Icon({
   name,
   size = 20,

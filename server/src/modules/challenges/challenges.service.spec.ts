@@ -16,7 +16,10 @@ function queryChain(rows: unknown[]) {
   const limit = vi.fn().mockResolvedValue(rows);
   const orderBy = vi.fn().mockReturnValue({ limit });
   const groupBy = vi.fn().mockResolvedValue(rows);
-  const where = vi.fn().mockReturnValue({ limit, orderBy, groupBy });
+  // 집계(count) 쿼리처럼 where()에서 바로 await하는 경우도 rows로 풀리게 한다.
+  const where = vi
+    .fn()
+    .mockReturnValue(Object.assign(Promise.resolve(rows), { limit, orderBy, groupBy }));
   const from = vi.fn().mockReturnValue({ where });
   return { from, where, orderBy, groupBy };
 }
@@ -979,13 +982,8 @@ describe('ChallengesService.findById', () => {
       { id: 'q-1', title: '자기소개', type: 'short', options: [], required: true },
     ];
     const row = { id: 'ch-1', applicationForm };
-    const limit = vi.fn().mockResolvedValue([row]);
-    const where = vi.fn().mockReturnValue({ limit });
-    const from = vi.fn().mockReturnValue({ where });
-    const values = vi.fn().mockResolvedValue(undefined);
     const db = {
-      select: vi.fn().mockReturnValue({ from }),
-      insert: vi.fn().mockReturnValue({ values }),
+      select: vi.fn(() => queryChain([row])),
     } as any;
     const service = new ChallengesService(db, {} as any, createFilesStub() as any);
 
@@ -996,13 +994,8 @@ describe('ChallengesService.findById', () => {
 
   it('returns null applicationForm for a challenge that never had a form saved', async () => {
     const row = { id: 'ch-1', applicationForm: null };
-    const limit = vi.fn().mockResolvedValue([row]);
-    const where = vi.fn().mockReturnValue({ limit });
-    const from = vi.fn().mockReturnValue({ where });
-    const values = vi.fn().mockResolvedValue(undefined);
     const db = {
-      select: vi.fn().mockReturnValue({ from }),
-      insert: vi.fn().mockReturnValue({ values }),
+      select: vi.fn(() => queryChain([row])),
     } as any;
     const service = new ChallengesService(db, {} as any, createFilesStub() as any);
 
@@ -1014,11 +1007,27 @@ describe('ChallengesService.findById', () => {
 
 describe('ChallengesService.findById', () => {
   function createDetailService(rows: unknown[], files: ReturnType<typeof createFilesStub>) {
-    const db = { select: vi.fn(), insert: vi.fn() } as any;
+    const db = { select: vi.fn() } as any;
     db.select.mockImplementation(() => queryChain(rows));
-    db.insert.mockImplementation(() => ({ values: vi.fn().mockResolvedValue(undefined) }));
     return new ChallengesService(db, {} as any, files as any);
   }
+
+  it('returns stored viewCount and bookmarkCount without recording a view', async () => {
+    const transaction = vi.fn();
+    const db = { select: vi.fn(), transaction, insert: vi.fn(), update: vi.fn() } as any;
+    db.select
+      .mockImplementationOnce(() => queryChain([{ id: 'ch-1', posterFileId: null, viewCount: 7 }]))
+      .mockImplementationOnce(() => queryChain([]))
+      .mockImplementationOnce(() => queryChain([{ value: 3 }]));
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
+
+    const result = await service.findById('ch-1');
+
+    expect(transaction).not.toHaveBeenCalled();
+    expect(db.insert).not.toHaveBeenCalled();
+    expect(db.update).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ viewCount: 7, bookmarkCount: 3 });
+  });
 
   it('attaches the resolved posterUrl and thumbnailUrl next to the challenge row', async () => {
     const files = createFilesStub({
@@ -1046,13 +1055,13 @@ describe('ChallengesService.findById', () => {
   });
 
   it('attaches the organizing business name as organizer', async () => {
-    const db = { select: vi.fn(), insert: vi.fn() } as any;
+    const db = { select: vi.fn() } as any;
     db.select
       .mockImplementationOnce(() =>
         queryChain([{ id: 'ch-1', businessId: 'biz-1', posterFileId: null }]),
       )
-      .mockImplementationOnce(() => queryChain([{ name: '세모기관' }]));
-    db.insert.mockImplementation(() => ({ values: vi.fn().mockResolvedValue(undefined) }));
+      .mockImplementationOnce(() => queryChain([{ name: '세모기관' }]))
+      .mockImplementationOnce(() => queryChain([{ value: 0 }]));
     const service = new ChallengesService(db, {} as any, createFilesStub() as any);
 
     const result = await service.findById('ch-1');
@@ -1068,3 +1077,52 @@ describe('ChallengesService.findById', () => {
     expect(result.posterUrl).toBeNull();
   });
 });
+
+describe('ChallengesService.recordView', () => {
+  it('records the view and bumps view_count in one transaction', async () => {
+    const values = vi.fn().mockResolvedValue(undefined);
+    const set = vi.fn();
+    const transaction = viewTransactionStub({ values, set, viewCount: 8 });
+    const db = {
+      select: vi.fn(() => queryChain([{ id: 'ch-1', viewCount: 7 }])),
+      transaction,
+    } as any;
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
+
+    await expect(service.recordView('ch-1')).resolves.toEqual({ viewCount: 8 });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(values).toHaveBeenCalledWith({ challengeId: 'ch-1' });
+    expect(set).toHaveBeenCalledWith({ viewCount: expect.anything() });
+  });
+
+  it('does not record a view for a non-public challenge', async () => {
+    const transaction = vi.fn();
+    const db = { select: vi.fn(() => queryChain([])), transaction } as any;
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
+
+    await expect(service.recordView('draft-id')).rejects.toThrow('챌린지를 찾을 수 없습니다.');
+    expect(transaction).not.toHaveBeenCalled();
+  });
+});
+
+/** recordView의 조회 기록 트랜잭션(insert challenge_views + view_count 증가) 스텁. */
+function viewTransactionStub({
+  values = vi.fn().mockResolvedValue(undefined),
+  set = vi.fn(),
+  viewCount = 1,
+}: {
+  values?: (...args: unknown[]) => unknown;
+  set?: (patch: unknown) => void;
+  viewCount?: number;
+} = {}) {
+  const tx = {
+    insert: vi.fn(() => ({ values })),
+    update: vi.fn(() => ({
+      set: (patch: unknown) => {
+        set(patch);
+        return { where: () => ({ returning: vi.fn().mockResolvedValue([{ viewCount }]) }) };
+      },
+    })),
+  };
+  return vi.fn((fn: (t: typeof tx) => unknown) => fn(tx));
+}

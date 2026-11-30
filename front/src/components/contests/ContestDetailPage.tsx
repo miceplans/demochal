@@ -14,6 +14,8 @@ import {
   Muted,
   Title,
   Tag,
+  EyeIcon,
+  formatCount,
   HeartIcon,
   Icon,
   IconButton,
@@ -27,6 +29,7 @@ import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmark
 import { ContestCard } from './ContestCard';
 import { TeamGrid, TeamCard } from '@/components/teams/TeamCard';
 import { toTeamCard } from '@/components/teams/team-model';
+import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import type { Contest } from '@/data/user-design';
 import { desktopContests, contests, contestDetail } from '@/data/user-design';
@@ -61,6 +64,31 @@ export function ContestDetailPage({
     query: { enabled: Boolean(challengeId) },
   });
   const challenge = challengeQuery.data?.status === 200 ? challengeQuery.data.data : undefined;
+  // 상세 진입 1회 = 조회 1회. GET 상세는 SSR·캐시 재조회로도 불리므로 별도 POST로 한 번만 기록하고,
+  // 응답의 누적 조회수를 캐시에 반영한다. 기록 실패는 화면을 막지 않으므로 조용히 넘긴다.
+  const queryClient = useQueryClient();
+  const recordView = generated.useRecordChallengeView({
+    mutation: {
+      onSuccess: (response, { id }) => {
+        if (response.status !== 200) return;
+        queryClient.setQueryData<typeof challengeQuery.data>(
+          generated.getGetChallengeQueryKey(id),
+          (old) =>
+            old?.status === 200
+              ? { ...old, data: { ...old.data, viewCount: response.data.viewCount } }
+              : old,
+        );
+      },
+      onError: () => {},
+    },
+  });
+  const recordedViewId = useRef<string | null>(null);
+  const { mutate: recordViewMutate } = recordView;
+  useEffect(() => {
+    if (!challengeId || recordedViewId.current === challengeId) return;
+    recordedViewId.current = challengeId;
+    recordViewMutate({ id: challengeId });
+  }, [challengeId, recordViewMutate]);
   // 상세 포스터는 사용자가 크롭한 썸네일을 우선 쓴다 — 원본은 썸네일이 없는 레거시 공고의 폰백이다.
   const posterUrl = challenge?.thumbnailUrl ?? challenge?.posterUrl ?? null;
   // 데모 상세(challengeId 없음)는 데모 포스터, 실제 챌린지는 서버 포스터(없으면 플레이스홀더).
@@ -84,6 +112,8 @@ export function ContestDetailPage({
       closed: isPastDeadline(item.endDate, now),
       posterUrl: item.posterUrl ?? null,
       thumbnailUrl: item.thumbnailUrl ?? null,
+      viewCount: item.viewCount,
+      likeCount: item.bookmarkCount,
     }));
   const basePath = challengeId ? `/contests/${challengeId}` : '/contests/public-data';
   const external = challenge?.recruitMethod === 'external' && challenge.recruitUrl;
@@ -284,6 +314,12 @@ export function ContestDetailPage({
             </div>
             <Row>
               <Tag tone="blue">{detail.dday}</Tag>
+              {challenge?.viewCount !== undefined && (
+                <DetailStat aria-label={`조회수 ${challenge.viewCount}회`}>
+                  <EyeIcon size={18} />
+                  <span aria-hidden="true">{formatCount(challenge.viewCount)}</span>
+                </DetailStat>
+              )}
               <IconButton
                 aria-label="북마크"
                 aria-pressed={saved}
@@ -293,6 +329,11 @@ export function ContestDetailPage({
               >
                 <HeartIcon filled={saved} size={18} />
               </IconButton>
+              {challenge?.bookmarkCount !== undefined && (
+                <DetailStat aria-label={`하트 ${challenge.bookmarkCount}개`}>
+                  {formatCount(challenge.bookmarkCount)}
+                </DetailStat>
+              )}
               <ShareMenu title={detail.title} />
               <IconLink
                 href={
@@ -604,6 +645,15 @@ const IconLink = styled(Link)({
   '&:active': { transform: 'scale(0.85)' },
 });
 // 주최(organizer) — 기업 프로필로 가는 링크. Muted와 같은 회색을 유지하고 호버에는 밑줄만 표시한다.
+// 상세 상단 조회수·하트 수 — 조회수 다음 하트 버튼 옆에 회색 숫자로 붙인다.
+const DetailStat = styled.span({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 2,
+  color: c.gray500,
+  ...textStyle.caption,
+  whiteSpace: 'nowrap',
+});
 const OrgLink = styled(Link)({
   ...textStyle.caption,
   lineHeight: 1.5,

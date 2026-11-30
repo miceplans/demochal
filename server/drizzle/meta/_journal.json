@@ -329,6 +329,13 @@
       "when": 1795591372000,
       "tag": "0047_core_foreign_key_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795677772000,
+      "tag": "0048_challenge_view_count_backfill",
+      "breakpoints": true
     }
   ]
 }

@@ -254,6 +254,7 @@ export * from './publicBusinessType';
 export * from './publicBusinessVerificationStatus';
 export * from './publishAdminChallenge200';
 export * from './publishAdminChallenge200Status';
+export * from './recordChallengeView200';
 export * from './refundRequest';
 export * from './refundRequestResult';
 export * from './refundRequestResultStatus';

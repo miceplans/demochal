@@ -12,6 +12,8 @@ export function challengeToContest(
     thumbnailUrl?: string | null;
     prizeAmount?: number | null;
     teamCount?: number;
+    viewCount?: number;
+    bookmarkCount?: number;
   },
   now: number,
 ): Contest {
@@ -26,5 +28,7 @@ export function challengeToContest(
     posterUrl: challenge.posterUrl ?? null,
     thumbnailUrl: challenge.thumbnailUrl ?? null,
     prizeAmount: challenge.prizeAmount ?? null,
+    viewCount: challenge.viewCount,
+    likeCount: challenge.bookmarkCount,
   };
 }
