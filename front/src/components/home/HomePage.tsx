@@ -62,6 +62,8 @@ function MoreIcon() {
 
 // 부트캠프 섹션 검색어(전용 분야가 없어 제목/분야 ILIKE 검색을 쓴다).
 const BOOTCAMP_QUERY = '부트캠프';
+// 부트캠프 섹션 더보기: 같은 검색어가 걸린 공모전 찾기 페이지.
+const BOOTCAMP_HREF = `/explore?q=${encodeURIComponent(BOOTCAMP_QUERY)}`;
 
 // 데스크톱/모바일 카드 형태를 CSS 미디어쿼리로 나눈다(SSR 불일치 없이 기존 DesktopOnly/MobileOnly 패턴 유지).
 function ResponsiveContestCard({
@@ -318,9 +320,12 @@ export function HomePage() {
             )}
             {bootcampContests.length > 0 && (
               <Bootcamp aria-labelledby="home-bootcamp-title">
-                <BootcampHeading id="home-bootcamp-title">
-                  취준생에게 딱 맞는 부트 캠프!
-                </BootcampHeading>
+                <BootcampHeader>
+                  <BootcampHeading id="home-bootcamp-title">
+                    취준생에게 딱 맞는 부트 캠프!
+                  </BootcampHeading>
+                  <BootcampMore href={BOOTCAMP_HREF}>더보기 →</BootcampMore>
+                </BootcampHeader>
                 <RailSlot>
                   <ScrollRail as={BootcampRail}>
                     {bootcampContests.map((contest) => (
@@ -476,6 +481,15 @@ const BootcampHeading = styled.h2({
   textAlign: 'center',
   [mobile]: textStyle.mSectionHeading,
 });
+// 제목은 가운데 그대로 두고 더보기는 오른쪽 끝에 붙인다(모바일은 SectionHeader처럼 좌우 배치).
+const BootcampHeader = styled.div({
+  position: 'relative',
+  width: '100%',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  [mobile]: { justifyContent: 'space-between' },
+});
 const BootcampRail = CardRail;
 // Figma Frame 546: 가로형 카드 세로 목록(간격 20).
 const LatestList = styled.section({
@@ -490,4 +504,9 @@ const More = styled(Link)({
   display: 'inline-flex',
   alignItems: 'center',
   gap: 2,
+});
+const BootcampMore = styled(More)({
+  position: 'absolute',
+  right: 0,
+  [mobile]: { position: 'static' },
 });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState, type ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
 import { ExplorePage } from './ExplorePage';
+import { useUserStore } from '@/stores/useUserStore';
 
 vi.mock('@/components/common/UserShell', () => ({
   UserShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -245,6 +246,16 @@ describe('ExplorePage category filters', () => {
       const calls = vi.mocked(generated.useListChallenges).mock.calls;
       expect(calls.at(-1)?.[0]?.category).toBe('홍보');
     });
+  });
+
+  it('searches challenges with the initial query from the URL', async () => {
+    render(<ExplorePage initialQuery="부트캠프" />);
+
+    await waitFor(() => {
+      const calls = vi.mocked(generated.useListChallenges).mock.calls;
+      expect(calls.at(-1)?.[0]?.q).toBe('부트캠프');
+    });
+    useUserStore.getState().setQuery('');
   });
 });
 

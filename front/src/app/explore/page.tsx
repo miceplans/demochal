@@ -13,8 +13,10 @@ export const metadata: Metadata = pageMetadata({
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<{ category?: string; q?: string }>;
 }) {
-  const { category } = await searchParams;
-  return <ExplorePage key={category ?? ''} initialCategory={category} />;
+  const { category, q } = await searchParams;
+  return (
+    <ExplorePage key={`${category ?? ''}|${q ?? ''}`} initialCategory={category} initialQuery={q} />
+  );
 }
