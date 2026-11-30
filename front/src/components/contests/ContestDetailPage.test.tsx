@@ -31,7 +31,12 @@ vi.mock('@/components/common/Primitives', () => {
     Icon: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
     IconButton: Passthrough,
     HeartIcon: () => null,
-    SectionHeader: ({ title }: { title: string }) => <h2>{title}</h2>,
+    SectionHeader: ({ title, action }: { title: string; action?: ReactNode }) => (
+      <div>
+        <h2>{title}</h2>
+        {action}
+      </div>
+    ),
   };
 });
 
@@ -272,5 +277,90 @@ describe('ContestDetailPage 마감 챌린지 CTA', () => {
     expect(screen.getByRole('link', { name: '이 챌린지 팀 구하기' }).getAttribute('href')).toBe(
       `/teams/new?challengeId=${CHALLENGE.id}`,
     );
+  });
+});
+
+const TEAM = {
+  id: '3f6b34db-ab07-4ab0-9242-6ed941420507',
+  title: '주말 러너스',
+  challengeTitle: CHALLENGE.title,
+  challengePosterUrl: '/team-poster.png',
+  openRoles: [{ role: '디자이너', count: 1 }],
+  filledRoles: ['개발자'],
+};
+
+describe('ContestDetailPage 모집 중인 팀 섹션', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    observers = [];
+    setChallengeQueries();
+  });
+
+  afterEach(() => cleanup());
+
+  function setTeams(teams: unknown[]) {
+    vi.mocked(generated.useListTeams).mockReturnValue({
+      data: { data: teams },
+      isPending: false,
+    } as never);
+  }
+
+  it('정보 탭 하단에 모집 중인 팀 카드를 표시한다', () => {
+    setTeams([TEAM]);
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByText('모집 중인 팀')).not.toBeNull();
+    expect(screen.getByText('주말 러너스')).not.toBeNull();
+  });
+
+  it('정보 탭 팀 섹션은 최대 6개까지만 표시한다', () => {
+    setTeams(Array.from({ length: 7 }, (_, i) => ({ ...TEAM, id: `team-${i}`, title: `팀 ${i}` })));
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(container.querySelectorAll('[data-component="team-card"]')).toHaveLength(6);
+  });
+
+  it('모집 중인 팀이 없으면 빈 안내를 표시한다', () => {
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByText('아직 모집 중인 팀이 없어요.')).not.toBeNull();
+    expect(container.querySelector('[data-component="team-card"]')).toBeNull();
+  });
+
+  it('팀 섹션의 더보기 링크는 이 챌린지의 팀모집 탭으로 연결된다', () => {
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    const hrefs = screen
+      .getAllByRole('link', { name: '더보기 →' })
+      .map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain(`/contests/${CHALLENGE.id}/teams`);
+  });
+
+  it('데모 상세(/contests/public-data)에도 팀 섹션을 표시한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({ data: undefined } as never);
+    setTeams([TEAM]);
+    render(<ContestDetailPage />);
+    expect(screen.getByText('모집 중인 팀')).not.toBeNull();
+    expect(screen.getByText('주말 러너스')).not.toBeNull();
+  });
+
+  it('팀 목록을 불러오는 동안에는 빈 안내와 카드를 표시하지 않는다', () => {
+    vi.mocked(generated.useListTeams).mockReturnValue({
+      data: undefined,
+      isPending: true,
+    } as never);
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByText('모집 중인 팀')).not.toBeNull();
+    expect(screen.queryByText('아직 모집 중인 팀이 없어요.')).toBeNull();
+    expect(container.querySelector('[data-component="team-card"]')).toBeNull();
+  });
+
+  it('팀모집 탭도 최대 6개까지만 표시한다', () => {
+    setTeams(Array.from({ length: 7 }, (_, i) => ({ ...TEAM, id: `team-${i}`, title: `팀 ${i}` })));
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} teamTab />);
+    expect(container.querySelectorAll('[data-component="team-card"]')).toHaveLength(6);
+  });
+
+  it('팀모집 탭에서는 팀 그리드만 표시하고 하단 팀 섹션은 표시하지 않는다', () => {
+    setTeams([TEAM]);
+    render(<ContestDetailPage challengeId={CHALLENGE.id} teamTab />);
+    expect(screen.getByText('주말 러너스')).not.toBeNull();
+    expect(screen.queryByText('모집 중인 팀')).toBeNull();
   });
 });
