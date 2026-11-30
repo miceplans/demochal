@@ -14,6 +14,8 @@ import {
   Muted,
   Title,
   Tag,
+  EyeIcon,
+  formatCount,
   HeartIcon,
   Icon,
   IconButton,
@@ -84,6 +86,8 @@ export function ContestDetailPage({
       closed: isPastDeadline(item.endDate, now),
       posterUrl: item.posterUrl ?? null,
       thumbnailUrl: item.thumbnailUrl ?? null,
+      viewCount: item.viewCount,
+      likeCount: item.bookmarkCount,
     }));
   const basePath = challengeId ? `/contests/${challengeId}` : '/contests/public-data';
   const external = challenge?.recruitMethod === 'external' && challenge.recruitUrl;
@@ -293,6 +297,17 @@ export function ContestDetailPage({
               >
                 <HeartIcon filled={saved} size={18} />
               </IconButton>
+              {challenge?.bookmarkCount !== undefined && (
+                <DetailStat aria-label={`하트 ${challenge.bookmarkCount}개`}>
+                  {formatCount(challenge.bookmarkCount)}
+                </DetailStat>
+              )}
+              {challenge?.viewCount !== undefined && (
+                <DetailStat aria-label={`조회수 ${challenge.viewCount}회`}>
+                  <EyeIcon size={18} />
+                  <span aria-hidden="true">{formatCount(challenge.viewCount)}</span>
+                </DetailStat>
+              )}
               <ShareMenu title={detail.title} />
               <IconLink
                 href={
@@ -604,6 +619,15 @@ const IconLink = styled(Link)({
   '&:active': { transform: 'scale(0.85)' },
 });
 // 주최(organizer) — 기업 프로필로 가는 링크. Muted와 같은 회색을 유지하고 호버에는 밑줄만 표시한다.
+// 상세 상단 하트 수·조회수 — 하트 버튼 바로 옆에 회색 숫자로 붙인다.
+const DetailStat = styled.span({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 2,
+  color: c.gray500,
+  ...textStyle.caption,
+  whiteSpace: 'nowrap',
+});
 const OrgLink = styled(Link)({
   ...textStyle.caption,
   lineHeight: 1.5,

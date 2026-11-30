@@ -176,7 +176,7 @@ export class ChallengesService {
         this.db.select({ value: count() }).from(challenges).where(where),
       ]);
       return {
-        items: await this.withTeamCounts(await this.withPosterUrls(rows)),
+        items: await this.withCardStats(rows),
         nextCursor: null,
         total: Number(totalRows[0]?.value ?? 0),
       };
@@ -194,7 +194,31 @@ export class ChallengesService {
     const items = rows.slice(0, limit);
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? this.encodeCursor(sort, last) : null;
-    return { items: await this.withTeamCounts(await this.withPosterUrls(items)), nextCursor };
+    return { items: await this.withCardStats(items), nextCursor };
+  }
+
+  /** 공개 목록 카드 응답: 포스터 URL + 팀 모집 수 + 하트(북마크) 수. */
+  private async withCardStats<
+    T extends { id: string; posterFileId: string | null; thumbnailFileId: string | null },
+  >(items: T[]) {
+    return this.withBookmarkCounts(await this.withTeamCounts(await this.withPosterUrls(items)));
+  }
+
+  /** 카드·상세의 하트 수: 챌린지별 북마크 수를 한 번의 집계로 붙인다. */
+  private async withBookmarkCounts<T extends { id: string }>(items: T[]) {
+    if (items.length === 0) return items.map((item) => ({ ...item, bookmarkCount: 0 }));
+    const rows = await this.db
+      .select({ challengeId: bookmarks.challengeId, total: count() })
+      .from(bookmarks)
+      .where(
+        inArray(
+          bookmarks.challengeId,
+          items.map((item) => item.id),
+        ),
+      )
+      .groupBy(bookmarks.challengeId);
+    const counts = new Map(rows.map((row) => [row.challengeId, Number(row.total)]));
+    return items.map((item) => ({ ...item, bookmarkCount: counts.get(item.id) ?? 0 }));
   }
 
   /** 카드의 '팀 모집 N건' 배지용: 페이지의 챌린지별 모집 중 팀 수를 한 번의 집계로 붙인다. */
@@ -335,7 +359,16 @@ export class ChallengesService {
   async findById(id: string) {
     const challenge = await this.getPublicOrThrow(id);
     // Every detail fetch is a real "click" into the posting — see challengeViews' comment in schema.ts.
-    await this.db.insert(challengeViews).values({ challengeId: id });
+    // 조회 이력(통계용)과 카드에 노출하는 누적 조회수(view_count, 인기순 정렬 키)를 함께 올린다.
+    const viewCount = await this.db.transaction(async (tx) => {
+      await tx.insert(challengeViews).values({ challengeId: id });
+      const [updated] = await tx
+        .update(challenges)
+        .set({ viewCount: sql`${challenges.viewCount} + 1` })
+        .where(eq(challenges.id, id))
+        .returning({ viewCount: challenges.viewCount });
+      return updated?.viewCount ?? challenge.viewCount + 1;
+    });
     // 포스터 공개 URL은 서버가 함께 내린다 — 클라이언트가 파일 API를 직접 호출하면 업로더 소유권 검사에 막힌다.
     const posterUrl = await this.filesService.resolvePublicUrl(challenge.posterFileId);
     const thumbnailUrl = await this.filesService.resolvePublicUrl(challenge.thumbnailFileId);
@@ -345,7 +378,18 @@ export class ChallengesService {
       .from(businesses)
       .where(eq(businesses.id, challenge.businessId))
       .limit(1);
-    return { ...challenge, posterUrl, thumbnailUrl, organizer: business?.name ?? undefined };
+    const [bookmarkRow] = await this.db
+      .select({ value: count() })
+      .from(bookmarks)
+      .where(eq(bookmarks.challengeId, id));
+    return {
+      ...challenge,
+      viewCount,
+      bookmarkCount: Number(bookmarkRow?.value ?? 0),
+      posterUrl,
+      thumbnailUrl,
+      organizer: business?.name ?? undefined,
+    };
   }
 
   /**
@@ -649,7 +693,8 @@ export class ChallengesService {
           .orderBy(desc(challenges.createdAt))
           .limit(3)
       : [];
-    if (byCategory.length >= 3) return this.withPosterUrls(byCategory);
+    if (byCategory.length >= 3)
+      return this.withBookmarkCounts(await this.withPosterUrls(byCategory));
 
     const excludeIds = new Set([id, ...byCategory.map((c) => c.id)]);
     const fallback = await this.db
@@ -667,7 +712,7 @@ export class ChallengesService {
       .limit(3 + excludeIds.size);
 
     const backfill = fallback.filter((c) => !excludeIds.has(c.id)).slice(0, 3 - byCategory.length);
-    return this.withPosterUrls([...byCategory, ...backfill]);
+    return this.withBookmarkCounts(await this.withPosterUrls([...byCategory, ...backfill]));
   }
 
   async listRecommended(userId: string, requestedLimit?: number) {
@@ -732,7 +777,14 @@ export class ChallengesService {
       )
       .slice(0, limit)
       .map(({ challenge }) => challenge);
-    return { items: await this.withPosterUrls(ranked) };
+    // 후보 집계에서 이미 구한 북마크 수를 재사용한다(추가 쿼리 없음).
+    const withUrls = await this.withPosterUrls(ranked);
+    return {
+      items: withUrls.map((item) => ({
+        ...item,
+        bookmarkCount: bookmarkCounts.get(item.id) ?? 0,
+      })),
+    };
   }
 
   private async statWithDelta(

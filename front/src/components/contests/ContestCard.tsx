@@ -4,7 +4,15 @@ import styled from '@emotion/styled';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { type Contest } from '@/data/user-design';
-import { HeartIcon, Icon, IconButton, Row, Tag } from '@/components/common/Primitives';
+import {
+  EyeIcon,
+  formatCount,
+  HeartIcon,
+  Icon,
+  IconButton,
+  Row,
+  Tag,
+} from '@/components/common/Primitives';
 import { splitCategories } from '@/lib/categories';
 import { contestHref } from './contest-links';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
@@ -172,6 +180,23 @@ export function ContestCard({
       <HeartIcon filled={saved} size={16} />
     </ScrapButton>
   );
+  // 하트 버튼 옆에 하트 수, 이어서 조회수를 붙인다(응답에 값이 없으면 숨김).
+  const scrapActions = (
+    <Stats>
+      <span className="stat">
+        {scrapButton}
+        {contest.likeCount !== undefined && (
+          <span aria-label={`하트 ${contest.likeCount}개`}>{formatCount(contest.likeCount)}</span>
+        )}
+      </span>
+      {contest.viewCount !== undefined && (
+        <span className="stat" aria-label={`조회수 ${contest.viewCount}회`}>
+          <EyeIcon size={16} />
+          <span aria-hidden="true">{formatCount(contest.viewCount)}</span>
+        </span>
+      )}
+    </Stats>
+  );
   const artworkSrc = contest.thumbnailUrl ?? contest.posterUrl;
   // 홈 카드: 모집 중인 팀이 있을 때만 배지를 단다('팀 모집 0건'은 노출하지 않음).
   const teamBadge = contest.teams ? (
@@ -203,7 +228,7 @@ export function ContestCard({
             {dday}
           </HomeRow>
           <HomeActionRow>
-            {scrapButton}
+            {scrapActions}
             {teamBadge}
           </HomeActionRow>
         </PosterBody>
@@ -225,7 +250,7 @@ export function ContestCard({
           </ListTitleRow>
           {homeCategories}
           <ListBottomRow>
-            {scrapButton}
+            {scrapActions}
             {teamBadge}
           </ListBottomRow>
         </ListBody>
@@ -255,7 +280,7 @@ export function ContestCard({
                 <CategoryTag key={category}>{category}</CategoryTag>
               ))}
             </CategoryTags>
-            {scrapButton}
+            {scrapActions}
           </Row>
         ) : !row && !horizontal ? (
           // Figma contestCard 1521:8662: 금액·태그·북마크 / 제목·D-day.
@@ -274,7 +299,7 @@ export function ContestCard({
                     ))}
                   </CategoryTags>
                 </Row>
-                {scrapButton}
+                {scrapActions}
               </Row>
               <Row style={{ gap: 8 }}>
                 <Link href={href}>
@@ -297,7 +322,7 @@ export function ContestCard({
               {!contest.closed && <span className="dday">D-{contest.days}</span>}
             </Row>
             <Row style={{ justifyContent: 'space-between' }}>
-              {scrapButton}
+              {scrapActions}
               {contest.teams !== undefined && (
                 <Link href="/contests/public-data/teams">
                   <TeamTag tone="blue">
@@ -323,6 +348,15 @@ const cardHover = {
   '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgb(0 0 0 / 8%)' },
   '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
 } as const;
+const Stats = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  flexShrink: 0,
+  color: c.gray500,
+  ...textStyle.mCounterText,
+  '.stat': { display: 'inline-flex', alignItems: 'center', gap: 2, whiteSpace: 'nowrap' },
+});
 const HomeTitle = styled.h3({ ...textStyle.mCardTitle, color: c.gray900, margin: 0, ...ellipsis });
 const HomeRow = styled.div({
   display: 'flex',

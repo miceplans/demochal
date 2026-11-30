@@ -136,6 +136,10 @@ export interface Challenge {
   thumbnailUrl?: string | null;
   /** 공개 목록(GET /challenges) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다 */
   teamCount?: number;
+  /** 누적 조회수 — 공개 상세 조회마다 1씩 증가한다 */
+  viewCount?: number;
+  /** 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지 응답에 포함된다 */
+  bookmarkCount?: number;
   organizer?: string;
   /** 지원 자격 */
   eligibility?: string;
