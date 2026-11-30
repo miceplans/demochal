@@ -50,13 +50,21 @@ const PAGE_BUTTON_LIMIT = 10;
 export function ExplorePage({
   teamMode = false,
   initialCategory,
+  initialQuery,
   initialRole,
 }: {
   teamMode?: boolean;
   initialCategory?: string;
+  /** `/explore?q=` 진입 시 헤더 검색어로 채울 값(예: 홈 부트캠프 섹션 더보기). */
+  initialQuery?: string;
   initialRole?: string;
 }) {
   const query = useUserStore((s) => s.query);
+  const setQuery = useUserStore((s) => s.setQuery);
+  // URL 검색어는 헤더 검색창과 같은 스토어 검색어로 넣어, 사용자가 이어서 고치거나 지울 수 있게 한다.
+  useEffect(() => {
+    if (initialQuery) setQuery(initialQuery);
+  }, [initialQuery, setQuery]);
   // 필터 바가 실제로 화면 상단에 붙어 떠 있을 때만 그림자를 준다(sentinel이 화면 밖으로 나간 시점).
   const dockSentinel = useRef<HTMLDivElement>(null);
   const [floating, setFloating] = useState(false);
