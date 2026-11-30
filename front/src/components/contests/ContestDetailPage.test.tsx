@@ -52,6 +52,12 @@ vi.mock('@semochal/api-client', () => ({
   },
 }));
 
+vi.mock('./ChallengeInterestStats', () => ({
+  ChallengeInterestStats: ({ challengeId }: { challengeId: string }) => (
+    <div data-testid="interest-stats" data-challenge-id={challengeId} />
+  ),
+}));
+
 // jsdom은 IntersectionObserver를 제공하지 않는다 — 관찰 등록을 기록하고 가시성 변화를 수동으로 트리거한다.
 type MockObserver = { trigger: (isIntersecting: boolean) => void };
 let observers: MockObserver[];
@@ -203,6 +209,32 @@ describe('ContestDetailPage 기업 프로필 진입점', () => {
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(screen.queryByRole('link', { name: CHALLENGE.organizer })).toBeNull();
     expect(screen.getByText(CHALLENGE.organizer)).not.toBeNull();
+  });
+});
+
+describe('ContestDetailPage 실시간 관심 현황 섹션', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    observers = [];
+    setChallengeQueries();
+  });
+
+  afterEach(() => cleanup());
+
+  it('실제 챌린지 정보 탭에 관심 현황 섹션을 노출한다', () => {
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    const section = screen.getByTestId('interest-stats');
+    expect(section.getAttribute('data-challenge-id')).toBe(CHALLENGE.id);
+  });
+
+  it('데모 상세(/contests/public-data)에는 관심 현황 섹션을 노출하지 않는다', () => {
+    render(<ContestDetailPage />);
+    expect(screen.queryByTestId('interest-stats')).toBeNull();
+  });
+
+  it('팀모집 탭에는 관심 현황 섹션을 노출하지 않는다', () => {
+    render(<ContestDetailPage challengeId={CHALLENGE.id} teamTab />);
+    expect(screen.queryByTestId('interest-stats')).toBeNull();
   });
 });
 

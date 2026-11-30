@@ -25,6 +25,7 @@ import { ShareMenu } from '@/components/common/ShareMenu';
 import { useToast } from '@/components/common/Toast';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
 import { ContestCard } from './ContestCard';
+import { ChallengeInterestStats } from './ChallengeInterestStats';
 import { TeamGrid, TeamCard } from '@/components/teams/TeamCard';
 import { toTeamCard } from '@/components/teams/team-model';
 import { generated } from '@semochal/api-client';
@@ -425,6 +426,7 @@ export function ContestDetailPage({
             {summaryBox}
           </Sidebar>
         </Columns>
+        {challengeId && !teamTab && <ChallengeInterestStats challengeId={challengeId} />}
         <section style={{ marginTop: 60 }}>
           <SectionHeader
             title="이 챌린지와 유사한 챌린지"

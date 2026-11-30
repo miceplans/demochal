@@ -100,6 +100,7 @@ import type {
   GetApplicationAttachment200,
   GetBillingCustomerKey200,
   GetChallengeAttachmentDownload200,
+  GetChallengeBookmarkStats200,
   GetInterests200,
   GetMfaPasskeyAuthOptionsBody,
   GetMfaPasskeyRegisterOptionsBody,
@@ -6583,6 +6584,130 @@ export const useToggleBookmark = <TError = unknown,
       > => {
       return useMutation(getToggleBookmarkMutationOptions(options), queryClient);
     }
+
+export type getChallengeBookmarkStatsResponse200 = {
+  data: GetChallengeBookmarkStats200
+  status: 200
+}
+
+export type getChallengeBookmarkStatsResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getChallengeBookmarkStatsResponseSuccess = (getChallengeBookmarkStatsResponse200) & {
+  headers: Headers;
+};
+export type getChallengeBookmarkStatsResponseError = (getChallengeBookmarkStatsResponse404) & {
+  headers: Headers;
+};
+
+export type getChallengeBookmarkStatsResponse = (getChallengeBookmarkStatsResponseSuccess | getChallengeBookmarkStatsResponseError)
+
+export const getGetChallengeBookmarkStatsUrl = (id: string,) => {
+
+
+
+
+  return `/challenges/${id}/bookmark-stats`
+}
+
+/**
+ * 공고 상세 "실시간 관심 현황" 섹션. 스크랩(북마크)한 사용자들의 관심분야·기술 스택·직무·지역 분포를 집계한다.
+ * - `total`: 집계 대상(탈퇴·정지·비일반 사용자 제외) 스크랩 수. 잠금 여부와 관계없이 항상 반환한다("스크랩한 N명 기준" 표기용).
+ * - `unlocked`: 조회자가 관심분야를 1개 이상 설정했는지. false면 `stats`는 null이다.
+ * - `stats`: `unlocked`이고 `total`이 최소 집계 인원(5) 이상일 때만 각 분포 상위 5개를 담는다. 아니면 null.
+ * @summary 챌린지 스크랩 사용자 관심 현황 통계
+ */
+export const getChallengeBookmarkStats = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<getChallengeBookmarkStatsResponse> => {
+
+  return apiFetch<getChallengeBookmarkStatsResponse>(getGetChallengeBookmarkStatsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetChallengeBookmarkStatsQueryKey = (id: string,) => {
+    return [
+    `/challenges/${id}/bookmark-stats`
+    ] as const;
+    }
+
+
+export const getGetChallengeBookmarkStatsQueryOptions = <TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetChallengeBookmarkStatsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getChallengeBookmarkStats>>> = ({ signal }) => getChallengeBookmarkStats(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetChallengeBookmarkStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getChallengeBookmarkStats>>>
+export type GetChallengeBookmarkStatsQueryError = void
+
+
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>,
+          TError,
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>,
+          TError,
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 챌린지 스크랩 사용자 관심 현황 통계
+ */
+
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetChallengeBookmarkStatsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type getInterestsResponse200 = {
   data: GetInterests200
