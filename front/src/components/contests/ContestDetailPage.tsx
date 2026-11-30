@@ -67,9 +67,7 @@ export function ContestDetailPage({
   const sidebarPoster = challengeId ? posterUrl : contestDetail.poster;
   // 정보 탭 하단 팀 섹션과 팀모집 탭이 같은 쿼리를 공유한다.
   // 데모 상세(challengeId 없음)는 전체 모집글을 보여준다.
-  const { data: teamList, isPending: teamsPending } = generated.useListTeams(
-    challengeId ? { challengeId } : undefined,
-  );
+  const { data: teamList } = generated.useListTeams(challengeId ? { challengeId } : undefined);
   const teams = teamList?.data ?? [];
   // 유사 챌린지 추천 — 실제 챌린지(id 있음)일 때만 조회한다.
   const similarQuery = generated.useListSimilarChallenges(challengeId ?? '', {
@@ -427,7 +425,8 @@ export function ContestDetailPage({
             {summaryBox}
           </Sidebar>
         </Columns>
-        {!teamTab && (
+        {/* 모집 중인 팀이 없으면(불러오는 중 포함) 섹션 자체를 노출하지 않는다. */}
+        {!teamTab && teams.length > 0 && (
           <section style={{ marginTop: 60 }}>
             <SectionHeader
               title="모집 중인 팀"
@@ -437,15 +436,11 @@ export function ContestDetailPage({
                 </Link>
               }
             />
-            {teamsPending ? null : teams.length ? (
-              <TeamGrid style={{ marginTop: 16 }}>
-                {teams.slice(0, 6).map((team) => (
-                  <TeamCard key={team.id} team={toTeamCard(team)} />
-                ))}
-              </TeamGrid>
-            ) : (
-              <Muted>아직 모집 중인 팀이 없어요.</Muted>
-            )}
+            <TeamGrid style={{ marginTop: 16 }}>
+              {teams.slice(0, 6).map((team) => (
+                <TeamCard key={team.id} team={toTeamCard(team)} />
+              ))}
+            </TeamGrid>
           </section>
         )}
         <section style={{ marginTop: 60 }}>

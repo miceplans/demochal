@@ -318,13 +318,15 @@ describe('ContestDetailPage 모집 중인 팀 섹션', () => {
     expect(container.querySelectorAll('[data-component="team-card"]')).toHaveLength(6);
   });
 
-  it('모집 중인 팀이 없으면 빈 안내를 표시한다', () => {
+  it('모집 중인 팀이 없으면 빈 안내 없이 섹션 자체를 표시하지 않는다', () => {
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    expect(screen.getByText('아직 모집 중인 팀이 없어요.')).not.toBeNull();
+    expect(screen.queryByText('모집 중인 팀')).toBeNull();
+    expect(screen.queryByText('아직 모집 중인 팀이 없어요.')).toBeNull();
     expect(container.querySelector('[data-component="team-card"]')).toBeNull();
   });
 
   it('팀 섹션의 더보기 링크는 이 챌린지의 팀모집 탭으로 연결된다', () => {
+    setTeams([TEAM]);
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     const hrefs = screen
       .getAllByRole('link', { name: '더보기 →' })
@@ -340,14 +342,13 @@ describe('ContestDetailPage 모집 중인 팀 섹션', () => {
     expect(screen.getByText('주말 러너스')).not.toBeNull();
   });
 
-  it('팀 목록을 불러오는 동안에는 빈 안내와 카드를 표시하지 않는다', () => {
+  it('팀 목록을 불러오는 동안에는 섹션을 표시하지 않는다', () => {
     vi.mocked(generated.useListTeams).mockReturnValue({
       data: undefined,
       isPending: true,
     } as never);
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    expect(screen.getByText('모집 중인 팀')).not.toBeNull();
-    expect(screen.queryByText('아직 모집 중인 팀이 없어요.')).toBeNull();
+    expect(screen.queryByText('모집 중인 팀')).toBeNull();
     expect(container.querySelector('[data-component="team-card"]')).toBeNull();
   });
 
