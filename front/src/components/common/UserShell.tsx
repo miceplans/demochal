@@ -131,7 +131,9 @@ const SubNavBar = styled.div({
   },
   '& a:hover': { color: c.gray900, background: c.gray50 },
 });
-const HeaderActionLink = styled(Link)({
+// /biz/*는 proxy가 biz 서브도메인으로 리다이렉트하는 교차 출처 경로다. next/link를 쓰면 prefetch·RSC
+// 요청이 리다이렉트를 따라가다 CSP connect-src에 막히므로 일반 <a>로 문서 이동시킨다.
+const HeaderActionLink = styled.a({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
