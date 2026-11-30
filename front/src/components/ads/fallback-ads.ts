@@ -1,38 +1,26 @@
 import type { AdCarouselItem } from './AdCarousel';
 
+// 광고 문의 배너 — 클릭 시 biz 도메인의 광고 문의(전화·입금 계좌) 안내로 이동한다.
+// 메인 호스트의 /biz/* 경로는 proxy가 biz 오리진으로 리다이렉트한다.
+const AD_INQUIRY_BANNER: AdCarouselItem = {
+  src: '/assets/ads/ad-inquiry.webp',
+  alt: '세모챌 홈 광고 문의 SEMO.BIZ 051-783-1170',
+  href: '/biz/ad-inquiry',
+};
+
+// 기본 광고는 상단·중간 모든 칸을 광고 문의 배너로 채운다. 칸 수(상단 5, 중간 6)는
+// 캐러셀·미리보기 페이저 구성을 유지하기 위해 그대로 둔다.
+const HERO_SLOT_COUNT = 5;
+const GALLERY_SLOT_COUNT = 6;
+
 /**
  * 홈에 게재 중인 광고가 없거나 조회에 실패하면 보여주는 기본 광고 세트입니다.
  * 홈(HomePage)과 BIZ 콘솔의 광고 추가 미리보기(AdPlacementPreview)가 항상 같은
  * 목록을 보여주도록 여기서 단일 소스로 관리합니다.
  */
 export const fallbackAds: Record<'hero' | 'gallery', AdCarouselItem[]> = {
-  hero: [
-    {
-      src: '/assets/Hero-animation.webm',
-      alt: 'SEMO 브랜드 로고 애니메이션 광고',
-      type: 'video' as const,
-    },
-    // 광고 문의 배너 — 클릭 시 biz 도메인의 광고 문의(전화·입금 계좌) 안내로 이동한다.
-    // 메인 호스트의 /biz/* 경로는 proxy가 biz 오리진으로 리다이렉트한다.
-    {
-      src: '/assets/ads/ad-inquiry.webp',
-      alt: '세모챌 홈 광고 문의 SEMO.BIZ 051-783-1170',
-      href: '/biz/ad-inquiry',
-    },
-    { src: '/assets/figma-ads/home-hero-2.png', alt: '간편하고 쉬운 공모전을 위해, SEMO 광고' },
-    { src: '/assets/figma-ads/home-hero-3.png', alt: '공모전 시작부터 끝까지 SEMO.BIZ 광고' },
-    { src: '/assets/figma-ads/home-hero-1.png', alt: 'SEMO 브랜드 로고 광고' },
-  ],
-  // 중간(하단) 광고도 외부 브랜드 없이 SEMO/SEMO.BIZ 자체 소재로만 구성한다.
-  // 저장소에 이미 있는 SEMO 소재를 재사용하며, 상단 소재도 함께 쓴다.
-  gallery: [
-    { src: '/assets/SEMO.png', alt: 'SEMO 브랜드 로고 광고' },
-    { src: '/assets/figma-ads/home-hero-1.png', alt: 'SEMO 브랜드 로고 광고' },
-    { src: '/assets/ads/hero-fallback.png', alt: 'SEMO 로고 광고' },
-    { src: '/assets/ads/gallery-fallback.png', alt: '간편하고 쉬운 공모전을 위해, SEMO 광고' },
-    { src: '/assets/figma-ads/home-hero-2.png', alt: '간편하고 쉬운 공모전을 위해, SEMO 광고' },
-    { src: '/assets/figma-ads/home-hero-3.png', alt: '공모전 시작부터 끝까지 SEMO.BIZ 광고' },
-  ],
+  hero: Array.from({ length: HERO_SLOT_COUNT }, () => ({ ...AD_INQUIRY_BANNER })),
+  gallery: Array.from({ length: GALLERY_SLOT_COUNT }, () => ({ ...AD_INQUIRY_BANNER })),
 };
 
 /**

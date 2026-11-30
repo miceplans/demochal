@@ -100,6 +100,7 @@ import type {
   GetApplicationAttachment200,
   GetBillingCustomerKey200,
   GetChallengeAttachmentDownload200,
+  GetChallengeBookmarkStats200,
   GetInterests200,
   GetMfaPasskeyAuthOptionsBody,
   GetMfaPasskeyRegisterOptionsBody,
@@ -162,6 +163,7 @@ import type {
   PublicBusiness,
   PublicBusinessChallenge,
   PublishAdminChallenge200,
+  RecordChallengeView200,
   RefundRequest,
   RefundRequestResult,
   RegenerateMfaRecoveryCodesBody,
@@ -3904,6 +3906,101 @@ export function useListSimilarChallenges<TData = Awaited<ReturnType<typeof listS
 
 
 
+export type recordChallengeViewResponse200 = {
+  data: RecordChallengeView200
+  status: 200
+}
+
+export type recordChallengeViewResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type recordChallengeViewResponseSuccess = (recordChallengeViewResponse200) & {
+  headers: Headers;
+};
+export type recordChallengeViewResponseError = (recordChallengeViewResponse404) & {
+  headers: Headers;
+};
+
+export type recordChallengeViewResponse = (recordChallengeViewResponseSuccess | recordChallengeViewResponseError)
+
+export const getRecordChallengeViewUrl = (id: string,) => {
+
+
+
+
+  return `/challenges/${id}/views`
+}
+
+/**
+ * 상세 화면 진입 1회당 한 번 호출해 조회 이력과 누적 조회수(viewCount)를 1 올린다.
+ * GET 상세는 SSR·캐시 재조회로도 불리므로 조회를 기록하지 않는다. 비공개/draft는 404.
+ * @summary 챌린지 상세 조회 기록
+ */
+export const recordChallengeView = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<recordChallengeViewResponse> => {
+
+  return apiFetch<recordChallengeViewResponse>(getRecordChallengeViewUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRecordChallengeViewMutationKey = () => ['recordChallengeView'] as const;
+
+export const getRecordChallengeViewMutationOptions = <TError = NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordChallengeView>>, TError,RecordChallengeViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordChallengeView>>, TError,RecordChallengeViewMutationVariables, TContext> => {
+
+const mutationKey = getRecordChallengeViewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordChallengeView>>, RecordChallengeViewMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  recordChallengeView(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordChallengeViewMutationResult = NonNullable<Awaited<ReturnType<typeof recordChallengeView>>>
+
+    export type RecordChallengeViewMutationError = NotFoundResponse
+    export type RecordChallengeViewMutationVariables = {id: string}
+
+    /**
+ * @summary 챌린지 상세 조회 기록
+ */
+export const useRecordChallengeView = <TError = NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordChallengeView>>, TError,RecordChallengeViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordChallengeView>>,
+        TError,
+        RecordChallengeViewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordChallengeViewMutationOptions(options), queryClient);
+    }
+
 export type getChallengeAttachmentDownloadResponse200 = {
   data: GetChallengeAttachmentDownload200
   status: 200
@@ -6584,6 +6681,130 @@ export const useToggleBookmark = <TError = unknown,
       return useMutation(getToggleBookmarkMutationOptions(options), queryClient);
     }
 
+export type getChallengeBookmarkStatsResponse200 = {
+  data: GetChallengeBookmarkStats200
+  status: 200
+}
+
+export type getChallengeBookmarkStatsResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getChallengeBookmarkStatsResponseSuccess = (getChallengeBookmarkStatsResponse200) & {
+  headers: Headers;
+};
+export type getChallengeBookmarkStatsResponseError = (getChallengeBookmarkStatsResponse404) & {
+  headers: Headers;
+};
+
+export type getChallengeBookmarkStatsResponse = (getChallengeBookmarkStatsResponseSuccess | getChallengeBookmarkStatsResponseError)
+
+export const getGetChallengeBookmarkStatsUrl = (id: string,) => {
+
+
+
+
+  return `/challenges/${id}/bookmark-stats`
+}
+
+/**
+ * 공고 상세 "실시간 관심 현황" 섹션. 스크랩(북마크)한 사용자들의 관심분야·기술 스택·직무·지역 분포를 집계한다.
+ * - `total`: 집계 대상(탈퇴·정지·비일반 사용자 제외) 스크랩 수. 잠금 여부와 관계없이 항상 반환한다("스크랩한 N명 기준" 표기용).
+ * - `unlocked`: 조회자가 관심분야를 1개 이상 설정했는지. false면 `stats`는 null이다.
+ * - `stats`: `unlocked`이고 `total`이 최소 집계 인원(5) 이상일 때만 각 분포 상위 5개를 담는다. 아니면 null.
+ * @summary 챌린지 스크랩 사용자 관심 현황 통계
+ */
+export const getChallengeBookmarkStats = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<getChallengeBookmarkStatsResponse> => {
+
+  return apiFetch<getChallengeBookmarkStatsResponse>(getGetChallengeBookmarkStatsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetChallengeBookmarkStatsQueryKey = (id: string,) => {
+    return [
+    `/challenges/${id}/bookmark-stats`
+    ] as const;
+    }
+
+
+export const getGetChallengeBookmarkStatsQueryOptions = <TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetChallengeBookmarkStatsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getChallengeBookmarkStats>>> = ({ signal }) => getChallengeBookmarkStats(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetChallengeBookmarkStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getChallengeBookmarkStats>>>
+export type GetChallengeBookmarkStatsQueryError = void
+
+
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>,
+          TError,
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>,
+          TError,
+          Awaited<ReturnType<typeof getChallengeBookmarkStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 챌린지 스크랩 사용자 관심 현황 통계
+ */
+
+export function useGetChallengeBookmarkStats<TData = Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChallengeBookmarkStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetChallengeBookmarkStatsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getInterestsResponse200 = {
   data: GetInterests200
   status: 200
@@ -7483,10 +7704,8 @@ export const getRegisterBusinessUrl = () => {
 
 /**
  * 기업 회원가입 3단계(`/biz/login`: 약관 동의 → 계정 정보 → 기관 인증)의 마지막 단계.
- * 기업은 사업자등록번호가 필수이며 국세청 조회에서 계속·휴업·폐업 상태를 허용하고 미등록 번호는 거부한다.
- * 학교·비영리·협회는 번호가 선택 사항이다. 국세청 조회 장애 시 등록을 허용하고 응답에 `registrationLookupUnavailable=true`를 표시한다.
+ * 기관 정보만 받는다 — 국세청 조회 없이 기업은 사업자등록번호 10자리 형식만 확인하고, 학교·비영리·협회는 번호가 선택 사항이다.
  * 서류 심사 없이 등록 즉시 `verificationStatus=verified`로 자동 승인된다.
- * 국세청 조회 결과(`registered`/조회 장애)는 기관에 기록되어 관리자 콘솔 NTS 컬럼에 반영된다.
  * @summary 기업(기관) 등록
  */
 export const registerBusiness = async (registerBusinessRequest: RegisterBusinessRequest, options?: Parameters<typeof apiFetch>[1]): Promise<registerBusinessResponse> => {

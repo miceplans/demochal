@@ -49,6 +49,24 @@ describe('ContestCard poster link', () => {
     expect(second.container.querySelector('.artwork img')?.getAttribute('src')).toBe('/thumb.webp');
   });
 
+  it('조회수·하트 수가 있으면 하트 버튼 옆에 표시하고, 없으면 숨긴다', () => {
+    const base = { id: 'contest-1', title: '카운트 테스트', category: '디자인', days: 3 };
+    const withCounts = render(
+      <ContestCard
+        contest={{ ...base, viewCount: 12345, likeCount: 7 }}
+        href="/contests/contest-1"
+        variant="poster"
+      />,
+    );
+    expect(screen.getByLabelText('하트 7개').textContent).toBe('7');
+    expect(screen.getByLabelText('조회수 12345회').textContent).toBe('1.2만');
+    withCounts.unmount();
+
+    render(<ContestCard contest={base} href="/contests/contest-1" variant="poster" />);
+    expect(screen.queryByLabelText(/하트 \d+개/)).toBeNull();
+    expect(screen.queryByLabelText(/조회수/)).toBeNull();
+  });
+
   it('마감된 챌린지에만 마감 안내 문구를 보여준다', () => {
     const base = { id: 'contest-1', title: '마감 테스트', category: '디자인', days: 0 };
     const closed = render(

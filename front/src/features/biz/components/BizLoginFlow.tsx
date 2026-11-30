@@ -198,7 +198,6 @@ export function BizSignupFlow() {
       }
     }
     setSubmitting(true);
-    let lookupUnavailable = false;
     try {
       if (!registered) {
         try {
@@ -227,17 +226,12 @@ export function BizSignupFlow() {
           email: org.email.trim(),
         });
         if (!business.id) throw new Error('business registration failed');
-        lookupUnavailable = business.registrationLookupUnavailable === true;
         setBusinessId(business.id);
       }
       // 가입이 모두 끝났으므로 초안을 지우고 저장기를 멈춘다.
       setCompleted(true);
       clearFormDraft(SIGNUP_DRAFT_KEY);
-      toast.success(
-        lookupUnavailable
-          ? '가입이 완료됐어요. 사업자번호 조회는 일시적으로 이용할 수 없었어요.'
-          : '가입이 완료됐어요.',
-      );
+      toast.success('가입이 완료됐어요.');
       router.replace(hrefOf('/login'));
     } catch (error) {
       toast.error(

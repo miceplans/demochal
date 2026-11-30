@@ -33,6 +33,7 @@ import {
   toggleValue,
 } from './ExploreFilters';
 import { daysUntil, isPastDeadline } from '@/lib/date';
+import { pageWindow } from './page-window';
 
 // 상금 필터 범위(만원). 전체 범위이면 서버에 상금 조건을 보내지 않는다.
 const PRIZE_MIN = 0;
@@ -43,16 +44,27 @@ const MOBILE_FILTER_MAX_WIDTH = 110;
 // 한 페이지에 보여줄 공모전 수(데스크톱 4열 × 4행).
 const PAGE_SIZE = 16;
 
+// 페이지네이션에 한 번에 보여줄 페이지 번호 버튼 수.
+const PAGE_BUTTON_LIMIT = 10;
+
 export function ExplorePage({
   teamMode = false,
   initialCategory,
+  initialQuery,
   initialRole,
 }: {
   teamMode?: boolean;
   initialCategory?: string;
+  /** `/explore?q=` 진입 시 헤더 검색어로 채울 값(예: 홈 부트캠프 섹션 더보기). */
+  initialQuery?: string;
   initialRole?: string;
 }) {
   const query = useUserStore((s) => s.query);
+  const setQuery = useUserStore((s) => s.setQuery);
+  // URL 검색어는 헤더 검색창과 같은 스토어 검색어로 넣어, 사용자가 이어서 고치거나 지울 수 있게 한다.
+  useEffect(() => {
+    if (initialQuery) setQuery(initialQuery);
+  }, [initialQuery, setQuery]);
   // 필터 바가 실제로 화면 상단에 붙어 떠 있을 때만 그림자를 준다(sentinel이 화면 밖으로 나간 시점).
   const dockSentinel = useRef<HTMLDivElement>(null);
   const [floating, setFloating] = useState(false);
@@ -142,6 +154,8 @@ export function ExplorePage({
     posterUrl: challenge.posterUrl ?? null,
     thumbnailUrl: challenge.thumbnailUrl ?? null,
     prizeAmount: challenge.prizeAmount ?? null,
+    viewCount: challenge.viewCount,
+    likeCount: challenge.bookmarkCount,
   }));
   const totalPages = Math.ceil((challengesQuery.data?.data.total ?? 0) / PAGE_SIZE);
   const goToPage = (next: number) => {
@@ -400,7 +414,7 @@ export function ExplorePage({
                   >
                     ‹
                   </PageButton>
-                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((n) => (
+                  {pageWindow(page, totalPages, PAGE_BUTTON_LIMIT).map((n) => (
                     <PageButton
                       key={n}
                       type="button"

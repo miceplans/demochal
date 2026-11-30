@@ -8,6 +8,32 @@ import { useLoginRedirect } from '@/components/auth/RequireAuth';
 
 type BookmarkSort = 'deadline' | 'latest' | 'popular';
 
+/**
+ * 캐시된 챌린지 응답(상세 · 목록 items · 배열 · 무한 스크롤 pages)에서 해당 챌린지의
+ * bookmarkCount를 delta만큼 고친다. 상세를 다시 불러오면 조회수가 또 올라가므로
+ * 토글 후 refetch 대신 캐시를 직접 맞춘다.
+ */
+export function adjustBookmarkCount(value: unknown, id: string, delta: number): unknown {
+  if (Array.isArray(value)) {
+    const mapped = value.map((item) => adjustBookmarkCount(item, id, delta));
+    return mapped.some((item, index) => item !== value[index]) ? mapped : value;
+  }
+  if (!value || typeof value !== 'object') return value;
+  const record = value as Record<string, unknown>;
+  if (record.id === id && typeof record.bookmarkCount === 'number') {
+    return { ...record, bookmarkCount: Math.max(0, record.bookmarkCount + delta) };
+  }
+  let changed = false;
+  const next: Record<string, unknown> = { ...record };
+  for (const key of ['data', 'items', 'pages'] as const) {
+    if (!(key in record)) continue;
+    const adjusted = adjustBookmarkCount(record[key], id, delta);
+    if (adjusted !== record[key]) changed = true;
+    next[key] = adjusted;
+  }
+  return changed ? next : value;
+}
+
 export function isBookmarkableId(id: string | undefined): id is string {
   return (
     !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
@@ -43,7 +69,15 @@ export function useBookmarks(sort?: BookmarkSort) {
         }
         toast.error('북마크를 저장하지 못했어요', '잠시 후 다시 시도해주세요');
       },
-      onSuccess: (response) => {
+      onSuccess: (response, { id, data }) => {
+        // 하트 수: 서버가 상태를 바꾼 경우에만 캐시된 챌린지 응답들의 카운트를 ±1 한다.
+        queryClient.setQueriesData(
+          {
+            predicate: (query) =>
+              typeof query.queryKey[0] === 'string' && query.queryKey[0].startsWith('/challenges'),
+          },
+          (old: unknown) => adjustBookmarkCount(old, id, data.bookmarked ? 1 : -1),
+        );
         toast.success(response.data.bookmarked ? '북마크에 저장했어요' : '북마크를 해제했어요');
       },
       onSettled: () => {

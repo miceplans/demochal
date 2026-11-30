@@ -1,7 +1,8 @@
 'use client';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
+import { keyframes } from '@emotion/react';
 import { UserShell } from '@/components/common/UserShell';
 import {
   SectionHeader,
@@ -25,6 +26,11 @@ import { useAuth } from '@/features/auth/AuthProvider';
 
 // 홈 '마감임박' 섹션 노출 기준(일).
 const DEADLINE_SOON_DAYS = 7;
+// 추천·마감임박 카드 수: 데스크톱은 4열 2줄, 모바일은 기존처럼 앞 4장만.
+const DESKTOP_GRID_COUNT = 8;
+const MOBILE_GRID_COUNT = 4;
+// '가장 인기많은 공모전' 대표 카드가 다음 공모전으로 바뀌는 간격(ms).
+const POPULAR_ROTATE_MS = 4000;
 
 const noopSubscribe = () => () => {};
 const getAdPreviewPriceSnapshot = () => new URLSearchParams(window.location.search).get('adPrice');
@@ -62,18 +68,23 @@ function MoreIcon() {
 
 // 부트캠프 섹션 검색어(전용 분야가 없어 제목/분야 ILIKE 검색을 쓴다).
 const BOOTCAMP_QUERY = '부트캠프';
+// 부트캠프 섹션 더보기: 같은 검색어가 걸린 공모전 찾기 페이지.
+const BOOTCAMP_HREF = `/explore?q=${encodeURIComponent(BOOTCAMP_QUERY)}`;
 
 // 데스크톱/모바일 카드 형태를 CSS 미디어쿼리로 나눈다(SSR 불일치 없이 기존 DesktopOnly/MobileOnly 패턴 유지).
 function ResponsiveContestCard({
   contest,
   desktop = 'card',
   mobileVariant = 'simple',
+  desktopOnly = false,
 }: {
   contest: Contest;
   /** card: Figma contestCard/normal 포스터 카드, row: Figma Variant4 가로형 카드. */
   desktop?: 'card' | 'row';
   /** horizontal: 모바일 가로형 카드. */
   mobileVariant?: 'simple' | 'horizontal';
+  /** 데스크톱 2줄째 카드처럼 모바일에서는 그리지 않는 카드. */
+  desktopOnly?: boolean;
 }) {
   const href = contestHref(contest.id);
   return (
@@ -85,13 +96,15 @@ function ResponsiveContestCard({
           variant={desktop === 'row' ? 'list' : 'poster'}
         />
       </DesktopOnly>
-      <MobileOnly>
-        {mobileVariant === 'horizontal' ? (
-          <ContestCard contest={contest} href={href} horizontal />
-        ) : (
-          <ContestCard contest={contest} href={href} simple />
-        )}
-      </MobileOnly>
+      {!desktopOnly && (
+        <MobileOnly>
+          {mobileVariant === 'horizontal' ? (
+            <ContestCard contest={contest} href={href} horizontal />
+          ) : (
+            <ContestCard contest={contest} href={href} simple />
+          )}
+        </MobileOnly>
+      )}
     </>
   );
 }
@@ -125,19 +138,19 @@ export function HomePage() {
   const liveTeams = (teamList?.data ?? []).slice(0, 5).map(toTeamCard);
   // 추천은 인증 기반 엔드포인트라 비로그인이면 요청하지 않는다.
   const { data: recommended } = generated.useListRecommendedChallenges(
-    { limit: 8 },
+    { limit: DESKTOP_GRID_COUNT },
     { query: { enabled: isLoggedIn } },
   );
   const liveRecommendationContests = (recommended?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
-  // 비로그인(추천 API는 인증 필요)이거나 추천 결과가 비면 인기순 4개로 채워 섹션을 항상 노출한다(Figma 1-홈).
+  // 비로그인(추천 API는 인증 필요)이거나 추천 결과가 비면 인기순 8개로 채워 섹션을 항상 노출한다(Figma 1-홈).
   // 인증 상태(에러↔재조회 pending)에 따라 카드를 붙였다 뗐다 하면 카드의 인증 조회가 재시작되며 루프가 생기므로,
   // 대체 목록은 항상 받아두고 '로그인 사용자의 추천을 기다리는 중'일 때만 숨긴다.
   const { data: recommendationFallbackList } = generated.useListChallenges({
     sort: 'popular',
     includeClosed: false,
-    limit: 4,
+    limit: DESKTOP_GRID_COUNT,
   });
   const waitingForRecommendations = isLoggedIn && recommended === undefined;
   const recommendationFallbackContests = waitingForRecommendations
@@ -145,15 +158,15 @@ export function HomePage() {
     : (recommendationFallbackList?.data.items ?? []).map((challenge) =>
         challengeToContest(challenge, now),
       );
-  // 마감 임박순 4개(Figma 1-홈: 4열 1줄) — 마감일이 없는 챌린지는 D-day를 표시할 수 없어 제외한다.
+  // 마감 임박순 8개(데스크톱 4열 2줄) — 마감일이 없는 챌린지는 D-day를 표시할 수 없어 제외한다.
   const { data: deadlineList } = generated.useListChallenges({
     sort: 'deadline',
     includeClosed: false,
-    limit: 8,
+    limit: DESKTOP_GRID_COUNT * 2,
   });
   const liveDeadlineContests = (deadlineList?.data.items ?? [])
     .filter((challenge) => Boolean(challenge.endDate))
-    .slice(0, 4)
+    .slice(0, DESKTOP_GRID_COUNT)
     .map((challenge) => challengeToContest(challenge, now));
   // 가장 인기많은 공모전: 조회수순 1위는 대표 카드, 나머지는 가로 레일.
   const { data: popularList } = generated.useListChallenges({
@@ -164,7 +177,24 @@ export function HomePage() {
   const popularContests = (popularList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
-  const [featuredPopular, ...popularRail] = popularContests;
+  // 대표 카드는 인기 공모전을 하나씩 돌아가며 크게 보여주고, 나머지는 그 다음 순서부터 레일에 놓는다.
+  // 마우스를 올리거나 포커스가 들어오면 멈춘다.
+  const [popularActive, setPopularActive] = useState(0);
+  const [popularPaused, setPopularPaused] = useState(false);
+  const popularCount = popularContests.length;
+  useEffect(() => {
+    if (popularCount < 2 || popularPaused) return;
+    const id = window.setInterval(
+      () => setPopularActive((index) => (index + 1) % popularCount),
+      POPULAR_ROTATE_MS,
+    );
+    return () => window.clearInterval(id);
+  }, [popularCount, popularPaused]);
+  const popularStart = popularCount > 0 ? popularActive % popularCount : 0;
+  const [featuredPopular, ...popularRail] = [
+    ...popularContests.slice(popularStart),
+    ...popularContests.slice(0, popularStart),
+  ];
   // 부트캠프 전용 분야가 없어 제목/분야 검색(q)으로 모은다. 결과가 없으면 섹션을 숨긴다.
   const { data: bootcampList } = generated.useListChallenges({
     q: BOOTCAMP_QUERY,
@@ -218,8 +248,12 @@ export function HomePage() {
                 />
                 <div style={{ height: 16 }} />
                 <Rail>
-                  {recommendationContests.slice(0, 4).map((contest) => (
-                    <ResponsiveContestCard key={contest.id} contest={contest} />
+                  {recommendationContests.slice(0, DESKTOP_GRID_COUNT).map((contest, index) => (
+                    <ResponsiveContestCard
+                      key={contest.id}
+                      contest={contest}
+                      desktopOnly={index >= MOBILE_GRID_COUNT}
+                    />
                   ))}
                 </Rail>
               </section>
@@ -278,21 +312,29 @@ export function HomePage() {
                 </MobileOnly>
                 <div style={{ height: 16 }} />
                 <DeadlineRail>
-                  {deadlineContests.map((contest) => (
+                  {deadlineContests.map((contest, index) => (
                     <ResponsiveContestCard
                       key={contest.id}
                       contest={contest}
                       mobileVariant="horizontal"
+                      desktopOnly={index >= MOBILE_GRID_COUNT}
                     />
                   ))}
                 </DeadlineRail>
               </section>
             )}
             {featuredPopular && (
-              <Popular aria-labelledby="home-popular-title">
+              <Popular
+                aria-labelledby="home-popular-title"
+                onMouseEnter={() => setPopularPaused(true)}
+                onMouseLeave={() => setPopularPaused(false)}
+                onFocus={() => setPopularPaused(true)}
+                onBlur={() => setPopularPaused(false)}
+              >
                 <PopularFeatured>
                   <SubHeading id="home-popular-title">가장 인기많은 공모전</SubHeading>
                   <FeaturedPoster
+                    key={featuredPopular.id}
                     href={contestHref(featuredPopular.id)}
                     aria-label={`${featuredPopular.title} 상세`}
                   >
@@ -318,9 +360,12 @@ export function HomePage() {
             )}
             {bootcampContests.length > 0 && (
               <Bootcamp aria-labelledby="home-bootcamp-title">
-                <BootcampHeading id="home-bootcamp-title">
-                  취준생에게 딱 맞는 부트 캠프!
-                </BootcampHeading>
+                <BootcampHeader>
+                  <BootcampHeading id="home-bootcamp-title">
+                    취준생에게 딱 맞는 부트 캠프!
+                  </BootcampHeading>
+                  <BootcampMore href={BOOTCAMP_HREF}>더보기 →</BootcampMore>
+                </BootcampHeader>
                 <RailSlot>
                   <ScrollRail as={BootcampRail}>
                     {bootcampContests.map((contest) => (
@@ -411,6 +456,11 @@ const PopularFeatured = styled.div({
   minWidth: 0,
   [mobile]: { flex: 'none' },
 });
+// 대표 카드가 다음 공모전으로 바뀔 때 작은 크기에서 커지며 나타난다.
+const featuredGrow = keyframes({
+  from: { opacity: 0, transform: 'scale(0.85)' },
+  to: { opacity: 1, transform: 'scale(1)' },
+});
 // Figma 1667:14320: 대표 카드는 포스터(298:366 비율) 아래쪽을 흰색 그라데이션으로 덮고 왼쪽 아래에 공모전 이름을 얹는다.
 const FeaturedPoster = styled(Link)({
   position: 'relative',
@@ -421,8 +471,13 @@ const FeaturedPoster = styled(Link)({
   background: c.gray100,
   overflow: 'hidden',
   transition: 'box-shadow 0.2s ease, transform 0.2s ease',
+  animation: `${featuredGrow} 0.5s ease`,
   '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgb(0 0 0 / 8%)' },
-  '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
+  '@media (prefers-reduced-motion: reduce)': {
+    transition: 'none',
+    transform: 'none',
+    animation: 'none',
+  },
   img: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
   // Figma Rectangle 289: 53% 지점 흰색 0 → 83% 지점 70%, 그 아래는 70% 유지.
   '&::after': {
@@ -476,6 +531,15 @@ const BootcampHeading = styled.h2({
   textAlign: 'center',
   [mobile]: textStyle.mSectionHeading,
 });
+// 제목은 가운데 그대로 두고 더보기는 오른쪽 끝에 붙인다(모바일은 SectionHeader처럼 좌우 배치).
+const BootcampHeader = styled.div({
+  position: 'relative',
+  width: '100%',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  [mobile]: { justifyContent: 'space-between' },
+});
 const BootcampRail = CardRail;
 // Figma Frame 546: 가로형 카드 세로 목록(간격 20).
 const LatestList = styled.section({
@@ -490,4 +554,9 @@ const More = styled(Link)({
   display: 'inline-flex',
   alignItems: 'center',
   gap: 2,
+});
+const BootcampMore = styled(More)({
+  position: 'absolute',
+  right: 0,
+  [mobile]: { position: 'static' },
 });

@@ -49,12 +49,25 @@ vi.mock('@/features/bookmarks/useBookmarks', () => ({
   useBookmarks: () => ({ bookmarks: [], toggleBookmark: vi.fn(), isToggling: false }),
 }));
 
+const recordViewMutate = vi.fn();
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ setQueryData: vi.fn() }),
+}));
+
 vi.mock('@semochal/api-client', () => ({
   generated: {
     useGetChallenge: vi.fn(),
     useListTeams: vi.fn(),
     useListSimilarChallenges: vi.fn(),
+    useRecordChallengeView: () => ({ mutate: recordViewMutate }),
+    getGetChallengeQueryKey: (id: string) => [`/challenges/${id}`],
   },
+}));
+
+vi.mock('./ChallengeInterestStats', () => ({
+  ChallengeInterestStats: ({ challengeId }: { challengeId: string }) => (
+    <div data-testid="interest-stats" data-challenge-id={challengeId} />
+  ),
 }));
 
 // jsdom은 IntersectionObserver를 제공하지 않는다 — 관찰 등록을 기록하고 가시성 변화를 수동으로 트리거한다.
@@ -121,6 +134,13 @@ describe('ContestDetailPage 사이드바 포스터', () => {
   });
 
   afterEach(() => cleanup());
+
+  it('상세 진입 시 조회 기록을 한 번만 보내고, 다시 렌더링돼도 재전송하지 않는다', () => {
+    const { rerender } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    rerender(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(recordViewMutate).toHaveBeenCalledTimes(1);
+    expect(recordViewMutate).toHaveBeenCalledWith({ id: CHALLENGE.id });
+  });
 
   it('Intro가 화면에 보이면 사이드바에 포스터를 표시하지 않는다', () => {
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
@@ -208,6 +228,32 @@ describe('ContestDetailPage 기업 프로필 진입점', () => {
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(screen.queryByRole('link', { name: CHALLENGE.organizer })).toBeNull();
     expect(screen.getByText(CHALLENGE.organizer)).not.toBeNull();
+  });
+});
+
+describe('ContestDetailPage 실시간 관심 현황 섹션', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    observers = [];
+    setChallengeQueries();
+  });
+
+  afterEach(() => cleanup());
+
+  it('실제 챌린지 정보 탭에 관심 현황 섹션을 노출한다', () => {
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    const section = screen.getByTestId('interest-stats');
+    expect(section.getAttribute('data-challenge-id')).toBe(CHALLENGE.id);
+  });
+
+  it('데모 상세(/contests/public-data)에는 관심 현황 섹션을 노출하지 않는다', () => {
+    render(<ContestDetailPage />);
+    expect(screen.queryByTestId('interest-stats')).toBeNull();
+  });
+
+  it('팀모집 탭에는 관심 현황 섹션을 노출하지 않는다', () => {
+    render(<ContestDetailPage challengeId={CHALLENGE.id} teamTab />);
+    expect(screen.queryByTestId('interest-stats')).toBeNull();
   });
 });
 

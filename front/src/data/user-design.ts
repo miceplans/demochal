@@ -17,6 +17,10 @@ export type Contest = {
   thumbnailUrl?: string | null;
   /** 총상금(만원). 없으면 카드에서 금액을 숨긴다. */
   prizeAmount?: number | null;
+  /** 누적 조회수. 응답에 없으면 카드에서 숨긴다. */
+  viewCount?: number;
+  /** 하트(북마크) 수. 응답에 없으면 카드에서 숨긴다. */
+  likeCount?: number;
 };
 export const contests: Contest[] = [
   { id: 'contest-1', title: '2025 공공데이터 활용 대회', category: 'IT/SW', days: 7, teams: 3 },
