@@ -356,19 +356,26 @@ export class ChallengesService {
     return challenge;
   }
 
-  async findById(id: string) {
+  /**
+   * 상세 화면 진입 1회를 조회로 기록한다(POST /challenges/{id}/views). 조회 이력(통계용)과
+   * 카드에 노출하는 누적 조회수(view_count, 인기순 정렬 키)를 한 트랜잭션에서 함께 올린다.
+   * GET 상세는 SSR 메타데이터·캐시 재조회로도 불려 조회수가 부풀므로 여기서만 센다.
+   */
+  async recordView(id: string) {
     const challenge = await this.getPublicOrThrow(id);
-    // Every detail fetch is a real "click" into the posting — see challengeViews' comment in schema.ts.
-    // 조회 이력(통계용)과 카드에 노출하는 누적 조회수(view_count, 인기순 정렬 키)를 함께 올린다.
-    const viewCount = await this.db.transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       await tx.insert(challengeViews).values({ challengeId: id });
       const [updated] = await tx
         .update(challenges)
         .set({ viewCount: sql`${challenges.viewCount} + 1` })
         .where(eq(challenges.id, id))
         .returning({ viewCount: challenges.viewCount });
-      return updated?.viewCount ?? challenge.viewCount + 1;
+      return { viewCount: updated?.viewCount ?? challenge.viewCount + 1 };
     });
+  }
+
+  async findById(id: string) {
+    const challenge = await this.getPublicOrThrow(id);
     // 포스터 공개 URL은 서버가 함께 내린다 — 클라이언트가 파일 API를 직접 호출하면 업로더 소유권 검사에 막힌다.
     const posterUrl = await this.filesService.resolvePublicUrl(challenge.posterFileId);
     const thumbnailUrl = await this.filesService.resolvePublicUrl(challenge.thumbnailFileId);
@@ -384,7 +391,6 @@ export class ChallengesService {
       .where(eq(bookmarks.challengeId, id));
     return {
       ...challenge,
-      viewCount,
       bookmarkCount: Number(bookmarkRow?.value ?? 0),
       posterUrl,
       thumbnailUrl,

@@ -974,6 +974,32 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Challenge' } }
 
+  /challenges/{id}/views:
+    post:
+      tags: [Challenges]
+      summary: 챌린지 상세 조회 기록
+      operationId: recordChallengeView
+      x-impl-status: implemented
+      security: []
+      description: |
+        상세 화면 진입 1회당 한 번 호출해 조회 이력과 누적 조회수(viewCount)를 1 올린다.
+        GET 상세는 SSR·캐시 재조회로도 불리므로 조회를 기록하지 않는다. 비공개/draft는 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 증가 후 누적 조회수
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [viewCount]
+                properties:
+                  viewCount: { type: integer }
+        '404': { $ref: '#/components/responses/NotFound' }
   /challenges/{id}/attachments/{fileId}/download:
     get:
       tags: [Challenges]

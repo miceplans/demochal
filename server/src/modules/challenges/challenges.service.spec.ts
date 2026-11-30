@@ -984,7 +984,6 @@ describe('ChallengesService.findById', () => {
     const row = { id: 'ch-1', applicationForm };
     const db = {
       select: vi.fn(() => queryChain([row])),
-      transaction: viewTransactionStub(),
     } as any;
     const service = new ChallengesService(db, {} as any, createFilesStub() as any);
 
@@ -997,7 +996,6 @@ describe('ChallengesService.findById', () => {
     const row = { id: 'ch-1', applicationForm: null };
     const db = {
       select: vi.fn(() => queryChain([row])),
-      transaction: viewTransactionStub(),
     } as any;
     const service = new ChallengesService(db, {} as any, createFilesStub() as any);
 
@@ -1009,16 +1007,14 @@ describe('ChallengesService.findById', () => {
 
 describe('ChallengesService.findById', () => {
   function createDetailService(rows: unknown[], files: ReturnType<typeof createFilesStub>) {
-    const db = { select: vi.fn(), transaction: viewTransactionStub() } as any;
+    const db = { select: vi.fn() } as any;
     db.select.mockImplementation(() => queryChain(rows));
     return new ChallengesService(db, {} as any, files as any);
   }
 
-  it('records the view, bumps view_count in the same transaction and returns both counters', async () => {
-    const values = vi.fn().mockResolvedValue(undefined);
-    const set = vi.fn();
-    const transaction = viewTransactionStub({ values, set, viewCount: 8 });
-    const db = { select: vi.fn(), transaction } as any;
+  it('returns stored viewCount and bookmarkCount without recording a view', async () => {
+    const transaction = vi.fn();
+    const db = { select: vi.fn(), transaction, insert: vi.fn(), update: vi.fn() } as any;
     db.select
       .mockImplementationOnce(() => queryChain([{ id: 'ch-1', posterFileId: null, viewCount: 7 }]))
       .mockImplementationOnce(() => queryChain([]))
@@ -1027,10 +1023,10 @@ describe('ChallengesService.findById', () => {
 
     const result = await service.findById('ch-1');
 
-    expect(transaction).toHaveBeenCalledTimes(1);
-    expect(values).toHaveBeenCalledWith({ challengeId: 'ch-1' });
-    expect(set).toHaveBeenCalledWith({ viewCount: expect.anything() });
-    expect(result).toMatchObject({ viewCount: 8, bookmarkCount: 3 });
+    expect(transaction).not.toHaveBeenCalled();
+    expect(db.insert).not.toHaveBeenCalled();
+    expect(db.update).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ viewCount: 7, bookmarkCount: 3 });
   });
 
   it('attaches the resolved posterUrl and thumbnailUrl next to the challenge row', async () => {
@@ -1066,7 +1062,6 @@ describe('ChallengesService.findById', () => {
       )
       .mockImplementationOnce(() => queryChain([{ name: '세모기관' }]))
       .mockImplementationOnce(() => queryChain([{ value: 0 }]));
-    db.transaction = viewTransactionStub();
     const service = new ChallengesService(db, {} as any, createFilesStub() as any);
 
     const result = await service.findById('ch-1');
@@ -1083,7 +1078,34 @@ describe('ChallengesService.findById', () => {
   });
 });
 
-/** findById의 조회 기록 트랜잭션(insert challenge_views + view_count 증가) 스텁. */
+describe('ChallengesService.recordView', () => {
+  it('records the view and bumps view_count in one transaction', async () => {
+    const values = vi.fn().mockResolvedValue(undefined);
+    const set = vi.fn();
+    const transaction = viewTransactionStub({ values, set, viewCount: 8 });
+    const db = {
+      select: vi.fn(() => queryChain([{ id: 'ch-1', viewCount: 7 }])),
+      transaction,
+    } as any;
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
+
+    await expect(service.recordView('ch-1')).resolves.toEqual({ viewCount: 8 });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(values).toHaveBeenCalledWith({ challengeId: 'ch-1' });
+    expect(set).toHaveBeenCalledWith({ viewCount: expect.anything() });
+  });
+
+  it('does not record a view for a non-public challenge', async () => {
+    const transaction = vi.fn();
+    const db = { select: vi.fn(() => queryChain([])), transaction } as any;
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
+
+    await expect(service.recordView('draft-id')).rejects.toThrow('챌린지를 찾을 수 없습니다.');
+    expect(transaction).not.toHaveBeenCalled();
+  });
+});
+
+/** recordView의 조회 기록 트랜잭션(insert challenge_views + view_count 증가) 스텁. */
 function viewTransactionStub({
   values = vi.fn().mockResolvedValue(undefined),
   set = vi.fn(),

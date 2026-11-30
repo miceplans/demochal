@@ -162,6 +162,7 @@ import type {
   PublicBusiness,
   PublicBusinessChallenge,
   PublishAdminChallenge200,
+  RecordChallengeView200,
   RefundRequest,
   RefundRequestResult,
   RegenerateMfaRecoveryCodesBody,
@@ -3903,6 +3904,101 @@ export function useListSimilarChallenges<TData = Awaited<ReturnType<typeof listS
 
 
 
+
+export type recordChallengeViewResponse200 = {
+  data: RecordChallengeView200
+  status: 200
+}
+
+export type recordChallengeViewResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type recordChallengeViewResponseSuccess = (recordChallengeViewResponse200) & {
+  headers: Headers;
+};
+export type recordChallengeViewResponseError = (recordChallengeViewResponse404) & {
+  headers: Headers;
+};
+
+export type recordChallengeViewResponse = (recordChallengeViewResponseSuccess | recordChallengeViewResponseError)
+
+export const getRecordChallengeViewUrl = (id: string,) => {
+
+
+
+
+  return `/challenges/${id}/views`
+}
+
+/**
+ * 상세 화면 진입 1회당 한 번 호출해 조회 이력과 누적 조회수(viewCount)를 1 올린다.
+ * GET 상세는 SSR·캐시 재조회로도 불리므로 조회를 기록하지 않는다. 비공개/draft는 404.
+ * @summary 챌린지 상세 조회 기록
+ */
+export const recordChallengeView = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<recordChallengeViewResponse> => {
+
+  return apiFetch<recordChallengeViewResponse>(getRecordChallengeViewUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRecordChallengeViewMutationKey = () => ['recordChallengeView'] as const;
+
+export const getRecordChallengeViewMutationOptions = <TError = NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordChallengeView>>, TError,RecordChallengeViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordChallengeView>>, TError,RecordChallengeViewMutationVariables, TContext> => {
+
+const mutationKey = getRecordChallengeViewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordChallengeView>>, RecordChallengeViewMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  recordChallengeView(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordChallengeViewMutationResult = NonNullable<Awaited<ReturnType<typeof recordChallengeView>>>
+
+    export type RecordChallengeViewMutationError = NotFoundResponse
+    export type RecordChallengeViewMutationVariables = {id: string}
+
+    /**
+ * @summary 챌린지 상세 조회 기록
+ */
+export const useRecordChallengeView = <TError = NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordChallengeView>>, TError,RecordChallengeViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordChallengeView>>,
+        TError,
+        RecordChallengeViewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordChallengeViewMutationOptions(options), queryClient);
+    }
 
 export type getChallengeAttachmentDownloadResponse200 = {
   data: GetChallengeAttachmentDownload200
