@@ -261,7 +261,6 @@ describe('BusinessesService.register', () => {
     expect(result).not.toHaveProperty('registrationLookupUnavailable');
     // 자동 승인으로 생성되며, 국세청 조회 결과는 기록하지 않는다.
     expect(db.inserted[0]).toMatchObject({ verificationStatus: 'verified' });
-    expect(db.inserted[0]).not.toHaveProperty('ntsResult');
   });
 
   it('rejects missing or malformed company numbers before creating a business', async () => {

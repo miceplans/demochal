@@ -97,9 +97,7 @@ export class AdminVerificationsService {
             ? 'success'
             : businessVerifications.some((row) => row.status === 'rejected')
               ? 'failed'
-              : business.ntsResult === 'registered'
-                ? 'success'
-                : 'unrecognized';
+              : 'unrecognized';
       const appliedAt = latest?.createdAt ?? business.createdAt;
       return {
         id: business.id,

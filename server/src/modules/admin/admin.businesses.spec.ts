@@ -14,7 +14,6 @@ describe('AdminService — businesses', () => {
     type: '비영리' as string | null,
     registrationNumber: '123-45-67890',
     verificationStatus: 'pending',
-    ntsResult: null as string | null,
     createdAt: new Date('2026-09-01T00:00:00Z'),
   };
   const statCounts = [[{ count: 1 }], [{ count: 1 }], [{ count: 0 }]];
@@ -44,19 +43,15 @@ describe('AdminService — businesses', () => {
     expect(result.items[0]?.type).toBe('미지정');
   });
 
-  it('shows NTS success for a business whose registration lookup succeeded at sign-up', async () => {
+  it('shows NTS unrecognized for an auto-verified business without verification requests', async () => {
     const { db } = createDbStub({
-      select: [
-        ...statCounts,
-        [{ ...businessListRow, verificationStatus: 'verified', ntsResult: 'registered' }],
-        [],
-      ],
+      select: [...statCounts, [{ ...businessListRow, verificationStatus: 'verified' }], []],
     });
     const { service } = createService(db);
 
     const result = await service.listBusinesses();
 
-    expect(result.items[0]).toMatchObject({ nts: 'success', verificationId: null });
+    expect(result.items[0]).toMatchObject({ nts: 'unrecognized', verificationId: null });
   });
 
   it('returns the latest verification id so approve/reject target the request, not the business', async () => {

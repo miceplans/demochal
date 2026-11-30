@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(49);
+    expect(journal.entries).toHaveLength(50);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -739,5 +739,19 @@ describe('0047_core_foreign_key_indexes migration', () => {
     expect(sql()).toContain(
       `CREATE INDEX IF NOT EXISTS "${name}_${column}_idx" ON "${name}" ("${column}");`,
     );
+  });
+});
+
+describe('0049_drop_business_nts_result migration', () => {
+  it('drops only the unused businesses.nts_result column', () => {
+    const tag = journal.entries[49]?.tag;
+    expect(tag).toBe('0049_drop_business_nts_result');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('ALTER TABLE "businesses" DROP COLUMN IF EXISTS "nts_result";');
+    expect(sql).not.toMatch(/DROP TABLE/);
+    expect(getTableConfig(schema.businesses).columns.map((c) => c.name)).not.toContain(
+      'nts_result',
+    );
+    expect(journal.entries[49]!.when).toBeGreaterThan(journal.entries[48]!.when);
   });
 });
