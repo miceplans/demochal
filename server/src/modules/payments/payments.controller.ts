@@ -28,7 +28,7 @@ export class PaymentsController {
   @Post('confirm')
   @HttpCode(200)
   async confirm(@Body() dto: ConfirmPaymentDto, @CurrentUser() user: AuthenticatedUser) {
-    // TOSS_PAYMENTS_ENABLED는 토스만 연다 — 같은 엔드포인트를 쓰는 네이버페이는 전체 스위치를 따른다.
+    // 토스·네이버페이 모두 PAYMENTS_ENABLED 하나를 따른다. 토스는 운영 live 키 검사가 추가된다.
     if (dto.provider === 'naverpay') assertPaymentsEnabled();
     else assertTossPaymentsEnabled();
     return this.paymentsService.confirmPayment(user.id, dto);

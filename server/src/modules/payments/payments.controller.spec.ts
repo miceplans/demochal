@@ -192,7 +192,6 @@ describe('PaymentsController — PAYMENTS_ENABLED=false', () => {
 
   afterEach(() => {
     env.paymentsEnabled = true;
-    env.tossPaymentsEnabled = false;
   });
 
   it('rejects new payment confirmations and registrations with 503 without calling the service', async () => {
@@ -213,32 +212,6 @@ describe('PaymentsController — PAYMENTS_ENABLED=false', () => {
     expect(paymentsService.confirmPayment).not.toHaveBeenCalled();
     expect(paymentsService.registerKcpTransaction).not.toHaveBeenCalled();
     expect(paymentsService.confirmKcpPayment).not.toHaveBeenCalled();
-  });
-
-  it('opens only Toss confirmations when TOSS_PAYMENTS_ENABLED is true', async () => {
-    env.paymentsEnabled = false;
-    env.tossPaymentsEnabled = true;
-    const { controller, paymentsService } = createDisabledController();
-    const user = { id: 'user-1' } as never;
-    const tossDto = { orderId: 'o', paymentKey: 'k', amount: 1000 } as never;
-
-    await controller.confirm(tossDto, user);
-    expect(paymentsService.confirmPayment).toHaveBeenCalledWith('user-1', tossDto);
-
-    await expect(
-      controller.confirm({ orderId: 'o', provider: 'naverpay', paymentId: 'p' } as never, user),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    await expect(
-      controller.registerKcp({ orderId: 'o', orderName: 'n', flow: 'ad' }, user),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    await expect(
-      controller.confirmKcp({ orderId: 'o', encData: 'e', encInfo: 'i' } as never, user),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    await expect(controller.handleKcpMobileReturn({})).resolves.toEqual({
-      outcome: 'failed',
-      code: 'payments_disabled',
-    });
-    expect(paymentsService.confirmPayment).toHaveBeenCalledTimes(1);
   });
 
   it('turns the public KCP mobile return into a failed outcome instead of approving', async () => {
@@ -294,18 +267,14 @@ describe('PaymentsController — production requires live credentials', () => {
   }
 
   afterEach(() => {
-    Object.assign(env, original, { paymentsEnabled: true, tossPaymentsEnabled: false });
+    Object.assign(env, original, { paymentsEnabled: true });
   });
 
-  it.each([
-    ['PAYMENTS_ENABLED', true, false],
-    ['TOSS_PAYMENTS_ENABLED', false, true],
-  ])('rejects Toss test keys opened by %s', async (_label, paymentsEnabled, tossOnly) => {
+  it('rejects Toss test keys in production even when PAYMENTS_ENABLED is true', async () => {
     Object.assign(env, {
       nodeEnv: 'production',
       tossSecretKey: 'test_sk_x',
-      paymentsEnabled,
-      tossPaymentsEnabled: tossOnly,
+      paymentsEnabled: true,
     });
     const { controller, paymentsService } = create();
 
