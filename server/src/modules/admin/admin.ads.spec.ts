@@ -193,7 +193,7 @@ describe('AdminService — publishChallenge', () => {
       id: 'c1',
       status: 'published',
     });
-    expect(setCalls[0]).toEqual([{ status: 'published' }]);
+    expect(setCalls[0]).toEqual([{ status: 'published', publishedAt: expect.any(Date) }]);
   });
 
   it('refuses a non-draft challenge with 409', async () => {

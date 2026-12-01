@@ -536,6 +536,7 @@ export class ChallengesService {
         inquiryContact: dto.inquiryContact,
         visibility: dto.visibility ?? 'public',
         status,
+        publishedAt: status === 'published' ? new Date() : null,
       })
       .returning();
     return challenge;
@@ -667,7 +668,10 @@ export class ChallengesService {
 
     const [updated] = await this.db
       .update(challenges)
-      .set({ status: dto.status })
+      .set({
+        status: dto.status,
+        ...(dto.status === 'published' ? { publishedAt: new Date() } : {}),
+      })
       .where(eq(challenges.id, id))
       .returning();
     return updated;

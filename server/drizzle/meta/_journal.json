@@ -336,6 +336,13 @@
       "when": 1795677772000,
       "tag": "0048_challenge_view_count_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795677832000,
+      "tag": "0049_challenge_published_at",
+      "breakpoints": true
     }
   ]
 }
