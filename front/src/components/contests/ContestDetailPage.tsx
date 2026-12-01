@@ -35,6 +35,7 @@ import { generated } from '@semochal/api-client';
 import type { Contest } from '@/data/user-design';
 import { desktopContests, contests, contestDetail } from '@/data/user-design';
 import { daysUntil, isPastDeadline } from '@/lib/date';
+import { claimChallengeView } from '@/lib/view-dedupe';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
 import {
@@ -88,6 +89,8 @@ export function ContestDetailPage({
   useEffect(() => {
     if (!challengeId || recordedViewId.current === challengeId) return;
     recordedViewId.current = challengeId;
+    // 새로고침·재방문으로 같은 브라우저가 30분 안에 다시 열면 조회로 세지 않는다.
+    if (!claimChallengeView(challengeId)) return;
     recordViewMutate({ id: challengeId });
   }, [challengeId, recordViewMutate]);
   // 상세 포스터는 사용자가 크롭한 썸네일을 우선 쓴다 — 원본은 썸네일이 없는 레거시 공고의 폰백이다.
