@@ -1,4 +1,5 @@
-// 유저 페이지 목업 데이터 — Figma "세모챌" 디자인 기반. 실제 데이터는 유저 API 연동 시 교체 (TODO).
+// 유저 화면 공용 상수(분류·선택지)와 카드 타입. contests/desktopContests/teams 배열은
+// 관리자 광고 지면 미리보기(AdminAdPricingScreen)의 자리 채움 카드로만 쓴다 — 사용자 화면에 노출하지 않는다.
 // 분류 값은 서버 DTO enum과 1:1 — api-client 공개 타입에서 파생해 폼/필터가 캐스트 없이 쓸 수 있다.
 import type { generated } from '@semochal/api-client';
 
@@ -196,9 +197,8 @@ export const skillCatalog = [
   'Flutter',
   'Unity',
 ];
-// TODO: '선호 역할'(roles)/'참가 대상'(audience) 칩 그룹은 서버에 저장·조회하는 필드가
-// 없어(zustand 로컬 상태만 바뀌는 죽은 UI) 제거했다. users 스키마에 해당 값을 저장하는
-// API가 생기면 그룹을 되살리고 아래 useUserStore의 roles/audience도 함께 복원한다.
+// '선호 역할'/'참가 대상' 칩 그룹은 저장·활용하는 서버 기능이 없어(추천·알림이 쓰지 않음) 제거했다.
+// 관심사는 서버 users.interests(GET/PUT /interests)에 저장되는 '챌린지 분야'만 받는다.
 export const preferenceGroups = [
   {
     key: 'interests' as const,
@@ -242,37 +242,3 @@ export const notificationSettings = [
     ],
   },
 ];
-
-// --- 마이페이지 ---
-
-// --- 지원현황 ---
-
-// --- 알림 ---
-
-// --- 챌린지 상세 ---
-
-export const contestDetail = {
-  title: '2025 공공데이터 활용 창업 대회',
-  org: '한국데이터산업진흥원',
-  eligibility: '대학(원)생 및 일반인 누구나 참여 가능',
-  period: '2025.06.01 ~ 2025.07.15',
-  dday: 'D-3',
-  deadline: '2025.07.15',
-  prizeTotal: '3,600만원',
-  teamSize: '2~5인',
-  poster: '/mock/mock-poster.png',
-  sections: [
-    {
-      title: '자격 / 대상',
-      body: '대학(원)생 및 일반인 누구나 참여 가능\n팀 구성: 2~5인 (필수)',
-    },
-    {
-      title: '일정',
-      body: '접수기간: 2025.06.01 ~ 2025.07.15\n1차 심사: 2025.07.30\n최종 발표: 2025.08.20',
-    },
-    {
-      title: '상금',
-      body: '대상 1팀: 1,000만원\n최우수상 2팀: 각 500만원\n우수상 3팀: 각 300만원',
-    },
-  ] as { title: string; body: string }[],
-};

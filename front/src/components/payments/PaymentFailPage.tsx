@@ -65,7 +65,7 @@ export function PaymentFailPage() {
       <Title>결제를 완료하지 못했어요</Title>
       <Description>{message ?? '결제가 취소됐거나 중단됐어요. 다시 시도해주세요.'}</Description>
       <Actions>
-        <Button onClick={() => router.push(isAdFlow ? adHome : '/contests/public-data')}>
+        <Button onClick={() => router.push(isAdFlow ? adHome : '/explore')}>
           {isAdFlow ? adHomeLabel : '다시 신청하기'}
         </Button>
         <Button onClick={() => router.push('/')} tone="outline">

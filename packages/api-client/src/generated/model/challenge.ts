@@ -141,8 +141,6 @@ export interface Challenge {
   /** 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지 응답에 포함된다 */
   bookmarkCount?: number;
   organizer?: string;
-  /** 지원 자격 */
-  eligibility?: string;
   hashtags?: string[];
   /** 세모챌 내 신청폼 | 외부 링크. seMOchall은 추천 노출 순위 부스트 대상 */
   recruitMethod?: ChallengeRecruitMethod;

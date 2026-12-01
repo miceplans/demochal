@@ -24,6 +24,7 @@ export function VirtualList<T>({
 }: VirtualListProps<T>) {
   const parentRef = useRef<HTMLDivElement>(null);
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual은 메모이즈할 수 없는 함수를 돌려줘 React Compiler가 이 컴포넌트를 건너뛴다(의도된 사용).
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,

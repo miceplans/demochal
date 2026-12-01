@@ -46,6 +46,7 @@ export function LocationMap(props: LocationMapProps) {
     if (!query)
       return (
         <Placeholder>
+          {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 아이콘(경로가 prop·상수로 조합됨)이라 next/image의 고정 크기 계약과 맞지 않는다. */}
           <img src={`${ICON}/pin.svg`} alt="" width={24} height={24} />
           <span>위치가 아직 없어요</span>
         </Placeholder>

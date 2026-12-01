@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import styled from '@emotion/styled';
@@ -182,7 +183,7 @@ export function PaymentSuccessPage() {
         <Title>결제를 완료하지 못했어요</Title>
         <Description>결제 정보가 올바르지 않아요. 다시 신청해주세요.</Description>
         <Actions>
-          <Button onClick={() => router.push(isAdFlow ? '/biz/ads' : '/contests/public-data')}>
+          <Button onClick={() => router.push(isAdFlow ? '/biz/ads' : '/explore')}>
             {isAdFlow ? '광고 관리로 이동' : '다시 신청하기'}
           </Button>
         </Actions>
@@ -201,7 +202,7 @@ export function PaymentSuccessPage() {
       {state === 'paid' && (
         <PaidBlock>
           <PaidBadge aria-hidden="true">
-            <img src="/assets/icons/check.svg" alt="" width={28} height={28} />
+            <Image src="/assets/icons/check.svg" alt="" width={28} height={28} />
           </PaidBadge>
           <Title>결제가 완료됐어요</Title>
           <Description>
@@ -229,7 +230,7 @@ export function PaymentSuccessPage() {
             >
               {isAdFlow ? adHomeLabel : '내 신청 보기'}
             </Button>
-            <Button onClick={() => router.push(isAdFlow ? adHome : '/contests/public-data')}>
+            <Button onClick={() => router.push(isAdFlow ? adHome : '/explore')}>
               {isAdFlow ? adHomeLabel : '다시 신청하기'}
             </Button>
           </Actions>

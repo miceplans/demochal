@@ -28,6 +28,7 @@ vi.mock('@/components/common/Primitives', () => {
     Muted: Passthrough,
     Title: Passthrough,
     Tag: Passthrough,
+    // eslint-disable-next-line @next/next/no-img-element -- 테스트용 Icon 목이라 최적화 대상이 아니다.
     Icon: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
     IconButton: Passthrough,
     HeartIcon: () => null,
@@ -250,11 +251,6 @@ describe('ContestDetailPage 실시간 관심 현황 섹션', () => {
     expect(section.getAttribute('data-challenge-id')).toBe(CHALLENGE.id);
   });
 
-  it('데모 상세(/contests/public-data)에는 관심 현황 섹션을 노출하지 않는다', () => {
-    render(<ContestDetailPage />);
-    expect(screen.queryByTestId('interest-stats')).toBeNull();
-  });
-
   it('팀모집 탭에는 관심 현황 섹션을 노출하지 않는다', () => {
     render(<ContestDetailPage challengeId={CHALLENGE.id} teamTab />);
     expect(screen.queryByTestId('interest-stats')).toBeNull();
@@ -384,12 +380,12 @@ describe('ContestDetailPage 모집 중인 팀 섹션', () => {
     expect(hrefs).toContain(`/contests/${CHALLENGE.id}/teams`);
   });
 
-  it('데모 상세(/contests/public-data)에도 팀 섹션을 표시한다', () => {
+  it('챌린지를 불러오기 전에는 목데이터로 채우지 않고 로딩 안내만 보인다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({ data: undefined } as never);
     setTeams([TEAM]);
-    render(<ContestDetailPage />);
-    expect(screen.getByText('모집 중인 팀')).not.toBeNull();
-    expect(screen.getByText('주말 러너스')).not.toBeNull();
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByText('챌린지를 불러오는 중이에요')).not.toBeNull();
+    expect(screen.queryByText('주말 러너스')).toBeNull();
   });
 
   it('팀 목록을 불러오는 동안에는 섹션을 표시하지 않는다', () => {
