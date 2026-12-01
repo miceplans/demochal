@@ -9,12 +9,14 @@ import { InputSecurityBoundary } from '@/components/common/InputSecurityBoundary
 import { MaintenanceGate } from '@/components/common/MaintenanceGate';
 import { OnboardingGate } from '@/components/common/OnboardingGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { NavigationTracker } from '@/lib/navigation-history';
 import { theme } from '@/styles/theme';
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <EmotionRegistry>
       <ThemeProvider theme={theme}>
+        <NavigationTracker />
         <ToastProvider>
           <InputSecurityBoundary>
             <MaintenanceGate>

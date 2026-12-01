@@ -278,7 +278,7 @@ export function ContestDetailPage({
   if (challengeId && !challenge) {
     // 로딩 중이거나 조회 실패 — 목데이터로 대신 채우지 않는다(에러 토스트는 전역 QueryCache가 띄운다).
     return (
-      <UserShell title="챌린지 상세" back="/explore">
+      <UserShell title="챌린지 상세" back="/explore" backToPrevious>
         <Content>
           <Muted>
             {challengeQuery.isError ? '챌린지를 불러오지 못했어요' : '챌린지를 불러오는 중이에요'}
@@ -288,7 +288,7 @@ export function ContestDetailPage({
     );
   }
   return (
-    <UserShell title="챌린지 상세" back="/explore">
+    <UserShell title="챌린지 상세" back="/explore" backToPrevious>
       <Content>
         <Intro ref={introRef}>
           <div className="cover" aria-hidden="true">

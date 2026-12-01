@@ -11,6 +11,7 @@ import { useUserStore } from '@/stores/useUserStore';
 import { useNotificationStream } from '@/lib/useNotificationStream';
 import { categories, roles } from '@/data/user-design';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { hasInAppHistory } from '@/lib/navigation-history';
 
 const Brand = styled(Link)({
   display: 'inline-flex',
@@ -340,6 +341,7 @@ export function UserShell({
   hideMobileHeader = false,
   hideMobileTitle = false,
   back = '/my',
+  backToPrevious = false,
 }: {
   children: ReactNode;
   title?: string;
@@ -349,7 +351,10 @@ export function UserShell({
   hideMobileHeader?: boolean;
   hideMobileTitle?: boolean;
   back?: string;
+  /** true면 앱 안에서 들어온 경우 뒤로가기가 직전 화면으로 돌아가고, 직접 진입이면 `back`으로 이동한다. */
+  backToPrevious?: boolean;
 }) {
+  const router = useRouter();
   const path = usePathname();
   const [subNav, setSubNav] = useState<{ key: 'explore' | 'teams'; left: number } | null>(null);
   useEffect(() => {
@@ -486,7 +491,15 @@ export function UserShell({
         <MobileHeader>
           {title || hideMobileTitle ? (
             <MobileTitleBar>
-              <MobileBackLink href={back} aria-label="뒤로가기">
+              <MobileBackLink
+                href={back}
+                aria-label="뒤로가기"
+                onClick={(e) => {
+                  if (!backToPrevious || !hasInAppHistory()) return;
+                  e.preventDefault();
+                  router.back();
+                }}
+              >
                 ‹
               </MobileBackLink>
               <MobileTitle aria-hidden={hideMobileTitle}>
