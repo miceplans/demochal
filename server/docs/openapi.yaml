@@ -1126,7 +1126,7 @@ paths:
       description: |
         팀 지원자 관리 화면(`/my/teams/public-data`). 내가 리더인 팀과 그 지원자 목록(팀장 본인 행 제외).
         각 팀에 연결된 챌린지의 공개 포스터 URL을 포함한다(없거나 공개 준비 상태가 아니면 null).
-        지원자별 합격/불합격 결정은 `PATCH /teams/{id}/members/{memberId}`로 저장한다.
+        지원자 합격/불합격 결정은 `POST /teams/{id}/members/decisions`로 한 번에 저장한다.
       responses:
         '200':
           description: 내가 리더인 팀 목록 (members 포함)
@@ -1335,6 +1335,37 @@ paths:
         '400': { description: 팀장 본인의 행을 결정하거나 요청 본문이 유효하지 않음 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 팀장/관리자가 아님 }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /teams/{id}/members/decisions:
+    post:
+      tags: [Teams]
+      summary: 팀 지원자 합격/불합격 일괄 결정
+      operationId: decideTeamMembers
+      x-impl-status: implemented
+      description: |
+        팀 지원자 관리 화면의 "결과 전송하기"를 한 트랜잭션으로 저장한다. 팀장(또는 관리자)만 호출할 수 있다.
+        결정·정원 검사·`team_matching` 알림이 전부 반영되거나 하나라도 실패하면 전부 롤백된다.
+        `chatLink`는 이번에 합격한 지원자에게만 저장·전달하고, 불합격이면 저장된 링크를 지운다.
+        팀장 본인의 행, 같은 지원자 중복, 정원 초과는 400, 초대(`invited`) 수락은 403(본인만 가능).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecideTeamMembersRequest' }
+      responses:
+        '200':
+          description: 변경된 팀원 행 목록(요청 순서)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamMember' } }
+        '400': { description: 팀장 본인 행·중복 지원자·정원 초과 또는 요청 본문이 유효하지 않음 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 팀장/관리자가 아니거나 초대를 대신 수락하려 함 }
         '404': { $ref: '#/components/responses/NotFound' }
 
   # ---------------------------------------------------------------- Applications
@@ -4548,6 +4579,22 @@ components:
         createdAt: { type: string, format: date-time }
         teamTitle: { type: string, description: 'listMyTeamApplications 응답 전용' }
         challengeTitle: { type: string, description: 'listMyTeamApplications 응답 전용' }
+    DecideTeamMembersRequest:
+      type: object
+      required: [decisions]
+      properties:
+        decisions:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [memberId, status]
+            properties:
+              memberId: { type: string, format: uuid }
+              status: { type: string, enum: [accepted, rejected] }
+        chatLink:
+          { type: string, maxLength: 500, description: 이번 합격자 전원에게 전송할 채팅방 링크 }
     UpdateTeamMemberRequest:
       type: object
       required: [status]

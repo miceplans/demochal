@@ -23,6 +23,7 @@ import { validateFormAnswers } from '../applications/form-answers.js';
 import type { CreateTeamDto } from './dto/create-team.dto.js';
 import type { InviteTeamDto } from './dto/invite-team.dto.js';
 import type { JoinTeamDto } from './dto/join-team.dto.js';
+import type { DecideTeamMembersDto } from './dto/decide-team-members.dto.js';
 import type { UpdateTeamMemberDto } from './dto/update-team-member.dto.js';
 
 export interface TeamListFilters {
@@ -640,5 +641,83 @@ export class TeamsService {
       });
     }
     return updated;
+  }
+
+  /**
+   * 팀 지원자 합격/불합격 일괄 결정. 팀장(또는 관리자)만 호출할 수 있고, 결정·정원 검사·알림을
+   * 한 트랜잭션으로 처리해 일부만 반영되는 상태를 만들지 않는다. 하나라도 유효하지 않으면 전부 롤백된다.
+   */
+  async decideMembers(teamId: string, dto: DecideTeamMembersDto, user: AuthenticatedUser) {
+    const [team] = await this.db.select().from(teams).where(eq(teams.id, teamId)).limit(1);
+    if (!team) throw new NotFoundException('팀을 찾을 수 없습니다.');
+    if (team.leaderUserId !== user.id && user.role !== 'admin') {
+      throw new ForbiddenException('팀 리더만 가입 신청을 처리할 수 있습니다.');
+    }
+    const memberIds = dto.decisions.map((decision) => decision.memberId);
+    if (new Set(memberIds).size !== memberIds.length) {
+      throw new BadRequestException('같은 지원자를 한 번에 두 번 결정할 수 없습니다.');
+    }
+
+    return this.db.transaction(async (tx) => {
+      // 단건 결정과 같은 잠금 — 동시 수락이 같은 확정 인원을 읽고 함께 통과하지 못하게 직렬화한다.
+      await tx.execute(sql`select 1 from ${teams} where ${teams.id} = ${teamId} for update`);
+      const members = await tx
+        .select()
+        .from(teamMembers)
+        .where(and(eq(teamMembers.teamId, teamId), inArray(teamMembers.id, memberIds)));
+      const byId = new Map(members.map((member) => [member.id, member]));
+      for (const decision of dto.decisions) {
+        const member = byId.get(decision.memberId);
+        if (!member) throw new NotFoundException('팀원을 찾을 수 없습니다.');
+        if (member.userId === team.leaderUserId) {
+          throw new BadRequestException('리더는 자신의 멤버십을 변경할 수 없습니다.');
+        }
+        if (member.status === 'invited' && decision.status === 'accepted') {
+          throw new ForbiddenException('초대받은 본인만 초대를 수락할 수 있습니다.');
+        }
+      }
+
+      const newlyAccepted = dto.decisions.filter(
+        (decision) =>
+          decision.status === 'accepted' && byId.get(decision.memberId)?.status !== 'accepted',
+      ).length;
+      if (newlyAccepted > 0) {
+        const [confirmed] = await tx
+          .select({ total: count() })
+          .from(teamMembers)
+          .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.status, 'accepted')));
+        const capacity = 1 + team.openRoles.reduce((sum, slot) => sum + slot.count, 0);
+        if (Number(confirmed?.total ?? 0) + newlyAccepted > capacity) {
+          throw new BadRequestException('팀 정원이 가득 차 더 이상 수락할 수 없습니다.');
+        }
+      }
+
+      const updated: (typeof teamMembers.$inferSelect)[] = [];
+      for (const decision of dto.decisions) {
+        const member = byId.get(decision.memberId)!;
+        const accepted = decision.status === 'accepted';
+        const [row] = await tx
+          .update(teamMembers)
+          .set({
+            status: decision.status,
+            // 불합격으로 바뀌면 이전에 저장된 링크를 지워 합격자 전용 정보가 남지 않게 한다.
+            chatLink: accepted ? (dto.chatLink ?? member.chatLink) : null,
+          })
+          .where(eq(teamMembers.id, member.id))
+          .returning();
+        if (row) updated.push(row);
+        await this.notificationsService.create(
+          member.userId,
+          'team_matching',
+          {
+            teamId,
+            status: decision.status,
+            ...(accepted && dto.chatLink ? { chatLink: dto.chatLink } : {}),
+          },
+          tx,
+        );
+      }
+      return updated;
+    });
   }
 }

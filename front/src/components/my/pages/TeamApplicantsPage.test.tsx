@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@emotion/react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { theme } from '@/styles/theme';
 import { TeamApplicantsPage } from './TeamApplicantsPage';
 
 const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
+  decideMembers: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
   meLoaded: true,
@@ -67,7 +68,9 @@ vi.mock('@semochal/api-client', () => ({
     }),
     getListMyNotificationsQueryKey: () => ['notifications'],
     useMarkNotificationRead: () => ({ mutate: vi.fn(), isPending: false }),
-    useUpdateTeamMember: () => ({ mutate: vi.fn(), isPending: false }),
+    useDecideTeamMembers: () => ({ mutateAsync: mocks.decideMembers, isPending: false }),
+    getListManagedTeamsQueryKey: () => ['managedTeams'],
+    getListMyTeamApplicationsQueryKey: () => ['myTeamApplications'],
     getGetMyAuthInfoQueryKey: () => ['myAuthInfo'],
   },
 }));
@@ -131,5 +134,78 @@ describe('TeamApplicantsPage 지원현황 표', () => {
     expect(screen.getByText('성이름')).toBeTruthy();
     expect(screen.getByText('프론트엔드')).toBeTruthy();
     expect(screen.getByRole('combobox', { name: '성이름 결과' })).toBeTruthy();
+  });
+
+  function renderPage() {
+    render(
+      <ThemeProvider theme={theme}>
+        <QueryClientProvider client={new QueryClient()}>
+          <TeamApplicantsPage />
+        </QueryClientProvider>
+      </ThemeProvider>,
+    );
+  }
+
+  function choose(name: string, result: string) {
+    fireEvent.click(screen.getByRole('combobox', { name: `${name} 결과` }));
+    fireEvent.click(screen.getByRole('option', { name: result }));
+  }
+
+  function sendWithLink(link: string) {
+    fireEvent.click(screen.getByRole('button', { name: '결과 전송하기' }));
+    fireEvent.change(screen.getByLabelText('채팅방 링크'), { target: { value: link } });
+    fireEvent.click(screen.getByRole('button', { name: '확인' }));
+  }
+
+  const twoApplicants = () => [
+    {
+      id: 'team-1',
+      title: '테스트 팀',
+      members: [
+        { id: 'member-1', name: '합격자', role: '기획', status: 'pending' },
+        { id: 'member-2', name: '불합격자', role: '개발', status: 'pending' },
+      ],
+    },
+  ];
+
+  it('결과를 한 번의 일괄 요청으로 전송한다', async () => {
+    mocks.managedTeams = twoApplicants();
+    mocks.decideMembers.mockResolvedValue({ status: 200, data: [] });
+    renderPage();
+
+    choose('합격자', '합격');
+    choose('불합격자', '불합격');
+    sendWithLink('https://open.kakao.com/o/abc');
+
+    await waitFor(() => expect(mocks.decideMembers).toHaveBeenCalledTimes(1));
+    expect(mocks.decideMembers).toHaveBeenCalledWith({
+      id: 'team-1',
+      data: {
+        decisions: [
+          { memberId: 'member-1', status: 'accepted' },
+          { memberId: 'member-2', status: 'rejected' },
+        ],
+        chatLink: 'https://open.kakao.com/o/abc',
+      },
+    });
+    await waitFor(() => expect(mocks.success).toHaveBeenCalled());
+  });
+
+  it('일괄 요청이 실패하면 이번에 결정한 지원자 전원을 전송 실패로 표시한다', async () => {
+    mocks.managedTeams = twoApplicants();
+    mocks.decideMembers.mockRejectedValue(new Error('capacity'));
+    renderPage();
+
+    choose('합격자', '합격');
+    choose('불합격자', '불합격');
+    sendWithLink('https://open.kakao.com/o/abc');
+
+    await waitFor(() =>
+      expect(mocks.error).toHaveBeenCalledWith(
+        '2명에게 결과를 전송하지 못했어요',
+        '다시 시도해주세요',
+      ),
+    );
+    expect(screen.getAllByText('전송 실패')).toHaveLength(2);
   });
 });
