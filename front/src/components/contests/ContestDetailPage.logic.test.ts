@@ -22,4 +22,19 @@ describe('buildDeadlineIcs', () => {
     expect(ics).toContain('SUMMARY:[접수 마감] AI\\, 데이터\\; 공모전');
     expect(ics.split('\r\n')[0]).toBe('BEGIN:VCALENDAR');
   });
+
+  it('75옥텟을 넘는 줄은 UTF-8 문자를 쪼개지 않고 접는다', () => {
+    const long = buildDeadlineIcs({
+      id: 'c-2',
+      title: '가'.repeat(60),
+      endDate: '2026-12-14T14:59:00.000Z',
+      url: 'https://www.semochall.com/contests/c-2',
+      period: '',
+      now: 0,
+    });
+    const encoder = new TextEncoder();
+    for (const line of long.split('\r\n'))
+      expect(encoder.encode(line).length).toBeLessThanOrEqual(75);
+    expect(long.replace(/\r\n /g, '')).toContain(`SUMMARY:[접수 마감] ${'가'.repeat(60)}`);
+  });
 });

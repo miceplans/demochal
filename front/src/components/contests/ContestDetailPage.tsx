@@ -350,6 +350,9 @@ export function ContestDetailPage({
                     type="button"
                     aria-pressed={saved}
                     disabled={!isBookmarkableId(bookmarkId) || isToggling}
+                    title={
+                      isBookmarkableId(bookmarkId) ? undefined : '데모 챌린지는 북마크할 수 없어요'
+                    }
                     onClick={() => toggleBookmark(bookmarkId)}
                   >
                     {saved ? (

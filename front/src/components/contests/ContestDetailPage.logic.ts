@@ -13,10 +13,6 @@ const splitPlainItems = (text: string) =>
         .replace(/ - (?=\S)/g, '\n- ')
         .trim();
 
-// 공고 포스터 크롭 썸네일 비율(등록 폼의 POSTER_THUMBNAIL_ASPECT와 동일) — 상세 포스터 슬롯도
-// 이 비율로 노출해 사용자가 자른 영역이 잘리지 않고 그대로 보이게 한다.
-const POSTER_ASPECT = '416 / 415';
-
 // '캘린더에 추가'용 iCalendar(RFC 5545) — 접수 마감일(KST)을 종일 일정 하나로 만든다.
 // https://datatracker.ietf.org/doc/html/rfc5545
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -27,6 +23,26 @@ const icsText = (value: string) =>
     .replace(/\\/g, '\\\\')
     .replace(/([;,])/g, '\\$1')
     .replace(/\r?\n/g, '\\n');
+// 콘텐츠 줄은 75옥텟마다 CRLF + 공백으로 접는다(RFC 5545 3.1). UTF-8 문자 중간에서는 자르지 않는다.
+const encoder = new TextEncoder();
+const foldIcsLine = (line: string) => {
+  const parts: string[] = [];
+  let current = '';
+  let octets = 0;
+  for (const char of line) {
+    const size = encoder.encode(char).length;
+    // 이어지는 줄은 앞의 공백 1옥텟을 포함해 75옥텟을 넘지 않게 한다.
+    if (octets + size > (parts.length ? 74 : 75)) {
+      parts.push(current);
+      current = '';
+      octets = 0;
+    }
+    current += char;
+    octets += size;
+  }
+  parts.push(current);
+  return parts.join('\r\n ');
+};
 function buildDeadlineIcs({
   id,
   title,
@@ -63,7 +79,9 @@ function buildDeadlineIcs({
     'END:VEVENT',
     'END:VCALENDAR',
     '',
-  ].join('\r\n');
+  ]
+    .map(foldIcsLine)
+    .join('\r\n');
 }
 
-export { buildDeadlineIcs, formatDate, formatDateTime, POSTER_ASPECT, splitPlainItems };
+export { buildDeadlineIcs, formatDate, formatDateTime, splitPlainItems };
