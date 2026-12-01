@@ -94,10 +94,10 @@ export function ContestDetailPage({
   const posterUrl = challenge?.thumbnailUrl ?? challenge?.posterUrl ?? null;
   // 데모 상세(challengeId 없음)는 데모 포스터, 실제 챌린지는 서버 포스터(없으면 플레이스홀더).
   const sidebarPoster = challengeId ? posterUrl : contestDetail.poster;
+  // 정보 탭 하단 팀 섹션과 팀모집 탭이 같은 쿼리를 공유한다.
   // 데모 상세(challengeId 없음)는 전체 모집글을 보여준다.
-  const { data: teamList } = generated.useListTeams(challengeId ? { challengeId } : undefined, {
-    query: { enabled: teamTab },
-  });
+  const { data: teamList } = generated.useListTeams(challengeId ? { challengeId } : undefined);
+  const teams = teamList?.data ?? [];
   // 유사 챌린지 추천 — 실제 챌린지(id 있음)일 때만 조회한다.
   const similarQuery = generated.useListSimilarChallenges(challengeId ?? '', {
     query: { enabled: Boolean(challengeId) },
@@ -361,7 +361,7 @@ export function ContestDetailPage({
             </Tabs>
             {teamTab ? (
               <TeamGrid>
-                {(teamList?.data ?? []).slice(0, 6).map((team) => (
+                {teams.slice(0, 6).map((team) => (
                   <TeamCard key={team.id} team={toTeamCard(team)} />
                 ))}
               </TeamGrid>
@@ -468,6 +468,24 @@ export function ContestDetailPage({
           </Sidebar>
         </Columns>
         {challengeId && !teamTab && <ChallengeInterestStats challengeId={challengeId} />}
+        {/* 모집 중인 팀이 없으면(불러오는 중 포함) 섹션 자체를 노출하지 않는다. */}
+        {!teamTab && teams.length > 0 && (
+          <section style={{ marginTop: 60 }}>
+            <SectionHeader
+              title="모집 중인 팀"
+              action={
+                <Link href={`${basePath}/teams`} style={{ fontSize: 13, color: c.gray500 }}>
+                  더보기 →
+                </Link>
+              }
+            />
+            <TeamGrid style={{ marginTop: 16 }}>
+              {teams.slice(0, 6).map((team) => (
+                <TeamCard key={team.id} team={toTeamCard(team)} />
+              ))}
+            </TeamGrid>
+          </section>
+        )}
         <section style={{ marginTop: 60 }}>
           <SectionHeader
             title="이 챌린지와 유사한 챌린지"
