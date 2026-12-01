@@ -28,6 +28,7 @@ import { useToast } from '@/components/common/Toast';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
 import { ContestCard } from './ContestCard';
 import { ChallengeInterestStats } from './ChallengeInterestStats';
+import { ChallengeAwardsSection } from './ChallengeAwardsSection';
 import { TeamGrid, TeamCard } from '@/components/teams/TeamCard';
 import { toTeamCard } from '@/components/teams/team-model';
 import { useQueryClient } from '@tanstack/react-query';
@@ -390,6 +391,7 @@ export function ContestDetailPage({
                     </ul>
                   </section>
                 )}
+                {challengeId && <ChallengeAwardsSection challengeId={challengeId} />}
                 <div ref={applyRef}>
                   {isClosed ? (
                     <Button fullWidth disabled style={disabledCtaStyle}>

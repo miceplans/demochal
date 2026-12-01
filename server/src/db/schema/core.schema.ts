@@ -262,6 +262,26 @@ export const challenges = pgTable(
   },
   (table) => [index('challenges_business_id_idx').on(table.businessId)],
 );
+// 챌린지 수상작(시상 결과). 기관 소유자/관리자가 등록하고, 공개 상세와 '관심분야 새 수상작' 알림에 쓴다.
+export const challengeAwards = pgTable(
+  'challenge_awards',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    challengeId: uuid('challenge_id')
+      .notNull()
+      .references(() => challenges.id),
+    // 시상명(예: 대상, 최우수상)
+    rank: varchar('rank', { length: 50 }).notNull(),
+    // 수상자·수상팀 표시 이름
+    winnerName: varchar('winner_name', { length: 100 }).notNull(),
+    description: text('description'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('challenge_awards_challenge_id_idx').on(table.challengeId),
+    index('challenge_awards_created_at_idx').on(table.createdAt),
+  ],
+);
 export const challengeViews = pgTable('challenge_views', {
   id: uuid('id').defaultRandom().primaryKey(),
   challengeId: uuid('challenge_id')

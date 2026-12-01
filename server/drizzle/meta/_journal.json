@@ -343,6 +343,13 @@
       "when": 1795677832000,
       "tag": "0049_challenge_published_at",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795677892000,
+      "tag": "0050_challenge_awards",
+      "breakpoints": true
     }
   ]
 }

@@ -64,6 +64,10 @@ vi.mock('@semochal/api-client', () => ({
   },
 }));
 
+vi.mock('./ChallengeAwardsSection', () => ({
+  ChallengeAwardsSection: () => null,
+}));
+
 vi.mock('./ChallengeInterestStats', () => ({
   ChallengeInterestStats: ({ challengeId }: { challengeId: string }) => (
     <div data-testid="interest-stats" data-challenge-id={challengeId} />
