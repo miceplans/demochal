@@ -1234,3 +1234,135 @@ describe('TeamsService', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 });
+
+describe('TeamsService.decideMembers', () => {
+  const team = { id: 'team-1', leaderUserId: leader.id, openRoles: [{ role: '개발', count: 2 }] };
+
+  function setup(members: unknown[], confirmedTotal = 1) {
+    const db = createDbStub();
+    db.select
+      .mockReturnValueOnce(selectChain([team]))
+      .mockReturnValueOnce(selectChain(members))
+      .mockReturnValueOnce(selectChain([{ total: confirmedTotal }]));
+    const set = vi.fn((values: { status: string }) => ({
+      where: vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ id: 'row', status: values.status }]),
+      }),
+    }));
+    db.update = vi.fn().mockReturnValue({ set });
+    const notifications = createNotificationsStub();
+    const service = new TeamsService(db, notifications as any, createFilesStub() as any);
+    return { db, set, notifications, service };
+  }
+
+  const pending = (id: string, userId: string) => ({
+    id,
+    userId,
+    status: 'pending',
+    chatLink: null,
+  });
+
+  it('saves every decision and notification in one transaction', async () => {
+    const { db, set, notifications, service } = setup([pending('m1', 'u1'), pending('m2', 'u2')]);
+
+    const result = await service.decideMembers(
+      'team-1',
+      {
+        decisions: [
+          { memberId: 'm1', status: 'accepted' },
+          { memberId: 'm2', status: 'rejected' },
+        ],
+        chatLink: 'https://open.kakao.com/o/abc',
+      },
+      leader,
+    );
+
+    expect(result).toHaveLength(2);
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(db.execute).toHaveBeenCalledTimes(1);
+    expect(set).toHaveBeenNthCalledWith(1, {
+      status: 'accepted',
+      chatLink: 'https://open.kakao.com/o/abc',
+    });
+    expect(set).toHaveBeenNthCalledWith(2, { status: 'rejected', chatLink: null });
+    // 알림도 같은 트랜잭션(tx)으로 남겨 결정과 함께 커밋·롤백된다.
+    expect(notifications.create).toHaveBeenCalledWith(
+      'u1',
+      'team_matching',
+      { teamId: 'team-1', status: 'accepted', chatLink: 'https://open.kakao.com/o/abc' },
+      db,
+    );
+    expect(notifications.create).toHaveBeenCalledWith(
+      'u2',
+      'team_matching',
+      { teamId: 'team-1', status: 'rejected' },
+      db,
+    );
+  });
+
+  it('rejects the whole batch before writing when acceptances exceed capacity', async () => {
+    const { db, service } = setup(
+      [pending('m1', 'u1'), pending('m2', 'u2'), pending('m3', 'u3')],
+      1,
+    );
+
+    await expect(
+      service.decideMembers(
+        'team-1',
+        {
+          decisions: [
+            { memberId: 'm1', status: 'accepted' },
+            { memberId: 'm2', status: 'accepted' },
+            { memberId: 'm3', status: 'accepted' },
+          ],
+        },
+        leader,
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects unknown members, the leader row and leader-accepted invites without writing', async () => {
+    for (const [members, error] of [
+      [[], NotFoundException],
+      [[pending('m1', leader.id)], BadRequestException],
+      [[{ id: 'm1', userId: 'u1', status: 'invited', chatLink: null }], ForbiddenException],
+    ] as const) {
+      const { db, service } = setup([...members]);
+      await expect(
+        service.decideMembers(
+          'team-1',
+          { decisions: [{ memberId: 'm1', status: 'accepted' }] },
+          leader,
+        ),
+      ).rejects.toThrow(error);
+      expect(db.update).not.toHaveBeenCalled();
+    }
+  });
+
+  it('only lets the leader or an admin decide, and refuses duplicate member ids', async () => {
+    const { service } = setup([pending('m1', 'u1')]);
+    await expect(
+      service.decideMembers(
+        'team-1',
+        { decisions: [{ memberId: 'm1', status: 'accepted' }] },
+        applicant,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    const second = setup([pending('m1', 'u1')]);
+    await expect(
+      second.service.decideMembers(
+        'team-1',
+        {
+          decisions: [
+            { memberId: 'm1', status: 'accepted' },
+            { memberId: 'm1', status: 'rejected' },
+          ],
+        },
+        leader,
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(second.db.transaction).not.toHaveBeenCalled();
+  });
+});

@@ -33,7 +33,7 @@ export function TeamApplicantsPage() {
   const [link, setLink] = useState('');
   // 전송에 실패한 지원자 id. 목록에 '전송 실패'로 표시하고 재전송 대상으로 남겨둔다.
   const [failedIds, setFailedIds] = useState<string[]>([]);
-  const updateMember = generated.useUpdateTeamMember();
+  const decideMembers = generated.useDecideTeamMembers();
   const sendTarget = teams.find((team) => team.id === sendTargetId);
 
   const resultOf = (memberId: string | undefined, status?: string): ApplicantResult =>
@@ -67,49 +67,36 @@ export function TeamApplicantsPage() {
       toast.error('전송할 결과가 없어요', '지원자의 결과를 먼저 선택해주세요');
       return;
     }
-    // TODO: 여러 지원자 결과를 한 트랜잭션으로 저장하는 일괄 API가 없어 지원자별로 보낸다.
-    // 부분 실패 시 성공한 건은 반영된 상태로 두고 실패한 지원자만 다시 보낼 수 있게 한다.
-    // https://orm.drizzle.team/docs/transactions
-    const results = await Promise.allSettled(
-      decided.map((member) => {
-        const result = resultOf(member.id, member.status);
-        return updateMember.mutateAsync({
-          id: team.id ?? '',
-          memberId: member.id ?? '',
-          data: {
-            status: result === '합격' ? 'accepted' : 'rejected',
-            // 합격자에게만 채팅방 링크를 저장해 알림으로 함께 본다.
-            ...(result === '합격' && link.trim() ? { chatLink: link.trim() } : {}),
-          },
-        });
-      }),
-    );
-    const succeededIds = decided
-      .filter((_, i) => results[i]?.status === 'fulfilled')
-      .map((member) => member.id);
-    const failedMemberIds = decided
-      .filter((_, i) => results[i]?.status === 'rejected')
-      .map((member) => member.id)
-      .filter((id): id is string => Boolean(id));
-    setOverrides((prev) =>
-      Object.fromEntries(Object.entries(prev).filter(([id]) => !succeededIds.includes(id))),
-    );
-    // 성공한 지원자는 실패 목록에서 빼고, 이번에 실패한 지원자만 표시한다.
-    setFailedIds((prev) => [
-      ...prev.filter((id) => !succeededIds.includes(id) && !failedMemberIds.includes(id)),
-      ...failedMemberIds,
-    ]);
-    refreshTeams();
-    const failed = results.length - succeededIds.length;
-    if (failed > 0) {
-      toast.error(
-        `${failed}명에게 결과를 전송하지 못했어요`,
-        succeededIds.length > 0
-          ? `${succeededIds.length}명은 전송됐어요. 실패한 지원자만 다시 시도해주세요`
-          : '다시 시도해주세요',
-      );
+    const decisions = decided.map((member) => ({
+      memberId: member.id ?? '',
+      status:
+        resultOf(member.id, member.status) === '합격'
+          ? ('accepted' as const)
+          : ('rejected' as const),
+    }));
+    const decidedIds = decided.map((member) => member.id).filter((id): id is string => Boolean(id));
+    const chatLink = link.trim();
+    // 일괄 API는 한 트랜잭션이라 전부 저장되거나 전부 실패한다 — 부분 반영 상태가 생기지 않는다.
+    try {
+      await decideMembers.mutateAsync({
+        id: team.id ?? '',
+        data: {
+          decisions,
+          // 합격자에게만 채팅방 링크를 저장해 알림으로 함께 본다(서버가 불합격에는 저장하지 않는다).
+          ...(chatLink && decisions.some((d) => d.status === 'accepted') ? { chatLink } : {}),
+        },
+      });
+    } catch {
+      setFailedIds((prev) => [...prev.filter((id) => !decidedIds.includes(id)), ...decidedIds]);
+      refreshTeams();
+      toast.error(`${decidedIds.length}명에게 결과를 전송하지 못했어요`, '다시 시도해주세요');
       return;
     }
+    setOverrides((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([id]) => !decidedIds.includes(id))),
+    );
+    setFailedIds((prev) => prev.filter((id) => !decidedIds.includes(id)));
+    refreshTeams();
     closeSendModal();
     toast.success('결과를 전송했어요', '지원자에게 알림으로 알려드릴게요');
   };
@@ -218,7 +205,7 @@ export function TeamApplicantsPage() {
             <Button type="button" small tone="plain" onClick={closeSendModal}>
               취소
             </Button>
-            <Button type="submit" small disabled={updateMember.isPending}>
+            <Button type="submit" small disabled={decideMembers.isPending}>
               확인
             </Button>
           </EndRow>

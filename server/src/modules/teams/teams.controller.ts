@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -15,6 +16,7 @@ import { Public } from '../auth/public.decorator.js';
 import { CreateTeamDto } from './dto/create-team.dto.js';
 import { InviteTeamDto } from './dto/invite-team.dto.js';
 import { JoinTeamDto } from './dto/join-team.dto.js';
+import { DecideTeamMembersDto } from './dto/decide-team-members.dto.js';
 import { UpdateTeamMemberDto } from './dto/update-team-member.dto.js';
 import { TeamsService } from './teams.service.js';
 
@@ -89,6 +91,17 @@ export class TeamsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.teamsService.invite(id, dto, user);
+  }
+
+  // 지원자 결과 일괄 전송 — 전부 반영되거나 전부 실패한다.
+  @Post(':id/members/decisions')
+  @HttpCode(200)
+  decideMembers(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DecideTeamMembersDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.teamsService.decideMembers(id, dto, user);
   }
 
   @Patch(':id/members/:memberId')
