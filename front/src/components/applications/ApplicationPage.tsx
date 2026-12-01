@@ -12,7 +12,7 @@ import { requestTossPayment } from '@/lib/payments';
 import {
   PAYMENTS_DISABLED_DESCRIPTION,
   PAYMENTS_DISABLED_TITLE,
-  TOSS_PAYMENTS_ENABLED,
+  PAYMENTS_ENABLED,
 } from '@/lib/payments-gate';
 import { generated } from '@semochal/api-client';
 import { colors as c, mobile } from '@/styles/design';
@@ -196,7 +196,7 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
         return;
       }
       pendingOrderId = result.order.id;
-      if (!TOSS_PAYMENTS_ENABLED) {
+      if (!PAYMENTS_ENABLED) {
         await cancelPendingOrder();
         toast.error(PAYMENTS_DISABLED_TITLE, PAYMENTS_DISABLED_DESCRIPTION);
         return;

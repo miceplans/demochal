@@ -19,12 +19,9 @@ function usesLiveKcp(): boolean {
   return env.nodeEnv !== 'production' || env.kcpProduction;
 }
 
-/**
- * 토스 단건 결제 승인용. 전체 스위치가 꺼져 있어도 TOSS_PAYMENTS_ENABLED(임시)가 true면 연다.
- * 운영에서는 어느 스위치로 열었든 live 키가 아니면 막는다.
- */
+/** 토스 단건 결제 승인용. PAYMENTS_ENABLED를 따르고, 운영에서는 live 키가 아니면 막는다. */
 export function assertTossPaymentsEnabled(): void {
-  if (!env.tossPaymentsEnabled) assertPaymentsEnabled();
+  assertPaymentsEnabled();
   if (!usesLiveTossKey()) throw new ServiceUnavailableException(PAYMENTS_DISABLED_MESSAGE);
 }
 
