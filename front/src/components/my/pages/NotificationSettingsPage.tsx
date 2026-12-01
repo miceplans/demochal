@@ -8,6 +8,7 @@ import { generated } from '@semochal/api-client';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { BrowserPushSetting } from '@/components/my/BrowserPushSetting';
 
 const notificationSettingKeys = notificationSettings.flatMap((g) => g.rows.map(([key]) => key));
 export function NotificationSettingsPage() {
@@ -54,6 +55,22 @@ export function NotificationSettingsPage() {
             ))}
           </SettingsGroup>
         ))}
+        <BrowserPushSetting
+          renderRow={(toggleControl) => (
+            <SettingsGroup>
+              <h2>기기 알림</h2>
+              <div className="setting">
+                <div>
+                  <SettingLabel>브라우저 푸시 알림</SettingLabel>
+                  <SettingDescription>
+                    이 기기에서 세모챌을 열지 않아도 새 알림을 알려드려요
+                  </SettingDescription>
+                </div>
+                {toggleControl}
+              </div>
+            </SettingsGroup>
+          )}
+        />
       </Stack>
     </MyShell>
   );

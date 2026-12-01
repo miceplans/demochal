@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env } from '../../config/env.js';
 import { NotificationsService } from './notifications.service.js';
 import { NOTIFICATION_EMAIL_EVENT } from './email/notification-email.js';
+import { NOTIFICATION_PUSH_EVENT } from './push/web-push-config.js';
 
 function createDbStub(
   notification: { id: string } | undefined = { id: 'notification-1' },
@@ -54,6 +55,42 @@ describe('NotificationsService.create', () => {
     expect(outbox.enqueue).toHaveBeenCalledWith(tx, NOTIFICATION_EMAIL_EVENT, {
       notificationId: 'notification-1',
     });
+  });
+
+  it('enqueues a push outbox event in the same transaction only when VAPID is configured', async () => {
+    const vapid = {
+      vapidPublicKey: env.vapidPublicKey,
+      vapidPrivateKey: env.vapidPrivateKey,
+      vapidSubject: env.vapidSubject,
+    };
+    try {
+      const off = createDbStub();
+      const offOutbox = { enqueue: vi.fn().mockResolvedValue(undefined) };
+      await new NotificationsService(off.db as any, offOutbox as any).create('user-1', 'deadline', {
+        challengeId: 'c1',
+      });
+      expect(offOutbox.enqueue).not.toHaveBeenCalledWith(
+        expect.anything(),
+        NOTIFICATION_PUSH_EVENT,
+        expect.anything(),
+      );
+
+      Object.assign(env, {
+        vapidPublicKey: 'pub',
+        vapidPrivateKey: 'priv',
+        vapidSubject: 'mailto:ops@example.com',
+      });
+      const on = createDbStub();
+      const onOutbox = { enqueue: vi.fn().mockResolvedValue(undefined) };
+      await new NotificationsService(on.db as any, onOutbox as any).create('user-1', 'deadline', {
+        challengeId: 'c1',
+      });
+      expect(onOutbox.enqueue).toHaveBeenCalledWith(on.tx, NOTIFICATION_PUSH_EVENT, {
+        notificationId: 'notification-1',
+      });
+    } finally {
+      Object.assign(env, vapid);
+    }
   });
 
   it('publishes an id-only pg_notify in the same transaction', async () => {

@@ -90,3 +90,32 @@ describe('OutboxRelayService.relay', () => {
     expect(set).toHaveBeenCalledWith({ attempts: 5, status: 'failed' });
   });
 });
+
+describe('OutboxRelayService.dispatch', () => {
+  it('hands each pending row to the handler and marks it sent', async () => {
+    const { db, set, forUpdate } = createDbStub([
+      { id: 'row-1', payload: { notificationId: 'n1' }, attempts: 0 },
+    ]);
+    const handler = vi.fn().mockResolvedValue(undefined);
+
+    await new OutboxRelayService(db, { sendMessage: vi.fn() } as any).dispatch(
+      'notification.push',
+      handler,
+    );
+
+    expect(forUpdate).toHaveBeenCalledWith('update', { skipLocked: true });
+    expect(handler).toHaveBeenCalledWith({ notificationId: 'n1' });
+    expect(set).toHaveBeenCalledWith({ status: 'sent', sentAt: expect.any(Date) });
+  });
+
+  it('keeps a failing row pending until the max attempt count, then marks it failed', async () => {
+    const handler = vi.fn().mockRejectedValue(new Error('push down'));
+    const retry = createDbStub([{ id: 'row-1', payload: {}, attempts: 0 }]);
+    await new OutboxRelayService(retry.db, {} as any).dispatch('notification.push', handler);
+    expect(retry.set).toHaveBeenCalledWith({ attempts: 1, status: 'pending' });
+
+    const last = createDbStub([{ id: 'row-1', payload: {}, attempts: 4 }]);
+    await new OutboxRelayService(last.db, {} as any).dispatch('notification.push', handler);
+    expect(last.set).toHaveBeenCalledWith({ attempts: 5, status: 'failed' });
+  });
+});

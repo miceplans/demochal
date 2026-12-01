@@ -350,6 +350,13 @@
       "when": 1795677892000,
       "tag": "0050_challenge_awards",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795677952000,
+      "tag": "0051_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

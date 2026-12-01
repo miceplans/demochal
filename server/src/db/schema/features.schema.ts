@@ -26,6 +26,25 @@ export const notifications = pgTable(
   },
   (table) => [uniqueIndex('notifications_user_dedupe_key_idx').on(table.userId, table.dedupeKey)],
 );
+// 브라우저 Web Push 구독. 엔드포인트는 기기·브라우저마다 고유하며, 푸시 서비스가 404/410을
+// 돌려주면(구독 만료) 워커가 행을 지운다. 탈퇴 시 함께 지워지도록 users에 cascade.
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('push_subscriptions_endpoint_unique').on(table.endpoint),
+    index('push_subscriptions_user_id_idx').on(table.userId),
+  ],
+);
 export const inquiries = pgTable('inquiries', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),

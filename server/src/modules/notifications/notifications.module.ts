@@ -9,18 +9,23 @@ import { NotificationsStreamController } from './notifications-stream.controller
 import { NotificationsStreamService } from './notifications-stream.service.js';
 import { SesEmailClient } from './email/ses-email.client.js';
 import { SupportEmailProcessorService } from './email/support-email.processor.js';
+import { PushController } from './push/push.controller.js';
+import { PushDeliveryService } from './push/push-delivery.service.js';
+import { PushSubscriptionsService } from './push/push-subscriptions.service.js';
 
 // Imported by both AppModule (HTTP + email outbox writes) and WorkerModule
 // (NotificationEmailProcessorService, driven by worker.ts's email queue loop).
 @Module({
   imports: [AuthModule, OutboxModule],
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, PushController],
   providers: [
     NotificationsService,
     NotificationEmailProcessorService,
     ChallengeNotificationScanService,
     SesEmailClient,
     SupportEmailProcessorService,
+    PushSubscriptionsService,
+    PushDeliveryService,
   ],
   exports: [NotificationsService],
 })

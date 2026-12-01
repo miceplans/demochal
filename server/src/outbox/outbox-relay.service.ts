@@ -67,4 +67,44 @@ export class OutboxRelayService {
       }
     });
   }
+
+  /**
+   * SQS 없이 워커가 직접 처리하는 이벤트용. relay()와 같은 SKIP LOCKED 클레임·재시도 규칙으로
+   * pending 행을 `handler`에 넘기고, 성공하면 sent, 실패하면 attempts를 올린다(MAX_ATTEMPTS 후 failed).
+   */
+  async dispatch(
+    eventType: string,
+    handler: (payload: unknown) => Promise<void>,
+    batchSize = 10,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(outboxEvents)
+        .where(and(eq(outboxEvents.eventType, eventType), eq(outboxEvents.status, 'pending')))
+        .orderBy(asc(outboxEvents.createdAt))
+        .limit(batchSize)
+        .for('update', { skipLocked: true });
+
+      for (const row of rows) {
+        try {
+          await handler(row.payload);
+          await tx
+            .update(outboxEvents)
+            .set({ status: 'sent', sentAt: new Date() })
+            .where(eq(outboxEvents.id, row.id));
+        } catch (error) {
+          const attempts = row.attempts + 1;
+          this.logger.error(
+            `Failed to dispatch outbox event ${row.id} (attempt ${attempts})`,
+            error instanceof Error ? error.name : undefined,
+          );
+          await tx
+            .update(outboxEvents)
+            .set({ attempts, status: attempts >= MAX_ATTEMPTS ? 'failed' : 'pending' })
+            .where(eq(outboxEvents.id, row.id));
+        }
+      }
+    });
+  }
 }

@@ -6,6 +6,7 @@ import { generated } from '@semochal/api-client';
 import { clearAdPaymentDraft } from '@/lib/ad-payment-draft';
 import { clearAllFormDrafts } from '@/lib/form-draft';
 import { useUserStore } from '@/stores/useUserStore';
+import { unsubscribeFromPush } from '@/lib/web-push';
 
 /**
  * 이 브라우저에 남은 사용자 데이터를 모두 지운다 — Zustand 개인 데이터(localStorage),
@@ -65,6 +66,8 @@ export function useLogout() {
   return useCallback(
     async (afterLogout?: () => void) => {
       try {
+        // 세션이 살아 있을 때 이 기기의 푸시 구독을 먼저 지운다(공용 기기 보호). 실패해도 로그아웃은 진행한다.
+        await unsubscribeFromPush().catch(() => undefined);
         await generated.logout();
       } catch {
         // 세션 쿠키가 이미 만료됐거나 네트워크 오류여도 로컬 데이터는 지운다.

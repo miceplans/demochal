@@ -13,6 +13,11 @@ import {
   isEmailDeliveryConfigured,
   type NotificationEmailPayload,
 } from './email/notification-email.js';
+import {
+  NOTIFICATION_PUSH_EVENT,
+  isPushConfigured,
+  type NotificationPushPayload,
+} from './push/web-push-config.js';
 
 @Injectable()
 export class NotificationsService {
@@ -67,6 +72,11 @@ export class NotificationsService {
       if (notification && EMAIL_NOTIFICATION_TYPES.has(type) && isEmailDeliveryConfigured()) {
         const emailPayload: NotificationEmailPayload = { notificationId: notification.id };
         await this.outboxService.enqueue(tx, NOTIFICATION_EMAIL_EVENT, emailPayload);
+      }
+      // 구독 기기가 없어도 행은 만든다 — 워커가 발송 시점에 구독을 조회해 없으면 바로 끝낸다.
+      if (notification && isPushConfigured()) {
+        const pushPayload: NotificationPushPayload = { notificationId: notification.id };
+        await this.outboxService.enqueue(tx, NOTIFICATION_PUSH_EVENT, pushPayload);
       }
       return notification;
     });
