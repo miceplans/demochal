@@ -33,7 +33,6 @@ import { toTeamCard } from '@/components/teams/team-model';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import type { Contest } from '@/data/user-design';
-import { desktopContests, contests, contestDetail } from '@/data/user-design';
 import { daysUntil, isPastDeadline } from '@/lib/date';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
@@ -44,15 +43,14 @@ import {
   splitPlainItems,
 } from './ContestDetailPage.logic';
 
-// challengeId가 있으면 GET /challenges/{id} 기준의 실제 상세, 없으면 /contests/public-data 데모 상세.
+// GET /challenges/{id} 기준의 챌린지 상세. 목업 데모 상세(/contests/public-data)는 제거했다.
 export function ContestDetailPage({
   teamTab = false,
   challengeId,
 }: {
   teamTab?: boolean;
-  challengeId?: string;
+  challengeId: string;
 }) {
-  // 실제 챌린지 상세만 서버 북마크 대상이다. 데모 상세(/contests/public-data)는 UUID가 없어 비활성.
   const bookmarkId = challengeId;
   const { bookmarks, toggleBookmark, isToggling } = useBookmarks();
   const saved = bookmarks.some((item) => item.id === bookmarkId);
@@ -61,9 +59,7 @@ export function ContestDetailPage({
   const [introInView, setIntroInView] = useState(true);
   // D-day 계산 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
   const [now] = useState(() => Date.now());
-  const challengeQuery = generated.useGetChallenge(challengeId ?? '', {
-    query: { enabled: Boolean(challengeId) },
-  });
+  const challengeQuery = generated.useGetChallenge(challengeId);
   const challenge = challengeQuery.data?.status === 200 ? challengeQuery.data.data : undefined;
   // 상세 진입 1회 = 조회 1회. GET 상세는 SSR·캐시 재조회로도 불리므로 별도 POST로 한 번만 기록하고,
   // 응답의 누적 조회수를 캐시에 반영한다. 기록 실패는 화면을 막지 않으므로 조용히 넘긴다.
@@ -86,22 +82,18 @@ export function ContestDetailPage({
   const recordedViewId = useRef<string | null>(null);
   const { mutate: recordViewMutate } = recordView;
   useEffect(() => {
-    if (!challengeId || recordedViewId.current === challengeId) return;
+    if (recordedViewId.current === challengeId) return;
     recordedViewId.current = challengeId;
     recordViewMutate({ id: challengeId });
   }, [challengeId, recordViewMutate]);
   // 상세 포스터는 사용자가 크롭한 썸네일을 우선 쓴다 — 원본은 썸네일이 없는 레거시 공고의 폰백이다.
   const posterUrl = challenge?.thumbnailUrl ?? challenge?.posterUrl ?? null;
-  // 데모 상세(challengeId 없음)는 데모 포스터, 실제 챌린지는 서버 포스터(없으면 플레이스홀더).
-  const sidebarPoster = challengeId ? posterUrl : contestDetail.poster;
+  // 서버 포스터(없으면 플레이스홀더).
+  const sidebarPoster = posterUrl;
   // 정보 탭 하단 팀 섹션과 팀모집 탭이 같은 쿼리를 공유한다.
-  // 데모 상세(challengeId 없음)는 전체 모집글을 보여준다.
-  const { data: teamList } = generated.useListTeams(challengeId ? { challengeId } : undefined);
+  const { data: teamList } = generated.useListTeams({ challengeId });
   const teams = teamList?.data ?? [];
-  // 유사 챌린지 추천 — 실제 챌린지(id 있음)일 때만 조회한다.
-  const similarQuery = generated.useListSimilarChallenges(challengeId ?? '', {
-    query: { enabled: Boolean(challengeId) },
-  });
+  const similarQuery = generated.useListSimilarChallenges(challengeId);
   const similar = similarQuery.data?.status === 200 ? similarQuery.data.data : [];
   const similarContests: Contest[] = similar
     .filter((item) => Boolean(item.id))
@@ -116,7 +108,7 @@ export function ContestDetailPage({
       viewCount: item.viewCount,
       likeCount: item.bookmarkCount,
     }));
-  const basePath = challengeId ? `/contests/${challengeId}` : '/contests/public-data';
+  const basePath = `/contests/${challengeId}`;
   const external = challenge?.recruitMethod === 'external' && challenge.recruitUrl;
   // 자동 마감 배치 전에도 endDate가 지난 공고는 마감으로 취급한다. 상태가 먼저 closed로
   // 전환된 경우도 함께 막아 CTA와 서버의 공개 목록 기준을 일치시킨다.
@@ -124,9 +116,7 @@ export function ContestDetailPage({
     challenge && (challenge.status === 'closed' || isPastDeadline(challenge.endDate, now)),
   );
   // 신청 API는 ?challenge=<uuid>가 있어야 실제 신청·결제 흐름으로 동작한다(ApplicationPage).
-  const applyHref = challengeId
-    ? `/applications/new?challenge=${encodeURIComponent(challengeId)}`
-    : '/applications/new';
+  const applyHref = `/applications/new?challenge=${encodeURIComponent(challengeId)}`;
   const eventPeriod = challenge
     ? [
         formatDate(challenge.eventStartDate ?? undefined),
@@ -169,9 +159,8 @@ export function ContestDetailPage({
             : []),
         ],
       }
-    : // TODO: 데모 상세(/contests/public-data) 폴백으로 쓰는 user-design.ts contestDetail 목업이다.
-      // 이 데모 라우트를 실제 챌린지 id 기반으로 바꾸거나 없앨 때 함께 제거한다(#278).
-      contestDetail;
+    : // 로딩 전 자리값 — 아래 가드가 challenge 없이 본문을 렌더하지 않는다.
+      { title: '', org: '', eligibility: '-', period: '', dday: '', deadline: '-', sections: [] };
   // 상단 요약 — 실제 챌린지는 가짜 상금 대신 서버 값(참가비·분야·정원)만 쓴다.
   const summaryRows: [string, string][] = challenge
     ? [
@@ -191,15 +180,10 @@ export function ContestDetailPage({
         ...(challenge.sponsor ? [['협찬', challenge.sponsor] as [string, string]] : []),
         ...(challenge.supporter ? [['후원', challenge.supporter] as [string, string]] : []),
       ]
-    : [
-        ['마감일', contestDetail.deadline],
-        ['총 상금', contestDetail.prizeTotal],
-        ['팀 구성', contestDetail.teamSize],
-      ];
+    : [];
   const toast = useToast();
   // 첨부파일은 private 버킷이라 5분짜리 presigned URL을 받아 연다.
   const downloadAttachment = async (fileId: string) => {
-    if (!challengeId) return;
     try {
       const response = await generated.getChallengeAttachmentDownload(challengeId, fileId);
       if (response.status !== 200) throw new Error('download failed');
@@ -211,7 +195,7 @@ export function ContestDetailPage({
   const applyRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   // 실제 챌린지는 로딩이 끝난 뒤에야 신청 버튼이 렌더되므로 그때 다시 관찰한다.
-  const ready = !challengeId || Boolean(challenge);
+  const ready = Boolean(challenge);
   useEffect(() => {
     if (teamTab || !ready) return;
     const el = applyRef.current;
@@ -235,11 +219,7 @@ export function ContestDetailPage({
       이 챌린지 팀 구하기
     </Button>
   ) : (
-    <Link
-      href={
-        challengeId ? `/teams/new?challengeId=${encodeURIComponent(challengeId)}` : '/teams/new'
-      }
-    >
+    <Link href={`/teams/new?challengeId=${encodeURIComponent(challengeId)}`}>
       <Button as="span" tone="outline" fullWidth>
         이 챌린지 팀 구하기
       </Button>
@@ -275,7 +255,7 @@ export function ContestDetailPage({
       </dl>
     </Summary>
   );
-  if (challengeId && !challenge) {
+  if (!challenge) {
     // 로딩 중이거나 조회 실패 — 목데이터로 대신 채우지 않는다(에러 토스트는 전역 QueryCache가 띄운다).
     return (
       <UserShell title="챌린지 상세" back="/explore" backToPrevious>
@@ -337,11 +317,7 @@ export function ContestDetailPage({
               )}
               <ShareMenu title={detail.title} />
               <IconLink
-                href={
-                  challengeId
-                    ? `/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`
-                    : '/reports/new?targetType=challenge'
-                }
+                href={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
                 aria-label="신고"
               >
                 <Icon src="/assets/icons/report.svg" size={18} alt="신고" />
@@ -467,7 +443,7 @@ export function ContestDetailPage({
             {summaryBox}
           </Sidebar>
         </Columns>
-        {challengeId && !teamTab && <ChallengeInterestStats challengeId={challengeId} />}
+        {!teamTab && <ChallengeInterestStats challengeId={challengeId} />}
         {/* 모집 중인 팀이 없으면(불러오는 중 포함) 섹션 자체를 노출하지 않는다. */}
         {!teamTab && teams.length > 0 && (
           <section style={{ marginTop: 60 }}>
@@ -495,44 +471,25 @@ export function ContestDetailPage({
               </Link>
             }
           />
-          {challenge ? (
-            similarQuery.isPending ? null : similarContests.length ? (
-              <>
-                <DesktopOnly>
-                  <Related>
-                    {similarContests.slice(0, 3).map((x) => (
-                      <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} />
-                    ))}
-                  </Related>
-                </DesktopOnly>
-                <MobileOnly>
-                  <Related>
-                    {similarContests.slice(0, 2).map((x) => (
-                      <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} />
-                    ))}
-                  </Related>
-                </MobileOnly>
-              </>
-            ) : (
-              <Muted>아직 추천할 유사 챌린지가 없어요.</Muted>
-            )
-          ) : (
+          {similarQuery.isPending ? null : similarContests.length ? (
             <>
               <DesktopOnly>
                 <Related>
-                  {desktopContests.slice(0, 3).map((x) => (
-                    <ContestCard key={x.id} contest={x} />
+                  {similarContests.slice(0, 3).map((x) => (
+                    <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} />
                   ))}
                 </Related>
               </DesktopOnly>
               <MobileOnly>
                 <Related>
-                  {contests.slice(4, 6).map((x) => (
-                    <ContestCard key={x.id} contest={x} />
+                  {similarContests.slice(0, 2).map((x) => (
+                    <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} />
                   ))}
                 </Related>
               </MobileOnly>
             </>
+          ) : (
+            <Muted>아직 추천할 유사 챌린지가 없어요.</Muted>
           )}
         </section>
       </Content>

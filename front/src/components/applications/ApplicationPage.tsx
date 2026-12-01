@@ -228,7 +228,11 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
   };
 
   return (
-    <UserShell title="지원서 작성" back="/contests/public-data" footer={false}>
+    <UserShell
+      title="지원서 작성"
+      back={challengeId ? `/contests/${encodeURIComponent(challengeId)}` : '/explore'}
+      footer={false}
+    >
       <Form onSubmit={handleSubmit}>
         <Content>
           <FormTitle>{challenge?.title ? `${challenge.title} 신청서` : '챌린지 신청서'}</FormTitle>

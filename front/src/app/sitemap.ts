@@ -55,16 +55,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = [
     { url: `${ORIGIN}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${ORIGIN}/explore`, changeFrequency: 'daily', priority: 0.9 },
-    {
-      url: `${ORIGIN}/contests/public-data`,
-      changeFrequency: 'daily',
-      priority: 0.8,
-    },
-    {
-      url: `${ORIGIN}/contests/public-data/teams`,
-      changeFrequency: 'daily',
-      priority: 0.8,
-    },
     { url: `${ORIGIN}/teams`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${ORIGIN}/youth`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${ORIGIN}/advertising`, changeFrequency: 'monthly', priority: 0.5 },

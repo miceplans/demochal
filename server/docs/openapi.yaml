@@ -4233,7 +4233,6 @@ components:
             description: 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지 응답에 포함된다,
           }
         organizer: { type: string }
-        eligibility: { type: string, description: 지원 자격 }
         hashtags: { type: array, items: { type: string } }
         recruitMethod:
           {
