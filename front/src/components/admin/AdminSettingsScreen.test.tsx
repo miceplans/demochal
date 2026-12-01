@@ -82,7 +82,7 @@ describe('AdminSettingsScreen', () => {
     useGetAdminSettingsMock.mockReturnValue({
       data: { data: baseSettings },
     } as never);
-    useUpdateAdminSettingsMock.mockImplementation((_config?: unknown) => {
+    useUpdateAdminSettingsMock.mockImplementation(() => {
       return { mutate: mutateMock, isPending: false } as never;
     });
   });

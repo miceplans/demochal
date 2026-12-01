@@ -6,7 +6,7 @@ import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
 import { colors as c, shadows as s, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { Icon, Row, DesktopOnly, MobileOnly, Input, IconButton, Button } from './Primitives';
+import { Icon, Row, MobileOnly, Input, Button } from './Primitives';
 import { useUserStore } from '@/stores/useUserStore';
 import { useNotificationStream } from '@/lib/useNotificationStream';
 import { categories, roles } from '@/data/user-design';
