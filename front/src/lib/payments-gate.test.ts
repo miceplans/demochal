@@ -19,7 +19,7 @@ describe('payments-gate', () => {
     expect((await loadGate()).PAYMENTS_ENABLED).toBe(true);
   });
 
-  describe('NEXT_PUBLIC_TOSS_PAYMENTS_ENABLED', () => {
+  describe('isBizPaymentEnabled', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
     });
@@ -29,26 +29,15 @@ describe('payments-gate', () => {
       return (await loadGate()).isBizPaymentEnabled();
     }
 
-    it('opens only Toss while the global switch is off', async () => {
+    it('keeps every host blocked while the switch is off', async () => {
       vi.stubEnv('NEXT_PUBLIC_PAYMENTS_ENABLED', '');
-      vi.stubEnv('NEXT_PUBLIC_TOSS_PAYMENTS_ENABLED', 'true');
-      const gate = await loadGate();
-      expect(gate.PAYMENTS_ENABLED).toBe(false);
-      expect(gate.TOSS_PAYMENTS_ENABLED).toBe(true);
-      expect(await bizEnabledOn('biz.example.com')).toBe(true);
+      expect(await bizEnabledOn('biz.example.com')).toBe(false);
       expect(await bizEnabledOn('bz.example.com')).toBe(false);
     });
 
-    it('keeps every host blocked when both switches are off', async () => {
-      vi.stubEnv('NEXT_PUBLIC_PAYMENTS_ENABLED', '');
-      vi.stubEnv('NEXT_PUBLIC_TOSS_PAYMENTS_ENABLED', '');
-      expect((await loadGate()).TOSS_PAYMENTS_ENABLED).toBe(false);
-      expect(await bizEnabledOn('biz.example.com')).toBe(false);
-    });
-
-    it('opens every host when the global switch is on', async () => {
+    it('opens every host when the switch is on', async () => {
       vi.stubEnv('NEXT_PUBLIC_PAYMENTS_ENABLED', 'true');
-      expect((await loadGate()).TOSS_PAYMENTS_ENABLED).toBe(true);
+      expect(await bizEnabledOn('biz.example.com')).toBe(true);
       expect(await bizEnabledOn('bz.example.com')).toBe(true);
     });
   });
