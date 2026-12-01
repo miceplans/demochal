@@ -974,6 +974,85 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Challenge' } }
 
+  /challenges/{id}/awards:
+    get:
+      tags: [Challenges]
+      summary: 챌린지 수상작 목록
+      operationId: listChallengeAwards
+      x-impl-status: implemented
+      security: []
+      description: 공개(게시·마감) 챌린지 상세의 수상작 섹션. 비공개 챌린지는 404.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: 수상작 목록(등록순)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ChallengeAward' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Challenges]
+      summary: 챌린지 수상작 등록 (소유 기관·관리자)
+      operationId: createChallengeAward
+      x-impl-status: implemented
+      description: |
+        기관 공고 관리 화면에서 수상작을 등록한다. 소유 기관이 아니면 404.
+        등록 후 워커 스캔이 관심분야가 맞는 사용자에게 '관심분야 새 수상작' 알림을 챌린지당 1회 만든다(설정 키 `award`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateChallengeAwardRequest' }
+      responses:
+        '201':
+          description: 등록된 수상작
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChallengeAward' }
+        '400': { description: 요청 본문이 유효하지 않음 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /challenges/mine/{id}/awards:
+    get:
+      tags: [Challenges]
+      summary: 내 챌린지 수상작 목록 (소유 기관·관리자)
+      operationId: listMyChallengeAwards
+      x-impl-status: implemented
+      description: 게시 전 공고를 포함해 소유 기관이 관리 화면에서 수상작을 본다. 소유 기관이 아니면 404.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: 수상작 목록(등록순)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ChallengeAward' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /challenges/{id}/awards/{awardId}:
+    delete:
+      tags: [Challenges]
+      summary: 챌린지 수상작 삭제 (소유 기관·관리자)
+      operationId: deleteChallengeAward
+      x-impl-status: implemented
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: awardId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: 삭제됨
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties: { deleted: { type: boolean } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /challenges/{id}/views:
     post:
       tags: [Challenges]
@@ -4546,6 +4625,23 @@ components:
             items: { $ref: '#/components/schemas/TeamMember' },
             description: 상세 응답 전용 — 팀원(대기·승인·거절 포함),
           }
+    ChallengeAward:
+      type: object
+      required: [id, challengeId, rank, winnerName, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        challengeId: { type: string, format: uuid }
+        rank: { type: string, description: '시상명(예: 대상)' }
+        winnerName: { type: string, description: 수상자·수상팀 이름 }
+        description: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    CreateChallengeAwardRequest:
+      type: object
+      required: [rank, winnerName]
+      properties:
+        rank: { type: string, maxLength: 50 }
+        winnerName: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
     TeamMember:
       type: object
       properties:

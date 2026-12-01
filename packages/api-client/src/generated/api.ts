@@ -70,6 +70,7 @@ import type {
   Certificate,
   CertificateEntry,
   Challenge,
+  ChallengeAward,
   ChallengeStats,
   ChangePassword200,
   ChangePasswordBody,
@@ -81,6 +82,7 @@ import type {
   CreateAdminAdBody,
   CreateAdminEmail,
   CreateCertificateRequest,
+  CreateChallengeAwardRequest,
   CreateChallengeRequest,
   CreateDesignOrderRequest,
   CreateRefundRequestBody,
@@ -88,6 +90,7 @@ import type {
   CreateTeamRequest,
   DecideTeamMembersRequest,
   DeleteAd200,
+  DeleteChallengeAward200,
   DeleteMfaPasskeyBody,
   DeleteMfaTotpBody,
   DesignProduct,
@@ -3906,6 +3909,473 @@ export function useListSimilarChallenges<TData = Awaited<ReturnType<typeof listS
 
 
 
+
+export type listChallengeAwardsResponse200 = {
+  data: ChallengeAward[]
+  status: 200
+}
+
+export type listChallengeAwardsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listChallengeAwardsResponseSuccess = (listChallengeAwardsResponse200) & {
+  headers: Headers;
+};
+export type listChallengeAwardsResponseError = (listChallengeAwardsResponse404) & {
+  headers: Headers;
+};
+
+export type listChallengeAwardsResponse = (listChallengeAwardsResponseSuccess | listChallengeAwardsResponseError)
+
+export const getListChallengeAwardsUrl = (id: string,) => {
+
+
+
+
+  return `/challenges/${id}/awards`
+}
+
+/**
+ * 공개(게시·마감) 챌린지 상세의 수상작 섹션. 비공개 챌린지는 404.
+ * @summary 챌린지 수상작 목록
+ */
+export const listChallengeAwards = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<listChallengeAwardsResponse> => {
+
+  return apiFetch<listChallengeAwardsResponse>(getListChallengeAwardsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListChallengeAwardsQueryKey = (id: string,) => {
+    return [
+    `/challenges/${id}/awards`
+    ] as const;
+    }
+
+
+export const getListChallengeAwardsQueryOptions = <TData = Awaited<ReturnType<typeof listChallengeAwards>>, TError = NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChallengeAwards>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListChallengeAwardsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listChallengeAwards>>> = ({ signal }) => listChallengeAwards(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listChallengeAwards>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListChallengeAwardsQueryResult = NonNullable<Awaited<ReturnType<typeof listChallengeAwards>>>
+export type ListChallengeAwardsQueryError = NotFoundResponse
+
+
+export function useListChallengeAwards<TData = Awaited<ReturnType<typeof listChallengeAwards>>, TError = NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChallengeAwards>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChallengeAwards>>,
+          TError,
+          Awaited<ReturnType<typeof listChallengeAwards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChallengeAwards<TData = Awaited<ReturnType<typeof listChallengeAwards>>, TError = NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChallengeAwards>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChallengeAwards>>,
+          TError,
+          Awaited<ReturnType<typeof listChallengeAwards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChallengeAwards<TData = Awaited<ReturnType<typeof listChallengeAwards>>, TError = NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChallengeAwards>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 챌린지 수상작 목록
+ */
+
+export function useListChallengeAwards<TData = Awaited<ReturnType<typeof listChallengeAwards>>, TError = NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChallengeAwards>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListChallengeAwardsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createChallengeAwardResponse201 = {
+  data: ChallengeAward
+  status: 201
+}
+
+export type createChallengeAwardResponse400 = {
+  data: void
+  status: 400
+}
+
+export type createChallengeAwardResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type createChallengeAwardResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type createChallengeAwardResponseSuccess = (createChallengeAwardResponse201) & {
+  headers: Headers;
+};
+export type createChallengeAwardResponseError = (createChallengeAwardResponse400 | createChallengeAwardResponse401 | createChallengeAwardResponse404) & {
+  headers: Headers;
+};
+
+export type createChallengeAwardResponse = (createChallengeAwardResponseSuccess | createChallengeAwardResponseError)
+
+export const getCreateChallengeAwardUrl = (id: string,) => {
+
+
+
+
+  return `/challenges/${id}/awards`
+}
+
+/**
+ * 기관 공고 관리 화면에서 수상작을 등록한다. 소유 기관이 아니면 404.
+ * 등록 후 워커 스캔이 관심분야가 맞는 사용자에게 '관심분야 새 수상작' 알림을 챌린지당 1회 만든다(설정 키 `award`).
+ * @summary 챌린지 수상작 등록 (소유 기관·관리자)
+ */
+export const createChallengeAward = async (id: string,
+    createChallengeAwardRequest: CreateChallengeAwardRequest, options?: Parameters<typeof apiFetch>[1]): Promise<createChallengeAwardResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<createChallengeAwardResponse>(getCreateChallengeAwardUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createChallengeAwardRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateChallengeAwardMutationKey = () => ['createChallengeAward'] as const;
+
+export const getCreateChallengeAwardMutationOptions = <TError = void | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createChallengeAward>>, TError,CreateChallengeAwardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createChallengeAward>>, TError,CreateChallengeAwardMutationVariables, TContext> => {
+
+const mutationKey = getCreateChallengeAwardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createChallengeAward>>, CreateChallengeAwardMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createChallengeAward(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateChallengeAwardMutationResult = NonNullable<Awaited<ReturnType<typeof createChallengeAward>>>
+    export type CreateChallengeAwardMutationBody = CreateChallengeAwardRequest
+    export type CreateChallengeAwardMutationError = void | UnauthorizedResponse | NotFoundResponse
+    export type CreateChallengeAwardMutationVariables = {id: string;data: CreateChallengeAwardRequest}
+
+    /**
+ * @summary 챌린지 수상작 등록 (소유 기관·관리자)
+ */
+export const useCreateChallengeAward = <TError = void | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createChallengeAward>>, TError,CreateChallengeAwardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createChallengeAward>>,
+        TError,
+        CreateChallengeAwardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateChallengeAwardMutationOptions(options), queryClient);
+    }
+
+export type listMyChallengeAwardsResponse200 = {
+  data: ChallengeAward[]
+  status: 200
+}
+
+export type listMyChallengeAwardsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listMyChallengeAwardsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listMyChallengeAwardsResponseSuccess = (listMyChallengeAwardsResponse200) & {
+  headers: Headers;
+};
+export type listMyChallengeAwardsResponseError = (listMyChallengeAwardsResponse401 | listMyChallengeAwardsResponse404) & {
+  headers: Headers;
+};
+
+export type listMyChallengeAwardsResponse = (listMyChallengeAwardsResponseSuccess | listMyChallengeAwardsResponseError)
+
+export const getListMyChallengeAwardsUrl = (id: string,) => {
+
+
+
+
+  return `/challenges/mine/${id}/awards`
+}
+
+/**
+ * 게시 전 공고를 포함해 소유 기관이 관리 화면에서 수상작을 본다. 소유 기관이 아니면 404.
+ * @summary 내 챌린지 수상작 목록 (소유 기관·관리자)
+ */
+export const listMyChallengeAwards = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<listMyChallengeAwardsResponse> => {
+
+  return apiFetch<listMyChallengeAwardsResponse>(getListMyChallengeAwardsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyChallengeAwardsQueryKey = (id: string,) => {
+    return [
+    `/challenges/mine/${id}/awards`
+    ] as const;
+    }
+
+
+export const getListMyChallengeAwardsQueryOptions = <TData = Awaited<ReturnType<typeof listMyChallengeAwards>>, TError = UnauthorizedResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyChallengeAwards>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyChallengeAwardsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyChallengeAwards>>> = ({ signal }) => listMyChallengeAwards(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyChallengeAwards>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyChallengeAwardsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyChallengeAwards>>>
+export type ListMyChallengeAwardsQueryError = UnauthorizedResponse | NotFoundResponse
+
+
+export function useListMyChallengeAwards<TData = Awaited<ReturnType<typeof listMyChallengeAwards>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyChallengeAwards>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyChallengeAwards>>,
+          TError,
+          Awaited<ReturnType<typeof listMyChallengeAwards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyChallengeAwards<TData = Awaited<ReturnType<typeof listMyChallengeAwards>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyChallengeAwards>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyChallengeAwards>>,
+          TError,
+          Awaited<ReturnType<typeof listMyChallengeAwards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyChallengeAwards<TData = Awaited<ReturnType<typeof listMyChallengeAwards>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyChallengeAwards>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 내 챌린지 수상작 목록 (소유 기관·관리자)
+ */
+
+export function useListMyChallengeAwards<TData = Awaited<ReturnType<typeof listMyChallengeAwards>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyChallengeAwards>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyChallengeAwardsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type deleteChallengeAwardResponse200 = {
+  data: DeleteChallengeAward200
+  status: 200
+}
+
+export type deleteChallengeAwardResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deleteChallengeAwardResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type deleteChallengeAwardResponseSuccess = (deleteChallengeAwardResponse200) & {
+  headers: Headers;
+};
+export type deleteChallengeAwardResponseError = (deleteChallengeAwardResponse401 | deleteChallengeAwardResponse404) & {
+  headers: Headers;
+};
+
+export type deleteChallengeAwardResponse = (deleteChallengeAwardResponseSuccess | deleteChallengeAwardResponseError)
+
+export const getDeleteChallengeAwardUrl = (id: string,
+    awardId: string,) => {
+
+
+
+
+  return `/challenges/${id}/awards/${awardId}`
+}
+
+/**
+ * @summary 챌린지 수상작 삭제 (소유 기관·관리자)
+ */
+export const deleteChallengeAward = async (id: string,
+    awardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<deleteChallengeAwardResponse> => {
+
+  return apiFetch<deleteChallengeAwardResponse>(getDeleteChallengeAwardUrl(id,awardId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteChallengeAwardMutationKey = () => ['deleteChallengeAward'] as const;
+
+export const getDeleteChallengeAwardMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteChallengeAward>>, TError,DeleteChallengeAwardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteChallengeAward>>, TError,DeleteChallengeAwardMutationVariables, TContext> => {
+
+const mutationKey = getDeleteChallengeAwardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteChallengeAward>>, DeleteChallengeAwardMutationVariables> = (props) => {
+          const {id,awardId} = props ?? {};
+
+          return  deleteChallengeAward(id,awardId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteChallengeAwardMutationResult = NonNullable<Awaited<ReturnType<typeof deleteChallengeAward>>>
+
+    export type DeleteChallengeAwardMutationError = UnauthorizedResponse | NotFoundResponse
+    export type DeleteChallengeAwardMutationVariables = {id: string;awardId: string}
+
+    /**
+ * @summary 챌린지 수상작 삭제 (소유 기관·관리자)
+ */
+export const useDeleteChallengeAward = <TError = UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteChallengeAward>>, TError,DeleteChallengeAwardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteChallengeAward>>,
+        TError,
+        DeleteChallengeAwardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteChallengeAwardMutationOptions(options), queryClient);
+    }
 
 export type recordChallengeViewResponse200 = {
   data: RecordChallengeView200

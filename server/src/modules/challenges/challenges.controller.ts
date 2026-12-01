@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -15,6 +16,8 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard, type AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { Public } from '../auth/public.decorator.js';
 import { ChallengesService } from './challenges.service.js';
+import { ChallengeAwardsService } from './challenge-awards.service.js';
+import { CreateChallengeAwardDto } from './dto/create-challenge-award.dto.js';
 import { CreateChallengeDto } from './dto/create-challenge.dto.js';
 import { UpdateChallengeDto } from './dto/update-challenge.dto.js';
 import { UpdateChallengeStatusDto } from './dto/update-challenge-status.dto.js';
@@ -28,7 +31,10 @@ const parseOptionalInt = (value: string | undefined, name: string) => {
 
 @Controller('challenges')
 export class ChallengesController {
-  constructor(private readonly challengesService: ChallengesService) {}
+  constructor(
+    private readonly challengesService: ChallengesService,
+    private readonly awardsService: ChallengeAwardsService,
+  ) {}
 
   @Get()
   @Public()
@@ -105,6 +111,38 @@ export class ChallengesController {
   @Public()
   getAttachmentDownload(@Param('id') id: string, @Param('fileId') fileId: string) {
     return this.challengesService.getAttachmentDownloadUrl(id, fileId);
+  }
+
+  @Get(':id/awards')
+  @Public()
+  listAwards(@Param('id', ParseUUIDPipe) id: string) {
+    return this.awardsService.listPublic(id);
+  }
+
+  @Get('mine/:id/awards')
+  @UseGuards(JwtAuthGuard)
+  listMyAwards(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.awardsService.listForOwner(id, user);
+  }
+
+  @Post(':id/awards')
+  @UseGuards(JwtAuthGuard)
+  createAward(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateChallengeAwardDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.awardsService.create(id, dto, user);
+  }
+
+  @Delete(':id/awards/:awardId')
+  @UseGuards(JwtAuthGuard)
+  removeAward(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('awardId', ParseUUIDPipe) awardId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.awardsService.remove(id, awardId, user);
   }
 
   @Get(':id/similar')

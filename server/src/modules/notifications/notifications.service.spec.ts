@@ -210,6 +210,25 @@ describe('NotificationsService.create', () => {
       expect(outbox.enqueue).not.toHaveBeenCalled();
     });
 
+    it('maps award posting notifications to the award setting, separate from challenge', async () => {
+      const off = createDbStub({ id: 'notification-1' }, { award: false });
+      const service = new NotificationsService(off.db as any, { enqueue: vi.fn() } as any);
+      await expect(
+        service.create('user-1', 'posting', { kind: 'interest_award', challengeId: 'c1' }),
+      ).resolves.toBeNull();
+      expect(off.tx.insert).not.toHaveBeenCalled();
+
+      // 'challenge'를 꺼도 수상작 알림은 award 키를 따른다.
+      const challengeOff = createDbStub({ id: 'notification-1' }, { challenge: false });
+      const second = new NotificationsService(
+        challengeOff.db as any,
+        { enqueue: vi.fn().mockResolvedValue(undefined) } as any,
+      );
+      await expect(
+        second.create('user-1', 'posting', { kind: 'interest_award', challengeId: 'c1' }),
+      ).resolves.toEqual({ id: 'notification-1' });
+    });
+
     it.each([
       ['the setting is on', { deadline: true }],
       ['no setting is configured', {}],

@@ -54,7 +54,7 @@ export type ApplicantResult = '미정' | '합격' | '불합격';
 export const resultFromStatus = (status?: string): ApplicantResult =>
   status === 'accepted' ? '합격' : status === 'rejected' ? '불합격' : '미정';
 
-// 서버는 team_matching, team.created, team.application.submitted, application.submitted(챌린지 신청 접수), application.resubmitted(수정 요청 반영 후 재제출 — 사업주에게), verification.result, deadline(북마크 마감), posting(북마크 접수 시작·관심분야 새 챌린지), content.rejected(관리자 반려), refund.result(환불 승인·반려) 알림을 생성한다.
+// 서버는 team_matching, team.created, team.application.submitted, application.submitted(챌린지 신청 접수), application.resubmitted(수정 요청 반영 후 재제출 — 사업주에게), verification.result, deadline(북마크 마감), posting(북마크 접수 시작·관심분야 새 챌린지·새 수상작), content.rejected(관리자 반려), refund.result(환불 승인·반려) 알림을 생성한다.
 // 매핑되지 않은 유형은 '전체'에서만 보인다.
 export const notificationTabs = ['전체', '팀매칭', '공고'] as const;
 export type NotificationTab = (typeof notificationTabs)[number];
@@ -116,6 +116,7 @@ export function describeNotification(type: string, payload: Record<string, unkno
   if (type === 'posting') {
     if (payload.kind === 'bookmark_open') return '북마크한 챌린지 참가접수가 시작되었어요';
     if (payload.kind === 'interest_new') return '관심분야 새 챌린지가 등록되었어요';
+    if (payload.kind === 'interest_award') return '관심분야 챌린지의 수상작이 발표되었어요';
     return '새 공고가 등록되었어요';
   }
   return '새 알림이 있어요';

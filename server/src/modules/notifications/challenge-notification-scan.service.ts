@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull, lte } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { bookmarks, challenges, notifications, users } from '../../db/schema.js';
+import { bookmarks, challengeAwards, challenges, notifications, users } from '../../db/schema.js';
 import { interestsMatch } from '../challenges/interest-matching.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,7 +22,6 @@ type NewNotification = typeof notifications.$inferInsert;
  * insert + ON CONFLICT가 필요해서 create()를 직접 쓰진 않고 검사만 동일하게 유지한다 —
  * 새 매핑을 추가할 때 두 곳을 함께 바꿔야 한다.
  *
- * TODO: "관심분야 새 수상작" 알림은 수상작 데이터가 없어 미구현.
  */
 @Injectable()
 export class ChallengeNotificationScanService {
@@ -32,7 +31,8 @@ export class ChallengeNotificationScanService {
     const deadline = await this.scanDeadlines(now);
     const opened = await this.scanBookmarkedOpens(now);
     const interest = await this.scanInterestNewChallenges(now);
-    return { created: deadline + opened + interest };
+    const awards = await this.scanInterestNewAwards(now);
+    return { created: deadline + opened + interest + awards };
   }
 
   // 북마크한 published 챌린지가 마감 7일 이내에 들어오면 1회 알림 (Figma: "마감 D-7").
@@ -154,10 +154,56 @@ export class ChallengeNotificationScanService {
     return this.insert(values);
   }
 
+  // 관심분야(users.interests)에 맞는 공개 챌린지에 최근 하루 안 수상작이 등록되면 챌린지당 1회 알린다.
+  // 같은 챌린지에 수상작을 여러 건 등록해도 dedupeKey(award:{challengeId})로 한 번만 만든다.
+  private async scanInterestNewAwards(now: Date) {
+    const rows = await this.db
+      .selectDistinct({ id: challenges.id, title: challenges.title, category: challenges.category })
+      .from(challengeAwards)
+      .innerJoin(challenges, eq(challenges.id, challengeAwards.challengeId))
+      .where(
+        and(
+          gt(challengeAwards.createdAt, new Date(now.getTime() - RECENT_WINDOW_MS)),
+          inArray(challenges.status, ['published', 'closed']),
+          eq(challenges.visibility, 'public'),
+        ),
+      );
+    if (rows.length === 0) return 0;
+    const candidates = await this.db
+      .select({
+        id: users.id,
+        interests: users.interests,
+        notificationSettings: users.notificationSettings,
+      })
+      .from(users)
+      .where(and(isNull(users.withdrawnAt), eq(users.suspended, false)));
+    const values: NewNotification[] = [];
+    for (const challenge of rows) {
+      for (const user of candidates) {
+        if (!user.interests.some((interest) => interestsMatch(interest, challenge.category))) {
+          continue;
+        }
+        if (!this.isOptedIn(user.notificationSettings, 'award')) continue;
+        values.push({
+          userId: user.id,
+          type: 'posting',
+          dedupeKey: `award:${challenge.id}`,
+          payload: {
+            kind: 'interest_award',
+            challengeId: challenge.id,
+            title: challenge.title,
+            category: challenge.category,
+          },
+        });
+      }
+    }
+    return this.insert(values);
+  }
+
   // 알림 설정(user-design.ts notificationSettings)에서 명시적 false로 끈 유형은 만들지 않는다.
   private isOptedIn(
     notificationSettings: Record<string, boolean> | undefined,
-    key: 'deadline' | 'challenge',
+    key: 'deadline' | 'challenge' | 'award',
   ) {
     return notificationSettings?.[key] !== false;
   }

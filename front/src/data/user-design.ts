@@ -216,8 +216,6 @@ export const preferenceGroups = [
     ],
   },
 ];
-// TODO: '새 수상작' 알림 스위치(award)는 서버에 수상작 알림 로직이 없어(#327 out of
-// scope) 아직 복원하지 않았다. 서버가 수상작 알림을 만들고 설정을 확인하면 살린다.
 export const notificationSettings = [
   {
     title: '팀매칭 알림',
@@ -239,6 +237,8 @@ export const notificationSettings = [
         '관심분야 새 챌린지 알림',
         '관심분야 새 챌린지와 북마크 챌린지 접수 시작을 알려드려요',
       ],
+      // 워커 스캔이 관심분야 챌린지에 새 수상작이 등록되면 챌린지당 1회 만든다(설정 키 award).
+      ['award', '관심분야 새 수상작 알림', '관심분야 챌린지의 수상작이 발표되면 알려드려요'],
     ],
   },
 ];

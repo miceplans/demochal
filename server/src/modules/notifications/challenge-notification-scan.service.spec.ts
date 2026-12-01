@@ -14,7 +14,11 @@ function createDbStub(selectResults: unknown[][], insertedPerCall = (n: number) 
       returning: () => Promise.resolve(Array.from({ length: insertedPerCall(rows.length) })),
     }),
   }));
-  const db = { select: vi.fn(() => chain), insert: vi.fn(() => ({ values })) };
+  const db = {
+    select: vi.fn(() => chain),
+    selectDistinct: vi.fn(() => chain),
+    insert: vi.fn(() => ({ values })),
+  };
   return { db, values, onConflictDoNothing };
 }
 
@@ -175,5 +179,37 @@ describe('ChallengeNotificationScanService.scan', () => {
 
     expect(await service.scan(now)).toEqual({ created: 0 });
     expect(values).not.toHaveBeenCalled();
+  });
+
+  it('notifies interest-matched users once per challenge when new awards are posted', async () => {
+    const { db, values } = createDbStub([
+      [], // deadlines
+      [], // bookmark opens
+      [], // new challenges (none → candidates query skipped)
+      [{ id: 'c9', title: 'AI 챌린지', category: 'AI/데이터' }], // challenges with new awards
+      [
+        { id: 'u-on', interests: ['데이터 · AI'], notificationSettings: {} },
+        { id: 'u-off', interests: ['데이터 · AI'], notificationSettings: { award: false } },
+        { id: 'u-other', interests: ['문학 · 글쓰기'], notificationSettings: {} },
+      ],
+    ]);
+    const service = new ChallengeNotificationScanService(db as any);
+
+    const result = await service.scan(now);
+
+    expect(result.created).toBe(1);
+    expect(values).toHaveBeenCalledWith([
+      {
+        userId: 'u-on',
+        type: 'posting',
+        dedupeKey: 'award:c9',
+        payload: {
+          kind: 'interest_award',
+          challengeId: 'c9',
+          title: 'AI 챌린지',
+          category: 'AI/데이터',
+        },
+      },
+    ]);
   });
 });
