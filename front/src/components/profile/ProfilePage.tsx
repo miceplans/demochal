@@ -9,7 +9,7 @@ import { ScoutModal } from '@/components/people/ScoutModal';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { ProfileAward } from './ProfileCards';
-import { isGithubUrl, isSafeLinkUrl, linkDisplayText, linkIconName } from './link-model';
+import { isSafeLinkUrl, linkDisplayText, linkIconName } from './link-model';
 import { DEFAULT_PROFILE_IMAGE, verificationBadges } from './ProfilePage.logic';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLoginRedirect } from '@/components/auth/RequireAuth';

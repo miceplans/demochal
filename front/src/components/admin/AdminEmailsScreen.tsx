@@ -158,16 +158,15 @@ function SupportMailbox() {
   const list = generated.useListAdminEmails({ q: query || undefined, status: status || undefined });
   const overview = generated.useListAdminEmails();
   const rows = list.data?.status === 200 ? list.data.data : [];
-  const overviewRows = overview.data?.status === 200 ? overview.data.data : [];
-  const counts = useMemo(
-    () => ({
+  const counts = useMemo(() => {
+    const overviewRows = overview.data?.status === 200 ? overview.data.data : [];
+    return {
       '': overviewRows.length,
       open: overviewRows.filter((row) => row.status === 'open').length,
       pending: overviewRows.filter((row) => row.status === 'pending').length,
       resolved: overviewRows.filter((row) => row.status === 'resolved').length,
-    }),
-    [overviewRows],
-  );
+    };
+  }, [overview.data]);
   const tableRows = rows.filter((row): row is typeof row & { id: string } => Boolean(row.id));
   // 목록은 비동기로 채워지므로 초기 렌더에서 localStorage를 읽어도 하이드레이션 불일치가 없다.
   const [readMap] = useState<Record<string, number>>(() =>

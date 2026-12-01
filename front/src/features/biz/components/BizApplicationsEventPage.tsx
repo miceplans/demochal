@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { Icon } from '@/components/common/Primitives';
 import { LoadingState } from '@/components/common/LoadingState';
-import { BizContent, OutlineButton, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
+import { BizContent, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { siteHref } from '@/lib/biz';
 import { challengeEligibility } from '@/lib/challenge';

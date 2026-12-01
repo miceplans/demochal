@@ -8,7 +8,6 @@ import {
   EyeIcon,
   formatCount,
   HeartIcon,
-  Icon,
   IconButton,
   Row,
   Tag,

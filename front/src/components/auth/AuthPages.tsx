@@ -57,6 +57,8 @@ export function LoginPage({ next = null }: { next?: string | null }) {
     const path = SOCIAL_LOGIN_PATHS[provider];
     if (!path) return;
     const query = next ? `?next=${encodeURIComponent(next)}` : '';
+    // 소셜 로그인은 Next 라우트가 아니라 API(프록시 /api 포함)의 OAuth 시작 엔드포인트라 전체 페이지 이동이 맞다.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`${apiOrigin.replace(/\/$/, '')}${path}${query}`);
   };
 
