@@ -13,9 +13,9 @@ export interface OutgoingEmail {
 }
 
 // Thin SESv2 adapter used only by the worker's email processor. The sender
-// identity (SES_FROM_EMAIL) must be a verified SES identity before production
-// use — domain verification/DKIM is a manual step outside this code:
-// TODO: verify the sending domain and request production access —
+// identity (SES_FROM_EMAIL) must be a verified SES identity. As of 2026-12-01 the
+// production account (ap-northeast-2) has production access granted and the
+// semochall.com domain identity verified — both are managed outside this code:
 // https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html
 // https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html
 @Injectable()
