@@ -217,6 +217,8 @@ export const challenges = pgTable(
     eventEndDate: timestamp('event_end_date'),
     status: varchar('status', { length: 20 }).notNull().default('draft'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
+    // draft → published로 게시된 시각. 게시 전이면 null. '새 챌린지' 알림 기준.
+    publishedAt: timestamp('published_at'),
     // 관리자 콘텐츠 모니터링에서 '확인' 처리한 시각. 값이 있으면 '확인해야하는 챌린지' 목록에서 제외한다.
     adminReviewedAt: timestamp('admin_reviewed_at'),
     category: varchar('category', { length: 100 }),

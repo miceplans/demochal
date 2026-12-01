@@ -23,7 +23,6 @@ type NewNotification = typeof notifications.$inferInsert;
  * 새 매핑을 추가할 때 두 곳을 함께 바꿔야 한다.
  *
  * TODO: "관심분야 새 수상작" 알림은 수상작 데이터가 없어 미구현.
- * TODO: 챌린지가 draft→published가 된 시점 기준이 아니라 createdAt 기준으로 "새 챌린지"를 판단한다.
  */
 @Injectable()
 export class ChallengeNotificationScanService {
@@ -119,7 +118,7 @@ export class ChallengeNotificationScanService {
       .where(
         and(
           eq(challenges.status, 'published'),
-          gt(challenges.createdAt, new Date(now.getTime() - RECENT_WINDOW_MS)),
+          gt(challenges.publishedAt, new Date(now.getTime() - RECENT_WINDOW_MS)),
           gt(challenges.endDate, now),
         ),
       );
