@@ -54,7 +54,7 @@ export type ApplicantResult = '미정' | '합격' | '불합격';
 export const resultFromStatus = (status?: string): ApplicantResult =>
   status === 'accepted' ? '합격' : status === 'rejected' ? '불합격' : '미정';
 
-// 서버는 team_matching, team.created, team.application.submitted, application.submitted(챌린지 신청 접수), verification.result, deadline(북마크 마감), posting(북마크 접수 시작·관심분야 새 챌린지), content.rejected(관리자 반려), refund.result(환불 승인·반려) 알림을 생성한다.
+// 서버는 team_matching, team.created, team.application.submitted, application.submitted(챌린지 신청 접수), application.resubmitted(수정 요청 반영 후 재제출 — 사업주에게), verification.result, deadline(북마크 마감), posting(북마크 접수 시작·관심분야 새 챌린지), content.rejected(관리자 반려), refund.result(환불 승인·반려) 알림을 생성한다.
 // 매핑되지 않은 유형은 '전체'에서만 보인다.
 export const notificationTabs = ['전체', '팀매칭', '공고'] as const;
 export type NotificationTab = (typeof notificationTabs)[number];
@@ -96,6 +96,12 @@ export function describeNotification(type: string, payload: Record<string, unkno
   if (type === 'application.submitted') {
     const title = typeof payload.challengeTitle === 'string' ? payload.challengeTitle : '';
     return title ? `'${title}' 참가 신청이 접수됐어요` : '챌린지 참가 신청이 접수됐어요';
+  }
+  if (type === 'application.resubmitted') {
+    const title = typeof payload.challengeTitle === 'string' ? payload.challengeTitle : '';
+    return title
+      ? `'${title}' 지원서가 수정되어 다시 제출됐어요`
+      : '지원서가 수정되어 다시 제출됐어요';
   }
   if (type === 'team.created') {
     const title = typeof payload.title === 'string' ? payload.title : '';

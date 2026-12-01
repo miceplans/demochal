@@ -459,6 +459,7 @@ function createUpdateDbStub(options: {
     businessOwnerId: string;
     price: number;
     applicationForm?: ApplicationFormQuestion[] | null;
+    challengeTitle?: string;
   };
   updated?: Record<string, unknown>;
   ownedFiles?: { id: string }[];
@@ -502,6 +503,7 @@ function createUpdateDbStub(options: {
     update,
     updateSet,
   };
+  db.transaction = vi.fn(async (callback: (tx: unknown) => unknown) => callback(db));
   return db;
 }
 
@@ -576,13 +578,46 @@ describe('ApplicationsService.update', () => {
     expect(db.update).not.toHaveBeenCalled();
   });
 
-  it('needs_revision 상태는 지원자 본인이 수정할 수 있다', async () => {
+  it('needs_revision 지원서를 수정하면 submitted로 돌리고 사업주에게 같은 트랜잭션으로 알린다', async () => {
     const db = createUpdateDbStub({
-      row: applicantRow('needs_revision'),
-      updated: { id: 'app-1' },
+      row: { ...applicantRow('needs_revision'), challengeTitle: 'AI 챌린지' },
+      updated: { id: 'app-1', status: 'submitted' },
     });
-    await serviceWith(db).update('app-1', { role: '백엔드' }, 'user-1');
+    const notifications = { create: vi.fn() };
+    const service = new ApplicationsService(db, notifications as never);
+    await service.update('app-1', { role: '백엔드' }, 'user-1');
+    expect(db.updateSet).toHaveBeenCalledWith({ role: '백엔드', status: 'submitted' });
+    expect(notifications.create).toHaveBeenCalledWith(
+      'owner-1',
+      'application.resubmitted',
+      { applicationId: 'app-1', challengeId: undefined, challengeTitle: 'AI 챌린지' },
+      db,
+    );
+  });
+
+  it('사업주가 동시에 상태를 바꿔 재제출 조건이 맞지 않으면 409이고 알리지 않는다', async () => {
+    const db = createUpdateDbStub({ row: applicantRow('needs_revision') });
+    const notifications = { create: vi.fn() };
+    await expect(
+      new ApplicationsService(db, notifications as never).update(
+        'app-1',
+        { role: '백엔드' },
+        'user-1',
+      ),
+    ).rejects.toThrow(ConflictException);
+    expect(notifications.create).not.toHaveBeenCalled();
+  });
+
+  it('submitted 지원서 수정은 상태를 바꾸지 않고 알리지도 않는다', async () => {
+    const db = createUpdateDbStub({ row: applicantRow('submitted'), updated: { id: 'app-1' } });
+    const notifications = { create: vi.fn() };
+    await new ApplicationsService(db, notifications as never).update(
+      'app-1',
+      { role: '백엔드' },
+      'user-1',
+    );
     expect(db.updateSet).toHaveBeenCalledWith({ role: '백엔드' });
+    expect(notifications.create).not.toHaveBeenCalled();
   });
 
   it('타인의 지원서는 404다', async () => {
