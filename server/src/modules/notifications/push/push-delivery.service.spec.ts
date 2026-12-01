@@ -14,6 +14,7 @@ const { WebPushError } = (await import('web-push')) as unknown as {
   WebPushError: new (statusCode: number) => Error;
 };
 const { PushDeliveryService } = await import('./push-delivery.service.js');
+const { DispatchRetryError } = await import('../../../outbox/outbox-relay.service.js');
 
 function createDb(subscriptions: Array<{ id: string; endpoint: string }>, notification = true) {
   const limit = vi.fn().mockResolvedValue(notification ? [{ userId: 'u1' }] : []);
@@ -69,11 +70,24 @@ describe('PushDeliveryService', () => {
     expect(db.delete).toHaveBeenCalledTimes(1);
   });
 
-  it('throws on transient errors so the outbox retries', async () => {
-    sendNotification.mockRejectedValue(new WebPushError(500));
-    const { db } = createDb([fcm('s1')]);
+  it('retries only the devices that failed transiently, with a request timeout', async () => {
+    sendNotification.mockImplementation((subscription: { endpoint: string }) =>
+      subscription.endpoint.endsWith('/down')
+        ? Promise.reject(new WebPushError(500))
+        : Promise.resolve({}),
+    );
+    const { db } = createDb([fcm('ok'), fcm('down')]);
 
-    await expect(new PushDeliveryService(db).deliver({ notificationId: 'n1' })).rejects.toThrow();
+    const error = await new PushDeliveryService(db)
+      .deliver({ notificationId: 'n1' })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(DispatchRetryError);
+    expect((error as InstanceType<typeof DispatchRetryError>).retryPayload).toEqual({
+      notificationId: 'n1',
+      subscriptionIds: ['down'],
+    });
+    expect(sendNotification.mock.calls[0]?.[2]).toMatchObject({ timeout: 10_000 });
   });
 
   it('never calls endpoints outside the allowlist and removes them', async () => {

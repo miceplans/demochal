@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { OutboxRelayService } from './outbox-relay.service.js';
+import { DispatchRetryError, OutboxRelayService } from './outbox-relay.service.js';
 
 function createDbStub(rows: Array<{ id: string; payload: unknown; attempts: number }>) {
   const forUpdate = vi.fn().mockResolvedValue(rows);
@@ -91,31 +91,102 @@ describe('OutboxRelayService.relay', () => {
   });
 });
 
+function createDispatchDbStub(rows: Array<{ id: string; payload: unknown; attempts: number }>) {
+  const forUpdate = vi.fn().mockResolvedValue(rows);
+  const limit = vi.fn().mockReturnValue({ for: forUpdate });
+  const orderBy = vi.fn().mockReturnValue({ limit });
+  const where = vi.fn().mockReturnValue({ orderBy });
+  const from = vi.fn().mockReturnValue({ where });
+  const select = vi.fn().mockReturnValue({ from });
+
+  // 클레임(트랜잭션 안)과 정산(트랜잭션 밖) update를 구분해 기록한다.
+  const claimSet = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+  const settleSet = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+  const tx = { select, update: vi.fn().mockReturnValue({ set: claimSet }) };
+  let inTx = false;
+  const db: any = {
+    transaction: vi.fn(async (fn: (tx: unknown) => unknown) => {
+      inTx = true;
+      try {
+        return await fn(tx);
+      } finally {
+        inTx = false;
+      }
+    }),
+    update: vi.fn().mockReturnValue({ set: settleSet }),
+  };
+  return { db, claimSet, settleSet, forUpdate, isInTx: () => inTx };
+}
+
 describe('OutboxRelayService.dispatch', () => {
-  it('hands each pending row to the handler and marks it sent', async () => {
-    const { db, set, forUpdate } = createDbStub([
+  it('claims rows with a lease in a short transaction and runs the handler outside it', async () => {
+    const stub = createDispatchDbStub([
       { id: 'row-1', payload: { notificationId: 'n1' }, attempts: 0 },
     ]);
-    const handler = vi.fn().mockResolvedValue(undefined);
+    let ranInTx: boolean | undefined;
+    const handler = vi.fn(async () => {
+      ranInTx = stub.isInTx();
+    });
 
-    await new OutboxRelayService(db, { sendMessage: vi.fn() } as any).dispatch(
+    await new OutboxRelayService(stub.db, { sendMessage: vi.fn() } as any).dispatch(
       'notification.push',
       handler,
     );
 
-    expect(forUpdate).toHaveBeenCalledWith('update', { skipLocked: true });
+    expect(stub.forUpdate).toHaveBeenCalledWith('update', { skipLocked: true });
+    expect(stub.claimSet).toHaveBeenCalledWith({
+      attempts: expect.anything(),
+      nextAttemptAt: expect.any(Date),
+    });
     expect(handler).toHaveBeenCalledWith({ notificationId: 'n1' });
-    expect(set).toHaveBeenCalledWith({ status: 'sent', sentAt: expect.any(Date) });
+    expect(ranInTx).toBe(false);
+    expect(stub.settleSet).toHaveBeenCalledWith({
+      status: 'sent',
+      sentAt: expect.any(Date),
+      nextAttemptAt: null,
+    });
   });
 
-  it('keeps a failing row pending until the max attempt count, then marks it failed', async () => {
+  it('backs off a failing row, then marks it failed at the max attempt count', async () => {
     const handler = vi.fn().mockRejectedValue(new Error('push down'));
-    const retry = createDbStub([{ id: 'row-1', payload: {}, attempts: 0 }]);
+    const retry = createDispatchDbStub([{ id: 'row-1', payload: {}, attempts: 0 }]);
+    const before = Date.now();
     await new OutboxRelayService(retry.db, {} as any).dispatch('notification.push', handler);
-    expect(retry.set).toHaveBeenCalledWith({ attempts: 1, status: 'pending' });
+    const retrySet = retry.settleSet.mock.calls[0]?.[0];
+    expect(retrySet.status).toBe('pending');
+    expect(retrySet.nextAttemptAt.getTime()).toBeGreaterThanOrEqual(before + 30_000);
+    expect(retrySet).not.toHaveProperty('payload');
 
-    const last = createDbStub([{ id: 'row-1', payload: {}, attempts: 4 }]);
+    const last = createDispatchDbStub([{ id: 'row-1', payload: {}, attempts: 4 }]);
     await new OutboxRelayService(last.db, {} as any).dispatch('notification.push', handler);
-    expect(last.set).toHaveBeenCalledWith({ attempts: 5, status: 'failed' });
+    expect(last.settleSet).toHaveBeenCalledWith({ status: 'failed', nextAttemptAt: null });
+  });
+
+  it('replaces the payload with the remaining work on a partial failure', async () => {
+    const stub = createDispatchDbStub([
+      { id: 'row-1', payload: { notificationId: 'n1' }, attempts: 0 },
+    ]);
+    const handler = vi
+      .fn()
+      .mockRejectedValue(
+        new DispatchRetryError('partial', { notificationId: 'n1', subscriptionIds: ['s2'] }),
+      );
+
+    await new OutboxRelayService(stub.db, {} as any).dispatch('notification.push', handler);
+
+    expect(stub.settleSet.mock.calls[0]?.[0]).toMatchObject({
+      status: 'pending',
+      payload: { notificationId: 'n1', subscriptionIds: ['s2'] },
+    });
+  });
+
+  it('fails a row reclaimed after its lease expired past the max attempts without retrying', async () => {
+    const stub = createDispatchDbStub([{ id: 'row-1', payload: {}, attempts: 5 }]);
+    const handler = vi.fn();
+
+    await new OutboxRelayService(stub.db, {} as any).dispatch('notification.push', handler);
+
+    expect(handler).not.toHaveBeenCalled();
+    expect(stub.settleSet).toHaveBeenCalledWith({ status: 'failed', nextAttemptAt: null });
   });
 });

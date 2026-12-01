@@ -1,8 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { bookmarks, challengeAwards, challenges, notifications, users } from '../../db/schema.js';
+import {
+  bookmarks,
+  challengeAwards,
+  challenges,
+  notifications,
+  outboxEvents,
+  pushSubscriptions,
+  users,
+} from '../../db/schema.js';
 import { interestsMatch } from '../challenges/interest-matching.js';
+import {
+  NOTIFICATION_PUSH_EVENT,
+  isPushConfigured,
+  type NotificationPushPayload,
+} from './push/web-push-config.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEADLINE_WINDOW_DAYS = 7;
@@ -15,7 +28,9 @@ type NewNotification = typeof notifications.$inferInsert;
 /**
  * 마감/공고 알림 생성 스캔. 워커가 주기적으로 `scan()`을 호출한다.
  * 같은 (사용자, dedupeKey)는 유니크 인덱스 + ON CONFLICT DO NOTHING으로 한 번만 만들어져
- * 스캔이 겹치거나 워커가 여러 대여도 안전하다. DB 행만 만들고 외부 부수효과(이메일 등)는 없다.
+ * 스캔이 겹치거나 워커가 여러 대여도 안전하다. 이메일은 보내지 않고, Web Push가 켜져 있으면
+ * 새로 만든 알림 중 구독 기기가 있는 사용자 몫만 같은 트랜잭션에서 push outbox에 쌓는다
+ * (NotificationsService.create()와 같은 notification.push 이벤트).
  *
  * 알림 설정 옵트아웃은 NotificationsService.create()의 settingsKeyFor와 동일한 키
  * 매핑(deadline→'deadline', posting→'challenge')으로 여기서 먼저 걸러낸다. bulk
@@ -210,13 +225,33 @@ export class ChallengeNotificationScanService {
 
   private async insert(values: NewNotification[]) {
     let created = 0;
+    const pushEnabled = isPushConfigured();
     for (let i = 0; i < values.length; i += INSERT_CHUNK) {
-      const inserted = await this.db
-        .insert(notifications)
-        .values(values.slice(i, i + INSERT_CHUNK))
-        .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] })
-        .returning({ id: notifications.id });
-      created += inserted.length;
+      created += await this.db.transaction(async (tx) => {
+        const inserted = await tx
+          .insert(notifications)
+          .values(values.slice(i, i + INSERT_CHUNK))
+          .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] })
+          .returning({ id: notifications.id, userId: notifications.userId });
+        if (pushEnabled && inserted.length > 0) {
+          // 대량 스캔이라 구독 기기가 없는 사용자 몫은 outbox 행을 만들지 않는다.
+          const subscribed = await tx
+            .selectDistinct({ userId: pushSubscriptions.userId })
+            .from(pushSubscriptions)
+            .where(
+              inArray(pushSubscriptions.userId, [...new Set(inserted.map((row) => row.userId))]),
+            );
+          const subscribedUserIds = new Set(subscribed.map((row) => row.userId));
+          const events = inserted
+            .filter((row) => subscribedUserIds.has(row.userId))
+            .map((row) => {
+              const payload: NotificationPushPayload = { notificationId: row.id };
+              return { eventType: NOTIFICATION_PUSH_EVENT, payload };
+            });
+          if (events.length > 0) await tx.insert(outboxEvents).values(events);
+        }
+        return inserted.length;
+      });
     }
     return created;
   }

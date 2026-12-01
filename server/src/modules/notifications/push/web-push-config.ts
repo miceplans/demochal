@@ -3,9 +3,13 @@ import { env } from '../../../config/env.js';
 // Outbox event type processed directly by the worker (no SQS queue): PushDeliveryService.
 export const NOTIFICATION_PUSH_EVENT = 'notification.push';
 
-/** Outbox payload — only the notification id; the worker re-reads the row and subscriptions. */
+/**
+ * Outbox payload — only the notification id; the worker re-reads the row and subscriptions.
+ * `subscriptionIds` is set by a partial-failure retry so only the devices that failed are resent.
+ */
 export interface NotificationPushPayload {
   notificationId: string;
+  subscriptionIds?: string[];
 }
 
 /**
@@ -18,8 +22,16 @@ export function isPushConfigured(): boolean {
 
 export function parseNotificationPushPayload(raw: unknown): NotificationPushPayload | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { notificationId } = raw as { notificationId?: unknown };
-  return typeof notificationId === 'string' ? { notificationId } : null;
+  const { notificationId, subscriptionIds } = raw as {
+    notificationId?: unknown;
+    subscriptionIds?: unknown;
+  };
+  if (typeof notificationId !== 'string') return null;
+  if (subscriptionIds === undefined) return { notificationId };
+  if (!Array.isArray(subscriptionIds) || !subscriptionIds.every((id) => typeof id === 'string')) {
+    return null;
+  }
+  return { notificationId, subscriptionIds };
 }
 
 // 구독 엔드포인트는 클라이언트가 보내는 URL이라, 워커가 임의 주소로 요청하지 않도록(SSRF)
