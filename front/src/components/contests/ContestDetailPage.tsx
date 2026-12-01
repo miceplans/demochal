@@ -48,9 +48,12 @@ import {
 export function ContestDetailPage({
   teamTab = false,
   challengeId,
+  renderedAt,
 }: {
   teamTab?: boolean;
   challengeId: string;
+  /** 서버 렌더 시각. 받으면 D-day·마감 기준 시각으로 써서 하이드레이션 결과를 서버 HTML과 맞춘다. */
+  renderedAt?: number;
 }) {
   const bookmarkId = challengeId;
   const { bookmarks, toggleBookmark, isToggling } = useBookmarks();
@@ -59,7 +62,7 @@ export function ContestDetailPage({
   // 상단 Intro가 화면에서 사라졌는지 — 사이드바 포스터 표시 여부를 결정한다.
   const [introInView, setIntroInView] = useState(true);
   // D-day 계산 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
-  const [now] = useState(() => Date.now());
+  const [now] = useState(() => renderedAt ?? Date.now());
   const challengeQuery = generated.useGetChallenge(challengeId);
   const challenge = challengeQuery.data?.status === 200 ? challengeQuery.data.data : undefined;
   // 상세 진입 1회 = 조회 1회. GET 상세는 SSR·캐시 재조회로도 불리므로 별도 POST로 한 번만 기록하고,

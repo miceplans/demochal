@@ -35,15 +35,20 @@ import {
 } from './ExploreFilters';
 import { daysUntil, isPastDeadline } from '@/lib/date';
 import { pageWindow } from './page-window';
+import {
+  EXPLORE_PAGE_SIZE,
+  exploreChallengeParams,
+  initialExploreCategories,
+  PRIZE_MAX,
+  PRIZE_MIN,
+} from './explore-queries';
 
 // 상금 필터 범위(만원). 전체 범위이면 서버에 상금 조건을 보내지 않는다.
-const PRIZE_MIN = 0;
-const PRIZE_MAX = 10_000;
 
 const MOBILE_FILTER_MAX_WIDTH = 110;
 
 // 한 페이지에 보여줄 공모전 수(데스크톱 4열 × 4행).
-const PAGE_SIZE = 16;
+const PAGE_SIZE = EXPLORE_PAGE_SIZE;
 
 // 페이지네이션에 한 번에 보여줄 페이지 번호 버튼 수.
 const PAGE_BUTTON_LIMIT = 10;
@@ -76,8 +81,8 @@ export function ExplorePage({
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(
-    initialCategory && categories.includes(initialCategory) ? [initialCategory] : [],
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
+    initialExploreCategories(initialCategory),
   );
   const [targets, setTargets] = useState<string[]>([]);
   const [organizers, setOrganizers] = useState<string[]>([]);
@@ -115,18 +120,16 @@ export function ExplorePage({
   ]);
   const page = pageState.key === filterKey ? pageState.page : 1;
   const challengesQuery = generated.useListChallenges(
-    {
-      limit: PAGE_SIZE,
+    exploreChallengeParams({
       page,
-      q: query || undefined,
-      category: selectedCategories.join(',') || undefined,
-      targets: targets.join(',') || undefined,
-      organizerType: organizers.join(',') || undefined,
-      prizeMin: prize[0] > PRIZE_MIN ? prize[0] : undefined,
-      prizeMax: prize[1] < PRIZE_MAX ? prize[1] : undefined,
+      query,
+      categories: selectedCategories,
+      targets,
+      organizers,
+      prize,
       includeClosed,
-      sort: sort === '마감임박' ? 'deadline' : sort === '인기' ? 'popular' : 'latest',
-    },
+      sort,
+    }),
     { query: { enabled: !teamMode } },
   );
   const challengeOptions = challengesQuery.data?.data.items ?? [];
