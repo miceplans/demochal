@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { colors as c, mobile } from '@/styles/design';
@@ -104,11 +105,11 @@ export function MaintenanceScreen() {
       <HeaderBox>
         <HeaderRow>
           <HomeLink href="/" aria-label="SEMO 홈">
-            <img src="/assets/SEMO.png" alt="SEMO" width={96} height={28} />
+            <Image src="/assets/SEMO.png" priority alt="SEMO" width={96} height={28} />
           </HomeLink>
           <RightIcons aria-hidden>
-            <img src="/assets/icons/bell.webp" alt="" width={20} height={20} />
-            <img src="/assets/icons/profile.webp" alt="" width={20} height={20} />
+            <Image src="/assets/icons/bell.webp" alt="" width={20} height={20} />
+            <Image src="/assets/icons/profile.webp" alt="" width={20} height={20} />
           </RightIcons>
         </HeaderRow>
         <Nav>

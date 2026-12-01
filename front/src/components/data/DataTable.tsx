@@ -23,6 +23,7 @@ interface DataTableProps<TData> {
 export function DataTable<TData>({ data, columns }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table은 메모이즈할 수 없는 함수를 돌려줘 React Compiler가 이 컴포넌트를 건너뛴다(의도된 사용).
   const table = useReactTable({
     data,
     columns,

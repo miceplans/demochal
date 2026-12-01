@@ -52,6 +52,7 @@ export function BizOrgProfile({
         {bannerInput ? (
           <BannerUploadControl data-banner-uploader $hasBanner={Boolean(bannerUrl)}>
             {bannerInput}
+            {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 아이콘(경로가 prop·상수로 조합됨)이라 next/image의 고정 크기 계약과 맞지 않는다. */}
             <img src={`${ICON}/upload-folder.svg`} alt="" width={26} height={19} />
             <BannerUploadText>파일 찾기</BannerUploadText>
           </BannerUploadControl>
@@ -78,14 +79,17 @@ export function BizOrgProfile({
         </MapBox>
         <InfoList>
           <InfoItem>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 아이콘(경로가 prop·상수로 조합됨)이라 next/image의 고정 크기 계약과 맞지 않는다. */}
             <img src={`${ICON}/pin.svg`} alt="" width={24} height={24} />
             <span>{address}</span>
           </InfoItem>
           <InfoItem>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 아이콘(경로가 prop·상수로 조합됨)이라 next/image의 고정 크기 계약과 맞지 않는다. */}
             <img src={`${ICON}/phone.svg`} alt="" width={24} height={24} />
             <span>{phone}</span>
           </InfoItem>
           <InfoItem>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 아이콘(경로가 prop·상수로 조합됨)이라 next/image의 고정 크기 계약과 맞지 않는다. */}
             <img src={`${ICON}/mail.svg`} alt="" width={24} height={24} />
             <span>{email}</span>
           </InfoItem>

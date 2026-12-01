@@ -151,6 +151,7 @@ function ReportFormContent() {
           <PreviewHeader>
             <PreviewArtwork>
               {preview.image && !imageFailed ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
                 <img src={preview.image} alt="" onError={() => setImageFailed(true)} />
               ) : null}
             </PreviewArtwork>

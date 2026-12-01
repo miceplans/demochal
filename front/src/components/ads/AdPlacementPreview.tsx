@@ -225,6 +225,7 @@ export function AdPlacementPreview({
                         aria-hidden={isClone || undefined}
                       />
                     ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
                       <img src={ad.src} alt={isClone ? '' : ad.alt} />
                     )}
                   </Slot>
@@ -322,6 +323,7 @@ export function AdPlacementPreview({
                         aria-hidden={isClone || undefined}
                       />
                     ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
                       <img src={ad.src} alt={isClone ? '' : ad.alt} />
                     )}
                   </GallerySlot>

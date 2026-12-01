@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
@@ -309,7 +310,7 @@ export function ExplorePage({
             {teamMode ? (
               <>
                 <CreateLink href="/teams/new">
-                  <img src="/assets/icons/figma-create-plus.svg" alt="" width={14} height={14} />
+                  <Image src="/assets/icons/figma-create-plus.svg" alt="" width={14} height={14} />
                   모집글 작성
                 </CreateLink>
               </>

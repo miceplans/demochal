@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import styled from '@emotion/styled';
@@ -10,8 +11,9 @@ export function BizLegalHeader() {
   return (
     <HeaderBox>
       <Link href={hrefOf('/')} aria-label="SEMO.BIZ 홈">
-        <img
+        <Image
           src="/assets/SEMOBIZ.png"
+          priority
           alt="SEMO.BIZ"
           width={109}
           height={28}

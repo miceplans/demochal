@@ -73,6 +73,7 @@ export function PostingPreviewModal({
           <Intro>
             <Cover>
               {data.posterUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
                 <img src={data.posterUrl} alt="포스터" />
               ) : (
                 <span>{(data.title || '제목').slice(0, 1)}</span>

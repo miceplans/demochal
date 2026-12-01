@@ -117,6 +117,7 @@ export function TeamApplicantsPage() {
             <TeamApplicantsSection key={team.id}>
               <ApplicantThumbnail>
                 {(team.challengeThumbnailUrl ?? team.challengePosterUrl) && (
+                  // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
                   <img src={team.challengeThumbnailUrl ?? team.challengePosterUrl ?? ''} alt="" />
                 )}
               </ApplicantThumbnail>

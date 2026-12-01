@@ -132,12 +132,14 @@ function RecommendedPersonCard({
         <Chips>
           {person.hasGithub && (
             <Badge tone="gray">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 정적 아이콘이라 next/image의 고정 크기 계약과 맞지 않는다. */}
               <img src="/assets/people/github-badge.svg" alt="" />
               깃허브 인증
             </Badge>
           )}
           {person.hasPortfolio && (
             <Badge tone="blue">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 정적 아이콘이라 next/image의 고정 크기 계약과 맞지 않는다. */}
               <img src="/assets/people/portfolio-badge.svg" alt="" />
               포트폴리오
             </Badge>
@@ -163,6 +165,7 @@ export function RecommendedPeople({ onSelect }: { onSelect: (person: PersonCardM
   return (
     <Section id="recommended-people" style={{ scrollMarginTop: 80 }}>
       <Heading>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 정적 아이콘이라 next/image의 고정 크기 계약과 맞지 않는다. */}
         <img src="/assets/people/recommend-icon.webp" alt="" />
         나와 맞는 사람 찾기
       </Heading>

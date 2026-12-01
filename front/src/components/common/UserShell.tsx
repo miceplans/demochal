@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -23,8 +24,9 @@ const Brand = styled(Link)({
 export function Logo({ dot = false, mono = false }: { dot?: boolean; mono?: boolean }) {
   return (
     <Brand href="/" aria-label="SEMO 홈">
-      <img
+      <Image
         src={mono ? '/assets/SEMO-mono.webp' : '/assets/SEMO.png'}
+        priority
         alt={dot ? 'SEMO.' : 'SEMO'}
         width={96}
         height={28}
@@ -293,7 +295,7 @@ export function Footer() {
               aria-label="MICEPLANS"
             >
               <SocialCircle>
-                <img
+                <Image
                   src="/assets/icons/figma-footer/miceplans.svg"
                   alt=""
                   width={13.41}
@@ -308,7 +310,7 @@ export function Footer() {
               aria-label="YouTube"
             >
               <SocialCircle>
-                <img
+                <Image
                   src="/assets/icons/figma-footer/youtube.svg"
                   alt=""
                   width={14.19}
@@ -323,7 +325,7 @@ export function Footer() {
               aria-label="Instagram"
               style={{ display: 'flex' }}
             >
-              <img src="/assets/icons/figma-footer/instagram.svg" alt="" width={24} height={24} />
+              <Image src="/assets/icons/figma-footer/instagram.svg" alt="" width={24} height={24} />
             </a>
           </Row>
           <span style={{ color: c.gray500 }}>© MICEPLANS. ALL Rights Reserved.</span>

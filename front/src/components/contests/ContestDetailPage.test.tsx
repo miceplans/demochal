@@ -28,6 +28,7 @@ vi.mock('@/components/common/Primitives', () => {
     Muted: Passthrough,
     Title: Passthrough,
     Tag: Passthrough,
+    // eslint-disable-next-line @next/next/no-img-element -- 테스트용 Icon 목이라 최적화 대상이 아니다.
     Icon: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
     IconButton: Passthrough,
     HeartIcon: () => null,
