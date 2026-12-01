@@ -25,6 +25,7 @@
   --shadow-carousel-nav: 0 4px 12px rgb(27 33 44 / 16%);
   /* 관리자 콘솔 모달·스크림·그림자(#1065) */
   --color-overlay-white-soft: rgb(255 255 255 / 10%);
+  --color-overlay-white-hero: rgb(255 255 255 / 62%);
   --color-overlay-semo: rgb(0 111 255 / 10%);
   --color-overlay-dim: rgb(17 24 39 / 46%);
   --color-overlay-black-soft: rgb(0 0 0 / 20%);

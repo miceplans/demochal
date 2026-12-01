@@ -17,4 +17,53 @@ const splitPlainItems = (text: string) =>
 // 이 비율로 노출해 사용자가 자른 영역이 잘리지 않고 그대로 보이게 한다.
 const POSTER_ASPECT = '416 / 415';
 
-export { formatDate, formatDateTime, POSTER_ASPECT, splitPlainItems };
+// '캘린더에 추가'용 iCalendar(RFC 5545) — 접수 마감일(KST)을 종일 일정 하나로 만든다.
+// https://datatracker.ietf.org/doc/html/rfc5545
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const icsDate = (time: number) =>
+  new Date(time + KST_OFFSET_MS).toISOString().slice(0, 10).replace(/-/g, '');
+const icsText = (value: string) =>
+  value
+    .replace(/\\/g, '\\\\')
+    .replace(/([;,])/g, '\\$1')
+    .replace(/\r?\n/g, '\\n');
+function buildDeadlineIcs({
+  id,
+  title,
+  endDate,
+  url,
+  period,
+  now = Date.now(),
+}: {
+  id: string;
+  title: string;
+  endDate: string;
+  url: string;
+  period: string;
+  now?: number;
+}) {
+  const end = new Date(endDate).getTime();
+  const stamp = new Date(now)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//SEMO//Challenge Deadline//KO',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:challenge-${id}-deadline@semo`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${icsDate(end)}`,
+    `DTEND;VALUE=DATE:${icsDate(end + 24 * 60 * 60 * 1000)}`,
+    `SUMMARY:${icsText(`[접수 마감] ${title}`)}`,
+    `DESCRIPTION:${icsText(`접수기간 ${period}\n${url}`)}`,
+    `URL:${url}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+}
+
+export { buildDeadlineIcs, formatDate, formatDateTime, POSTER_ASPECT, splitPlainItems };
