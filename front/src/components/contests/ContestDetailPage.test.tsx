@@ -129,6 +129,7 @@ const posterAlt = () => screen.queryByAltText(`${CHALLENGE.title} 포스터`);
 describe('ContestDetailPage 사이드바 포스터', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     observers = [];
     setChallengeQueries();
   });
@@ -140,6 +141,13 @@ describe('ContestDetailPage 사이드바 포스터', () => {
     rerender(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(recordViewMutate).toHaveBeenCalledTimes(1);
     expect(recordViewMutate).toHaveBeenCalledWith({ id: CHALLENGE.id });
+  });
+
+  it('같은 브라우저에서 30분 안에 다시 들어오면 조회를 다시 기록하지 않는다', () => {
+    const first = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    first.unmount();
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(recordViewMutate).toHaveBeenCalledTimes(1);
   });
 
   it('Intro가 화면에 보이면 사이드바에 포스터를 표시하지 않는다', () => {
