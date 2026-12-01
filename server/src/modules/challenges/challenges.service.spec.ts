@@ -649,6 +649,9 @@ describe('ChallengesService.create', () => {
     await service.create({ ...baseDto, recruitUrl: url } as any, 'user-1');
 
     expect(valuesCalls.map((call) => call.status)).toEqual(['published', 'draft', 'published']);
+    // 게시 시각은 게시 상태로 저장될 때만 남긴다('새 챌린지' 알림 기준).
+    expect(valuesCalls[0]?.publishedAt).toBeInstanceOf(Date);
+    expect(valuesCalls[1]?.publishedAt).toBeNull();
   });
 
   it('forbids the owner from publishing a draft while auto publish is off', async () => {
@@ -667,6 +670,36 @@ describe('ChallengesService.create', () => {
       service.updateStatus('c1', { status: 'published' } as any, 'user-1'),
     ).rejects.toThrow('관리자 승인');
     expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('records publishedAt when the owner publishes a draft, but not when closing', async () => {
+    const setCalls: Record<string, unknown>[] = [];
+    const run = async (current: string, next: 'published' | 'closed') => {
+      const chain: any = {
+        from: () => chain,
+        innerJoin: () => chain,
+        where: () => chain,
+        limit: async () => [{ id: 'c1', status: current, businessId: 'biz-1' }],
+      };
+      const update: any = {
+        set: (values: Record<string, unknown>) => {
+          setCalls.push(values);
+          return update;
+        },
+        where: () => update,
+        returning: async () => [{ id: 'c1', status: next }],
+      };
+      const db = { select: () => chain, update: () => update } as any;
+      const adminSettings = { isEnabled: vi.fn().mockResolvedValue(true) };
+      const service = new ChallengesService(db, adminSettings as any, createFilesStub() as any);
+      await service.updateStatus('c1', { status: next } as any, 'user-1');
+    };
+
+    await run('draft', 'published');
+    await run('published', 'closed');
+
+    expect(setCalls[0]).toEqual({ status: 'published', publishedAt: expect.any(Date) });
+    expect(setCalls[1]).toEqual({ status: 'closed' });
   });
 
   it('persists recruitUrl for external recruitMethod and clears any url provided for seMOchall', async () => {

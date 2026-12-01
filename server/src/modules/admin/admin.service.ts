@@ -329,7 +329,7 @@ export class AdminService {
   async publishChallenge(id: string) {
     const [updated] = await this.db
       .update(challenges)
-      .set({ status: 'published' })
+      .set({ status: 'published', publishedAt: new Date() })
       .where(and(eq(challenges.id, id), eq(challenges.status, 'draft')))
       .returning({ id: challenges.id, status: challenges.status });
     if (updated) return updated;
