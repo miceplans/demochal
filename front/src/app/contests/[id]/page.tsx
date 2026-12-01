@@ -9,6 +9,8 @@ import { pageMetadata } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
 import { loadPublishedChallenge } from './load-challenge';
 
+type Challenge = NonNullable<Awaited<ReturnType<typeof loadPublishedChallenge>>>;
+
 type Props = { params: Promise<{ id: string }> };
 
 const ORIGIN = SITE_ORIGIN || DEFAULT_SITE_ORIGIN;
@@ -39,10 +41,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: Props) {
-  const { id } = await params;
-  const challenge = await loadPublishedChallenge(id);
-  // 본문·유사 공모전 링크가 서버 HTML에 담기도록 클라이언트 쿼리 캐시를 미리 채운다(크롤러용, 실패 시 클라이언트 조회).
+// 본문·유사 공모전 링크가 서버 HTML에 담기도록 클라이언트 쿼리 캐시를 미리 채운다(크롤러용, 실패 시 클라이언트 조회).
+// D-day·마감 여부가 서버 HTML과 하이드레이션 결과에서 어긋나지 않게 렌더 시각(renderedAt)을 함께 넘긴다.
+async function loadDetailQueries(id: string, challenge: Challenge | null) {
   const state = await prefetchServerQueries([
     {
       queryKey: generated.getGetChallengeQueryKey(id),
@@ -57,6 +58,13 @@ export default async function Page({ params }: Props) {
         ]
       : []),
   ]);
+  return { state, renderedAt: Date.now() };
+}
+
+export default async function Page({ params }: Props) {
+  const { id } = await params;
+  const challenge = await loadPublishedChallenge(id);
+  const { state, renderedAt } = await loadDetailQueries(id, challenge);
   return (
     <HydrationBoundary state={state}>
       {challenge?.eventStartDate && (
@@ -89,7 +97,7 @@ export default async function Page({ params }: Props) {
           }}
         />
       )}
-      <ContestDetailPage challengeId={id} />
+      <ContestDetailPage challengeId={id} renderedAt={renderedAt} />
     </HydrationBoundary>
   );
 }
