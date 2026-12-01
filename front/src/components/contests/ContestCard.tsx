@@ -13,7 +13,7 @@ import {
   Tag,
 } from '@/components/common/Primitives';
 import { splitCategories } from '@/lib/categories';
-import { contestHref } from './contest-links';
+import { contestHref, contestTeamsHref } from './contest-links';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
 
 const CategoryTag = styled(Tag)({
@@ -199,7 +199,7 @@ export function ContestCard({
   const artworkSrc = contest.thumbnailUrl ?? contest.posterUrl;
   // 홈 카드: 모집 중인 팀이 있을 때만 배지를 단다('팀 모집 0건'은 노출하지 않음).
   const teamBadge = contest.teams ? (
-    <Link href="/contests/public-data/teams">
+    <Link href={contestTeamsHref(contest.id)}>
       <HomeTeamBadge>팀 모집 {contest.teams}건</HomeTeamBadge>
     </Link>
   ) : null;
@@ -323,7 +323,7 @@ export function ContestCard({
             <Row style={{ justifyContent: 'space-between' }}>
               {scrapActions}
               {contest.teams !== undefined && (
-                <Link href="/contests/public-data/teams">
+                <Link href={contestTeamsHref(contest.id)}>
                   <TeamTag tone="blue">
                     {horizontal || simple ? `팀 ${contest.teams}건` : `팀 모집 ${contest.teams}건`}
                   </TeamTag>

@@ -110,10 +110,10 @@ describe('ContestCard 기본 상세 링크', () => {
     );
   });
 
-  it('href가 없고 목데이터 id면 데모 상세로 연결한다', () => {
+  it('href가 없고 상세가 없는 id면 탐색으로 연결한다', () => {
     render(<ContestCard contest={{ ...base, id: 'contest-1' }} />);
     expect(screen.getByRole('link', { name: '링크 테스트 상세' }).getAttribute('href')).toBe(
-      '/contests/public-data',
+      '/explore',
     );
   });
 });

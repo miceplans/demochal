@@ -91,6 +91,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  async redirects() {
+    // 목업 데모 상세(가짜 공모전 정보)였던 경로 — 검색엔진에 색인된 주소가 404가 되지 않게 탐색으로 보낸다.
+    return [
+      { source: '/contests/public-data', destination: '/explore', permanent: true },
+      { source: '/contests/public-data/teams', destination: '/explore', permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       {
