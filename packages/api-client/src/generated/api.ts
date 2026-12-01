@@ -93,6 +93,7 @@ import type {
   DeleteChallengeAward200,
   DeleteMfaPasskeyBody,
   DeleteMfaTotpBody,
+  DeletePushSubscriptionBody,
   DesignProduct,
   DesignProductOrder,
   FileMeta,
@@ -167,6 +168,8 @@ import type {
   PublicBusiness,
   PublicBusinessChallenge,
   PublishAdminChallenge200,
+  PushConfig,
+  PushSubscriptionState,
   RecordChallengeView200,
   RefundRequest,
   RefundRequestResult,
@@ -187,6 +190,7 @@ import type {
   SaveInterestsBody,
   SaveNotificationSettings200,
   SaveNotificationSettingsBody,
+  SavePushSubscriptionRequest,
   ScoutQuota,
   SendAdminEmailReply,
   SetupMfaTotpBody,
@@ -7618,6 +7622,353 @@ export const useSaveInterests = <TError = unknown,
         TContext
       > => {
       return useMutation(getSaveInterestsMutationOptions(options), queryClient);
+    }
+
+export type getPushConfigResponse200 = {
+  data: PushConfig
+  status: 200
+}
+
+export type getPushConfigResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getPushConfigResponseSuccess = (getPushConfigResponse200) & {
+  headers: Headers;
+};
+export type getPushConfigResponseError = (getPushConfigResponse401) & {
+  headers: Headers;
+};
+
+export type getPushConfigResponse = (getPushConfigResponseSuccess | getPushConfigResponseError)
+
+export const getGetPushConfigUrl = () => {
+
+
+
+
+  return `/push/config`
+}
+
+/**
+ * 알림 설정 화면의 브라우저 푸시 토글용. VAPID 키가 없으면 enabled=false.
+ * @summary Web Push 설정 조회
+ */
+export const getPushConfig = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getPushConfigResponse> => {
+
+  return apiFetch<getPushConfigResponse>(getGetPushConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPushConfigQueryKey = () => {
+    return [
+    `/push/config`
+    ] as const;
+    }
+
+
+export const getGetPushConfigQueryOptions = <TData = Awaited<ReturnType<typeof getPushConfig>>, TError = UnauthorizedResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPushConfig>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPushConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPushConfig>>> = ({ signal }) => getPushConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPushConfig>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPushConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getPushConfig>>>
+export type GetPushConfigQueryError = UnauthorizedResponse
+
+
+export function useGetPushConfig<TData = Awaited<ReturnType<typeof getPushConfig>>, TError = UnauthorizedResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPushConfig>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPushConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getPushConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPushConfig<TData = Awaited<ReturnType<typeof getPushConfig>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPushConfig>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPushConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getPushConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPushConfig<TData = Awaited<ReturnType<typeof getPushConfig>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPushConfig>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Web Push 설정 조회
+ */
+
+export function useGetPushConfig<TData = Awaited<ReturnType<typeof getPushConfig>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPushConfig>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPushConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type savePushSubscriptionResponse200 = {
+  data: PushSubscriptionState
+  status: 200
+}
+
+export type savePushSubscriptionResponse400 = {
+  data: void
+  status: 400
+}
+
+export type savePushSubscriptionResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type savePushSubscriptionResponse503 = {
+  data: void
+  status: 503
+}
+
+export type savePushSubscriptionResponseSuccess = (savePushSubscriptionResponse200) & {
+  headers: Headers;
+};
+export type savePushSubscriptionResponseError = (savePushSubscriptionResponse400 | savePushSubscriptionResponse401 | savePushSubscriptionResponse503) & {
+  headers: Headers;
+};
+
+export type savePushSubscriptionResponse = (savePushSubscriptionResponseSuccess | savePushSubscriptionResponseError)
+
+export const getSavePushSubscriptionUrl = () => {
+
+
+
+
+  return `/push/subscriptions`
+}
+
+/**
+ * 브라우저 `PushSubscription.toJSON()`을 저장한다. 같은 엔드포인트는 현재 계정으로 갱신한다.
+ * 주요 브라우저 푸시 서비스(FCM·Mozilla·WNS·Apple) 엔드포인트만 허용한다(400). 푸시가 꺼져 있으면 503.
+ * @summary 이 브라우저의 Web Push 구독 저장
+ */
+export const savePushSubscription = async (savePushSubscriptionRequest: SavePushSubscriptionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<savePushSubscriptionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<savePushSubscriptionResponse>(getSavePushSubscriptionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(savePushSubscriptionRequest)
+  }
+);}
+
+
+
+
+
+export const getSavePushSubscriptionMutationKey = () => ['savePushSubscription'] as const;
+
+export const getSavePushSubscriptionMutationOptions = <TError = void | UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePushSubscription>>, TError,SavePushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof savePushSubscription>>, TError,SavePushSubscriptionMutationVariables, TContext> => {
+
+const mutationKey = getSavePushSubscriptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePushSubscription>>, SavePushSubscriptionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  savePushSubscription(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SavePushSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof savePushSubscription>>>
+    export type SavePushSubscriptionMutationBody = SavePushSubscriptionRequest
+    export type SavePushSubscriptionMutationError = void | UnauthorizedResponse
+    export type SavePushSubscriptionMutationVariables = {data: SavePushSubscriptionRequest}
+
+    /**
+ * @summary 이 브라우저의 Web Push 구독 저장
+ */
+export const useSavePushSubscription = <TError = void | UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePushSubscription>>, TError,SavePushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof savePushSubscription>>,
+        TError,
+        SavePushSubscriptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSavePushSubscriptionMutationOptions(options), queryClient);
+    }
+
+export type deletePushSubscriptionResponse200 = {
+  data: PushSubscriptionState
+  status: 200
+}
+
+export type deletePushSubscriptionResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deletePushSubscriptionResponseSuccess = (deletePushSubscriptionResponse200) & {
+  headers: Headers;
+};
+export type deletePushSubscriptionResponseError = (deletePushSubscriptionResponse401) & {
+  headers: Headers;
+};
+
+export type deletePushSubscriptionResponse = (deletePushSubscriptionResponseSuccess | deletePushSubscriptionResponseError)
+
+export const getDeletePushSubscriptionUrl = () => {
+
+
+
+
+  return `/push/subscriptions`
+}
+
+/**
+ * @summary 이 브라우저의 Web Push 구독 해지
+ */
+export const deletePushSubscription = async (deletePushSubscriptionBody: DeletePushSubscriptionBody, options?: Parameters<typeof apiFetch>[1]): Promise<deletePushSubscriptionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<deletePushSubscriptionResponse>(getDeletePushSubscriptionUrl(),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deletePushSubscriptionBody)
+  }
+);}
+
+
+
+
+
+export const getDeletePushSubscriptionMutationKey = () => ['deletePushSubscription'] as const;
+
+export const getDeletePushSubscriptionMutationOptions = <TError = UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePushSubscription>>, TError,DeletePushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePushSubscription>>, TError,DeletePushSubscriptionMutationVariables, TContext> => {
+
+const mutationKey = getDeletePushSubscriptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePushSubscription>>, DeletePushSubscriptionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  deletePushSubscription(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePushSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof deletePushSubscription>>>
+    export type DeletePushSubscriptionMutationBody = DeletePushSubscriptionBody
+    export type DeletePushSubscriptionMutationError = UnauthorizedResponse
+    export type DeletePushSubscriptionMutationVariables = {data: DeletePushSubscriptionBody}
+
+    /**
+ * @summary 이 브라우저의 Web Push 구독 해지
+ */
+export const useDeletePushSubscription = <TError = UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePushSubscription>>, TError,DeletePushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePushSubscription>>,
+        TError,
+        DeletePushSubscriptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePushSubscriptionMutationOptions(options), queryClient);
     }
 
 export type saveNotificationSettingsResponse200 = {

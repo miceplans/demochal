@@ -1766,6 +1766,63 @@ paths:
                 type: object
                 properties:
                   categories: { type: array, items: { type: string } }
+  /push/config:
+    get:
+      tags: [Notifications]
+      summary: Web Push 설정 조회
+      operationId: getPushConfig
+      x-impl-status: implemented
+      description: 알림 설정 화면의 브라우저 푸시 토글용. VAPID 키가 없으면 enabled=false.
+      responses:
+        '200':
+          description: 푸시 사용 가능 여부와 VAPID 공개키
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /push/subscriptions:
+    post:
+      tags: [Notifications]
+      summary: 이 브라우저의 Web Push 구독 저장
+      operationId: savePushSubscription
+      x-impl-status: implemented
+      description: |
+        브라우저 `PushSubscription.toJSON()`을 저장한다. 같은 엔드포인트는 현재 계정으로 갱신한다.
+        주요 브라우저 푸시 서비스(FCM·Mozilla·WNS·Apple) 엔드포인트만 허용한다(400). 푸시가 꺼져 있으면 503.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SavePushSubscriptionRequest' }
+      responses:
+        '200':
+          description: 구독 저장됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushSubscriptionState' }
+        '400': { description: 허용되지 않은 엔드포인트 또는 본문 오류 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { description: 푸시 알림 비활성 }
+    delete:
+      tags: [Notifications]
+      summary: 이 브라우저의 Web Push 구독 해지
+      operationId: deletePushSubscription
+      x-impl-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              properties: { endpoint: { type: string, maxLength: 2000 } }
+      responses:
+        '200':
+          description: 구독 해지됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushSubscriptionState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /notification-settings:
     put:
       tags: [Interests]
@@ -4624,6 +4681,27 @@ components:
             items: { $ref: '#/components/schemas/TeamMember' },
             description: 상세 응답 전용 — 팀원(대기·승인·거절 포함),
           }
+    PushConfig:
+      type: object
+      required: [enabled, publicKey]
+      properties:
+        enabled: { type: boolean }
+        publicKey: { type: string, nullable: true, description: VAPID 공개키(base64url) }
+    SavePushSubscriptionRequest:
+      type: object
+      required: [endpoint, keys]
+      properties:
+        endpoint: { type: string, maxLength: 2000 }
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh: { type: string, maxLength: 200 }
+            auth: { type: string, maxLength: 100 }
+    PushSubscriptionState:
+      type: object
+      required: [subscribed]
+      properties: { subscribed: { type: boolean } }
     ChallengeAward:
       type: object
       required: [id, challengeId, rank, winnerName, createdAt]

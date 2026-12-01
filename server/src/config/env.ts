@@ -46,6 +46,12 @@ const envSchema = z
     SQS_EMAILS_QUEUE_URL: z.string().default(''),
     SQS_INBOUND_EMAILS_QUEUE_URL: z.string().default(''),
 
+    // Web Push(VAPID). 셋 다 있어야 켜진다 — 비우면 구독 API는 비활성 안내를 내리고 발송 outbox도 쌓지 않는다.
+    // 키 생성: `npx web-push generate-vapid-keys`. https://datatracker.ietf.org/doc/html/rfc8292
+    VAPID_PUBLIC_KEY: z.string().default(''),
+    VAPID_PRIVATE_KEY: z.string().default(''),
+    VAPID_SUBJECT: z.string().default(''),
+
     TOSS_SECRET_KEY: z.string().default(''),
     // Toss 웹훅 출발 IP 허용목록 (쉼표 구분, 정확 IP + 선택적 IPv4 CIDR).
     // 운영에서는 반드시 설정한다. 개발/테스트 환경만 빈 값으로 둘 수 있다.
@@ -203,6 +209,9 @@ export const env = {
   sesSupportFromEmail: raw.SES_SUPPORT_FROM_EMAIL,
   sqsEmailsQueueUrl: raw.SQS_EMAILS_QUEUE_URL,
   sqsInboundEmailsQueueUrl: raw.SQS_INBOUND_EMAILS_QUEUE_URL,
+  vapidPublicKey: raw.VAPID_PUBLIC_KEY,
+  vapidPrivateKey: raw.VAPID_PRIVATE_KEY,
+  vapidSubject: raw.VAPID_SUBJECT,
 
   paymentsEnabled: raw.PAYMENTS_ENABLED === 'true',
   tossSecretKey: raw.TOSS_SECRET_KEY,

@@ -1,5 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
-import { ChallengeNotificationScanService } from './challenge-notification-scan.service.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const pushConfig = vi.hoisted(() => ({ enabled: false }));
+vi.mock('./push/web-push-config.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./push/web-push-config.js')>()),
+  isPushConfigured: () => pushConfig.enabled,
+}));
+
+const { ChallengeNotificationScanService } =
+  await import('./challenge-notification-scan.service.js');
 
 function createDbStub(selectResults: unknown[][], insertedPerCall = (n: number) => n) {
   const queue = [...selectResults];
@@ -11,13 +19,19 @@ function createDbStub(selectResults: unknown[][], insertedPerCall = (n: number) 
   const onConflictDoNothing = vi.fn();
   const values = vi.fn((rows: unknown[]) => ({
     onConflictDoNothing: onConflictDoNothing.mockReturnValue({
-      returning: () => Promise.resolve(Array.from({ length: insertedPerCall(rows.length) })),
+      returning: () =>
+        Promise.resolve(
+          (rows as Array<{ userId: string }>)
+            .slice(0, insertedPerCall(rows.length))
+            .map((row, index) => ({ id: `n${index}`, userId: row.userId })),
+        ),
     }),
   }));
   const db = {
     select: vi.fn(() => chain),
     selectDistinct: vi.fn(() => chain),
     insert: vi.fn(() => ({ values })),
+    transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(db)),
   };
   return { db, values, onConflictDoNothing };
 }
@@ -25,6 +39,37 @@ function createDbStub(selectResults: unknown[][], insertedPerCall = (n: number) 
 const now = new Date('2026-07-01T00:00:00Z');
 
 describe('ChallengeNotificationScanService.scan', () => {
+  afterEach(() => {
+    pushConfig.enabled = false;
+  });
+
+  it('enqueues push outbox rows only for new notifications of users with a push device', async () => {
+    pushConfig.enabled = true;
+    const endDate = new Date('2026-07-02T00:00:00Z');
+    const deadline = (userId: string) => ({
+      userId,
+      challengeId: 'c1',
+      title: 't',
+      endDate,
+      notificationSettings: {},
+    });
+    const { db, values } = createDbStub([
+      [deadline('u-sub'), deadline('u-nosub')],
+      [{ userId: 'u-sub' }], // push_subscriptions lookup
+      [],
+      [],
+    ]);
+
+    await new ChallengeNotificationScanService(db as any).scan(now);
+
+    const outboxCall = values.mock.calls.find(([rows]) =>
+      (rows as Array<{ eventType?: string }>).some((row) => row.eventType),
+    );
+    expect(outboxCall?.[0]).toEqual([
+      { eventType: 'notification.push', payload: { notificationId: 'n0' } },
+    ]);
+  });
+
   it('creates deadline, bookmark-open and interest notifications with dedupe keys', async () => {
     const endDate = new Date('2026-07-04T12:00:00Z');
     const { db, values } = createDbStub([

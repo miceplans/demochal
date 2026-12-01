@@ -553,6 +553,9 @@ export const outboxEvents = pgTable('outbox_events', {
   attempts: integer('attempts').notNull().default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   sentAt: timestamp('sent_at'),
+  // ALTER TABLE ADD COLUMN으로 붙은 컬럼이라 실제 컬럼 순서대로 맨 끝에 둔다.
+  // dispatch(워커 직접 처리) 전용: 클레임 리스 만료/재시도 백오프 시각. NULL이면 즉시 처리.
+  nextAttemptAt: timestamp('next_attempt_at'),
 });
 // Email send state for the outbox-driven SES worker, keyed by the outbox event
 // id (the idempotency key). The worker claims a row as 'sending' *before*

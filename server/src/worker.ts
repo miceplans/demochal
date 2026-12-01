@@ -20,6 +20,12 @@ import {
   parseSupportEmailJob,
 } from './modules/notifications/email/support-email.js';
 import { PaymentsService } from './modules/payments/payments.service.js';
+import { PushDeliveryService } from './modules/notifications/push/push-delivery.service.js';
+import {
+  NOTIFICATION_PUSH_EVENT,
+  isPushConfigured,
+  parseNotificationPushPayload,
+} from './modules/notifications/push/web-push-config.js';
 
 const CHALLENGE_SCAN_INTERVAL_MS = 60 * 60 * 1000;
 const REFUND_PENDING_SCAN_INTERVAL_MS = 10 * 60 * 1000;
@@ -127,6 +133,19 @@ async function bootstrap() {
   ];
 
   const relays: (() => Promise<void>)[] = [];
+
+  if (isPushConfigured()) {
+    const pushDelivery = app.get(PushDeliveryService);
+    // Web Push는 SQS 큐 없이 outbox 행을 워커가 직접 발송한다(실패 시 outbox 재시도).
+    relays.push(() =>
+      outboxRelayService.dispatch(NOTIFICATION_PUSH_EVENT, async (raw) => {
+        const payload = parseNotificationPushPayload(raw);
+        // 형식이 깨진 행은 재시도해도 성공할 수 없어 예외로 failed까지 보낸다.
+        if (!payload) throw new Error('Malformed push outbox payload');
+        await pushDelivery.deliver(payload);
+      }),
+    );
+  }
 
   if (emailEnabled) {
     const queueUrl = env.sqsEmailsQueueUrl;
