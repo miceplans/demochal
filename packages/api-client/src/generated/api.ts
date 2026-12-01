@@ -86,6 +86,7 @@ import type {
   CreateRefundRequestBody,
   CreateReportRequest,
   CreateTeamRequest,
+  DecideTeamMembersRequest,
   DeleteAd200,
   DeleteMfaPasskeyBody,
   DeleteMfaTotpBody,
@@ -4635,7 +4636,7 @@ export const getListManagedTeamsUrl = () => {
 /**
  * 팀 지원자 관리 화면(`/my/teams/public-data`). 내가 리더인 팀과 그 지원자 목록(팀장 본인 행 제외).
  * 각 팀에 연결된 챌린지의 공개 포스터 URL을 포함한다(없거나 공개 준비 상태가 아니면 null).
- * 지원자별 합격/불합격 결정은 `PATCH /teams/{id}/members/{memberId}`로 저장한다.
+ * 지원자 합격/불합격 결정은 `POST /teams/{id}/members/decisions`로 한 번에 저장한다.
  * @summary 내가 리더인 팀과 지원자 목록 조회
  */
 export const listManagedTeams = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listManagedTeamsResponse> => {
@@ -5748,6 +5749,133 @@ export const useUpdateTeamMember = <TError = void | UnauthorizedResponse | NotFo
         TContext
       > => {
       return useMutation(getUpdateTeamMemberMutationOptions(options), queryClient);
+    }
+
+export type decideTeamMembersResponse200 = {
+  data: TeamMember[]
+  status: 200
+}
+
+export type decideTeamMembersResponse400 = {
+  data: void
+  status: 400
+}
+
+export type decideTeamMembersResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type decideTeamMembersResponse403 = {
+  data: void
+  status: 403
+}
+
+export type decideTeamMembersResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type decideTeamMembersResponseSuccess = (decideTeamMembersResponse200) & {
+  headers: Headers;
+};
+export type decideTeamMembersResponseError = (decideTeamMembersResponse400 | decideTeamMembersResponse401 | decideTeamMembersResponse403 | decideTeamMembersResponse404) & {
+  headers: Headers;
+};
+
+export type decideTeamMembersResponse = (decideTeamMembersResponseSuccess | decideTeamMembersResponseError)
+
+export const getDecideTeamMembersUrl = (id: string,) => {
+
+
+
+
+  return `/teams/${id}/members/decisions`
+}
+
+/**
+ * 팀 지원자 관리 화면의 "결과 전송하기"를 한 트랜잭션으로 저장한다. 팀장(또는 관리자)만 호출할 수 있다.
+ * 결정·정원 검사·`team_matching` 알림이 전부 반영되거나 하나라도 실패하면 전부 롤백된다.
+ * `chatLink`는 이번에 합격한 지원자에게만 저장·전달하고, 불합격이면 저장된 링크를 지운다.
+ * 팀장 본인의 행, 같은 지원자 중복, 정원 초과는 400, 초대(`invited`) 수락은 403(본인만 가능).
+ * @summary 팀 지원자 합격/불합격 일괄 결정
+ */
+export const decideTeamMembers = async (id: string,
+    decideTeamMembersRequest: DecideTeamMembersRequest, options?: Parameters<typeof apiFetch>[1]): Promise<decideTeamMembersResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<decideTeamMembersResponse>(getDecideTeamMembersUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decideTeamMembersRequest)
+  }
+);}
+
+
+
+
+
+export const getDecideTeamMembersMutationKey = () => ['decideTeamMembers'] as const;
+
+export const getDecideTeamMembersMutationOptions = <TError = void | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideTeamMembers>>, TError,DecideTeamMembersMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideTeamMembers>>, TError,DecideTeamMembersMutationVariables, TContext> => {
+
+const mutationKey = getDecideTeamMembersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideTeamMembers>>, DecideTeamMembersMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  decideTeamMembers(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideTeamMembersMutationResult = NonNullable<Awaited<ReturnType<typeof decideTeamMembers>>>
+    export type DecideTeamMembersMutationBody = DecideTeamMembersRequest
+    export type DecideTeamMembersMutationError = void | UnauthorizedResponse | NotFoundResponse
+    export type DecideTeamMembersMutationVariables = {id: string;data: DecideTeamMembersRequest}
+
+    /**
+ * @summary 팀 지원자 합격/불합격 일괄 결정
+ */
+export const useDecideTeamMembers = <TError = void | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideTeamMembers>>, TError,DecideTeamMembersMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideTeamMembers>>,
+        TError,
+        DecideTeamMembersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideTeamMembersMutationOptions(options), queryClient);
     }
 
 export type applyChallengeResponse201 = {
