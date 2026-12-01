@@ -277,14 +277,12 @@ export class ApplicationsService {
     if (!row) {
       throw new NotFoundException('신청 내역을 찾을 수 없습니다.');
     }
-    const { application, businessOwnerId, applicationForm } = row;
+    const { application, businessOwnerId, applicationForm, challengeTitle } = row;
 
     if (application.userId === userId) {
       if (ApplicationsService.APPLICANT_EDIT_LOCKED_STATUSES.includes(application.status)) {
         throw new ConflictException('현재 상태에서는 지원서를 수정할 수 없습니다.');
       }
-      // TODO(needs-human): needs_revision 상태에서 지원자가 내용을 수정해도 사업주에게 재검토가 전달되지 않는다.
-      // 상태 전이(예: submitted 복귀) 또는 사업주 알림 정책은 제품 판단이 필요하므로 별도 Issue로 다룬다.
       if (dto.role === undefined && dto.teammates === undefined && dto.formAnswers === undefined) {
         return application;
       }
@@ -294,17 +292,41 @@ export class ApplicationsService {
           : validateFormAnswers(applicationForm, dto.formAnswers);
       if (formAnswers) await this.assertOwnedFileAnswers(this.db, formAnswers, userId);
 
-      const [updated] = await this.db
-        .update(applications)
-        .set({
-          ...(dto.role !== undefined && { role: dto.role }),
-          ...(dto.teammates !== undefined && { teammates: dto.teammates }),
-          ...(formAnswers !== undefined && { formAnswers }),
-        })
-        .where(eq(applications.id, id))
-        .returning();
-      if (!updated) throw new NotFoundException('신청 내역을 찾을 수 없습니다.');
-      return updated;
+      // 수정 요청(needs_revision)을 받은 지원서를 고치면 다시 제출(submitted)로 돌려 사업주 검토 대상에
+      // 올리고, 사업주에게 같은 트랜잭션으로 알린다. 조건부 UPDATE라 동시에 사업주가 상태를 바꿨다면
+      // 상태 전이 없이 내용만 저장된다.
+      const resubmit = application.status === 'needs_revision';
+      return this.db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(applications)
+          .set({
+            ...(dto.role !== undefined && { role: dto.role }),
+            ...(dto.teammates !== undefined && { teammates: dto.teammates }),
+            ...(formAnswers !== undefined && { formAnswers }),
+            ...(resubmit && { status: 'submitted' }),
+          })
+          .where(
+            resubmit
+              ? and(eq(applications.id, id), eq(applications.status, 'needs_revision'))
+              : eq(applications.id, id),
+          )
+          .returning();
+        if (!updated) {
+          if (!resubmit) throw new NotFoundException('신청 내역을 찾을 수 없습니다.');
+          throw new ConflictException(
+            '지원서 상태가 바뀌었습니다. 새로고침 후 다시 시도해 주세요.',
+          );
+        }
+        if (resubmit) {
+          await this.notificationsService.create(
+            businessOwnerId,
+            'application.resubmitted',
+            { applicationId: id, challengeId: application.challengeId, challengeTitle },
+            tx,
+          );
+        }
+        return updated;
+      });
     }
 
     if (businessOwnerId === userId) {
@@ -369,6 +391,7 @@ export class ApplicationsService {
         price: challenges.price,
         // 지원자 본인 수정 경로에서 답변 유효성 검사(validateFormAnswers)의 기준 질문 목록.
         applicationForm: challenges.applicationForm,
+        challengeTitle: challenges.title,
       })
       .from(applications)
       .innerJoin(challenges, eq(applications.challengeId, challenges.id))
