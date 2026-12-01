@@ -1,6 +1,10 @@
+import { generated } from '@semochal/api-client';
+import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { ExplorePage } from '@/components/contests/ExplorePage';
+import { initialExploreChallengeParams } from '@/components/contests/explore-queries';
 import { pageMetadata } from '@/lib/seo';
+import { prefetchServerQueries } from '@/lib/server-api';
 
 export const metadata: Metadata = pageMetadata({
   title: '공모전 찾기 - 진행 중인 공모전·대외활동 모음',
@@ -16,7 +20,26 @@ export default async function Page({
   searchParams: Promise<{ category?: string; q?: string }>;
 }) {
   const { category, q } = await searchParams;
+  // 첫 화면 목록(공모전 상세 링크)이 서버 HTML에 담기도록 클라이언트 쿼리 캐시를 미리 채운다(크롤러용).
+  // ?q= 진입은 마운트 뒤 검색어가 들어가 목록이 바로 바뀌므로, 기본 목록이 잠깐 보이지 않게 선조회하지 않는다.
+  const params = initialExploreChallengeParams(category);
+  const state = await prefetchServerQueries(
+    q
+      ? []
+      : [
+          {
+            queryKey: generated.getListChallengesQueryKey(params),
+            fetch: (signal) => generated.listChallenges(params, { signal }),
+          },
+        ],
+  );
   return (
-    <ExplorePage key={`${category ?? ''}|${q ?? ''}`} initialCategory={category} initialQuery={q} />
+    <HydrationBoundary state={state}>
+      <ExplorePage
+        key={`${category ?? ''}|${q ?? ''}`}
+        initialCategory={category}
+        initialQuery={q}
+      />
+    </HydrationBoundary>
   );
 }

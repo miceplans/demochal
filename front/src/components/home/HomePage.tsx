@@ -23,11 +23,11 @@ import { textStyle } from '@/styles/typography';
 import { generated } from '@semochal/api-client';
 import { ScrollRail } from '@/components/ui/ScrollRail';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { BOOTCAMP_QUERY, DESKTOP_GRID_COUNT, HOME_CHALLENGE_LISTS } from './home-queries';
 
 // 홈 '마감임박' 섹션 노출 기준(일).
 const DEADLINE_SOON_DAYS = 7;
-// 추천·마감임박 카드 수: 데스크톱은 4열 2줄, 모바일은 기존처럼 앞 4장만.
-const DESKTOP_GRID_COUNT = 8;
+// 모바일 추천·마감임박 카드 수(데스크톱 DESKTOP_GRID_COUNT 중 앞 4장).
 const MOBILE_GRID_COUNT = 4;
 // '가장 인기많은 공모전' 대표 카드가 다음 공모전으로 바뀌는 간격(ms).
 const POPULAR_ROTATE_MS = 4000;
@@ -66,8 +66,6 @@ function MoreIcon() {
   );
 }
 
-// 부트캠프 섹션 검색어(전용 분야가 없어 제목/분야 ILIKE 검색을 쓴다).
-const BOOTCAMP_QUERY = '부트캠프';
 // 부트캠프 섹션 더보기: 같은 검색어가 걸린 공모전 찾기 페이지.
 const BOOTCAMP_HREF = `/explore?q=${encodeURIComponent(BOOTCAMP_QUERY)}`;
 
@@ -109,9 +107,10 @@ function ResponsiveContestCard({
   );
 }
 
-export function HomePage() {
+export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
   // D-day 계산 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
-  const [now] = useState(() => Date.now());
+  // 서버 렌더(캐시된 HTML 포함) 시각을 받으면 그 값을 써서 하이드레이션 결과를 서버 HTML과 맞춘다.
+  const [now] = useState(() => renderedAt ?? Date.now());
   const { data: heroAdList } = generated.useListPublicAds({ placement: 'hero' }, publicAdsQuery);
   const { data: galleryAdList } = generated.useListPublicAds(
     { placement: 'gallery' },
@@ -147,11 +146,9 @@ export function HomePage() {
   // 비로그인(추천 API는 인증 필요)이거나 추천 결과가 비면 인기순 8개로 채워 섹션을 항상 노출한다(Figma 1-홈).
   // 인증 상태(에러↔재조회 pending)에 따라 카드를 붙였다 뗐다 하면 카드의 인증 조회가 재시작되며 루프가 생기므로,
   // 대체 목록은 항상 받아두고 '로그인 사용자의 추천을 기다리는 중'일 때만 숨긴다.
-  const { data: recommendationFallbackList } = generated.useListChallenges({
-    sort: 'popular',
-    includeClosed: false,
-    limit: DESKTOP_GRID_COUNT,
-  });
+  const { data: recommendationFallbackList } = generated.useListChallenges(
+    HOME_CHALLENGE_LISTS.recommendationFallback,
+  );
   const waitingForRecommendations = isLoggedIn && recommended === undefined;
   const recommendationFallbackContests = waitingForRecommendations
     ? []
@@ -159,21 +156,13 @@ export function HomePage() {
         challengeToContest(challenge, now),
       );
   // 마감 임박순 8개(데스크톱 4열 2줄) — 마감일이 없는 챌린지는 D-day를 표시할 수 없어 제외한다.
-  const { data: deadlineList } = generated.useListChallenges({
-    sort: 'deadline',
-    includeClosed: false,
-    limit: DESKTOP_GRID_COUNT * 2,
-  });
+  const { data: deadlineList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.deadline);
   const liveDeadlineContests = (deadlineList?.data.items ?? [])
     .filter((challenge) => Boolean(challenge.endDate))
     .slice(0, DESKTOP_GRID_COUNT)
     .map((challenge) => challengeToContest(challenge, now));
   // 가장 인기많은 공모전: 조회수순 1위는 대표 카드, 나머지는 가로 레일.
-  const { data: popularList } = generated.useListChallenges({
-    sort: 'popular',
-    includeClosed: false,
-    limit: 6,
-  });
+  const { data: popularList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.popular);
   const popularContests = (popularList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
@@ -196,20 +185,12 @@ export function HomePage() {
     ...popularContests.slice(0, popularStart),
   ];
   // 부트캠프 전용 분야가 없어 제목/분야 검색(q)으로 모은다. 결과가 없으면 섹션을 숨긴다.
-  const { data: bootcampList } = generated.useListChallenges({
-    q: BOOTCAMP_QUERY,
-    includeClosed: false,
-    limit: 5,
-  });
+  const { data: bootcampList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.bootcamp);
   const bootcampContests = (bootcampList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
   // 하단 가로형 목록: 최신 등록순 5개.
-  const { data: latestList } = generated.useListChallenges({
-    sort: 'latest',
-    includeClosed: false,
-    limit: 5,
-  });
+  const { data: latestList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.latest);
   const latestContests = (latestList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );

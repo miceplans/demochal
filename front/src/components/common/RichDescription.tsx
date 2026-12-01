@@ -2,12 +2,14 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import styled from '@emotion/styled';
+import { htmlToPlainText } from '@/lib/plain-text';
 import { isRichHtml, sanitizeRichHtml } from '@/lib/rich-text';
 
 /** 공고 상세정보 표시. 서식 HTML이면 정화 후 렌더하고, 과거 평문이면 줄바꿈만 살려 보여준다. */
 export function RichDescription({ value }: { value: string }) {
   const rich = isRichHtml(value);
-  // DOMPurify는 브라우저 DOM이 필요하므로 서버 렌더에서는 비워 두고 하이드레이션 뒤에 채운다.
+  // DOMPurify는 브라우저 DOM이 필요하므로 서버 렌더·하이드레이션 시점에는 태그를 걷어낸 평문을 두고
+  // (크롤러가 서버 HTML에서 본문을 읽도록) 마운트 뒤 정화한 서식 HTML로 바꾼다.
   const mounted = useSyncExternalStore(
     noopSubscribe,
     () => true,
@@ -19,6 +21,7 @@ export function RichDescription({ value }: { value: string }) {
   );
 
   if (!rich) return <Plain>{value}</Plain>;
+  if (!mounted) return <Plain>{htmlToPlainText(value)}</Plain>;
   return <Rich dangerouslySetInnerHTML={{ __html: html }} />;
 }
 

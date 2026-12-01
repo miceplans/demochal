@@ -1,7 +1,8 @@
-import { formatDateDot, formatDateTimeDot } from '@/lib/date';
+import { formatDateDotKst, formatDateTimeDotKst } from '@/lib/date';
 
-const formatDate = (value?: string) => (value ? formatDateDot(value) : '');
-const formatDateTime = (value?: string) => (value ? formatDateTimeDot(value) : '');
+// 상세는 서버에서도 렌더되므로(크롤러용) 실행 환경 시간대(Vercel=UTC)가 아닌 KST로 고정해 하이드레이션 결과를 맞춘다.
+const formatDate = (value?: string) => (value ? formatDateDotKst(value) : '');
+const formatDateTime = (value?: string) => (value ? formatDateTimeDotKst(value) : '');
 
 // 줄바꿈 없이 이어 붙은 평문 공고는 항목 기호(○, " - ") 앞에서 줄을 나눠 보여준다.
 const splitPlainItems = (text: string) =>

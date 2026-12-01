@@ -41,6 +41,12 @@ export function formatDateTimeDotKst(value?: string): string {
   return `${parts.year}.${parts.month}.${parts.day} ${parts.hour}:${parts.minute}`;
 }
 
+/** ISO date/datetime string -> "YYYY.MM.DD" in Asia/Seoul (서버 렌더(UTC)와 브라우저 결과를 맞춘다). Falsy -> "-", unparsable -> original. */
+export function formatDateDotKst(value?: string): string {
+  if (!value) return '-';
+  return formatDateTimeDotKst(value).slice(0, 10);
+}
+
 /** Date -> "YYYY-MM-DD" (e.g. for <input type="date">). */
 export function toDateKey(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
