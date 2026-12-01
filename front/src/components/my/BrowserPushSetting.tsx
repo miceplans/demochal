@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { generated } from '@semochal/api-client';
 import { Toggle } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
@@ -23,16 +23,21 @@ export function BrowserPushSetting({
   const toast = useToast();
   const configQuery = generated.useGetPushConfig();
   const config = configQuery.data?.status === 200 ? configQuery.data.data : undefined;
-  const [supported, setSupported] = useState(false);
+  // 서버 렌더에서는 미지원으로 보고, 클라이언트에서만 브라우저 API를 확인한다(하이드레이션 불일치 방지).
+  const supported = useSyncExternalStore(subscribeNoop, isPushSupported, () => false);
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // 브라우저 API는 마운트 뒤에만 확인한다(SSR 하이드레이션 불일치 방지).
-    if (!isPushSupported()) return;
-    setSupported(true);
-    void getCurrentPushSubscription().then((subscription) => setSubscribed(Boolean(subscription)));
-  }, []);
+    if (!supported) return;
+    let active = true;
+    void getCurrentPushSubscription().then((subscription) => {
+      if (active) setSubscribed(Boolean(subscription));
+    });
+    return () => {
+      active = false;
+    };
+  }, [supported]);
 
   if (!supported || !config?.enabled || !config.publicKey) return null;
   const publicKey = config.publicKey;
@@ -60,3 +65,5 @@ export function BrowserPushSetting({
     <>{renderRow(<Toggle label="브라우저 푸시 알림" checked={subscribed} onChange={toggle} />)}</>
   );
 }
+
+const subscribeNoop = () => () => {};
