@@ -215,6 +215,7 @@ export function ContestCard({
     return (
       <PosterCard data-component="contest-card">
         <Link href={href} aria-label={`${contest.title} 상세`} className="poster-link">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
           {artworkSrc ? <img src={artworkSrc} alt="" /> : null}
           {contest.closed && <div className="artwork-closed">마감된 공고입니다.</div>}
         </Link>
@@ -238,6 +239,7 @@ export function ContestCard({
     return (
       <ListCard data-component="contest-card">
         <Link href={href} aria-label={`${contest.title} 상세`} className="list-artwork">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
           {artworkSrc ? <img src={artworkSrc} alt="" /> : null}
         </Link>
         <ListBody>
@@ -261,6 +263,7 @@ export function ContestCard({
       <Link href={href} aria-label={`${contest.title} 상세`}>
         <div className="artwork">
           {(contest.thumbnailUrl ?? contest.posterUrl) ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
             <img src={contest.thumbnailUrl ?? contest.posterUrl ?? ''} alt="" />
           ) : null}
           {contest.closed && <div className="artwork-closed">마감된 공고입니다.</div>}

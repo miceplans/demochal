@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import styled from '@emotion/styled';
 import { colors as c, shadows as s, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -80,6 +81,7 @@ export function Icon({
   const iconSrc = src ?? (name ? ICON_SOURCES[name] : undefined);
   if (!iconSrc) return null;
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 아이콘(경로가 prop·상수로 조합됨)이라 next/image의 고정 크기 계약과 맞지 않는다.
     <img
       src={iconSrc}
       alt={alt}
@@ -180,7 +182,7 @@ export const EmptyArtwork = styled.div({ background: c.gray100, borderRadius: 12
 export function EmptyState({ width = 280 }: { width?: number }) {
   return (
     <EmptyStateWrapper>
-      <img
+      <Image
         src="/assets/empty-contents.webp"
         alt=""
         width={800}

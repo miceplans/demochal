@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import type { Team } from '@/data/user-design';
@@ -21,6 +22,7 @@ export function TeamCard({
   const content = (
     <>
       {poster ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
         <img className="team-artwork" src={poster} alt="" width={400} height={135} />
       ) : (
         <PosterPlaceholder role="img" aria-label={`${team.challenge || team.name} 대표 이미지`}>
@@ -51,7 +53,7 @@ export function TeamCard({
                   aria-label={`${role} 모집 완료`}
                   title={role}
                 >
-                  <img src="/assets/icons/team-role-check.svg" alt="" width={16} height={17} />
+                  <Image src="/assets/icons/team-role-check.svg" alt="" width={16} height={17} />
                 </FilledRole>
               ))}
             </RoleRow>
@@ -242,6 +244,7 @@ function ThumbnailTeamCard({ team }: { team: Team }) {
     <ThumbCard data-component="team-card">
       <ThumbLink href={`/teams/${team.id}`} aria-label={`${team.name} 상세 보기`}>
         <span className="thumb-art">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
           {team.poster ? <img className="thumb-artwork" src={team.poster} alt="" /> : null}
         </span>
         <ThumbBody>

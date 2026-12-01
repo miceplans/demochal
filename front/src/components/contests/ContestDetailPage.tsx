@@ -292,6 +292,7 @@ export function ContestDetailPage({
       <Content>
         <Intro ref={introRef}>
           <div className="cover" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
             {posterUrl ? <img src={posterUrl} alt="" /> : <span>{detail.title.slice(0, 1)}</span>}
           </div>
           <div className="intro-body">
@@ -441,6 +442,7 @@ export function ContestDetailPage({
             {!teamTab && !introInView && (
               <PosterFrame>
                 {sidebarPoster ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
                   <img src={sidebarPoster} alt={`${detail.title} 포스터`} />
                 ) : (
                   <div role="img" aria-label={`${detail.title} 포스터 없음`} />

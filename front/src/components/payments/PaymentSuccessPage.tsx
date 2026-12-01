@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import styled from '@emotion/styled';
@@ -201,7 +202,7 @@ export function PaymentSuccessPage() {
       {state === 'paid' && (
         <PaidBlock>
           <PaidBadge aria-hidden="true">
-            <img src="/assets/icons/check.svg" alt="" width={28} height={28} />
+            <Image src="/assets/icons/check.svg" alt="" width={28} height={28} />
           </PaidBadge>
           <Title>결제가 완료됐어요</Title>
           <Description>
