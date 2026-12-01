@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { parseIpAllowlist } from '../common/throttling/ip-allowlist.js';
 
 // No-op when env vars are injected directly (docker compose services, CI);
-// only local shell runs load a .env file.
-loadDotenv({ quiet: true });
+// only local shell runs load a .env file. Vitest skips it so a developer's local
+// server/.env (real KCP/NaverPay credentials etc.) cannot change test outcomes.
+if (!process.env.VITEST) loadDotenv({ quiet: true });
 
 export const MIN_JWT_SECRET_LENGTH = 32;
 

@@ -61,8 +61,6 @@ function ReportFormContent() {
         ? teamQuery.isPending
         : userQuery.isPending
     : false;
-  const target = challenge ?? team ?? user;
-
   let preview: Preview | undefined;
   if (challenge) {
     preview = {
