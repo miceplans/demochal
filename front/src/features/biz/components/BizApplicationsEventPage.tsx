@@ -96,6 +96,10 @@ export function BizApplicationsEventPage() {
       </Content>
     );
 
+  // 외부 모집 공고는 세모챌 신청서가 없으므로 편집 대신 외부 신청 링크를 연다.
+  const externalRecruitUrl =
+    challenge.recruitMethod === 'external' ? challenge.recruitUrl || null : null;
+
   return (
     <Content>
       <BackLink href={hrefOf('/applications')} aria-label="신청자 응답으로 돌아가기">
@@ -125,12 +129,21 @@ export function BizApplicationsEventPage() {
             >
               행사 프리뷰
             </GhostButton>
-            <PrimaryButton
-              type="button"
-              onClick={() => router.push(hrefOf(`/postings/${challenge.id}/form`))}
-            >
-              신청서 편집
-            </PrimaryButton>
+            {externalRecruitUrl ? (
+              <PrimaryButton
+                type="button"
+                onClick={() => window.open(externalRecruitUrl, '_blank', 'noopener,noreferrer')}
+              >
+                외부 신청서 보기
+              </PrimaryButton>
+            ) : (
+              <PrimaryButton
+                type="button"
+                onClick={() => router.push(hrefOf(`/postings/${challenge.id}/form`))}
+              >
+                신청서 편집
+              </PrimaryButton>
+            )}
           </Buttons>
         </HeroInfo>
       </Hero>
