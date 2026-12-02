@@ -7,6 +7,7 @@ import type { PersonCardModel } from './person';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Icon, Input, Muted, Stack } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { regionGroups, roles, skillCatalog } from '@/data/user-design';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { PeopleBanners } from './PeopleBanners';
@@ -59,13 +60,19 @@ const Empty = styled.div({
   '& strong': { ...textStyle.h3, color: c.gray900 },
 });
 
-// 옵션은 필터가 걸리지 않은 전체 목록에서 뽑는다(필터를 걸어도 선택지가 줄지 않게).
-const unique = (values: (string | null | undefined)[]) =>
-  [...new Set(values.filter((v): v is string => Boolean(v)))].sort();
+// 옵션은 서비스 공통 목록(포지션·지역 묶음·기술스택) 기준이다. 목록에 없는 값으로 저장된 사용자도
+// 거를 수 있게, 필터가 걸리지 않은 전체 목록의 값 중 공통 목록에 없는 것은 뒤에 덧붙인다.
+const extras = (catalog: string[], values: (string | null | undefined)[]) => {
+  const known = new Set(catalog.map((v) => v.toLowerCase()));
+  return [...new Set(values.filter((v): v is string => Boolean(v)))]
+    .filter((v) => !known.has(v.toLowerCase()))
+    .sort();
+};
 const withAll = (label: string, values: string[]) => [
   { value: ALL, label },
   ...values.map((value) => ({ value, label: value })),
 ];
+const regionMembers = new Set(regionGroups.flatMap((group) => group.members));
 
 export function PeoplePage() {
   const [q, setQ] = useState('');
@@ -88,9 +95,32 @@ export function PeoplePage() {
   const options = useMemo(() => {
     const all = everyone.data?.status === 200 ? everyone.data.data : [];
     return {
-      position: withAll('포지션', unique(all.map((p) => p.position))),
-      region: withAll('지역', unique(all.map((p) => p.region))),
-      stack: withAll('기술스택', unique(all.flatMap((p) => p.stacks ?? []))),
+      position: withAll('포지션', [
+        ...roles,
+        ...extras(
+          roles,
+          all.map((p) => p.position),
+        ),
+      ]),
+      // 지역은 도 단위 묶음으로 고르고, 값은 묶음의 시·도 목록(콤마 OR 필터)이다.
+      region: [
+        { value: ALL, label: '지역' },
+        ...regionGroups.map((group) => ({ value: group.members.join(','), label: group.label })),
+        ...extras(
+          [...regionMembers],
+          all.map((p) => p.region),
+        ).map((value) => ({
+          value,
+          label: value,
+        })),
+      ],
+      stack: withAll('기술스택', [
+        ...skillCatalog,
+        ...extras(
+          skillCatalog,
+          all.flatMap((p) => p.stacks ?? []),
+        ),
+      ]),
     };
   }, [everyone.data]);
 

@@ -1225,10 +1225,15 @@ paths:
       description: |
         사람찾기 "나와 맞는 사람 찾기". 본인을 제외한 사용자 중 내 기술스택·지역이 겹치는 순으로
         정렬한다(동점은 id순으로 결정론적). 카드 형태는 `GET /people`과 같다. 로그인 필요.
+        `position`/`stack`/`region`(콤마 구분) 중 하나라도 주면 팀원 추천 페이지 모드 — 내 프로필 대신
+        요청 조건과의 일치도(포지션 20, 스택당 10, 지역 5)로 정렬하고 하나도 일치하지 않는 사람은 제외한다.
       parameters:
         - name: limit
           in: query
           schema: { type: integer, default: 3, minimum: 1, maximum: 20 }
+        - { name: position, in: query, schema: { type: string } }
+        - { name: region, in: query, schema: { type: string } }
+        - { name: stack, in: query, schema: { type: string } }
       responses:
         '200':
           description: 추천 사람 카드 목록
