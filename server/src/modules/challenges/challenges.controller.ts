@@ -13,7 +13,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
-import { JwtAuthGuard, type AuthenticatedUser } from '../auth/jwt-auth.guard.js';
+import {
+  JwtAuthGuard,
+  OptionalJwtAuthGuard,
+  type AuthenticatedUser,
+} from '../auth/jwt-auth.guard.js';
 import { Public } from '../auth/public.decorator.js';
 import { ChallengesService } from './challenges.service.js';
 import { ChallengeAwardsService } from './challenge-awards.service.js';
@@ -38,7 +42,10 @@ export class ChallengesController {
 
   @Get()
   @Public()
+  // 합격확률순(sort=passRate)은 로그인 사용자의 관심사를 반영하므로 쿠키가 있으면 사용자를 붙인다.
+  @UseGuards(OptionalJwtAuthGuard)
   list(
+    @CurrentUser() user: AuthenticatedUser | undefined,
     @Query('cursor') cursor?: string,
     @Query('limit') limit = '20',
     @Query('q') q?: string,
@@ -67,6 +74,7 @@ export class ChallengesController {
       prizeMax: parseOptionalInt(prizeMax, 'prizeMax'),
       includeClosed: includeClosed !== 'false',
       sort,
+      userId: user?.id,
     });
   }
 

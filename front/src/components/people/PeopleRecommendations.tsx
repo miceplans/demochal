@@ -2,9 +2,8 @@
 import { useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { ContestCard } from '@/components/contests/ContestCard';
+import { FeaturedContestShowcase } from '@/components/contests/FeaturedContestShowcase';
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
-import { contestHref } from '@/components/contests/contest-links';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { PersonCardModel } from './person';
@@ -68,42 +67,6 @@ const StackChip = styled.span({
   borderRadius: 15,
   background: c.gray100,
   color: c.gray900,
-});
-
-const FanSection = styled.section({
-  display: 'flex',
-  alignItems: 'flex-start',
-  justifyContent: 'space-between',
-  gap: 24,
-  [mobile]: { flexDirection: 'column' },
-});
-const FanTitle = styled.h2({
-  ...textStyle.mHeroHeading,
-  margin: 0,
-  lineHeight: 1.2,
-  letterSpacing: '-0.02em',
-  color: c.gray900,
-});
-// 카드끼리 52px씩 겹친다. 왼쪽 카드가 위에 오도록 쌓아, 오른쪽 끝에 있는 북마크 버튼이 다음 카드에 가려지지 않게 한다.
-const FanCards = styled.div({
-  display: 'flex',
-  alignItems: 'flex-start',
-  [mobile]: { maxWidth: '100%', overflowX: 'auto', padding: '0 0 12px' },
-});
-const FanItem = styled.div({
-  position: 'relative',
-  flexShrink: 0,
-  width: 249,
-  marginRight: -52,
-  '&:last-of-type': { marginRight: 0 },
-  '&:nth-of-type(1)': { zIndex: 3 },
-  '&:nth-of-type(2)': { zIndex: 2 },
-  '&:nth-of-type(3)': { zIndex: 1 },
-  filter: 'drop-shadow(4px 4px 5px rgb(0 0 0 / 20%))',
-  '& article': { border: 0, background: c.gray100 },
-  // Figma 썸네일 영역: 249×205.
-  '& .artwork': { aspectRatio: 'auto', height: 205 },
-  '& .card-body': { background: c.white, borderRadius: '0 0 6px 6px' },
 });
 
 function RecommendedPersonCard({
@@ -178,30 +141,23 @@ export function RecommendedPeople({ onSelect }: { onSelect: (person: PersonCardM
   );
 }
 
-/** Figma 01-B(1426:8431): 제목 + 겹쳐 쌓은 공모전 카드 3장. */
+// 합격확률순 공모전 찾기 — 섹션 '더보기'와 상단 배너가 같은 화면으로 보낸다.
+export const PASS_RATE_EXPLORE_HREF = '/explore?sort=passRate';
+
+/** '합격확률이 높아요!': 홈 '가장 인기많은 공모전'과 같은 대표 카드 + 가로 레일 레이아웃. */
 export function RecommendedContests() {
   // D-day 계산 기준 시각은 마운트 시 한 번만 잡는다.
   const [now] = useState(() => Date.now());
-  const query = generated.useListRecommendedChallenges({ limit: 3 });
-  const items = query.data?.status === 200 ? query.data.data.items : [];
-  if (items.length === 0) return null;
+  const query = generated.useListChallenges({ sort: 'passRate', includeClosed: false, limit: 6 });
+  const contests = (query.data?.data.items ?? []).map((challenge) =>
+    challengeToContest(challenge, now),
+  );
   return (
-    <FanSection>
-      <FanTitle>
-        합격확률이
-        <br />
-        높아요!
-      </FanTitle>
-      <FanCards>
-        {items.slice(0, 3).map((challenge) => {
-          const contest = challengeToContest(challenge, now);
-          return (
-            <FanItem key={contest.id}>
-              <ContestCard contest={contest} href={contestHref(contest.id)} />
-            </FanItem>
-          );
-        })}
-      </FanCards>
-    </FanSection>
+    <FeaturedContestShowcase
+      title="합격확률이 높아요!"
+      titleId="people-pass-rate-title"
+      contests={contests}
+      moreHref={PASS_RATE_EXPLORE_HREF}
+    />
   );
 }

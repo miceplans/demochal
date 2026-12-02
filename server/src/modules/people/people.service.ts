@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { files, users } from '../../db/schema.js';
+import { files, teamMembers, teams, users } from '../../db/schema.js';
 import { buildPublicFileUrl } from '../files/public-file-url.js';
 
 export interface PeopleFilters {
@@ -45,6 +45,10 @@ type CardRow = {
   profileImageFileId: string | null;
 };
 
+// 보는 사람이 팀장인 팀에 지원(pending)·초대(invited)됐거나 이미 합류(accepted)한 상태.
+// 카드에서 스카우트 버튼을 ghost로 낮추는 기준이다(거절된 행은 다시 스카우트할 수 있어 제외).
+const CONNECTED_MEMBER_STATUSES = ['pending', 'invited', 'accepted'];
+
 // 탈퇴·정지 계정과 본인은 목록·추천에서 제외한다.
 const visibleUserConditions = (viewerId: string) => [
   isNull(users.withdrawnAt),
@@ -79,7 +83,7 @@ export class PeopleService {
       .where(and(...conditions))
       .orderBy(filters.sort === 'name' ? asc(users.name) : desc(users.createdAt))
       .limit(200);
-    return this.toCards(rows);
+    return this.toCards(rows, viewerId);
   }
 
   /**
@@ -121,7 +125,7 @@ export class PeopleService {
       )
       .slice(0, limit)
       .map(({ row }) => row);
-    return this.toCards(ranked);
+    return this.toCards(ranked, viewerId);
   }
 
   private cardFlags(externalLinks: unknown, awardHistory: unknown) {
@@ -140,19 +144,35 @@ export class PeopleService {
     };
   }
 
-  private async toCards(rows: CardRow[]) {
+  private async toCards(rows: CardRow[], viewerId: string) {
     // 프로필 사진은 files를 한 번에 조회해 붙인다(카드마다 조회하는 N+1 방지).
     const fileIds = rows.flatMap((row) => (row.profileImageFileId ? [row.profileImageFileId] : []));
-    const imageFiles =
+    const userIds = rows.map((row) => row.id);
+    const [imageFiles, connectedRows] = await Promise.all([
       fileIds.length > 0
-        ? await this.db.select().from(files).where(inArray(files.id, fileIds))
-        : [];
+        ? this.db.select().from(files).where(inArray(files.id, fileIds))
+        : Promise.resolve([]),
+      userIds.length > 0
+        ? this.db
+            .select({ userId: teamMembers.userId })
+            .from(teamMembers)
+            .where(
+              and(
+                inArray(teamMembers.userId, userIds),
+                inArray(teamMembers.status, CONNECTED_MEMBER_STATUSES),
+                sql`${teamMembers.teamId} in (select ${teams.id} from ${teams} where ${teams.leaderUserId} = ${viewerId})`,
+              ),
+            )
+        : Promise.resolve([]),
+    ]);
     const urlById = new Map(imageFiles.map((file) => [file.id, buildPublicFileUrl(file)]));
+    const connected = new Set(connectedRows.map((row) => row.userId));
 
     return rows.map(({ externalLinks, awardHistory, profileImageFileId, ...person }) => ({
       ...person,
       profileImageUrl: (profileImageFileId && urlById.get(profileImageFileId)) || null,
       ...this.cardFlags(externalLinks, awardHistory),
+      connectedToMyTeam: connected.has(person.id),
     }));
   }
 }
