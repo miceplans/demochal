@@ -279,18 +279,16 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
           <Sections last>
             {deadlineContests.length > 0 && (
               <section>
-                <DesktopOnly>
-                  <SectionHeader
-                    title={`마감임박 D-${DEADLINE_SOON_DAYS}`}
-                    action={<More href="/explore">더보기 →</More>}
-                  />
-                </DesktopOnly>
-                <MobileOnly>
-                  <SectionHeader
-                    title="마감임박! 지금 해야하는 챌린지"
-                    action={<More href="/explore">더보기 →</More>}
-                  />
-                </MobileOnly>
+                {/* 데스크톱/모바일 문구만 다르므로 h2는 하나로 두고 문구만 화면별로 바꾼다(제목 중복 방지). */}
+                <SectionHeader
+                  title={
+                    <>
+                      <DesktopOnly as="span">{`마감임박 D-${DEADLINE_SOON_DAYS}`}</DesktopOnly>
+                      <MobileOnly as="span">마감임박! 지금 해야하는 챌린지</MobileOnly>
+                    </>
+                  }
+                  action={<More href="/explore">더보기 →</More>}
+                />
                 <div style={{ height: 16 }} />
                 <DeadlineRail>
                   {deadlineContests.map((contest, index) => (
@@ -323,7 +321,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                       // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
                       <img
                         src={featuredPopular.thumbnailUrl ?? featuredPopular.posterUrl ?? ''}
-                        alt=""
+                        alt={`${featuredPopular.title} 포스터`}
                       />
                     ) : null}
                     <FeaturedTitle>{featuredPopular.title}</FeaturedTitle>
