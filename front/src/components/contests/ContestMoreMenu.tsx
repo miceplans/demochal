@@ -85,7 +85,7 @@ const Trigger = styled.button({
   padding: 0,
   borderRadius: 8,
   border: `0.5px solid ${c.gray100}`,
-  background: 'transparent',
+  background: c.white,
   color: c.gray700,
   cursor: 'pointer',
   transition: 'background 0.15s ease',

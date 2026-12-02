@@ -679,7 +679,7 @@ const HeaderButton = styled.button({
   padding: '0 12px',
   borderRadius: 8,
   border: `0.5px solid ${c.gray100}`,
-  background: 'transparent',
+  background: c.white,
   ...textStyle.metaText,
   color: c.gray700,
   whiteSpace: 'nowrap',
