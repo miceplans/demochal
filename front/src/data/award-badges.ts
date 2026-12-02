@@ -47,7 +47,7 @@ export const AWARD_BADGE_GROUPS: AwardBadgeGroup[] = [
     group: '진출·선정',
     badges: [
       { label: '본선 진출', image: image('main-round'), category: 'participation' },
-      { label: '결선 진출', category: 'participation' },
+      { label: '결선 진출', image: image('final-round'), category: 'participation' },
       { label: '전시 선정', image: image('exhibition'), category: 'participation' },
       { label: '공식 상영', image: image('screening'), category: 'participation' },
     ],
@@ -55,8 +55,8 @@ export const AWARD_BADGE_GROUPS: AwardBadgeGroup[] = [
   {
     group: '활동',
     badges: [
-      { label: '완주', category: 'participation' },
-      { label: '10회 참가', category: 'participation' },
+      { label: '완주', image: image('completion'), category: 'participation' },
+      { label: '10회 참가', image: image('participation-10'), category: 'participation' },
     ],
   },
 ];
