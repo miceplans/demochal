@@ -86,8 +86,9 @@ export class UpdateProfileDto {
 
   // 프로필 뱃지 라벨 목록. 전체 치환 방식(빈 배열이면 전체 삭제). 서비스에서 trim·빈 값 제거·중복 제거 후 저장한다.
   @IsOptional()
+  // 인증서 승인으로 수상·활동 뱃지(20종)가 쌓일 수 있어, 보유분 전체를 다시 보내도 400이 나지 않게 여유를 둔다.
   @IsArray()
-  @ArrayMaxSize(10)
+  @ArrayMaxSize(40)
   @IsString({ each: true })
   @MaxLength(50, { each: true })
   badges?: string[];

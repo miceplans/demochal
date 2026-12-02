@@ -9,6 +9,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
 import { files, users } from '../../db/schema.js';
 import { buildPublicFileUrl } from '../files/public-file-url.js';
+import { AWARD_BADGE_LABELS } from './award-badges.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 import type { SaveOnboardingSurveyDto } from './dto/save-onboarding-survey.dto.js';
 
@@ -47,6 +48,10 @@ export class UsersService {
         dto.externalLinks !== undefined
           ? await this.sanitizeExternalLinks(tx, userId, dto.externalLinks)
           : undefined;
+      const badges =
+        dto.badges !== undefined
+          ? await this.sanitizeProfileBadges(tx, userId, dto.badges)
+          : undefined;
       const [updated] = await tx
         .update(users)
         .set({
@@ -56,7 +61,7 @@ export class UsersService {
           ...(dto.bio !== undefined && { bio: dto.bio || null }),
           ...(dto.stacks !== undefined && { stacks: dto.stacks }),
           ...(externalLinks !== undefined && { externalLinks }),
-          ...(dto.badges !== undefined && { badges: sanitizeBadges(dto.badges) }),
+          ...(badges !== undefined && { badges }),
           ...(dto.awardHistory !== undefined && { awardHistory: dto.awardHistory }),
           // null은 삭제(기본 아바타로 복귀), 문자열은 위에서 검증한 파일로 교체.
           ...(dto.profileImageFileId !== undefined && {
@@ -69,6 +74,27 @@ export class UsersService {
     });
     if (!user) throw new NotFoundException('사용자를 찾을 수 없습니다.');
     return this.withProfileImageUrl(toPublicUser(user), user.profileImageFileId);
+  }
+
+  /**
+   * 수상·활동 뱃지(AWARD_BADGE_LABELS)는 관리자의 인증서 승인으로만 부여된다.
+   * 이미 가진 것만 유지(삭제는 허용)하고, 새로 보낸 라벨은 버린다.
+   */
+  private async sanitizeProfileBadges(
+    tx: Pick<Database, 'select'>,
+    userId: string,
+    badges: string[],
+  ) {
+    const [current] = await tx
+      .select({ badges: users.badges })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+      .for('update');
+    const owned = new Set(Array.isArray(current?.badges) ? current.badges : []);
+    return sanitizeBadges(badges).filter(
+      (badge) => !AWARD_BADGE_LABELS.has(badge) || owned.has(badge),
+    );
   }
 
   /**

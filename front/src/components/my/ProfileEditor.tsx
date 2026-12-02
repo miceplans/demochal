@@ -30,6 +30,7 @@ import {
   CERTIFICATE_MAX_FILES,
 } from './Mypage';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { AWARD_BADGE_GROUPS, findAwardBadge } from '@/data/award-badges';
 import { EndRow } from './styles';
 
 type UploadContentType = Parameters<typeof generated.requestPresignedUpload>[0]['contentType'];
@@ -86,7 +87,12 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
         fileIds.push(fileId);
       }
       await createCertificate.mutateAsync({
-        data: { award: badge, category: badge === '수상경력' ? 'award' : 'participation', fileIds },
+        data: {
+          award: badge,
+          category:
+            findAwardBadge(badge)?.category ?? (badge === '수상경력' ? 'award' : 'participation'),
+          fileIds,
+        },
       });
       await queryClient.invalidateQueries({
         queryKey: generated.getListMyCertificatesQueryKey(),
@@ -120,6 +126,25 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
               </Chip>
             ))}
           </Wrap>
+          {/* 수상·활동 뱃지: 승인되면 프로필에 메달 이미지로 표시된다. */}
+          {AWARD_BADGE_GROUPS.map(({ group, badges }) => (
+            <Stack key={group} gap={6}>
+              <Muted>{group}</Muted>
+              <Wrap>
+                {badges.map(({ label }) => (
+                  <Chip
+                    key={label}
+                    type="button"
+                    selected={badge === label}
+                    aria-pressed={badge === label}
+                    onClick={() => setBadge(label)}
+                  >
+                    {label}
+                  </Chip>
+                ))}
+              </Wrap>
+            </Stack>
+          ))}
           <FileUploader
             multiple
             aria-label="증명 파일 첨부"
