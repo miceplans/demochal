@@ -5,7 +5,7 @@ import { MyShell } from '@/components/common/UserShell';
 import { DesktopOnly, Stack, Title, Muted, Toggle } from '@/components/common/Primitives';
 import { notificationSettings } from '@/data/user-design';
 import { generated } from '@semochal/api-client';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BrowserPushSetting } from '@/components/my/BrowserPushSetting';
@@ -97,5 +97,5 @@ const SettingsGroup = styled.section({
   },
 });
 const NotificationDescription = styled.p({ marginTop: 24 });
-const SettingLabel = styled.p({ fontSize: 14, marginBottom: 4 });
-const SettingDescription = styled(Muted)({ fontSize: 12 });
+const SettingLabel = styled.p({ fontSize: mobileFontSize(14), marginBottom: 4 });
+const SettingDescription = styled(Muted)({ fontSize: mobileFontSize(12) });

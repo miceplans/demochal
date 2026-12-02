@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { MovingAds } from './MovingAds';
 import { AdImageUploader } from './AdImageUploader';
@@ -353,7 +353,9 @@ export function AdPlacementPreview({
         <TooltipCard role="tooltip" top={tooltip.top} left={tooltip.left}>
           <strong style={textStyle.bodyStrong}>{adInfo[tooltip.placement].name}</strong>
           <p style={{ margin: '4px 0', color: c.gray500, ...textStyle.metaText }}>1일 광고비</p>
-          <strong style={{ fontSize: 22 }}>{priceOf(tooltip.placement).toLocaleString()}원</strong>
+          <strong style={{ fontSize: mobileFontSize(22) }}>
+            {priceOf(tooltip.placement).toLocaleString()}원
+          </strong>
           {onSelect && !selectImmediately && (
             <PriceAction
               type="button"
@@ -385,7 +387,9 @@ export function AdPlacementPreview({
               <p style={{ margin: '10px 0 4px', color: c.gray500, ...textStyle.caption }}>
                 1일 광고비
               </p>
-              <strong style={{ fontSize: 18 }}>{priceOf(active).toLocaleString()}원</strong>
+              <strong style={{ fontSize: mobileFontSize(18) }}>
+                {priceOf(active).toLocaleString()}원
+              </strong>
               <PaymentActions>
                 <PaymentButton type="button" onClick={() => setActive(null)}>
                   취소

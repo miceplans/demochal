@@ -3,7 +3,7 @@ import styled from '@emotion/styled';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Stack, Title, Heading, Icon } from '@/components/common/Primitives';
 import legalCopy from '@/data/design-copy.json';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { buildLegalSections } from '../Mypage';
 
@@ -74,7 +74,7 @@ export function LegalPage({
 
 // Styles are kept together at the bottom so page behavior and layout definitions remain separate.
 const LegalTitle = styled(Title)({
-  fontSize: 32,
+  fontSize: mobileFontSize(32),
   fontWeight: 700,
   lineHeight: 'normal',
   color: c.gray900,

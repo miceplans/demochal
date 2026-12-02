@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { Button, Icon } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 // TODO: 카카오톡 공유는 Kakao JS SDK 앱 키가 필요해 보류 — https://developers.kakao.com/docs/latest/ko/kakaotalk-share/js
@@ -43,7 +43,7 @@ const CloseButton = styled.button({
   border: 0,
   background: 'transparent',
   padding: 4,
-  fontSize: 24,
+  fontSize: mobileFontSize(24),
   lineHeight: 1,
   color: c.gray500,
   cursor: 'pointer',

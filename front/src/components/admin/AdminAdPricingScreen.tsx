@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { colors as c, shadows } from '@/styles/design';
+import { colors as c, shadows, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { desktopContests, teams } from '@/data/user-design';
 import { Dropdown } from '@/components/ui/Dropdown';
@@ -169,7 +169,7 @@ const HeroCard = styled('button', { shouldForwardProp: (prop) => prop !== 'compa
 const HeroLabel = styled('span', { shouldForwardProp: (prop) => prop !== 'compact' })<{
   compact?: boolean;
 }>(({ compact }) => ({
-  fontSize: compact ? 14 : 24,
+  fontSize: compact ? mobileFontSize(14) : mobileFontSize(24),
   fontWeight: 400,
   lineHeight: 1.3,
   color: c.gray900,
@@ -177,7 +177,7 @@ const HeroLabel = styled('span', { shouldForwardProp: (prop) => prop !== 'compac
 const HeroPrice = styled('strong', { shouldForwardProp: (prop) => prop !== 'compact' })<{
   compact?: boolean;
 }>(({ compact }) => ({
-  fontSize: compact ? 28 : 48,
+  fontSize: compact ? mobileFontSize(28) : mobileFontSize(48),
   fontWeight: 600,
   lineHeight: 1.3,
   letterSpacing: '-0.01em',
@@ -221,7 +221,12 @@ const SectionHead = styled.div({
   justifyContent: 'space-between',
   alignItems: 'center',
 });
-const SectionTitle = styled.h2({ margin: 0, fontSize: 18, fontWeight: 700, color: c.gray900 });
+const SectionTitle = styled.h2({
+  margin: 0,
+  fontSize: mobileFontSize(18),
+  fontWeight: 700,
+  color: c.gray900,
+});
 const MoreLabel = styled.span({ ...textStyle.secondaryText, color: c.gray500 });
 
 const Rail = styled.div({
@@ -255,7 +260,7 @@ const GalleryNumber = styled.span({
   borderRadius: 999,
   background: c.overlayDark,
   color: c.white,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
   fontWeight: 600,
 });
 

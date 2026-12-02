@@ -78,7 +78,10 @@ describe('데스크톱 헤더 주 나브바', () => {
 
     const navLink = container.querySelector('header nav a');
     expect(navLink).toBeTruthy();
-    expect(getComputedStyle(navLink as HTMLElement).fontSize).toBe('16px');
+    // 모바일 +1px 스위치(#1230)의 calc가 붙지만 데스크톱 유효값은 fallback 0px로 16px다.
+    expect(getComputedStyle(navLink as HTMLElement).fontSize).toBe(
+      'calc(16px + var(--mobile-font-bump, 0px))',
+    );
   });
 });
 

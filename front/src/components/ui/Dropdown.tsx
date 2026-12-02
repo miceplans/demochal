@@ -44,7 +44,7 @@ const Trigger = styled.button<{ $size: DropdownSize; $hasValue: boolean }>`
   border: 0.5px solid ${(p) => p.theme.colors.gray[200]};
   border-radius: 8px;
   font-family: inherit;
-  font-size: ${textStyle.body.fontSize}px;
+  font-size: ${textStyle.body.fontSize};
   font-weight: ${textStyle.body.fontWeight};
   color: ${({ $hasValue, theme }) => ($hasValue ? '#111' : theme.colors.gray[500])};
   text-align: left;
@@ -73,7 +73,7 @@ const Trigger = styled.button<{ $size: DropdownSize; $hasValue: boolean }>`
     height: ${({ $size }) => ($size === 'L' ? '38px' : '30px')};
     padding: 0 10px;
     gap: 6px;
-    font-size: ${textStyle.mSubText.fontSize}px;
+    font-size: ${textStyle.mSubText.fontSize};
   }
 `;
 
@@ -149,7 +149,7 @@ const Option = styled.li<{ $radius: string; $active: boolean }>`
   background: ${(p) => (p.$active ? p.theme.colors.gray[100] : p.theme.colors.background)};
   box-shadow: 0 4px 2px rgb(0 0 0 / 10%);
   border-radius: ${({ $radius }) => $radius};
-  font-size: ${textStyle.caption.fontSize}px;
+  font-size: ${textStyle.caption.fontSize};
   font-weight: ${textStyle.caption.fontWeight};
   line-height: normal;
   color: #111;

@@ -9,7 +9,7 @@ import { UserShell, Content } from '@/components/common/UserShell';
 import { Button, Muted, Title } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { useToast } from '@/components/common/Toast';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { formatDateDot as formatDate } from '@/lib/date';
 import { challengeEligibility } from '@/lib/challenge';
@@ -243,7 +243,7 @@ const PreviewBody = styled.div({
   gap: 16,
   minWidth: 0,
   '.preview-title': { ...textStyle.h2, marginBottom: 10 },
-  dl: { display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11 },
+  dl: { display: 'flex', flexDirection: 'column', gap: 8, fontSize: mobileFontSize(11) },
   'dl > div': { display: 'flex', gap: 9, alignItems: 'baseline' },
   dt: { ...textStyle.mBadgeText, color: c.gray900, whiteSpace: 'nowrap' },
   dd: { color: c.gray700 },

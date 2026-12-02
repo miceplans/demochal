@@ -9,7 +9,7 @@ import { Modal } from '@/components/common/Feedback';
 import { useToast } from '@/components/common/Toast';
 import { Button, Muted, Row, Stack } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 const MESSAGE_MAX = 200;
@@ -124,7 +124,7 @@ function ScoutForm({
           options={options}
         />
         <Row gap={8}>
-          <Muted style={{ fontSize: 12 }}>남은 스카우트</Muted>
+          <Muted style={{ fontSize: mobileFontSize(12) }}>남은 스카우트</Muted>
           <Row gap={5}>
             {Array.from({ length: limit }, (_, i) => (
               <Dot key={i} used={i >= remaining} />

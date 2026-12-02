@@ -2,7 +2,7 @@
 
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 
 // 없으면 그리지 않는 부가 섹션이라 조회 실패를 전역 에러 토스트로 알리지 않는다(HomePage 관례).
 const silentQuery = { query: { meta: { silentError: true } } };
@@ -26,7 +26,7 @@ export function ChallengeAwardsSection({ challengeId }: { challengeId: string })
   );
 }
 
-const Heading = styled.h2({ fontSize: 15, marginBottom: 10 });
+const Heading = styled.h2({ fontSize: mobileFontSize(15), marginBottom: 10 });
 const List = styled.ul({
   display: 'flex',
   flexDirection: 'column',

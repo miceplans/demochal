@@ -5,7 +5,7 @@ import { generated } from '@semochal/api-client';
 import { LoadingState } from '@/components/common/LoadingState';
 import styled from '@emotion/styled';
 import { siteHref } from '@/lib/biz';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { ExposureChart } from '@/components/biz/ExposureChart';
 import {
@@ -136,8 +136,8 @@ export function BizPostingsPage() {
               </PieRow>
             </PieBox>
             <ExposureBox>
-              <span style={{ fontSize: 13, color: c.gray700 }}>공고 노출수</span>
-              <strong style={{ fontSize: 22, color: c.gray900 }}>
+              <span style={{ fontSize: mobileFontSize(13), color: c.gray700 }}>공고 노출수</span>
+              <strong style={{ fontSize: mobileFontSize(22), color: c.gray900 }}>
                 {(stats?.exposure?.value ?? 0).toLocaleString()} 조회수
               </strong>
               <ExposureChart bars={stats?.monthlyExposure ?? []} />
@@ -258,8 +258,8 @@ const HeaderInfo = styled.div({
   gap: 24,
   padding: '20px 0',
 });
-const PostingTitle = styled.strong({ fontSize: 22, color: c.gray900 });
-const PostingOrg = styled.span({ color: c.gray700, fontSize: 15 });
+const PostingTitle = styled.strong({ fontSize: mobileFontSize(22), color: c.gray900 });
+const PostingOrg = styled.span({ color: c.gray700, fontSize: mobileFontSize(15) });
 const Badge = styled.div({ display: 'flex', gap: 9, ...textStyle.finePrint });
 const BadgeLabel = styled.strong({ flexShrink: 0, color: c.gray900 });
 const BadgeValue = styled.span({ color: c.gray700 });

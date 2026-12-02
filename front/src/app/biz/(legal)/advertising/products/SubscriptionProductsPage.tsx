@@ -2,14 +2,21 @@
 
 import { Content } from '@/components/common/UserShell';
 import { Stack, Title } from '@/components/common/Primitives';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 export function SubscriptionProductsPage() {
   return (
     <Content>
       <Stack gap={24}>
-        <Title style={{ fontSize: 32, fontWeight: 700, lineHeight: 'normal', color: c.gray900 }}>
+        <Title
+          style={{
+            fontSize: mobileFontSize(32),
+            fontWeight: 700,
+            lineHeight: 'normal',
+            color: c.gray900,
+          }}
+        >
           구독 상품 안내
         </Title>
         <p style={{ ...textStyle.body, color: c.gray700 }}>

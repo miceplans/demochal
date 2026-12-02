@@ -14,7 +14,7 @@ import { isRichHtml, sanitizeRichHtml } from '@/lib/rich-text';
 import { AD_IMAGE_PRESETS, compressToWebP, formatBytes } from '@/lib/image-compression';
 import { cropErrorMessage, readImage, type CropImage } from '@/lib/image-crop';
 import { recommendPosterCropPosition, type Position } from '@/lib/poster-ocr';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { challengeTargets, organizerTypes } from '@/data/user-design';
 import { richContentStyles } from '@/components/common/RichDescription';
@@ -1527,7 +1527,7 @@ const TitleInput = styled.input({
   border: 0,
   outline: 'none',
   width: '100%',
-  fontSize: 40,
+  fontSize: mobileFontSize(40),
   fontWeight: 600,
   '::placeholder': { color: c.gray500 },
   '&[aria-invalid=true]': { borderBottom: `2px solid ${c.red}` },
@@ -1555,7 +1555,7 @@ const FieldBlock = styled.div<{ wide?: boolean }>(({ wide }) => ({
   gap: wide ? 10 : 8,
 }));
 const FieldLabel = styled.span({
-  fontSize: 18,
+  fontSize: mobileFontSize(18),
   fontWeight: 400,
   letterSpacing: '-0.01em',
   color: c.gray900,
@@ -1598,8 +1598,12 @@ const ToolGroup = styled('div', { shouldForwardProp: (prop) => prop !== 'borderl
 }));
 const ToolDrop = styled.div({ display: 'flex' });
 const RangeTilde = styled.span({ color: c.gray500, flexShrink: 0 });
-const ScriptGlyph = styled.span({ fontSize: 13, fontWeight: 600, color: c.gray900 });
-const AttachHint = styled.span({ fontSize: 12, color: c.gray500 });
+const ScriptGlyph = styled.span({
+  fontSize: mobileFontSize(13),
+  fontWeight: 600,
+  color: c.gray900,
+});
+const AttachHint = styled.span({ fontSize: mobileFontSize(12), color: c.gray500 });
 const AttachList = styled.ul({
   display: 'flex',
   flexDirection: 'column',
@@ -1616,7 +1620,7 @@ const AttachItem = styled.li({
   padding: '8px 12px',
   border: `1px solid ${c.gray200}`,
   borderRadius: 8,
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   '& button': { border: 0, background: 'none', color: c.red, cursor: 'pointer' },
 });
 const ContentsArea = styled.div({
@@ -1624,8 +1628,8 @@ const ContentsArea = styled.div({
   outline: 'none',
   minHeight: 320,
   cursor: 'text',
-  '& h1': { fontSize: 24, fontWeight: 700, lineHeight: 1.25 },
-  '& p': { fontSize: 15, lineHeight: 1.6, marginTop: 10 },
+  '& h1': { fontSize: mobileFontSize(24), fontWeight: 700, lineHeight: 1.25 },
+  '& p': { fontSize: mobileFontSize(15), lineHeight: 1.6, marginTop: 10 },
   ...richContentStyles,
   '&:empty::before': { content: 'attr(data-placeholder)', color: c.gray300 },
 });
@@ -1658,7 +1662,7 @@ const Chip = styled.button<{ selected?: boolean }>(({ selected }) => ({
   border: selected ? '1px solid transparent' : `1px solid ${c.gray300}`,
   background: selected ? c.primary : c.white,
   color: selected ? c.white : c.gray700,
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
   fontWeight: selected ? 600 : 400,
   '&:hover': { borderColor: selected ? 'transparent' : c.primary },
 }));

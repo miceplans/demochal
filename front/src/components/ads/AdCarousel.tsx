@@ -10,7 +10,7 @@ import {
 } from 'react';
 import Image from 'next/image';
 import styled from '@emotion/styled';
-import { colors as c, mobile, shadows } from '@/styles/design';
+import { colors as c, mobile, shadows, mobileFontSize } from '@/styles/design';
 import { generated } from '@semochal/api-client';
 
 export type AdCarouselItem = {
@@ -144,19 +144,19 @@ const PriceOverlay = styled.div({
 const PriceOverlayLabel = styled.p({
   margin: 0,
   fontFamily: 'Pretendard',
-  fontSize: '24px',
+  fontSize: mobileFontSize(24),
   fontWeight: 400,
   color: '#101010',
-  [mobile]: { fontSize: '12px' },
+  [mobile]: { fontSize: mobileFontSize(12) },
 });
 const PriceOverlayValue = styled.p({
   margin: 0,
   fontFamily: 'Pretendard',
-  fontSize: '48px',
+  fontSize: mobileFontSize(48),
   fontWeight: 600,
   letterSpacing: '-0.49px',
   color: '#101010',
-  [mobile]: { fontSize: '20px', letterSpacing: 0 },
+  [mobile]: { fontSize: mobileFontSize(20), letterSpacing: 0 },
 });
 
 const GalleryViewport = styled.div({

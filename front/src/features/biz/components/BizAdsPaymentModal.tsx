@@ -6,7 +6,7 @@ import styled from '@emotion/styled';
 import { DayPicker } from 'react-day-picker';
 import { ko } from 'react-day-picker/locale';
 import 'react-day-picker/style.css';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
 import { toDateKey } from '@/lib/date';
@@ -108,7 +108,7 @@ export function BizAdsPaymentModal({ controller }: { controller: BizAdsControlle
                 style={{
                   display: 'block',
                   marginTop: 1,
-                  fontSize: 24,
+                  fontSize: mobileFontSize(24),
                   fontWeight: 600,
                   lineHeight: 1.3,
                   letterSpacing: '-0.24px',

@@ -15,7 +15,7 @@ import {
   useIsBzHost,
 } from '@/components/biz/BizShell';
 import { won } from '@/data/biz-design';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
 import { challengeEligibility } from '@/lib/challenge';
@@ -50,7 +50,11 @@ const Thumbnail = styled.div({
 });
 const HeaderInfo = styled.div({ display: 'flex', justifyContent: 'space-between', gap: 24 });
 const HeaderTitle = styled.div({ display: 'flex', flexDirection: 'column', gap: 10 });
-const PostingTitle = styled.strong({ fontSize: 22, fontWeight: 700, color: c.gray900 });
+const PostingTitle = styled.strong({
+  fontSize: mobileFontSize(22),
+  fontWeight: 700,
+  color: c.gray900,
+});
 const PostingOrg = styled.span({ ...textStyle.body, color: c.gray700 });
 const Facts = styled.div({
   display: 'flex',
@@ -82,7 +86,11 @@ const Stat = styled.div<{ bordered?: boolean }>(({ bordered }) => ({
   border: bordered ? `0.5px solid ${c.gray200}` : 0,
 }));
 const StatLabel = styled.span({ ...textStyle.caption, color: c.gray700 });
-const StatNumber = styled.strong({ fontSize: 28, fontWeight: 700, color: c.gray900 });
+const StatNumber = styled.strong({
+  fontSize: mobileFontSize(28),
+  fontWeight: 700,
+  color: c.gray900,
+});
 const DeltaText = styled.span<{ negative?: boolean }>(({ negative }) => ({
   ...textStyle.metaText,
   color: negative ? c.red : c.green,

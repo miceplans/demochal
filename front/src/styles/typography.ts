@@ -1,9 +1,10 @@
 import { theme } from './theme';
+import { mobileFontSize } from './design';
 
 function style(fontSize: number, fontWeight: number, lineHeight: number | 'normal') {
   return {
     fontFamily: theme.typography.fontFamily,
-    fontSize,
+    fontSize: mobileFontSize(fontSize),
     fontWeight,
     lineHeight,
     letterSpacing: 0,

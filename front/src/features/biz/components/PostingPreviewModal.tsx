@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import styled from '@emotion/styled';
 import { RichDescription } from '@/components/common/RichDescription';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { splitCategories } from '@/lib/categories';
 
@@ -228,9 +228,14 @@ const Cover = styled.div({
   minHeight: 220,
   // 포스터는 자르지 않고 원본 비율 그대로 보여준다.
   img: { display: 'block', width: '100%', height: 'auto' },
-  span: { fontSize: 56, fontWeight: 700, color: c.gray300 },
+  span: { fontSize: mobileFontSize(56), fontWeight: 700, color: c.gray300 },
 });
-const Title = styled.h2({ margin: 0, fontSize: 24, fontWeight: 700, color: c.gray900 });
+const Title = styled.h2({
+  margin: 0,
+  fontSize: mobileFontSize(24),
+  fontWeight: 700,
+  color: c.gray900,
+});
 const Muted = styled.p({ margin: '6px 0 0', color: c.gray700, ...textStyle.bodySmall });
 const Facts = styled.dl({
   display: 'grid',
@@ -242,7 +247,7 @@ const Facts = styled.dl({
   dd: { margin: 0, color: c.gray900 },
 });
 const Section = styled.section({
-  h3: { margin: '0 0 10px', fontSize: 15 },
+  h3: { margin: '0 0 10px', fontSize: mobileFontSize(15) },
   ul: { margin: 0, paddingLeft: 18 },
 });
 const Apply = styled.button({
