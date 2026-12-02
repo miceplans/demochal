@@ -9,4 +9,7 @@ locals {
   azs             = slice(data.aws_availability_zones.available.names, 0, 2)
   primary_az      = local.azs[0]
   has_alarm_email = var.alarm_email != ""
+  # CloudWatch custom metrics namespace the worker publishes business metrics to
+  # (user counts etc.); Grafana reads it via the CloudWatch integration role (grafana.tf).
+  business_metrics_namespace = "Semochall/${var.environment}"
 }
