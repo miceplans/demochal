@@ -23,6 +23,7 @@ export const colors = {
   overlayWhite: theme.colors.overlayWhite,
   overlayBlack: theme.colors.overlayBlack,
   overlayWhiteSoft: theme.colors.overlayWhiteSoft,
+  overlayWhiteHero: theme.colors.overlayWhiteHero,
   overlaySemo: theme.colors.overlaySemo,
   overlayDim: theme.colors.overlayDim,
   overlayBlackSoft: theme.colors.overlayBlackSoft,

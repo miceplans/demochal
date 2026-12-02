@@ -1,7 +1,7 @@
 'use client';
 import { RichDescription } from '@/components/common/RichDescription';
 import { isRichHtml } from '@/lib/rich-text';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { UserShell, Content } from '@/components/common/UserShell';
@@ -9,16 +9,11 @@ import {
   Button,
   DesktopOnly,
   MobileOnly,
-  Row,
-  Stack,
   Muted,
-  Title,
-  Tag,
   EyeIcon,
   formatCount,
   HeartIcon,
   Icon,
-  IconButton,
   SectionHeader,
 } from '@/components/common/Primitives';
 import { colors as c, mobile } from '@/styles/design';
@@ -29,6 +24,7 @@ import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmark
 import { ContestCard } from './ContestCard';
 import { ChallengeInterestStats } from './ChallengeInterestStats';
 import { ChallengeAwardsSection } from './ChallengeAwardsSection';
+import { ContestMoreMenu } from './ContestMoreMenu';
 import { TeamGrid, TeamCard } from '@/components/teams/TeamCard';
 import { toTeamCard } from '@/components/teams/team-model';
 import { useQueryClient } from '@tanstack/react-query';
@@ -38,9 +34,9 @@ import { daysUntil, isPastDeadline } from '@/lib/date';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
 import {
+  buildGoogleCalendarUrl,
   formatDate,
   formatDateTime,
-  POSTER_ASPECT,
   splitPlainItems,
 } from './ContestDetailPage.logic';
 
@@ -109,6 +105,7 @@ export function ContestDetailPage({
       closed: isPastDeadline(item.endDate, now),
       posterUrl: item.posterUrl ?? null,
       thumbnailUrl: item.thumbnailUrl ?? null,
+      teams: item.teamCount,
       viewCount: item.viewCount,
       likeCount: item.bookmarkCount,
     }));
@@ -137,24 +134,32 @@ export function ContestDetailPage({
         period: [formatDateTime(challenge.startDate), formatDateTime(challenge.endDate)]
           .filter(Boolean)
           .join(' ~ '),
-        dday: challenge.endDate ? `D-${daysUntil(challenge.endDate, now)}` : '',
         deadline: formatDate(challenge.endDate) || '-',
         sections: [
-          ...(challenge.summary ? [{ title: '소개', body: challenge.summary, rich: false }] : []),
+          ...(challengeEligibility(challenge, '')
+            ? [{ title: '자격 / 대상', body: challengeEligibility(challenge, '') }]
+            : []),
+          {
+            title: '일정',
+            body: [
+              `접수기간: ${[formatDateTime(challenge.startDate), formatDateTime(challenge.endDate)].filter(Boolean).join(' ~ ')}`,
+              ...(eventPeriod ? [`행사기간: ${eventPeriod}`] : []),
+            ].join('\n'),
+          },
+          ...(challenge.prizeAmount
+            ? [
+                {
+                  title: '상금',
+                  body: `총상금 ${challenge.prizeAmount.toLocaleString('ko-KR')}만원`,
+                },
+              ]
+            : []),
+          ...(challenge.summary ? [{ title: '소개', body: challenge.summary }] : []),
           ...((challenge.hashtags ?? []).length
             ? [
                 {
                   title: '해시태그',
                   body: (challenge.hashtags ?? []).join(' '),
-                },
-              ]
-            : []),
-          ...(challenge.description
-            ? [
-                {
-                  title: '상세 안내',
-                  body: challenge.description,
-                  rich: true as boolean,
                 },
               ]
             : []),
@@ -164,11 +169,19 @@ export function ContestDetailPage({
         ],
       }
     : // 로딩 전 자리값 — 아래 가드가 challenge 없이 본문을 렌더하지 않는다.
-      { title: '', org: '', eligibility: '-', period: '', dday: '', deadline: '-', sections: [] };
+      { title: '', org: '', eligibility: '-', period: '', deadline: '-', sections: [] };
   // 상단 요약 — 실제 챌린지는 가짜 상금 대신 서버 값(참가비·분야·정원)만 쓴다.
   const summaryRows: [string, string][] = challenge
     ? [
         ['마감일', detail.deadline],
+        ...(challenge.prizeAmount
+          ? [
+              ['총 상금', `${challenge.prizeAmount.toLocaleString('ko-KR')}만원`] as [
+                string,
+                string,
+              ],
+            ]
+          : []),
         [
           '참가비',
           challenge.price === undefined
@@ -218,15 +231,26 @@ export function ContestDetailPage({
     return () => observer.disconnect();
   }, [teamTab, ready]);
   const disabledCtaStyle = { background: c.gray300, borderColor: c.gray300, color: c.white };
+  // 접수 마감일을 종일 일정으로 채운 Google 캘린더 '일정 만들기' 화면을 새 탭으로 연다.
+  const addToCalendar = () => {
+    if (!challenge?.endDate) return;
+    const href = buildGoogleCalendarUrl({
+      title: detail.title,
+      endDate: challenge.endDate,
+      url: window.location.href,
+      period: detail.period,
+    });
+    window.open(href, '_blank', 'noopener,noreferrer');
+  };
   const teamCta = isClosed ? (
     <Button tone="outline" fullWidth disabled style={disabledCtaStyle}>
       이 챌린지 팀 구하기
     </Button>
   ) : (
     <Link href={`/teams/new?challengeId=${encodeURIComponent(challengeId)}`}>
-      <Button as="span" tone="outline" fullWidth>
+      <TeamCtaButton as="span" tone="outline" fullWidth>
         이 챌린지 팀 구하기
-      </Button>
+      </TeamCtaButton>
     </Link>
   );
   const summaryBox = (
@@ -236,7 +260,7 @@ export function ContestDetailPage({
         {summaryRows.map(([label, value]) => {
           const categoryLabels = label === '분야' ? splitCategories(value) : [];
           return (
-            <Fragment key={label}>
+            <div key={label}>
               <dt>{label}</dt>
               <dd>
                 {label === '분야' ? (
@@ -253,7 +277,7 @@ export function ContestDetailPage({
                   value
                 )}
               </dd>
-            </Fragment>
+            </div>
           );
         })}
       </dl>
@@ -273,65 +297,99 @@ export function ContestDetailPage({
   }
   return (
     <UserShell title="챌린지 상세" back="/explore" backToPrevious>
-      <Content>
+      <DetailContent>
+        {/* Figma 195:1150 ContestHeader — 흐린 포스터 배경 위에 썸네일·제목·핵심 정보·버튼. */}
         <Intro ref={introRef}>
-          <div className="cover" aria-hidden="true">
+          <div className="backdrop" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
-            {posterUrl ? <img src={posterUrl} alt="" /> : <span>{detail.title.slice(0, 1)}</span>}
+            {posterUrl && <img src={posterUrl} alt="" />}
           </div>
-          <div className="intro-body">
-            <Title>{detail.title}</Title>
-            {/* 주최가 등록 기업이면 그 기업의 공개 프로필로 연결한다(데모 상세는 businessId가 없음). */}
-            {challenge?.businessId ? (
-              <OrgLink href={`/businesses/${challenge.businessId}`}>{detail.org}</OrgLink>
-            ) : (
-              <Muted>{detail.org}</Muted>
-            )}
-            <div className="facts">
-              자격 / 대상　{detail.eligibility}
-              <br />
-              접수기간　{detail.period}
-              {eventPeriod && (
-                <>
-                  <br />
-                  행사기간　{eventPeriod}
-                </>
-              )}
+          <div className="intro-inner">
+            <div className="cover" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
+              {posterUrl ? <img src={posterUrl} alt="" /> : <span>{detail.title.slice(0, 1)}</span>}
             </div>
-            <Row>
-              <Tag tone="blue">{detail.dday}</Tag>
-              {challenge?.viewCount !== undefined && (
-                <DetailStat aria-label={`조회수 ${challenge.viewCount}회`}>
-                  <EyeIcon size={18} />
-                  <span aria-hidden="true">{formatCount(challenge.viewCount)}</span>
-                </DetailStat>
-              )}
-              <IconButton
-                aria-label="북마크"
-                aria-pressed={saved}
-                disabled={!isBookmarkableId(bookmarkId) || isToggling}
-                title={bookmarkId ? undefined : '데모 챌린지는 북마크할 수 없어요'}
-                onClick={() => toggleBookmark(bookmarkId)}
-              >
-                <HeartIcon filled={saved} size={18} />
-              </IconButton>
-              {challenge?.bookmarkCount !== undefined && (
-                <DetailStat aria-label={`하트 ${challenge.bookmarkCount}개`}>
-                  {formatCount(challenge.bookmarkCount)}
-                </DetailStat>
-              )}
-              <ShareMenu title={detail.title} />
-              <IconLink
-                href={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
-                aria-label="신고"
-              >
-                <Icon src="/assets/icons/report.svg" size={18} alt="신고" />
-              </IconLink>
-            </Row>
+            <div className="intro-body">
+              <div className="heading-row">
+                <div className="heading">
+                  <IntroTitle title={detail.title}>{detail.title}</IntroTitle>
+                  {/* 주최가 등록 기업이면 그 기업의 공개 프로필로 연결한다. */}
+                  {challenge.businessId ? (
+                    <OrgLink href={`/businesses/${challenge.businessId}`}>{detail.org}</OrgLink>
+                  ) : (
+                    <span className="org">{detail.org}</span>
+                  )}
+                </div>
+                {/* 공유·신고는 세로 점(⋮) 메뉴 안에 둔다. 공유 다이얼로그 상태는 ShareMenu가 유지한다. */}
+                <ShareMenu
+                  title={detail.title}
+                  renderTrigger={(openShare) => (
+                    <ContestMoreMenu
+                      onShare={openShare}
+                      reportHref={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
+                    />
+                  )}
+                />
+              </div>
+              <div className="meta">
+                <dl className="facts">
+                  <div>
+                    <dt>자격 / 대상</dt>
+                    <dd title={detail.eligibility}>{detail.eligibility}</dd>
+                  </div>
+                  <div>
+                    <dt>접수기간</dt>
+                    <dd title={detail.period}>{detail.period}</dd>
+                  </div>
+                </dl>
+                <div className="actions">
+                  <HeaderButton
+                    type="button"
+                    className="primary"
+                    disabled={!challenge.endDate}
+                    onClick={addToCalendar}
+                  >
+                    캘린더에 추가
+                    <span className="calendar-icon" aria-hidden="true">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Figma 고정 아이콘(256px PNG를 14px 슬롯에 크롭). */}
+                      <img src="/assets/icons/calendar-google.png" alt="" />
+                    </span>
+                  </HeaderButton>
+                  <HeaderButton
+                    type="button"
+                    aria-pressed={saved}
+                    disabled={!isBookmarkableId(bookmarkId) || isToggling}
+                    title={
+                      isBookmarkableId(bookmarkId) ? undefined : '데모 챌린지는 북마크할 수 없어요'
+                    }
+                    onClick={() => toggleBookmark(bookmarkId)}
+                  >
+                    {saved ? (
+                      <HeartIcon filled size={14} />
+                    ) : (
+                      <Icon src="/assets/icons/heart-outline.svg" size={14} alt="" />
+                    )}
+                    북마크
+                  </HeaderButton>
+                  {challenge.viewCount !== undefined && (
+                    <DetailStat aria-label={`조회수 ${challenge.viewCount}회`}>
+                      <EyeIcon size={14} />
+                      <span aria-hidden="true">{formatCount(challenge.viewCount)}</span>
+                    </DetailStat>
+                  )}
+                  {challenge.bookmarkCount !== undefined && (
+                    <DetailStat aria-label={`하트 ${challenge.bookmarkCount}개`}>
+                      <HeartIcon filled={false} size={14} />
+                      <span aria-hidden="true">{formatCount(challenge.bookmarkCount)}</span>
+                    </DetailStat>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </Intro>
         <Columns>
-          <div>
+          <LeftMain>
             <Tabs>
               <Link href={basePath} aria-current={!teamTab ? 'page' : undefined}>
                 정보
@@ -347,54 +405,45 @@ export function ContestDetailPage({
                 ))}
               </TeamGrid>
             ) : (
-              <Stack gap={28}>
+              <>
                 <MobileOnly>{summaryBox}</MobileOnly>
-                {detail.sections.map((section) => {
-                  const { title, body } = section;
-                  const rich = 'rich' in section && section.rich;
-                  return (
-                    <section key={title}>
-                      <h2 style={{ fontSize: 15, marginBottom: 10 }}>{title}</h2>
-                      {rich ? (
-                        <SectionBody>
-                          <RichDescription
-                            value={isRichHtml(body) ? body : splitPlainItems(body)}
-                          />
-                        </SectionBody>
-                      ) : (
-                        <SectionBody style={{ whiteSpace: 'pre-line' }}>{body}</SectionBody>
-                      )}
-                    </section>
-                  );
-                })}
-                {challenge && (challenge.attachments ?? []).length > 0 && (
-                  <section>
-                    <h2 style={{ fontSize: 15, marginBottom: 10 }}>첨부파일</h2>
-                    <ul
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 6,
-                        padding: 0,
-                      }}
-                    >
-                      {(challenge.attachments ?? []).map((file) => (
-                        <li key={file.fileId} style={{ listStyle: 'none' }}>
-                          <button
-                            type="button"
-                            onClick={() => void downloadAttachment(file.fileId)}
-                            style={{
-                              textDecoration: 'underline',
-                              color: c.primary,
-                            }}
-                          >
-                            {file.name}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
+                {/* Figma image 16 자리 — 공고 상세 안내(서식 HTML·이미지)를 제목 없이 본문 맨 위에 둔다. */}
+                {challenge.description && (
+                  <DescriptionBody aria-label="상세 안내">
+                    <RichDescription
+                      value={
+                        isRichHtml(challenge.description)
+                          ? challenge.description
+                          : splitPlainItems(challenge.description)
+                      }
+                    />
+                  </DescriptionBody>
                 )}
+                <InfoSections>
+                  {detail.sections.map(({ title, body }) => (
+                    <section key={title}>
+                      <h2>{title}</h2>
+                      <SectionBody>{body}</SectionBody>
+                    </section>
+                  ))}
+                  {(challenge.attachments ?? []).length > 0 && (
+                    <section>
+                      <h2>첨부파일</h2>
+                      <Attachments>
+                        {(challenge.attachments ?? []).map((file) => (
+                          <li key={file.fileId}>
+                            <button
+                              type="button"
+                              onClick={() => void downloadAttachment(file.fileId)}
+                            >
+                              {file.name}
+                            </button>
+                          </li>
+                        ))}
+                      </Attachments>
+                    </section>
+                  )}
+                </InfoSections>
                 {challengeId && <ChallengeAwardsSection challengeId={challengeId} />}
                 <div ref={applyRef}>
                   {isClosed ? (
@@ -403,31 +452,27 @@ export function ContestDetailPage({
                     </Button>
                   ) : external ? (
                     <a href={external} target="_blank" rel="noopener noreferrer">
-                      <Button as="span" fullWidth>
+                      <ApplyButton as="span" fullWidth>
                         참가 신청하기
-                      </Button>
+                      </ApplyButton>
                     </a>
                   ) : (
                     <Link href={applyHref}>
-                      <Button as="span" fullWidth>
+                      <ApplyButton as="span" fullWidth>
                         참가 신청하기
-                      </Button>
+                      </ApplyButton>
                     </Link>
                   )}
                 </div>
                 <MobileOnly>{teamCta}</MobileOnly>
-              </Stack>
+              </>
             )}
-          </div>
+          </LeftMain>
           <Sidebar>
-            {!teamTab && !introInView && (
+            {!teamTab && !introInView && sidebarPoster && (
               <PosterFrame>
-                {sidebarPoster ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
-                  <img src={sidebarPoster} alt={`${detail.title} 포스터`} />
-                ) : (
-                  <div role="img" aria-label={`${detail.title} 포스터 없음`} />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
+                <img src={sidebarPoster} alt={`${detail.title} 포스터`} />
               </PosterFrame>
             )}
             {!teamTab &&
@@ -441,9 +486,9 @@ export function ContestDetailPage({
                   href={external || applyHref}
                   {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 >
-                  <Button as="span" fullWidth>
+                  <ApplyButton as="span" fullWidth>
                     참가 신청하기
-                  </Button>
+                  </ApplyButton>
                 </Link>
               ))}
             {teamCta}
@@ -469,7 +514,8 @@ export function ContestDetailPage({
             </TeamGrid>
           </section>
         )}
-        <section style={{ marginTop: 60 }}>
+        {/* Figma 503:2017 — 홈과 같은 contestCard/normal(298×416) 4장. */}
+        <section style={{ marginTop: 28 }}>
           <SectionHeader
             title="이 챌린지와 유사한 챌린지"
             action={
@@ -482,8 +528,13 @@ export function ContestDetailPage({
             <>
               <DesktopOnly>
                 <Related>
-                  {similarContests.slice(0, 3).map((x) => (
-                    <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} />
+                  {similarContests.slice(0, 4).map((x) => (
+                    <ContestCard
+                      key={x.id}
+                      contest={x}
+                      href={`/contests/${x.id}`}
+                      variant="poster"
+                    />
                   ))}
                 </Related>
               </DesktopOnly>
@@ -499,62 +550,198 @@ export function ContestDetailPage({
             <Muted>아직 추천할 유사 챌린지가 없어요.</Muted>
           )}
         </section>
-      </Content>
+      </DetailContent>
     </UserShell>
   );
 }
+// Figma Content는 상단 여백 20px(기본 Content는 40px).
+const DetailContent = styled(Content)({
+  paddingTop: 20,
+  [mobile]: { paddingTop: 24 },
+});
+// Figma 1736:8850 — 높이 363 영역. 배경은 화면 전체 폭의 흐린 포스터(blur 8.55, 흰 막 62%)이고
+// 헤더(썸네일 315.73×221.01 + 정보)는 위에서 45.5px 아래에 놓인다.
 const Intro = styled.div({
-  display: 'flex',
-  gap: 24,
-  marginBottom: 60,
+  position: 'relative',
+  height: 363,
+  marginBottom: 28,
+  '.backdrop': {
+    position: 'absolute',
+    top: -8.5,
+    left: 'calc(50% - 50vw)',
+    width: '100vw',
+    height: 356,
+    background: c.white,
+    filter: 'blur(8.55px)',
+    overflow: 'hidden',
+    pointerEvents: 'none',
+    img: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+    '&::after': { content: '""', position: 'absolute', inset: 0, background: c.overlayWhiteHero },
+  },
+  '.intro-inner': {
+    position: 'absolute',
+    top: 45.5,
+    left: 0,
+    right: 0,
+    height: 221.013,
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: 24,
+  },
   '.cover': {
-    width: 315,
-    aspectRatio: POSTER_ASPECT,
-    borderRadius: 12,
-    background: '#d8e4f0',
+    width: 315.732,
+    height: '100%',
+    borderRadius: 18.944,
+    background: c.gray100,
     display: 'grid',
     placeItems: 'center',
     flexShrink: 0,
     overflow: 'hidden',
-    img: { width: '100%', height: '100%', objectFit: 'cover' },
-    span: { fontSize: 56, fontWeight: 700, color: 'rgb(255 255 255 / 90%)' },
+    // Figma 썸네일은 포스터 위쪽을 기준으로 슬롯을 가득 채운다(회색 여백 없음).
+    img: {
+      width: '100%',
+      height: '100%',
+      objectFit: 'cover',
+      objectPosition: 'top',
+      display: 'block',
+    },
+    span: { fontSize: 56, fontWeight: 700, color: c.white },
   },
-  '.intro-body': { display: 'flex', flexDirection: 'column', gap: 12, flex: 1 },
-  '.facts': {
-    marginTop: 'auto',
-    ...textStyle.metaText,
-    color: c.gray700,
-    lineHeight: 1.8,
-  },
-  [mobile]: {
+  '.intro-body': {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+    display: 'flex',
     flexDirection: 'column',
-    gap: 24,
+    justifyContent: 'space-between',
+  },
+  // Figma 1744:8902 — 제목 블록과 오른쪽 위 세로 점(⋮) 메뉴를 양 끝에 둔다.
+  '.heading-row': {
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    minWidth: 0,
+  },
+  '.heading': { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, flex: 1 },
+  '.org': { ...textStyle.body, color: c.gray700 },
+  '.meta': { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 },
+  '.facts': {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8,
+    minHeight: 44,
+    margin: 0,
+    '& > div': { display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 },
+    dt: { ...textStyle.labelSmall, color: c.gray900, flexShrink: 0 },
+    dd: {
+      ...textStyle.finePrint,
+      margin: 0,
+      color: c.gray700,
+      minWidth: 0,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    },
+  },
+  '.actions': { display: 'flex', alignItems: 'stretch', gap: 8 },
+  [mobile]: {
+    height: 'auto',
     marginBottom: 24,
+    '.backdrop': { display: 'none' },
+    '.intro-inner': {
+      position: 'static',
+      height: 'auto',
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 24,
+    },
     '.cover': {
       width: 'calc(100% + 32px)',
+      height: 'auto',
+      aspectRatio: '315.732 / 221.013',
       margin: '-24px -16px 0',
-      background: '#d8e4f0',
       borderRadius: 0,
       span: { fontSize: 44 },
     },
+    '.intro-body': { height: 'auto', gap: 12 },
     '.facts': { display: 'none' },
-    '.intro-body': { gap: 12 },
   },
 });
-// 상세 본문은 긴 글이라 Muted(13px gray500)보다 크고 진하게 보여준다.
-const SectionBody = styled.div({
-  ...textStyle.body,
-  fontSize: 17,
+// Figma 195:1153 — 22px Bold, 한 줄(넘치면 말줄임).
+const IntroTitle = styled.h1({
+  margin: 0,
+  fontSize: 22,
+  fontWeight: 700,
+  lineHeight: 'normal',
   color: c.gray900,
-  lineHeight: 1.8,
-  [mobile]: { fontSize: 15 },
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+// Figma headerBtns — 캘린더(파랑)·북마크·공유: 12px, 패딩 6/12, 라운드 8, 아이콘 14 + 간격 6.
+const HeaderButton = styled.button({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  boxSizing: 'border-box',
+  height: 26,
+  padding: '0 12px',
+  borderRadius: 8,
+  border: `0.5px solid ${c.gray100}`,
+  background: c.white,
+  ...textStyle.metaText,
+  color: c.gray700,
+  whiteSpace: 'nowrap',
+  cursor: 'pointer',
+  transition: 'background 0.15s ease',
+  '&:hover:not(:disabled)': { background: c.gray50 },
+  '&:disabled': { cursor: 'default', opacity: 0.6 },
+  '&.primary': {
+    border: 0,
+    background: c.primary,
+    color: c.gray50,
+    fontWeight: 600,
+    '&:hover:not(:disabled)': { background: c.primaryHover },
+  },
+  '.calendar-icon': {
+    position: 'relative',
+    width: 14,
+    height: 14,
+    overflow: 'hidden',
+    flexShrink: 0,
+    img: {
+      position: 'absolute',
+      left: '-18.03%',
+      top: '-19.62%',
+      width: '140%',
+      height: '140%',
+      maxWidth: 'none',
+    },
+  },
+});
+const DetailStat = styled.span({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 2,
+  color: c.gray500,
+  ...textStyle.metaText,
+  whiteSpace: 'nowrap',
 });
 const Columns = styled.div({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 860px) minmax(240px, 320px)',
+  gridTemplateColumns: 'minmax(0, 1fr) 320px',
   alignItems: 'start',
   gap: 24,
   [mobile]: { display: 'flex', flexDirection: 'column' },
+});
+// Figma 195:1172 LeftMain — 탭·본문 이미지·정보·CTA 사이 간격 20.
+const LeftMain = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 20,
+  minWidth: 0,
+  width: '100%',
 });
 const Sidebar = styled(DesktopOnly)({
   display: 'flex',
@@ -564,44 +751,72 @@ const Sidebar = styled(DesktopOnly)({
   position: 'sticky',
   top: 24,
 });
+// 포스터를 원래 비율 그대로 보여 줘 프레임에 회색 여백이 남지 않게 한다.
 const PosterFrame = styled.div({
   width: '100%',
-  aspectRatio: POSTER_ASPECT,
   borderRadius: 19,
-  background: c.gray100,
   overflow: 'hidden',
-  img: {
-    display: 'block',
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-  },
-  div: { width: '100%', height: '100%' },
+  img: { display: 'block', width: '100%', height: 'auto' },
 });
+// Figma 195:1173 — 활성 탭은 14px SemiBold + 2px 밑줄, 비활성 탭은 15px Regular gray500.
 const Tabs = styled.nav({
   display: 'flex',
-  gap: 24,
   borderBottom: `0.5px solid ${c.gray100}`,
-  marginBottom: 20,
-  '& a': { padding: '12px 16px', ...textStyle.bodySmall, color: c.gray500 },
+  '& a': { padding: '10px 20px', ...textStyle.body, color: c.gray500 },
   '& a[aria-current=page]': {
+    ...textStyle.h3,
     color: c.primary,
-    borderBottom: `0.5px solid ${c.primary}`,
+    boxShadow: `inset 0 -2px 0 ${c.primary}`,
   },
 });
+const DescriptionBody = styled.div({
+  ...textStyle.body,
+  color: c.gray900,
+  '& img': { display: 'block', maxWidth: '100%', height: 'auto' },
+});
+// Figma 484:3716 — 섹션 간격 40, 제목 15 SemiBold gray900 / 본문 15 Regular gray700(간격 8).
+const InfoSections = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 40,
+  '& section': { display: 'flex', flexDirection: 'column', gap: 8 },
+  '& h2': { margin: 0, ...textStyle.bodyStrong, color: c.gray900 },
+});
+const SectionBody = styled.div({
+  ...textStyle.body,
+  color: c.gray700,
+  whiteSpace: 'pre-line',
+  overflowWrap: 'anywhere',
+});
+const Attachments = styled.ul({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+  button: { textDecoration: 'underline', color: c.primary, ...textStyle.body },
+});
+// Figma ctaBtn 195:1193(높이 46) / teamCta 195:1190(높이 45, 1px 테두리, 14px).
+const ApplyButton = styled(Button)({ minHeight: 46, ...textStyle.bodyStrong });
+const TeamCtaButton = styled(Button)({
+  minHeight: 45,
+  border: `1px solid ${c.primary}`,
+  ...textStyle.buttonLabel,
+});
+// Figma 195:1195 sideCard — 0.5px gray100 테두리, 패딩 16, 행 간격 12, 13px 라벨/값.
 const Summary = styled.div({
-  background: c.gray50,
+  border: `0.5px solid ${c.gray100}`,
   borderRadius: 12,
   padding: 16,
-  ...textStyle.caption,
-  '& dl': {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: 12,
-    marginTop: 16,
-  },
-  '& dt': { color: c.gray500 },
-  '& dd': { textAlign: 'right', fontWeight: 600 },
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+  b: { ...textStyle.h3, color: c.gray900 },
+  '& dl': { display: 'flex', flexDirection: 'column', gap: 12, margin: 0 },
+  '& dl > div': { display: 'flex', justifyContent: 'space-between', gap: 12 },
+  '& dt': { ...textStyle.caption, color: c.gray500, flexShrink: 0 },
+  '& dd': { ...textStyle.subtitle, margin: 0, color: c.gray900, textAlign: 'right', minWidth: 0 },
 });
 const SummaryTags = styled.div({
   display: 'flex',
@@ -613,41 +828,20 @@ const SummaryTag = styled.span({
   display: 'inline-flex',
   padding: '3px 8px',
   borderRadius: 4,
-  background: c.gray200,
+  background: c.gray100,
   color: c.gray700,
   ...textStyle.finePrint,
 });
-const IconLink = styled(Link)({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 4,
-  borderRadius: 6,
-  color: c.gray700,
-  transition: 'background 0.15s ease, transform 0.1s ease',
-  '&:hover': { background: c.gray50 },
-  '&:active': { transform: 'scale(0.85)' },
-});
-// 주최(organizer) — 기업 프로필로 가는 링크. Muted와 같은 회색을 유지하고 호버에는 밑줄만 표시한다.
-// 상세 상단 조회수·하트 수 — 조회수 다음 하트 버튼 옆에 회색 숫자로 붙인다.
-const DetailStat = styled.span({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 2,
-  color: c.gray500,
-  ...textStyle.caption,
-  whiteSpace: 'nowrap',
-});
+// 주최(organizer) — 기업 프로필로 가는 링크. Figma 15px gray700, 호버에는 밑줄만 표시한다.
 const OrgLink = styled(Link)({
-  ...textStyle.caption,
-  lineHeight: 1.5,
-  color: c.gray500,
+  ...textStyle.body,
+  color: c.gray700,
   textDecoration: 'none',
   '&:hover': { textDecoration: 'underline' },
 });
 const Related = styled.div({
   display: 'grid',
-  gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
+  gridTemplateColumns: 'repeat(4,minmax(0,1fr))',
   gap: 16,
   marginTop: 16,
   [mobile]: {

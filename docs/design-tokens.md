@@ -115,6 +115,7 @@ Figma 추출 이후 컴포넌트 구현 과정에서 필요해진 값으로, 위
 | 반투명 검정 스크림(마감 공고 오버레이 등)      | `--color-overlay-black`      | `theme.colors.overlayBlack`     | `rgb(0 0 0 / 50%)`                |
 | 캐러셀 내비 버튼 그림자                        | `--shadow-carousel-nav`      | `theme.shadow.carouselNav`      | `0 4px 12px rgb(27 33 44 / 16%)`  |
 | 관리자 활성 탭 그라디언트(흰색 끝)             | `--color-overlay-white-soft` | `theme.colors.overlayWhiteSoft` | `rgb(255 255 255 / 10%)`          |
+| 공모전 상세 상단 흐린 포스터 배경 위 흰색 막   | `--color-overlay-white-hero` | `theme.colors.overlayWhiteHero` | `rgb(255 255 255 / 62%)`          |
 | 관리자 활성 탭 그라디언트(브랜드 끝, semo 10%) | `--color-overlay-semo`       | `theme.colors.overlaySemo`      | `rgb(0 111 255 / 10%)`            |
 | 관리자 모달 배경 딤                            | `--color-overlay-dim`        | `theme.colors.overlayDim`       | `rgb(17 24 39 / 46%)`             |
 | 관리자 확인 오버레이(얕은 검정)                | `--color-overlay-black-soft` | `theme.colors.overlayBlackSoft` | `rgb(0 0 0 / 20%)`                |
