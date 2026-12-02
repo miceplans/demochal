@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { BizOrgProfile } from '@/components/biz/BizOrgProfile';
 import { BizContent, OutlineButton, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useToast } from '@/components/common/Toast';
 import { AD_IMAGE_PRESETS, compressToWebP, formatBytes } from '@/lib/image-compression';
@@ -321,7 +321,7 @@ export function BizProfileEditPage() {
             aria-label="기업명"
             value={form.name}
             onChange={update('name')}
-            style={{ fontSize: 24, fontWeight: 600 }}
+            style={{ fontSize: mobileFontSize(24), fontWeight: 600 }}
           />
         }
         address={

@@ -10,7 +10,7 @@ import {
 } from 'react';
 import styled from '@emotion/styled';
 import { Icon } from './Primitives';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 export type ToastVariant = 'success' | 'error' | 'info';
@@ -135,7 +135,7 @@ const TextBox = styled.div({
 });
 const Message = styled.p({
   // Figma 텍스트 스타일에 12px/500 조합이 없고(12px 토큰은 400/600뿐) 시안이 12px/500을 요구하므로 값만 직접 둔다.
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
   fontWeight: 500,
   lineHeight: 1.4,
   color: c.gray900,
@@ -148,7 +148,7 @@ const Message = styled.p({
   },
 });
 const Description = styled.p({
-  fontSize: 8,
+  fontSize: mobileFontSize(8),
   lineHeight: 1.4,
   color: c.gray900,
   [mobile]: { display: 'none' },

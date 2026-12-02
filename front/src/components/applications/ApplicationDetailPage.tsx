@@ -11,7 +11,7 @@ import { useToast } from '@/components/common/Toast';
 import { apiErrorMessage } from '@/lib/api-error';
 import { clearFormDraft, readFormDraft, useFormDraftSaver } from '@/lib/form-draft';
 import { roles as presetRoles } from '@/data/user-design';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import {
   ApplicationQuestions,
   fileAnswerIds,
@@ -41,19 +41,19 @@ const Header = styled.div({ display: 'flex', alignItems: 'center', gap: 12, flex
 const Title = styled.h1({
   margin: 0,
   color: c.gray900,
-  fontSize: 24,
+  fontSize: mobileFontSize(24),
   fontWeight: 600,
   lineHeight: 1.3,
   letterSpacing: '-0.01em',
-  [mobile]: { fontSize: 17, letterSpacing: 0 },
+  [mobile]: { fontSize: mobileFontSize(17), letterSpacing: 0 },
 });
 const Section = styled.section({ display: 'flex', flexDirection: 'column', gap: 16 });
 const SectionTitle = styled.h2({
   margin: 0,
   color: c.gray900,
-  fontSize: 17,
+  fontSize: mobileFontSize(17),
   fontWeight: 600,
-  [mobile]: { fontSize: 15 },
+  [mobile]: { fontSize: mobileFontSize(15) },
 });
 const MemberList = styled.div({
   display: 'flex',
@@ -87,9 +87,9 @@ const AddMember = styled.button({
   borderRadius: 10,
   background: c.white,
   color: c.gray500,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
   cursor: 'pointer',
-  '& span': { color: c.gray700, fontSize: 18, fontWeight: 300, lineHeight: 1 },
+  '& span': { color: c.gray700, fontSize: mobileFontSize(18), fontWeight: 300, lineHeight: 1 },
 });
 const DeleteButton = styled(IconButton)({
   width: 16,
@@ -97,7 +97,7 @@ const DeleteButton = styled(IconButton)({
   padding: 0,
   flexShrink: 0,
   color: c.gray500,
-  fontSize: 18,
+  fontSize: mobileFontSize(18),
   lineHeight: 1,
   [mobile]: { width: 18, height: 18 },
 });
@@ -132,8 +132,8 @@ const ActionButton = styled(Button)({
   minHeight: 37,
   padding: '10px 12px',
   borderRadius: 6,
-  fontSize: 12,
-  [mobile]: { minHeight: 52, borderRadius: 12, fontSize: 15 },
+  fontSize: mobileFontSize(12),
+  [mobile]: { minHeight: 52, borderRadius: 12, fontSize: mobileFontSize(15) },
 });
 const AttachmentButton = styled.button({
   display: 'inline-flex',
@@ -143,7 +143,7 @@ const AttachmentButton = styled.button({
   borderRadius: 8,
   background: c.white,
   color: c.gray700,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
   cursor: 'pointer',
   '&:disabled': { cursor: 'not-allowed', color: c.gray500 },
 });

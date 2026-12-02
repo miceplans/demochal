@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { AdminInlineNotice, ApproveButton, RejectButton } from './parts';
@@ -71,14 +71,19 @@ const HeaderInfo = styled.div({
 });
 const HeaderTitle = styled.h1({
   margin: 0,
-  fontSize: 22,
+  fontSize: mobileFontSize(22),
   fontWeight: 700,
   color: c.gray900,
   wordBreak: 'break-word',
 });
 const HeaderSub = styled.p({ margin: '10px 0 0', ...textStyle.body, color: c.gray700 });
 const MetaList = styled.div({ display: 'flex', flexDirection: 'column', gap: 8 });
-const MetaRow = styled.div({ display: 'flex', alignItems: 'center', gap: 9, fontSize: 11 });
+const MetaRow = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 9,
+  fontSize: mobileFontSize(11),
+});
 const MetaKey = styled.span({ fontWeight: 600, color: c.gray900, whiteSpace: 'nowrap' });
 const MetaValue = styled.span({ color: c.gray700 });
 const BadgeRow = styled.div({ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 });
@@ -105,7 +110,7 @@ const TabButton = styled.button<{ active: boolean }>(({ active }) => ({
   borderBottom: active ? `2px solid ${c.primary}` : '2px solid transparent',
   background: 'none',
   cursor: 'pointer',
-  fontSize: active ? 14 : 15,
+  fontSize: active ? mobileFontSize(14) : mobileFontSize(15),
   fontWeight: active ? 600 : 400,
   color: active ? c.primary : c.gray500,
 }));
@@ -114,7 +119,7 @@ const TabLabel = styled.span({
   display: 'inline-block',
   padding: '10px 20px',
   borderBottom: `2px solid ${c.primary}`,
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   fontWeight: 600,
   color: c.primary,
 });
@@ -129,7 +134,12 @@ const Poster = styled.img({
   borderRadius: 8,
 });
 const SectionBlock = styled.div({ display: 'flex', flexDirection: 'column', gap: 8 });
-const SectionTitle = styled.p({ margin: 0, ...textStyle.h2, fontSize: 15, color: c.gray900 });
+const SectionTitle = styled.p({
+  margin: 0,
+  ...textStyle.h2,
+  fontSize: mobileFontSize(15),
+  color: c.gray900,
+});
 const SectionText = styled.p({
   margin: 0,
   ...textStyle.body,
@@ -189,7 +199,11 @@ const ReportRow = styled.li({
   borderTop: `1px solid ${c.gray200}`,
   '&:first-of-type': { borderTop: 0 },
 });
-const ReportSummary = styled.span({ fontSize: 16, lineHeight: 1.5, color: c.gray900 });
+const ReportSummary = styled.span({
+  fontSize: mobileFontSize(16),
+  lineHeight: 1.5,
+  color: c.gray900,
+});
 const ReportMeta = styled.span({ ...textStyle.metaText, color: c.gray500 });
 
 const NextItem = styled(Link)({
@@ -219,7 +233,7 @@ const NextBody = styled.div({
   justifyContent: 'space-between',
 });
 const NextTitle = styled.span({
-  fontSize: 11.6,
+  fontSize: mobileFontSize(11.6),
   fontWeight: 600,
   lineHeight: 1.4,
   color: c.gray900,
@@ -232,14 +246,14 @@ const NextMeta = styled.div({
 const MiniTag = styled.span<{ blue?: boolean }>(({ blue }) => ({
   padding: '3px 5px',
   borderRadius: 4,
-  fontSize: 9,
+  fontSize: mobileFontSize(9),
   fontWeight: 500,
   background: blue ? c.lightBlue : c.gray100,
   color: blue ? c.primary : c.gray700,
 }));
 const NextSub = styled.span({ display: 'block', ...textStyle.metaText, color: c.gray500 });
 const MiniTags = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 4 });
-const MiniDday = styled.span({ fontSize: 10, fontWeight: 700, color: c.primary });
+const MiniDday = styled.span({ fontSize: mobileFontSize(10), fontWeight: 700, color: c.primary });
 
 /* ---------- 반려 사유 · 하단 반려 / 확인 ---------- */
 

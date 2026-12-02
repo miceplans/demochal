@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { MyShell } from '@/components/common/UserShell';
@@ -36,7 +36,7 @@ export function AccountSettings() {
         </Button>
         <hr style={{ width: '100%', border: 0, borderTop: '0.5px solid #eee' }} />
         <Stack gap={10}>
-          <Title style={{ fontSize: 20 }}>회원 탈퇴</Title>
+          <Title style={{ fontSize: mobileFontSize(20) }}>회원 탈퇴</Title>
           <Muted>
             탈퇴하면 개인정보는 삭제되고, 법적 보관이 필요한 거래·분쟁 기록만 보관됩니다. 팀장 또는
             기관 소유자는 권한을 이전한 뒤 탈퇴할 수 있습니다.

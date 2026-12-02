@@ -17,7 +17,7 @@ import {
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Modal } from '@/components/common/Feedback';
 import { useToast } from '@/components/common/Toast';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { generated } from '@semochal/api-client';
 import { applicantResultOptions, resultFromStatus, type ApplicantResult } from '../Mypage';
 import { EndRow, InlineRow, Table } from '../styles';
@@ -231,4 +231,4 @@ const ApplicantHeader = styled(Row)({ justifyContent: 'space-between', marginTop
 const ApplicantTable = styled(Table)({ tableLayout: 'fixed' });
 const ApplicantColumn = styled.col<{ $width: string }>(({ $width }) => ({ width: $width }));
 const WarningText = styled(Muted)({ color: c.red });
-const SmallText = styled.p({ fontSize: 13 });
+const SmallText = styled.p({ fontSize: mobileFontSize(13) });

@@ -14,7 +14,7 @@ import {
   Delta,
   useBizHref,
 } from '@/components/biz/BizShell';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { ApplicationTable, type ApplicationPatch } from './ApplicationTable';
 import { challengeEligibility } from '@/lib/challenge';
@@ -172,7 +172,12 @@ const Thumb = styled.div({
   '& img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
 });
 const Info = styled.div({ display: 'flex', justifyContent: 'space-between', gap: 24 });
-const PostingTitle = styled.h1({ margin: 0, fontSize: 22, fontWeight: 700, color: c.gray900 });
+const PostingTitle = styled.h1({
+  margin: 0,
+  fontSize: mobileFontSize(22),
+  fontWeight: 700,
+  color: c.gray900,
+});
 const PostingOrg = styled.span({ ...textStyle.body, color: c.gray700 });
 const Facts = styled.div({
   display: 'flex',

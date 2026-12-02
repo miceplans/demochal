@@ -5,6 +5,14 @@
   --foreground: #101010;
 }
 
+/* 모바일(≤480px)에서는 모든 글자를 1px 키운다(#1230). design.ts의 mobileFontSize와
+   globals의 calc 기반 font-size가 이 변수를 참조한다. 데스크톱은 fallback 0px. */
+@media (max-width: 480px) {
+  :root {
+    --mobile-font-bump: 1px;
+  }
+}
+
 html {
   height: 100%;
 }
@@ -122,7 +130,7 @@ select {
    포커스 브랜드 블루)을 전역 기본값으로. styled.textarea가 있는 화면은
    자체 값으로 덮어쓴다. */
 textarea {
-  font-size: 15px;
+  font-size: calc(15px + var(--mobile-font-bump, 0px));
   font-weight: 400;
   line-height: 1.5;
   letter-spacing: 0;

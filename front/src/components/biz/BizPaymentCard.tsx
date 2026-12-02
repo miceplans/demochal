@@ -1,7 +1,7 @@
 'use client';
 
 import styled from '@emotion/styled';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 interface BizPaymentCardProps {
@@ -123,7 +123,7 @@ const CardBottomInner = styled.div({
 
 const CardNo = styled.strong({
   ...textStyle.h1_2,
-  fontSize: 22,
+  fontSize: mobileFontSize(22),
   lineHeight: 'normal',
   marginTop: 1.91,
 });

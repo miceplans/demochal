@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { FileUploader } from '@/components/ui/FileUploader';
 import styled from '@emotion/styled';
-import { colors as c, shadows as s, mobile } from '@/styles/design';
+import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useFileUpload } from '@/lib/upload';
 import { fileAnswerIds, isAnswered, MAX_FILE_ANSWERS } from './ApplicationQuestions.logic';
@@ -217,7 +217,7 @@ const Field = styled.fieldset<{ $completed: boolean }>(({ $completed }) => ({
     marginBottom: 32,
     padding: 0,
     color: c.gray900,
-    fontSize: 24,
+    fontSize: mobileFontSize(24),
     fontWeight: 600,
     lineHeight: 1.3,
     letterSpacing: '-0.01em',
@@ -233,14 +233,14 @@ const Field = styled.fieldset<{ $completed: boolean }>(({ $completed }) => ({
       borderRadius: '50%',
       background: $completed ? c.primary : c.white,
       color: $completed ? c.white : c.primary,
-      fontSize: 20,
+      fontSize: mobileFontSize(20),
       fontWeight: 600,
     },
     [mobile]: {
       marginBottom: 14,
-      fontSize: 17,
+      fontSize: mobileFontSize(17),
       letterSpacing: 0,
-      '&::before': { width: 26, height: 26, fontSize: 14 },
+      '&::before': { width: 26, height: 26, fontSize: mobileFontSize(14) },
     },
   },
   [mobile]: { gap: 14 },
@@ -268,7 +268,7 @@ const Field = styled.fieldset<{ $completed: boolean }>(({ $completed }) => ({
     border: 0,
     background: 'none',
     color: c.gray500,
-    fontSize: 13,
+    fontSize: mobileFontSize(13),
     textDecoration: 'underline',
   },
   '& > div:not([role])': { display: 'flex', gap: 8, color: c.gray700 },

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { geocodeAddress, loadGoogleMaps } from '@/lib/google-maps';
 import type { GoogleMap, GoogleMarker } from '@/types/google-maps';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 
 const ICON = '/assets/icons';
 
@@ -186,5 +186,5 @@ const Placeholder = styled.div({
   borderRadius: 8,
   background: c.gray100,
   color: c.gray500,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
 });

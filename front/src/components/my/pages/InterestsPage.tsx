@@ -16,6 +16,7 @@ import {
 import { preferenceGroups } from '@/data/user-design';
 import { useToast } from '@/components/common/Toast';
 import { generated } from '@semochal/api-client';
+import { mobileFontSize } from '@/styles/design';
 
 export function InterestsPage() {
   const toast = useToast();
@@ -114,6 +115,6 @@ export function InterestsPage() {
 }
 
 // Styles are kept together at the bottom so page behavior and layout definitions remain separate.
-const IntroText = styled.p({ fontSize: 15 });
+const IntroText = styled.p({ fontSize: mobileFontSize(15) });
 const InterestOptions = styled(Wrap)({ maxWidth: 550 });
 const WideButton = styled(Button)({ width: 160 });

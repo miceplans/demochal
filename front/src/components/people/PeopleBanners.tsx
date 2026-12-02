@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import styled from '@emotion/styled';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { PASS_RATE_EXPLORE_HREF } from './PeopleRecommendations';
 
 // Figma 1331:22665 — 사람찾기 목록 상단 배너 2개(팀원 추천 / 공모전 추천).
@@ -43,11 +43,11 @@ const TeamTitle = styled.p({
   left: 26,
   top: 33,
   margin: 0,
-  fontSize: 32,
+  fontSize: mobileFontSize(32),
   fontWeight: 700,
   lineHeight: 'normal',
   color: '#000',
-  [mobile]: { left: 20, top: 24, fontSize: 22 },
+  [mobile]: { left: 20, top: 24, fontSize: mobileFontSize(22) },
 });
 const UseButton = styled(Link)({
   position: 'absolute',
@@ -58,7 +58,7 @@ const UseButton = styled(Link)({
   borderRadius: 8,
   background: c.primary,
   color: c.white,
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   fontWeight: 600,
   lineHeight: 'normal',
   textDecoration: 'none',
@@ -71,7 +71,7 @@ const ContestTitle = styled.p({
   right: 23,
   top: 17.5,
   margin: 0,
-  fontSize: 24,
+  fontSize: mobileFontSize(24),
   fontWeight: 700,
   lineHeight: 'normal',
   textAlign: 'right',

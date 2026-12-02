@@ -7,7 +7,7 @@ import styled from '@emotion/styled';
 import { Button } from '@/components/common/Primitives';
 import { generated } from '@semochal/api-client';
 import { clearAdPaymentDraft } from '@/lib/ad-payment-draft';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 
 // 서버는 웹훅(Toss 재검증)으로 정산하므로, 성공 리다이렉트 시점에는 주문이 아직 pending일 수 있다.
 // 터미널 상태(paid/canceled)가 올 때까지 주문을 폴리한다.
@@ -29,15 +29,15 @@ const PageWrap = styled.div({
 });
 const Title = styled.h1({
   color: c.gray900,
-  fontSize: 28,
+  fontSize: mobileFontSize(28),
   fontWeight: 600,
   lineHeight: 1.3,
   letterSpacing: '-0.02em',
-  [mobile]: { fontSize: 22 },
+  [mobile]: { fontSize: mobileFontSize(22) },
 });
 const Description = styled.p({
   color: c.gray500,
-  fontSize: 15,
+  fontSize: mobileFontSize(15),
   lineHeight: 1.6,
   margin: 0,
 });

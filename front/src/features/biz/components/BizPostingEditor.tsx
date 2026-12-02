@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { escapeHtml, normalizeLinkUrl } from './BizPostingFormPage.logic';
 
 // 날짜 입력은 관리자 화면에서도 쓰므로 공용 ui로 옮겼다. 기존 import 경로를 유지하려고 재수출한다.
@@ -435,7 +435,7 @@ const LinkPopover = styled.div({
   boxShadow: '0 12px 28px rgba(17, 24, 39, .18)',
 });
 const LinkField = styled.div({ display: 'flex', flexDirection: 'column', gap: 6 });
-const LinkLabel = styled.label({ fontSize: 12, color: c.gray700 });
+const LinkLabel = styled.label({ fontSize: mobileFontSize(12), color: c.gray700 });
 const LinkInputBox = styled.input({
   height: 36,
   border: `0.5px solid ${c.gray300}`,
@@ -444,7 +444,7 @@ const LinkInputBox = styled.input({
   '&:focus': { outline: 'none', borderColor: c.primary },
   '&[aria-invalid=true]': { borderColor: c.red },
 });
-const LinkError = styled.p({ margin: 0, fontSize: 12, color: c.red });
+const LinkError = styled.p({ margin: 0, fontSize: mobileFontSize(12), color: c.red });
 const LinkActions = styled.div({ display: 'flex', justifyContent: 'flex-end', gap: 6 });
 const LinkGhost = styled.button({
   height: 32,
@@ -493,7 +493,7 @@ const TipWrap = styled.span({
     borderRadius: 4,
     background: c.gray900,
     color: c.white,
-    fontSize: 11,
+    fontSize: mobileFontSize(11),
     whiteSpace: 'nowrap',
     opacity: 0,
     pointerEvents: 'none',
@@ -543,7 +543,7 @@ const Swatch = styled('button', {
   cursor: 'pointer',
 }));
 const ColorMark = styled.span({
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
   fontWeight: 700,
   lineHeight: '16px',
   padding: '0 3px',

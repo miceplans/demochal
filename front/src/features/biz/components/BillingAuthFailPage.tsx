@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import styled from '@emotion/styled';
 import { Button } from '@/components/common/Primitives';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 
 const PageWrap = styled.div({
   display: 'flex',
@@ -13,12 +13,12 @@ const PageWrap = styled.div({
 });
 const Title = styled.h1({
   color: c.gray900,
-  fontSize: 24,
+  fontSize: mobileFontSize(24),
   fontWeight: 600,
 });
 const Description = styled.p({
   color: c.gray500,
-  fontSize: 15,
+  fontSize: mobileFontSize(15),
   lineHeight: 1.6,
   margin: 0,
 });

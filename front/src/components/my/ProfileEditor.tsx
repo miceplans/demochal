@@ -19,7 +19,7 @@ import { Badges, SkillStack, AddButton } from '@/components/profile/ProfileCards
 import { normalizeLinkUrl, isGithubUrl } from '@/components/profile/link-model';
 import { skillCatalog } from '@/data/user-design';
 import { useToast } from '@/components/common/Toast';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { ApiError, generated } from '@semochal/api-client';
 import { useFileUpload } from '@/lib/upload';
@@ -554,7 +554,7 @@ const linkInput = {
   borderRadius: 8,
   minWidth: 0,
   font: 'inherit',
-  fontSize: 15,
+  fontSize: mobileFontSize(15),
   color: c.gray900,
   background: 'transparent',
   '&::placeholder': { color: c.gray200 },
@@ -567,7 +567,7 @@ const BadgeRequest = styled.label({
   alignItems: 'center',
   gap: 4,
   flexShrink: 0,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
   color: c.gray500,
   cursor: 'pointer',
 });

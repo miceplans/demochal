@@ -3,7 +3,7 @@
 import { BizLink } from '@/components/biz/BizShell';
 import { Content } from '@/components/common/UserShell';
 import { Heading, Icon, Stack, Title } from '@/components/common/Primitives';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 // 광고는 온라인 결제 대신 전화 상담 → 계좌 입금 → 관리자 직접 등록(POST /admin/ads)으로 게재한다.
@@ -42,7 +42,14 @@ export function AdInquiryPage() {
   return (
     <Content>
       <Stack gap={24}>
-        <Title style={{ fontSize: 32, fontWeight: 700, lineHeight: 'normal', color: c.gray900 }}>
+        <Title
+          style={{
+            fontSize: mobileFontSize(32),
+            fontWeight: 700,
+            lineHeight: 'normal',
+            color: c.gray900,
+          }}
+        >
           광고 문의
         </Title>
         <p style={{ ...textStyle.body, color: c.gray700, whiteSpace: 'pre-wrap' }}>

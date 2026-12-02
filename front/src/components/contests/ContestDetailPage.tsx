@@ -16,7 +16,7 @@ import {
   Icon,
   SectionHeader,
 } from '@/components/common/Primitives';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { ShareMenu } from '@/components/common/ShareMenu';
 import { useToast } from '@/components/common/Toast';
@@ -502,7 +502,10 @@ export function ContestDetailPage({
             <SectionHeader
               title="모집 중인 팀"
               action={
-                <Link href={`${basePath}/teams`} style={{ fontSize: 13, color: c.gray500 }}>
+                <Link
+                  href={`${basePath}/teams`}
+                  style={{ fontSize: mobileFontSize(13), color: c.gray500 }}
+                >
                   더보기 →
                 </Link>
               }
@@ -519,7 +522,7 @@ export function ContestDetailPage({
           <SectionHeader
             title="이 챌린지와 유사한 챌린지"
             action={
-              <Link href="/explore" style={{ fontSize: 13, color: c.gray500 }}>
+              <Link href="/explore" style={{ fontSize: mobileFontSize(13), color: c.gray500 }}>
                 더보기 →
               </Link>
             }
@@ -605,7 +608,7 @@ const Intro = styled.div({
       objectPosition: 'top',
       display: 'block',
     },
-    span: { fontSize: 56, fontWeight: 700, color: c.white },
+    span: { fontSize: mobileFontSize(56), fontWeight: 700, color: c.white },
   },
   '.intro-body': {
     flex: 1,
@@ -662,7 +665,7 @@ const Intro = styled.div({
       aspectRatio: '315.732 / 221.013',
       margin: '-24px -16px 0',
       borderRadius: 0,
-      span: { fontSize: 44 },
+      span: { fontSize: mobileFontSize(44) },
     },
     '.intro-body': { height: 'auto', gap: 12 },
     '.facts': { display: 'none' },
@@ -671,7 +674,7 @@ const Intro = styled.div({
 // Figma 195:1153 — 22px Bold, 한 줄(넘치면 말줄임).
 const IntroTitle = styled.h1({
   margin: 0,
-  fontSize: 22,
+  fontSize: mobileFontSize(22),
   fontWeight: 700,
   lineHeight: 'normal',
   color: c.gray900,

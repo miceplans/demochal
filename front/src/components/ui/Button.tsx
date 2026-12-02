@@ -23,7 +23,7 @@ const StyledButton = styled.button<ButtonProps>`
   padding: 10px 16px;
   border-radius: 8px;
   border: none;
-  font-size: ${textStyle.buttonLabel.fontSize}px;
+  font-size: ${textStyle.buttonLabel.fontSize};
   font-weight: ${textStyle.buttonLabel.fontWeight};
   cursor: pointer;
   transition:

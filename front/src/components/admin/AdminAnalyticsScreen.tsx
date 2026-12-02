@@ -4,7 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { downloadCsv } from '@/lib/csv';
@@ -17,7 +17,7 @@ const ExportButton = styled.button({
   background: c.primary,
   color: c.white,
   padding: '12px 20px',
-  ...({ fontSize: 14, fontWeight: 600 } as const),
+  ...({ fontSize: mobileFontSize(14), fontWeight: 600 } as const),
   '&:hover': { background: c.primaryDark },
 });
 

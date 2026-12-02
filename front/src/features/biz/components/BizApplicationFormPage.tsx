@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import styled from '@emotion/styled';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { PrimaryButton, FieldInput, useBizHref } from '@/components/biz/BizShell';
 import { Icon, Toggle } from '@/components/common/Primitives';
@@ -120,7 +120,7 @@ const TitleInput = styled.input({
   border: 0,
   outline: 'none',
   width: '100%',
-  fontSize: 40,
+  fontSize: mobileFontSize(40),
   fontWeight: 600,
   color: c.gray900,
   '&::placeholder': { color: c.gray300 },
@@ -176,14 +176,14 @@ const NumberBadge = styled.span<{ active?: boolean }>(({ active }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   fontWeight: 600,
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
 }));
 const QuestionTitleInput = styled.input({
   flex: 1,
   minWidth: 0,
   border: 0,
   outline: 'none',
-  fontSize: 24,
+  fontSize: mobileFontSize(24),
   fontWeight: 600,
   color: c.gray900,
   '&::placeholder': { color: c.gray500 },
