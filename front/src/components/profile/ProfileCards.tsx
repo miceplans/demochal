@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Icon, Tag, Row, Stack, Muted, Wrap } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { awardBadgeImage } from '@/data/award-badges';
 
 // GET /users/{id} 공개 프로필 응답의 부분 집합 — 서버 실데이터만 렌더한다.
 export type ProfileAward = { title?: string; organization?: string; date?: string; prize?: string };
@@ -45,6 +46,15 @@ function badgeIcon(badge: string) {
   return 'imgCertificate';
 }
 
+// 승인된 수상·활동 뱃지는 텍스트 태그 대신 메달 이미지로 보여준다(라벨은 alt·툴팁).
+export function AwardBadgeImage({ label, size = 40 }: { label: string; size?: number }) {
+  const image = awardBadgeImage(label);
+  if (!image) return null;
+  return <AwardImage src={image} alt={label} title={label} width={size} height={size} />;
+}
+
+const AwardImage = styled.img({ display: 'block', objectFit: 'contain', flexShrink: 0 });
+
 export function Badges({
   badges = [],
   extra = [],
@@ -56,18 +66,26 @@ export function Badges({
 }) {
   return (
     <Wrap>
-      {badges.map((badge) => (
-        <Tag key={badge}>
-          <Icon name={badgeIcon(badge)} size={12} />
-          {badge}
-        </Tag>
-      ))}
-      {extra.map((label) => (
-        <Tag key={label}>
-          <Icon name="imgCertificate" size={12} />
-          {label}
-        </Tag>
-      ))}
+      {badges.map((badge) =>
+        awardBadgeImage(badge) ? (
+          <AwardBadgeImage key={badge} label={badge} />
+        ) : (
+          <Tag key={badge}>
+            <Icon name={badgeIcon(badge)} size={12} />
+            {badge}
+          </Tag>
+        ),
+      )}
+      {extra.map((label) =>
+        awardBadgeImage(label) ? (
+          <AwardBadgeImage key={label} label={label} />
+        ) : (
+          <Tag key={label}>
+            <Icon name="imgCertificate" size={12} />
+            {label}
+          </Tag>
+        ),
+      )}
       {trailing}
     </Wrap>
   );

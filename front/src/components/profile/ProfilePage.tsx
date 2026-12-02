@@ -8,7 +8,8 @@ import { Button, Icon, Muted, Row, Stack, Tag, Wrap } from '@/components/common/
 import { ScoutModal } from '@/components/people/ScoutModal';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import type { ProfileAward } from './ProfileCards';
+import { AwardBadgeImage, type ProfileAward } from './ProfileCards';
+import { awardBadgeImage } from '@/data/award-badges';
 import { isSafeLinkUrl, linkDisplayText, linkIconName } from './link-model';
 import { DEFAULT_PROFILE_IMAGE, verificationBadges } from './ProfilePage.logic';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -87,12 +88,16 @@ function ProfilePageContent() {
             {user.bio ? <Bio>{user.bio}</Bio> : null}
             {badges.length > 0 && (
               <Wrap style={{ gap: 8 }}>
-                {badges.map((badge) => (
-                  <ProfileBadge key={badge.label} tone={badge.tone}>
-                    <Icon name={badge.icon} size={12} />
-                    {badge.label}
-                  </ProfileBadge>
-                ))}
+                {badges.map((badge) =>
+                  awardBadgeImage(badge.label) ? (
+                    <AwardBadgeImage key={badge.label} label={badge.label} />
+                  ) : (
+                    <ProfileBadge key={badge.label} tone={badge.tone}>
+                      <Icon name={badge.icon} size={12} />
+                      {badge.label}
+                    </ProfileBadge>
+                  ),
+                )}
               </Wrap>
             )}
             <Divider />

@@ -160,3 +160,31 @@ describe('UsersService portfolio badge', () => {
     ]);
   });
 });
+
+describe('UsersService award badges', () => {
+  it('keeps award badges the user already owns but drops self-added ones', async () => {
+    const { db, set } = dbWith({
+      updated: [{ id: 'u1', passwordHash: null, profileImageFileId: null }],
+      existing: [{ badges: ['장관상', '자격증'] }],
+    });
+    const service = new UsersService(db);
+
+    await service.updateProfile('u1', { badges: ['장관상', '대통령상', '자격증', '어학성적'] });
+
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ badges: ['장관상', '자격증', '어학성적'] }),
+    );
+  });
+
+  it('lets the user remove an award badge they own', async () => {
+    const { db, set } = dbWith({
+      updated: [{ id: 'u1', passwordHash: null, profileImageFileId: null }],
+      existing: [{ badges: ['대상'] }],
+    });
+    const service = new UsersService(db);
+
+    await service.updateProfile('u1', { badges: [] });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ badges: [] }));
+  });
+});
