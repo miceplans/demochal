@@ -202,8 +202,11 @@ describe('PeopleService.recommended', () => {
     const rowsQuery = {
       from: () => ({ where: () => ({ orderBy: () => ({ limit: rowsLimit }) }) }),
     };
-    // 조건이 있으면 내 프로필을 조회하지 않는다(select 1회).
-    const db = { select: vi.fn().mockReturnValueOnce(rowsQuery) };
+    const connectedQuery = { from: () => ({ where: () => Promise.resolve([]) }) };
+    // 조건이 있으면 내 프로필을 조회하지 않는다(목록 + 내 팀 연결 여부 = select 2회).
+    const db = {
+      select: vi.fn().mockReturnValueOnce(rowsQuery).mockReturnValueOnce(connectedQuery),
+    };
     const service = new PeopleService(db as any);
 
     const result = await service.recommended('viewer', 10, {
@@ -213,6 +216,6 @@ describe('PeopleService.recommended', () => {
     });
 
     expect(result.map((p) => p.id)).toEqual(['pos', 'stack', 'region']);
-    expect(db.select).toHaveBeenCalledTimes(1);
+    expect(db.select).toHaveBeenCalledTimes(2);
   });
 });
