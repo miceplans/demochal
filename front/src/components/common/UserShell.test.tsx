@@ -85,6 +85,27 @@ describe('데스크톱 헤더 주 나브바', () => {
   });
 });
 
+describe('모바일 헤더', () => {
+  afterEach(cleanup);
+
+  it('모바일에서 상단에 sticky로 고정되고 불투명 배경을 가진다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell footer={false} navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    const css = emotionCss();
+    // UserShell에서 position:sticky는 모바일 헤더뿐이다(#1239).
+    expect(css).toContain('position:sticky');
+    expect(css).toContain('top:0');
+    expect(css).toContain('z-index:20');
+    expect(css).toContain('background:#fff');
+  });
+});
+
 describe('공개 푸터 정책 링크', () => {
   afterEach(cleanup);
 

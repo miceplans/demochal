@@ -174,6 +174,12 @@ const MobileHeader = styled.header({
     display: 'flex',
     flexDirection: 'column',
     gap: 16,
+    // 스크롤할 때도 헤더가 화면 상단에 붙어 있게 한다. 배경이 없으면 지나가는
+    // 콘텐츠가 비치므로 불투명 흰색을 깐다. zIndex는 하단 탭 네비(Bottom)와 같은 20.
+    position: 'sticky',
+    top: 0,
+    zIndex: 20,
+    background: c.white,
     padding: '16px',
     borderBottom: `0.5px solid ${c.gray100}`,
   },
