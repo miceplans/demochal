@@ -84,6 +84,9 @@ const Avatar = styled.img({
   objectFit: 'cover',
 });
 const Name = styled.span({ ...textStyle.h1_2, color: c.gray900, wordBreak: 'break-word' });
+const NameBlock = styled.div({ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 });
+// 추천 페이지에서 이름 아래에 붙는 일치율 안내(작은 글씨).
+const MatchNote = styled.span({ ...textStyle.metaText, color: c.gray500 });
 const StackChip = styled.span({
   ...textStyle.finePrint,
   borderRadius: 15,
@@ -95,9 +98,12 @@ const StackChip = styled.span({
 export function PersonCard({
   person,
   onSelect,
+  matchNote,
 }: {
   person: PersonCardModel;
   onSelect: (person: PersonCardModel) => void;
+  /** 이름 아래 작은 글씨로 보여줄 문구(예: "나와 80% 일치"). */
+  matchNote?: string;
 }) {
   const badges: { label: string; tone: 'gray' | 'blue' | 'green' }[] = [];
   if (person.hasGithub) badges.push({ label: '깃허브 인증', tone: 'gray' });
@@ -107,7 +113,10 @@ export function PersonCard({
     <Card>
       <Row gap={12}>
         <Avatar src={person.profileImageUrl ?? DEFAULT_PROFILE_IMAGE} alt="" />
-        <Name>{person.name ?? '이름 없음'}</Name>
+        <NameBlock>
+          <Name>{person.name ?? '이름 없음'}</Name>
+          {matchNote && <MatchNote>{matchNote}</MatchNote>}
+        </NameBlock>
       </Row>
       <Bottom>
         <Info data-card-info>

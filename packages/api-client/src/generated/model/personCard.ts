@@ -31,4 +31,12 @@ export interface PersonCard {
   hasGithub?: boolean;
   hasPortfolio?: boolean;
   hasAwards?: boolean;
+  /**
+     * `GET /people/recommended`에서만 내려간다. 기준(요청 조건, 없으면 내 기술스택·지역)과의 일치율.
+     * 기준이 비어 있으면 null.
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  matchPercent?: number | null;
 }

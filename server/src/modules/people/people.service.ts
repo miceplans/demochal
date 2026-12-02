@@ -113,6 +113,11 @@ export class PeopleService {
       viewerRegion = viewer?.region ?? null;
     }
     const stackSet = new Set(targetStacks.map((stack) => stack.toLowerCase()));
+    // 일치율(%)의 분모: 기준(요청 조건 또는 내 프로필)에서 얻을 수 있는 최대 일치 점수.
+    const maxMatch =
+      stackSet.size * 10 +
+      (hasCriteria ? (wantedPositions.size > 0 ? 20 : 0) : 0) +
+      ((hasCriteria ? wantedRegions.size > 0 : viewerRegion !== null) ? 5 : 0);
 
     const rows = await this.db
       .select(CARD_COLUMNS)
@@ -140,9 +145,16 @@ export class PeopleService {
           right.score - left.score ||
           (left.row.id < right.row.id ? -1 : left.row.id > right.row.id ? 1 : 0),
       )
-      .slice(0, limit)
-      .map(({ row }) => row);
-    return this.toCards(ranked);
+      .slice(0, limit);
+    const cards = await this.toCards(ranked.map(({ row }) => row));
+    return cards.map((card, index) => ({
+      ...card,
+      // 기준이 비어 있으면(내 스택·지역 미입력) 일치율을 계산할 수 없어 null.
+      matchPercent:
+        maxMatch > 0
+          ? Math.min(100, Math.round(((ranked[index]?.match ?? 0) / maxMatch) * 100))
+          : null,
+    }));
   }
 
   private cardFlags(externalLinks: unknown, awardHistory: unknown) {

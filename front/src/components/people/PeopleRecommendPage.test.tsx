@@ -3,13 +3,21 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PeopleRecommendPage } from './PeopleRecommendPage';
 
-const mocks = vi.hoisted(() => ({ params: [] as Record<string, unknown>[] }));
+const mocks = vi.hoisted(() => ({
+  params: [] as Record<string, unknown>[],
+  people: [] as Record<string, unknown>[],
+}));
 
 vi.mock('@semochal/api-client', () => ({
   generated: {
     useListRecommendedPeople: (params: Record<string, unknown>) => {
       mocks.params.push(params);
-      return { data: { status: 200, data: [] }, isPending: false, isError: false, isSuccess: true };
+      return {
+        data: { status: 200, data: mocks.people },
+        isPending: false,
+        isError: false,
+        isSuccess: true,
+      };
     },
   },
 }));
@@ -23,6 +31,17 @@ describe('PeopleRecommendPage', () => {
   afterEach(() => {
     cleanup();
     mocks.params = [];
+    mocks.people = [];
+  });
+
+  it('추천 카드 이름 아래에 일치율을 작은 글씨로 보여준다', () => {
+    mocks.people = [
+      { id: 'a', name: '김세모', stacks: [], matchPercent: 80 },
+      { id: 'b', name: '이챌', stacks: [], matchPercent: null },
+    ];
+    render(<PeopleRecommendPage />);
+    expect(screen.getByText('나와 80% 일치')).toBeTruthy();
+    expect(screen.queryAllByText(/% 일치/)).toHaveLength(1);
   });
 
   it('조건이 없으면 내 프로필 기준 추천을 조회한다', () => {

@@ -146,6 +146,8 @@ describe('PeopleService.recommended', () => {
     const result = await service.recommended('viewer', 2);
 
     expect(result.map((p) => p.id)).toEqual(['a', 'b']);
+    // 내 프로필 기준 최대 점수 = 스택 2개 20 + 지역 5 = 25
+    expect(result.map((p) => p.matchPercent)).toEqual([80, 60]);
   });
 
   it('ranks by requested position/stack/region and drops non-matching people', async () => {
@@ -171,6 +173,8 @@ describe('PeopleService.recommended', () => {
     });
 
     expect(result.map((p) => p.id)).toEqual(['pos', 'stack', 'region']);
+    // 최대 점수 = 포지션 20 + 스택 10 + 지역 5 = 35
+    expect(result.map((p) => p.matchPercent)).toEqual([57, 43, 14]);
     expect(db.select).toHaveBeenCalledTimes(1);
   });
 });

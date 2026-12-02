@@ -192,7 +192,16 @@ export function PeopleRecommendPage() {
             {people.length > 0 && (
               <Grid>
                 {people.map((person) => (
-                  <PersonCard key={person.id} person={person} onSelect={setScoutTarget} />
+                  <PersonCard
+                    key={person.id}
+                    person={person}
+                    onSelect={setScoutTarget}
+                    matchNote={
+                      person.matchPercent == null
+                        ? undefined
+                        : `${hasCriteria ? '조건과' : '나와'} ${person.matchPercent}% 일치`
+                    }
+                  />
                 ))}
               </Grid>
             )}

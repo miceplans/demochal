@@ -5242,6 +5242,7 @@ export const getListRecommendedPeopleUrl = (params?: ListRecommendedPeopleParams
  * 정렬한다(동점은 id순으로 결정론적). 카드 형태는 `GET /people`과 같다. 로그인 필요.
  * `position`/`stack`/`region`(콤마 구분) 중 하나라도 주면 팀원 추천 페이지 모드 — 내 프로필 대신
  * 요청 조건과의 일치도(포지션 20, 스택당 10, 지역 5)로 정렬하고 하나도 일치하지 않는 사람은 제외한다.
+ * 각 카드의 `matchPercent`는 일치 점수 ÷ 기준 최대 점수(%)다.
  * @summary 나와 맞는 사람 추천 조회
  */
 export const listRecommendedPeople = async (params?: ListRecommendedPeopleParams, options?: Parameters<typeof apiFetch>[1]): Promise<listRecommendedPeopleResponse> => {
