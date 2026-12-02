@@ -23,12 +23,8 @@ import { apiErrorMessage } from '@/lib/api-error';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
 
-// 데이터가 없을 때 블러 뒤에 깔아 두는 자리표시 분포(실제 값 아님).
-const PLACEHOLDER_DISTRIBUTION = [
-  { label: '대학생', value: 60 },
-  { label: '직장인', value: 25 },
-  { label: '기타', value: 15 },
-];
+// 데이터가 없을 때 블러 뒤에 깔아 두는 스켈레톤 범례 너비(실제 값처럼 읽히지 않게 수치는 두지 않는다).
+const SKELETON_LEGEND_WIDTHS = [96, 72, 56];
 
 const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
 const daysLeft = (endDate: string) =>
@@ -73,8 +69,7 @@ export function BizPostingsPage() {
   const stats = statsQuery.data?.status === 200 ? statsQuery.data.data : undefined;
   const realDistribution = stats?.applicantDistribution ?? [];
   const distributionReady = realDistribution.length > 0;
-  const distribution = distributionReady ? realDistribution : PLACEHOLDER_DISTRIBUTION;
-  const primaryShare = distribution[0]?.value ?? 0;
+  const primaryShare = distributionReady ? (realDistribution[0]?.value ?? 0) : 60;
   const monthlyExposure = stats?.monthlyExposure ?? [];
   const exposureReady =
     (stats?.exposure?.value ?? 0) > 0 || monthlyExposure.some((bar) => (bar.value ?? 0) > 0);
@@ -138,13 +133,20 @@ export function BizPostingsPage() {
                 <PieRow>
                   <PieCircle pct={primaryShare} aria-hidden />
                   <Legend>
-                    {distribution.map((d, i) => (
-                      <LegendRow key={d.label}>
-                        <Dot tone={i === 0 ? 'primary' : 'light'} aria-hidden />
-                        {d.label}
-                        <LegendValue>{d.value}%</LegendValue>
-                      </LegendRow>
-                    ))}
+                    {distributionReady
+                      ? realDistribution.map((d, i) => (
+                          <LegendRow key={d.label}>
+                            <Dot tone={i === 0 ? 'primary' : 'light'} aria-hidden />
+                            {d.label}
+                            <LegendValue>{d.value}%</LegendValue>
+                          </LegendRow>
+                        ))
+                      : SKELETON_LEGEND_WIDTHS.map((width, i) => (
+                          <LegendRow key={width}>
+                            <Dot tone={i === 0 ? 'primary' : 'light'} aria-hidden />
+                            <SkeletonBar style={{ width }} />
+                          </LegendRow>
+                        ))}
                   </Legend>
                 </PieRow>
               </NotReady>
@@ -368,6 +370,7 @@ const Dot = styled.span<{ tone: 'primary' | 'light' }>(({ tone }) => ({
   flexShrink: 0,
   background: tone === 'primary' ? c.primary : c.lightBlue,
 }));
+const SkeletonBar = styled.span({ height: 10, borderRadius: 5, background: c.gray200 });
 const LegendValue = styled.strong({ marginLeft: 'auto', color: c.primary, ...textStyle.h3 });
 
 const ExposureBox = styled(StatBox)({ width: 297, flexShrink: 0, justifyContent: 'flex-start' });

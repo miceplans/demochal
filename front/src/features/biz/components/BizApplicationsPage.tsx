@@ -121,7 +121,7 @@ export function BizApplicationsPage() {
           </SectionHeading>
           <ApplicationTable
             rows={statRows}
-            challengeTitleOf={(row) => titleById.get(row.challengeId) ?? '—'}
+            challengeTitleOf={(row) => row.challengeTitle ?? titleById.get(row.challengeId) ?? '—'}
             onUpdate={(applicationId, patch) => void update(applicationId, patch)}
             onOpen={(applicationId) =>
               setSelectedId((current) => (current === applicationId ? null : applicationId))

@@ -212,14 +212,15 @@ export class ApplicationsService {
     if (filters.challengeId) conditions.push(eq(applications.challengeId, filters.challengeId));
     if (filters.status) conditions.push(eq(applications.status, filters.status));
     const rows = await this.db
-      .select({ application: applications })
+      .select({ application: applications, challengeTitle: challenges.title })
       .from(applications)
       .innerJoin(challenges, eq(applications.challengeId, challenges.id))
       .innerJoin(businesses, eq(challenges.businessId, businesses.id))
       .where(and(...conditions, effectiveApplicationCondition))
       .orderBy(desc(applications.createdAt))
       .limit(100);
-    return rows.map(({ application }) => application);
+    // 여러 공고의 지원서를 한 표로 볼 때 행사명 열을 그릴 수 있게 챌린지 제목을 함께 남긴다.
+    return rows.map(({ application, challengeTitle }) => ({ ...application, challengeTitle }));
   }
 
   // Visible to the applicant themselves, or to the business that owns the challenge.
