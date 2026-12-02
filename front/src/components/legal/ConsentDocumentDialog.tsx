@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { Button } from '@/components/common/Primitives';
@@ -14,13 +22,16 @@ const END_TOLERANCE = 8;
 /**
  * 가입 동의 항목의 약관 전문을 띄운다. 문서를 끝까지 스크롤해야 `동의합니다`가 활성화된다
  * (내용이 짧아 스크롤이 없으면 바로 활성화). 동의하면 onAgree, 닫으면 onClose.
+ * notice는 문서 위에 붙는 건별 안내(예: 지원서 제3자 제공의 실제 제공받는 기관)다.
  */
 export function ConsentDocumentDialog({
   kind,
+  notice,
   onAgree,
   onClose,
 }: {
   kind: LegalKind;
+  notice?: ReactNode;
   onAgree: () => void;
   onClose: () => void;
 }) {
@@ -65,6 +76,7 @@ export function ConsentDocumentDialog({
           </CloseButton>
         </Header>
         <Scroll ref={scrollRef} onScroll={checkReadToEnd} tabIndex={0} aria-label="약관 전문">
+          {notice && <Notice>{notice}</Notice>}
           <LegalDocument kind={kind} hideTitle />
         </Scroll>
         <Footer>
@@ -142,3 +154,11 @@ const Footer = styled.div({
   },
 });
 const Hint = styled.p({ margin: 0, ...textStyle.body, color: c.gray700 });
+const Notice = styled.p({
+  margin: '0 0 16px',
+  padding: '12px 14px',
+  borderRadius: 8,
+  background: c.gray50,
+  color: c.gray900,
+  ...textStyle.bodyStrong,
+});

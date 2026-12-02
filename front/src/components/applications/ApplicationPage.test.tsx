@@ -69,6 +69,7 @@ vi.mock('@semochal/api-client', async (importOriginal) => ({
               roles: ['개발'],
               applicationForm: mocks.questions,
               price: mocks.price,
+              organizer: '세모 협회',
             },
           },
       isError: mocks.failed,
@@ -83,6 +84,12 @@ vi.mock('@semochal/api-client', async (importOriginal) => ({
 }));
 
 const fileId = '11111111-1111-4111-8111-111111111111';
+
+// 지원서 제3자 제공 동의 — 전문 팝업에서 `동의합니다`를 눌러야 체크된다.
+async function agreeThirdParty(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('checkbox', { name: /개인정보 제3자 제공 동의/ }));
+  await user.click(screen.getByRole('button', { name: '동의합니다' }));
+}
 const DRAFT_KEY = 'application-new:challenge-1';
 const SESSION_DRAFT = { storage: 'session' };
 const questions: Question[] = (
@@ -132,6 +139,7 @@ describe('saved application questionnaires', () => {
       new File(['%PDF'], 'answer.pdf', { type: 'application/pdf' }),
     );
     await waitFor(() => expect(screen.getByText('첨부 완료')).toBeTruthy());
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
     await waitFor(() =>
       expect(mocks.apply).toHaveBeenCalledWith(
@@ -167,6 +175,7 @@ describe('saved application questionnaires', () => {
     mocks.questions = [{ ...questions[0]!, required: false }];
     const user = userEvent.setup();
     const rendered = render(<ApplicationPage />);
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
     await waitFor(() =>
       expect(mocks.apply).toHaveBeenCalledWith(expect.objectContaining({ formAnswers: [] })),
@@ -204,6 +213,7 @@ describe('saved application questionnaires', () => {
     );
     const user = userEvent.setup();
     const { container } = render(<ApplicationPage />);
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
 
     // 제출 중에는 문구가 바뀌고 인라인 스피너가 붙는다.
@@ -231,6 +241,7 @@ describe('saved application questionnaires', () => {
       new File(['a'], 'a.pdf', { type: 'application/pdf' }),
     );
     await screen.findByText(/첨부 완료/);
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
     await waitFor(() => expect(mocks.apply).toHaveBeenCalledTimes(1));
     await waitFor(() =>
@@ -254,6 +265,7 @@ describe('saved application questionnaires', () => {
     const user = userEvent.setup();
     render(<ApplicationPage />);
     await user.type(screen.getByLabelText('short'), '내 답변');
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
     await waitFor(() =>
       expect(mocks.error).toHaveBeenCalledWith('신청에 실패했어요', NETWORK_ERROR_MESSAGE),
@@ -316,6 +328,7 @@ describe('saved application questionnaires', () => {
     const user = userEvent.setup();
     render(<ApplicationPage />);
     await user.type(screen.getByLabelText('short'), '답변');
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
     await waitFor(() => expect(mocks.clear).toHaveBeenCalled());
     expect(mocks.push).toHaveBeenCalledWith('/my/applications');
@@ -323,6 +336,32 @@ describe('saved application questionnaires', () => {
     const saveCallsAfterClear = mocks.save.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(mocks.save.mock.calls.length).toBe(saveCallsAfterClear);
+  });
+
+  it('requires reading the third-party provision consent before submitting', async () => {
+    const user = userEvent.setup();
+    render(<ApplicationPage />);
+    const submit = screen.getByRole('button', { name: '제출' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+
+    const consent = screen.getByRole('checkbox', {
+      name: '(필수) 개인정보 제3자 제공 동의 (제공받는 자: 세모 협회)',
+    }) as HTMLInputElement;
+    // 읽기 전에는 체크 대신 전문 팝업이 열리고, 제공받는 기관을 함께 보여준다.
+    await user.click(consent);
+    expect(consent.checked).toBe(false);
+    const dialog = screen.getByRole('dialog', { name: '개인정보 제3자 제공 동의' });
+    expect(within(dialog).getByText('제공받는 자: 세모 협회')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: '동의합니다' }));
+    expect(consent.checked).toBe(true);
+    expect(submit.disabled).toBe(false);
+
+    await user.click(submit);
+    await waitFor(() =>
+      expect(mocks.apply).toHaveBeenCalledWith(
+        expect.objectContaining({ challengeId: 'challenge-1', thirdPartyConsent: true }),
+      ),
+    );
   });
 
   it('does not show the payment consent for a free challenge', () => {
@@ -334,6 +373,7 @@ describe('saved application questionnaires', () => {
     mocks.price = 1000;
     const user = userEvent.setup();
     render(<ApplicationPage />);
+    await agreeThirdParty(user);
     const submit = screen.getByRole('button', { name: '제출' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     expect(screen.getByRole('link', { name: '환불 정책' }).getAttribute('href')).toBe(
@@ -355,6 +395,7 @@ describe('saved application questionnaires', () => {
     render(<ApplicationPage />);
     await user.type(screen.getByLabelText('short'), '유료 답변');
     await user.click(screen.getByRole('checkbox', { name: /주문 내용을 확인/ }));
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
     await waitFor(() => expect(mocks.clear).toHaveBeenCalled());
     expect(mocks.pay).toHaveBeenCalled();
@@ -369,6 +410,7 @@ describe('saved application questionnaires', () => {
     mocks.apply.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const user = userEvent.setup();
     render(<ApplicationPage />);
+    await agreeThirdParty(user);
     await user.click(screen.getByRole('button', { name: '제출' }));
     await waitFor(() =>
       expect(mocks.error).toHaveBeenCalledWith('신청에 실패했어요', NETWORK_ERROR_MESSAGE),

@@ -20,6 +20,8 @@ import type { ApplicationAnswerInput } from './applicationAnswerInput';
 
 export interface ApplyChallengeRequest {
   challengeId: string;
+  /** 개인정보 제3자 제공 동의(주최 기관회원에게 신청서 제공). 새 신청은 true가 아니면 400 */
+  thirdPartyConsent?: boolean;
   role?: string;
   /**
      * @maxItems 10

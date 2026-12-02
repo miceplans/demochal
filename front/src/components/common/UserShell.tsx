@@ -277,6 +277,7 @@ export function Footer() {
           <Link href="/refund-policy">환불 정책</Link>
           <Link href="/privacy-consent">개인정보 수집·이용 동의</Link>
           <Link href="/marketing-consent">마케팅 정보 수신 동의</Link>
+          <Link href="/application-consent">개인정보 제3자 제공 동의</Link>
         </Row>
       </Row>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>

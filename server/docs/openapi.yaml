@@ -4915,6 +4915,13 @@ components:
         teammates: { type: array, items: { type: string }, description: 팀원 구성 }
         evaluation: { type: string, enum: [undecided, pass, fail] }
         managerMemo: { type: string }
+        thirdPartyConsentedAt:
+          {
+            type: string,
+            format: date-time,
+            nullable: true,
+            description: 개인정보 제3자 제공 동의 시각(도입 전 신청은 null),
+          }
         formAnswers:
           type: array
           items: { $ref: '#/components/schemas/ApplicationFormAnswer' }
@@ -4926,6 +4933,11 @@ components:
       required: [challengeId]
       properties:
         challengeId: { type: string, format: uuid }
+        thirdPartyConsent:
+          {
+            type: boolean,
+            description: 개인정보 제3자 제공 동의(주최 기관회원에게 신청서 제공). 새 신청은 true가 아니면 400,
+          }
         role: { type: string }
         teammates: { type: array, maxItems: 10, items: { type: string, maxLength: 100 } }
         formAnswers:

@@ -15,6 +15,7 @@ const EXEMPT_PREFIXES = [
   '/privacy',
   '/privacy-consent',
   '/marketing-consent',
+  '/application-consent',
   '/refund-policy',
   '/youth',
   '/biz',

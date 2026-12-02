@@ -96,6 +96,9 @@ export class ApplicationsService {
         }
       }
 
+      if (dto.thirdPartyConsent !== true) {
+        throw new BadRequestException('개인정보 제3자 제공에 동의해야 신청할 수 있습니다.');
+      }
       const formAnswers = validateFormAnswers(challenge.applicationForm, dto.formAnswers);
       await this.assertOwnedFileAnswers(tx, formAnswers, userId);
 
@@ -107,6 +110,7 @@ export class ApplicationsService {
           role: dto.role,
           teammates: dto.teammates ?? [],
           formAnswers,
+          thirdPartyConsentedAt: now,
         })
         .returning();
       if (!application) throw new Error('Failed to create application');

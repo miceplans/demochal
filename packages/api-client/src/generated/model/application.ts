@@ -33,6 +33,11 @@ export interface Application {
   teammates: string[];
   evaluation: ApplicationEvaluation;
   managerMemo?: string;
+  /**
+     * 개인정보 제3자 제공 동의 시각(도입 전 신청은 null)
+     * @nullable
+     */
+  thirdPartyConsentedAt?: string | null;
   formAnswers?: ApplicationFormAnswer[];
   /** listMyApplications 응답 전용 — 챌린지 제목 */
   challengeTitle?: string;

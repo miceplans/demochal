@@ -358,6 +358,8 @@ export const applications = pgTable(
     formAnswers: jsonb('form_answers').notNull().default([]),
     evaluation: varchar('evaluation', { length: 20 }).notNull().default('undecided'),
     managerMemo: text('manager_memo'),
+    // 개인정보 제3자 제공 동의(주최 기관회원에게 신청서 제공) 시각. 도입 전 지원서는 NULL.
+    thirdPartyConsentedAt: timestamp('third_party_consented_at'),
   },
   (table) => [
     index('applications_challenge_id_idx').on(table.challengeId),

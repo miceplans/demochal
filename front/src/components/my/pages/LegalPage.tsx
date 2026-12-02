@@ -15,7 +15,8 @@ type LegalCopyKey =
   | 'refundPolicy'
   | 'privacyConsent'
   | 'businessInfoConsent'
-  | 'marketingConsent';
+  | 'marketingConsent'
+  | 'applicationConsent';
 
 const LEGAL_DOCS = {
   privacy: { copyKey: 'privacy', title: '개인정보처리방침' },
@@ -29,6 +30,7 @@ const LEGAL_DOCS = {
     title: '기관회원 정보 수집·이용 동의',
   },
   'marketing-consent': { copyKey: 'marketingConsent', title: '마케팅 정보 수신 동의' },
+  'application-consent': { copyKey: 'applicationConsent', title: '개인정보 제3자 제공 동의' },
 } as const satisfies Record<string, { copyKey: LegalCopyKey; title: string }>;
 
 export type LegalKind = keyof typeof LEGAL_DOCS;
