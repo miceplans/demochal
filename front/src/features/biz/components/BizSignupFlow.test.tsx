@@ -97,6 +97,9 @@ describe('BizSignupFlow', () => {
     expect(screen.getByRole('link', { name: '개인정보처리방침 동의' }).getAttribute('href')).toBe(
       '/biz/privacy',
     );
+    expect(screen.getByRole('link', { name: '사업자 이용정보 동의' }).getAttribute('href')).toBe(
+      '/biz/business-info-consent',
+    );
   });
 
   it('does not toggle the checkbox when a consent link is clicked', async () => {

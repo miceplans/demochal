@@ -25,7 +25,7 @@ type AgreementKey = 'terms' | 'privacy' | 'business';
 const agreements: { value: AgreementKey; label: string; href?: string }[] = [
   { value: 'terms', label: '이용약관 동의', href: '/terms' },
   { value: 'privacy', label: '개인정보처리방침 동의', href: '/privacy' },
-  { value: 'business', label: '사업자 이용정보 동의' },
+  { value: 'business', label: '사업자 이용정보 동의', href: '/business-info-consent' },
 ];
 
 const orgTypes = [

@@ -7,21 +7,34 @@ import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { buildLegalSections } from '../Mypage';
 
-export function LegalPageBody({
-  kind,
-}: {
-  kind: 'privacy' | 'terms' | 'youth-protection' | 'advertising-policy' | 'refund-policy';
-}) {
-  const paragraphs =
-    kind === 'privacy'
-      ? (legalCopy as { privacy: string[] }).privacy
-      : kind === 'youth-protection'
-        ? (legalCopy as { youthProtection: string[] }).youthProtection
-        : kind === 'advertising-policy'
-          ? (legalCopy as { advertisingPolicy: string[] }).advertisingPolicy
-          : kind === 'refund-policy'
-            ? (legalCopy as { refundPolicy: string[] }).refundPolicy
-            : (legalCopy as { terms: string[] }).terms;
+type LegalCopyKey =
+  | 'privacy'
+  | 'terms'
+  | 'youthProtection'
+  | 'advertisingPolicy'
+  | 'refundPolicy'
+  | 'privacyConsent'
+  | 'businessInfoConsent'
+  | 'marketingConsent';
+
+const LEGAL_DOCS = {
+  privacy: { copyKey: 'privacy', title: '개인정보처리방침' },
+  terms: { copyKey: 'terms', title: '이용약관' },
+  'youth-protection': { copyKey: 'youthProtection', title: '청소년 보호 정책' },
+  'advertising-policy': { copyKey: 'advertisingPolicy', title: '광고 운영 정책' },
+  'refund-policy': { copyKey: 'refundPolicy', title: '환불 정책' },
+  'privacy-consent': { copyKey: 'privacyConsent', title: '개인정보 수집·이용 동의' },
+  'business-info-consent': {
+    copyKey: 'businessInfoConsent',
+    title: '기관회원 정보 수집·이용 동의',
+  },
+  'marketing-consent': { copyKey: 'marketingConsent', title: '마케팅 정보 수신 동의' },
+} as const satisfies Record<string, { copyKey: LegalCopyKey; title: string }>;
+
+export type LegalKind = keyof typeof LEGAL_DOCS;
+
+export function LegalPageBody({ kind }: { kind: LegalKind }) {
+  const paragraphs = (legalCopy as Record<LegalCopyKey, string[]>)[LEGAL_DOCS[kind].copyKey];
   // Data shape: [title, intro, heading, body?, heading, body?, ...] — a heading
   // (조/장) isn't always followed by a body: chapter dividers like "제1장 총칙"
   // sit directly before the next heading with no body of their own.
@@ -48,25 +61,9 @@ export function LegalPageBody({
   );
 }
 
-export function LegalPage({
-  kind,
-}: {
-  kind: 'privacy' | 'terms' | 'youth-protection' | 'advertising-policy' | 'refund-policy';
-}) {
+export function LegalPage({ kind }: { kind: LegalKind }) {
   return (
-    <UserShell
-      title={
-        kind === 'privacy'
-          ? '개인정보처리방침'
-          : kind === 'youth-protection'
-            ? '청소년 보호 정책'
-            : kind === 'advertising-policy'
-              ? '광고 운영 정책'
-              : kind === 'refund-policy'
-                ? '환불 정책'
-                : '이용약관'
-      }
-    >
+    <UserShell title={LEGAL_DOCS[kind].title}>
       <LegalPageBody kind={kind} />
     </UserShell>
   );
