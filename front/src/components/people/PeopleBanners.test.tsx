@@ -11,9 +11,9 @@ describe('PeopleBanners', () => {
     expect(link.getAttribute('href')).toBe('/people/recommend');
   });
 
-  it('공모전 추천 배너는 공모전 탐색으로 이동한다', () => {
+  it('공모전 추천 배너는 합격확률순 공모전 탐색으로 이동한다', () => {
     render(<PeopleBanners />);
     const link = screen.getByRole('link', { name: '합격 확률 높은 공모전 추천' });
-    expect(link.getAttribute('href')).toBe('/explore');
+    expect(link.getAttribute('href')).toBe('/explore?sort=passRate');
   });
 });
