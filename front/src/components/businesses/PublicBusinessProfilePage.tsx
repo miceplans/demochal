@@ -164,8 +164,13 @@ function ChallengeSection({
       </ContestGrid>
       {totalPages > 1 ? (
         <Pager aria-label="챌린지 페이지 이동">
-          <PageButton type="button" disabled={current <= 1} onClick={() => setPage(current - 1)}>
-            이전
+          <PageButton
+            type="button"
+            aria-label="이전 페이지"
+            disabled={current <= 1}
+            onClick={() => setPage(current - 1)}
+          >
+            ‹
           </PageButton>
           {pageWindow(current, totalPages).map((n) => (
             <PageButton
@@ -180,10 +185,11 @@ function ChallengeSection({
           ))}
           <PageButton
             type="button"
+            aria-label="다음 페이지"
             disabled={current >= totalPages}
             onClick={() => setPage(current + 1)}
           >
-            다음
+            ›
           </PageButton>
         </Pager>
       ) : null}
