@@ -196,6 +196,11 @@ async function openPaymentForDraft(placement: 'hero' | 'gallery' = 'hero', link?
     fireEvent.change(screen.getByLabelText('광고 링크'), { target: { value: link } });
   fireEvent.click(screen.getByRole('button', { name: '등록하기' }));
   await screen.findByRole('button', { name: '계약 신청' });
+  agreePayment();
+}
+
+function agreePayment() {
+  fireEvent.click(screen.getByRole('checkbox', { name: /주문 내용을 확인/ }));
 }
 
 async function startPayment(placement: 'hero' | 'gallery' = 'hero') {
@@ -248,6 +253,12 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     await openPaymentForDraft('hero', 'https://example.com/new');
 
     expect(screen.getByRole('button', { name: '계약 신청' })).toBeTruthy();
+    // 주문 내용 확인·결제 동의를 끄면 계약 신청이 막힌다.
+    agreePayment();
+    expect((screen.getByRole('button', { name: '계약 신청' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    agreePayment();
     expect(mocks.createAd).not.toHaveBeenCalled();
     expect(mocks.requestPayment).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
@@ -310,7 +321,9 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
       'https://restored.example',
     );
     fireEvent.click(screen.getByRole('button', { name: '등록하기' }));
-    fireEvent.click(await screen.findByRole('button', { name: '계약 신청' }));
+    await screen.findByRole('button', { name: '계약 신청' });
+    agreePayment();
+    fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
 
     await waitFor(() => expect(mocks.createAd).toHaveBeenCalled());
     expect(mocks.createAd.mock.calls[0][0].data).toEqual(

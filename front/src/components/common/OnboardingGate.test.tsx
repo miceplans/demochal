@@ -4,7 +4,11 @@ import { generated } from '@semochal/api-client';
 import { OnboardingGate } from './OnboardingGate';
 
 const replace = vi.fn();
-const AGREED = { terms: '2026-12-02T00:00:00.000Z', privacy: '2026-12-02T00:00:00.000Z' };
+const AGREED = {
+  terms: '2026-12-02T00:00:00.000Z',
+  privacy: '2026-12-02T00:00:00.000Z',
+  age14: '2026-12-02T00:00:00.000Z',
+};
 let pathname = '/';
 
 vi.mock('@/features/auth/AuthProvider', () => import('@/test/auth-mock'));

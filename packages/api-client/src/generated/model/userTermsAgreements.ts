@@ -18,7 +18,7 @@
  */
 
 /**
- * 약관 키(terms | privacy | business | marketing) → 동의 시각. 일반회원은 terms·privacy가 없으면 동의 화면으로 보낸다.
+ * 약관 키(terms | privacy | business | marketing | age14) → 동의 시각. 일반회원은 terms·privacy·age14가 없으면 동의 화면으로 보낸다.
  * @nullable
  */
 export type UserTermsAgreements = {[key: string]: string} | null;

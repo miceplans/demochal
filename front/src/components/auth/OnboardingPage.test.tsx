@@ -26,7 +26,10 @@ const mocks = vi.hoisted(() => {
       isError: false,
       data: {
         status: 200,
-        data: { onboardingSurvey: null, termsAgreements: { terms: 'now', privacy: 'now' } },
+        data: {
+          onboardingSurvey: null,
+          termsAgreements: { terms: 'now', privacy: 'now', age14: 'now' },
+        },
       },
     },
     MockApiError,

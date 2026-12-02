@@ -50,7 +50,7 @@ describe('AgreementsPage', () => {
     mocks.me = { role: 'user', onboardingSurvey: null, termsAgreements: null };
   });
 
-  it('requires reading and agreeing to both required documents before continuing', async () => {
+  it('requires both required documents and the age confirmation before continuing', async () => {
     const user = userEvent.setup();
     renderPage();
     const submit = () => screen.getByRole('button', { name: '동의하고 시작하기' });
@@ -66,10 +66,19 @@ describe('AgreementsPage', () => {
     expect((submit() as HTMLButtonElement).disabled).toBe(true);
 
     await agree(user, '(필수) 개인정보 수집·이용 동의');
+    expect((submit() as HTMLButtonElement).disabled).toBe(true);
+
+    // 만 14세 확인은 읽을 전문이 없어 바로 체크된다.
+    const age = screen.getByRole('checkbox', { name: '(필수) 만 14세 이상입니다' });
+    await user.click(age);
+    expect(age.getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect((submit() as HTMLButtonElement).disabled).toBe(false);
 
     await user.click(submit());
-    expect(mocks.mutate).toHaveBeenCalledWith({ data: { agreements: ['terms', 'privacy'] } });
+    expect(mocks.mutate).toHaveBeenCalledWith({
+      data: { agreements: ['terms', 'privacy', 'age14'] },
+    });
   });
 
   it('sends the optional marketing consent only when it was agreed', async () => {
@@ -79,10 +88,11 @@ describe('AgreementsPage', () => {
     await agree(user, '(필수) 이용약관 동의');
     await agree(user, '(필수) 개인정보 수집·이용 동의');
     await agree(user, '(선택) 마케팅 정보 수신 동의');
+    await user.click(screen.getByRole('checkbox', { name: '(필수) 만 14세 이상입니다' }));
     await user.click(screen.getByRole('button', { name: '동의하고 시작하기' }));
 
     expect(mocks.mutate).toHaveBeenCalledWith({
-      data: { agreements: ['terms', 'privacy', 'marketing'] },
+      data: { agreements: ['terms', 'privacy', 'marketing', 'age14'] },
     });
   });
 
@@ -98,17 +108,28 @@ describe('AgreementsPage', () => {
     mocks.me = {
       role: 'user',
       onboardingSurvey: null,
-      termsAgreements: { terms: 'now', privacy: 'now' },
+      termsAgreements: { terms: 'now', privacy: 'now', age14: 'now' },
     };
     renderPage();
     expect(mocks.replace).toHaveBeenCalledWith('/onboarding/activity');
+  });
+
+  it('asks again when an existing member has not confirmed being 14 or older', () => {
+    mocks.me = {
+      role: 'user',
+      onboardingSurvey: null,
+      termsAgreements: { terms: 'now', privacy: 'now' },
+    };
+    renderPage();
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox', { name: '(필수) 만 14세 이상입니다' })).not.toBeNull();
   });
 
   it('goes home when the survey is also done', () => {
     mocks.me = {
       role: 'user',
       onboardingSurvey: { interests: [] },
-      termsAgreements: { terms: 'now', privacy: 'now' },
+      termsAgreements: { terms: 'now', privacy: 'now', age14: 'now' },
     };
     renderPage();
     expect(mocks.replace).toHaveBeenCalledWith('/');

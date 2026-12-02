@@ -15,7 +15,11 @@ const user = {
   email: 'member@semochal.kr',
   name: '회원',
   role: 'user',
-  termsAgreements: { terms: '2026-12-02T00:00:00.000Z', privacy: '2026-12-02T00:00:00.000Z' },
+  termsAgreements: {
+    terms: '2026-12-02T00:00:00.000Z',
+    privacy: '2026-12-02T00:00:00.000Z',
+    age14: '2026-12-02T00:00:00.000Z',
+  },
 };
 const testPassword = ['test', 'password'].join('-');
 

@@ -40,7 +40,7 @@ function isUnauthenticatedError(error: unknown): boolean {
 }
 
 /** 서비스 이용 전 반드시 동의해야 하는 약관 키(서버 REQUIRED_MEMBER_TERMS_KEYS와 같다). */
-export const REQUIRED_TERMS_KEYS = ['terms', 'privacy'] as const;
+export const REQUIRED_TERMS_KEYS = ['terms', 'privacy', 'age14'] as const;
 
 /**
  * 일반회원이 필수 약관에 아직 동의하지 않았는지 — 서버 User.termsAgreements 기준.

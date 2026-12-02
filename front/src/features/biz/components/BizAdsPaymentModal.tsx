@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { DayPicker } from 'react-day-picker';
@@ -9,6 +10,7 @@ import 'react-day-picker/style.css';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
+import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
 import { PopupAction } from './BizAdsPage.styles';
@@ -38,6 +40,12 @@ export function BizAdsPaymentModal({ controller }: { controller: BizAdsControlle
     submitReservation,
   } = controller;
   const hrefOf = useBizHref();
+  // 계약 신청(결제) 전에 주문 내용 확인·결제 동의를 받는다. 팝업을 다시 열면 새로 받는다.
+  const [paymentAgreed, setPaymentAgreed] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 팝업이 열릴 때마다 동의를 초기화한다.
+    if (paymentOpen) setPaymentAgreed(false);
+  }, [paymentOpen]);
   if (!paymentOpen || !selectedAd || typeof document === 'undefined') return null;
   return createPortal(
     <PaymentBackdrop role="presentation" onMouseDown={() => setPaymentOpen(false)}>
@@ -130,11 +138,20 @@ export function BizAdsPaymentModal({ controller }: { controller: BizAdsControlle
               광고 정보 수정
             </PopupAction>
           )}
+          <PaymentConsentCheck
+            checked={paymentAgreed}
+            onChange={setPaymentAgreed}
+            refundHref={hrefOf('/refund-policy')}
+          />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
             <PopupAction type="button" secondary onClick={() => setPaymentOpen(false)}>
               취소
             </PopupAction>
-            <PopupAction type="button" disabled={submitting} onClick={submitReservation}>
+            <PopupAction
+              type="button"
+              disabled={submitting || !paymentAgreed}
+              onClick={submitReservation}
+            >
               {submitting ? '신청 중…' : '계약 신청'}
             </PopupAction>
           </div>

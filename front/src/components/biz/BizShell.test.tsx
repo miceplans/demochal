@@ -158,6 +158,8 @@ describe('BizFooter 정책 링크', () => {
     expect(
       screen.getByRole('link', { name: '기관회원 정보 수집·이용 동의' }).getAttribute('href'),
     ).toBe('/biz/business-info-consent');
+    expect(screen.getByText('(주)마이스플랜즈 | 대표 유철한')).not.toBeNull();
+    expect(screen.getByText('호스팅 제공자 Amazon Web Services')).not.toBeNull();
   });
 });
 

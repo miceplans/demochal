@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { BizContent, PrimaryButton, SectionTitle } from '@/components/biz/BizShell';
+import { BizContent, PrimaryButton, SectionTitle, useBizHref } from '@/components/biz/BizShell';
+import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
 import { LoadingState } from '@/components/common/LoadingState';
 import { useToast } from '@/components/common/Toast';
 import { requestBizPayment } from '@/lib/payments';
@@ -22,10 +23,13 @@ export function BizDesignProductsPage() {
   const createOrder = generated.useCreateDesignProductOrder();
   const cancelOrder = generated.useCancelOrder();
   const [buyingCode, setBuyingCode] = useState<string | null>(null);
+  // 구매 전에 주문 내용 확인·결제 동의를 받는다.
+  const [paymentAgreed, setPaymentAgreed] = useState(false);
+  const hrefOf = useBizHref();
   const products = productsQuery.data?.status === 200 ? productsQuery.data.data : [];
 
   const buy = async (code: (typeof products)[number]['code']) => {
-    if (buyingCode) return;
+    if (buyingCode || !paymentAgreed) return;
     if (!isBizPaymentEnabled()) {
       toast.error(PAYMENTS_DISABLED_TITLE, PAYMENTS_DISABLED_DESCRIPTION);
       return;
@@ -61,6 +65,13 @@ export function BizDesignProductsPage() {
     <BizContent>
       <SectionTitle>디자인 상품</SectionTitle>
       {productsQuery.isPending && <LoadingState label="디자인 상품을 불러오는 중" />}
+      {products.length > 0 && (
+        <PaymentConsentCheck
+          checked={paymentAgreed}
+          onChange={setPaymentAgreed}
+          refundHref={hrefOf('/refund-policy')}
+        />
+      )}
       <List aria-label="디자인 상품 목록">
         {products.map((p) => (
           <Card key={p.code}>
@@ -69,7 +80,7 @@ export function BizDesignProductsPage() {
             <Price>{p.price.toLocaleString()}원</Price>
             <PrimaryButton
               type="button"
-              disabled={buyingCode !== null}
+              disabled={buyingCode !== null || !paymentAgreed}
               onClick={() => void buy(p.code)}
             >
               {buyingCode === p.code ? '결제창 여는 중…' : '구매하기'}

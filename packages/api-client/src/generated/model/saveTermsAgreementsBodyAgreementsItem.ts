@@ -24,4 +24,5 @@ export const SaveTermsAgreementsBodyAgreementsItem = {
   terms: 'terms',
   privacy: 'privacy',
   marketing: 'marketing',
+  age14: 'age14',
 } as const;

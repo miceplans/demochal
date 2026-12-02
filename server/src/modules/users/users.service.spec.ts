@@ -82,7 +82,7 @@ describe('UsersService.saveTermsAgreements', () => {
     const { db, set } = dbWith({ updated: [stored], existing: [] });
     const service = new UsersService(db);
 
-    const result = await service.saveTermsAgreements('user-1', ['terms', 'privacy']);
+    const result = await service.saveTermsAgreements('user-1', ['terms', 'privacy', 'age14']);
 
     expect(set).toHaveBeenCalledWith({ termsAgreements: expect.anything() });
     expect(result).toEqual({
@@ -97,9 +97,9 @@ describe('UsersService.saveTermsAgreements', () => {
     const { db } = dbWith({ updated: [], existing: [] });
     const service = new UsersService(db);
 
-    await expect(service.saveTermsAgreements('missing', ['terms', 'privacy'])).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(
+      service.saveTermsAgreements('missing', ['terms', 'privacy', 'age14']),
+    ).rejects.toThrow(NotFoundException);
   });
 });
 

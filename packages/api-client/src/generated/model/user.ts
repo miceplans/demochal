@@ -67,7 +67,7 @@ export interface User {
   /** 온보딩 설문 응답. null이면 아직 설문을 완료하지 않은 첫 가입 사용자. */
   onboardingSurvey?: OnboardingSurvey | null;
   /**
-     * 약관 키(terms | privacy | business | marketing) → 동의 시각. 일반회원은 terms·privacy가 없으면 동의 화면으로 보낸다.
+     * 약관 키(terms | privacy | business | marketing | age14) → 동의 시각. 일반회원은 terms·privacy·age14가 없으면 동의 화면으로 보낸다.
      * @nullable
      */
   termsAgreements?: UserTermsAgreements;

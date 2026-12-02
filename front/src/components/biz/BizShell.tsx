@@ -382,10 +382,11 @@ export function BizFooter({ logoSize = 31 }: { logoSize?: number }) {
         <div
           style={{ display: 'flex', flexDirection: 'column', gap: 6, width: 329, color: c.gray900 }}
         >
-          <span>대표 유철한</span>
+          <span>(주)마이스플랜즈 | 대표 유철한</span>
           <span>사업자등록번호 617-81-98126</span>
           <span>부산광역시 해운대구 센텀북대로 60 센텀IS타워 1807호</span>
           <span>051-783-1170 / mice@miceplans.com</span>
+          <span>호스팅 제공자 Amazon Web Services</span>
         </div>
         <span style={{ color: c.gray500 }}>© MICEPLANS. ALL Rights Reserved.</span>
       </div>

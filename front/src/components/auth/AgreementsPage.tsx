@@ -20,8 +20,10 @@ import {
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
-type AgreementKey = 'terms' | 'privacy' | 'marketing';
-const AGREEMENTS: { key: AgreementKey; label: string; doc: LegalKind; required: boolean }[] = [
+type AgreementKey = 'age14' | 'terms' | 'privacy' | 'marketing';
+// doc이 없는 항목(만 14세 확인)은 읽을 전문이 없으므로 체크박스로 바로 켜고 끈다.
+const AGREEMENTS: { key: AgreementKey; label: string; doc?: LegalKind; required: boolean }[] = [
+  { key: 'age14', label: '만 14세 이상입니다', required: true },
   { key: 'terms', label: '이용약관 동의', doc: 'terms', required: true },
   { key: 'privacy', label: '개인정보 수집·이용 동의', doc: 'privacy-consent', required: true },
   { key: 'marketing', label: '마케팅 정보 수신 동의', doc: 'marketing-consent', required: false },
@@ -61,10 +63,18 @@ export function AgreementsPage() {
       <Wrap>
         <Logo dot />
         <Title>서비스 이용을 위해 약관에 동의해주세요</Title>
-        <Desc>각 항목의 전문을 끝까지 읽고 동의해야 체크할 수 있어요.</Desc>
+        <Desc>
+          각 항목의 전문을 끝까지 읽고 동의해야 체크할 수 있어요. 만 14세 미만은 가입할 수 없어요.
+        </Desc>
         <List aria-label="약관 동의">
-          {AGREEMENTS.map(({ key, label, required }) => {
+          {AGREEMENTS.map(({ key, label, doc, required }) => {
             const checked = agreed.includes(key);
+            const toggle = () =>
+              doc
+                ? checklist.toggle(key)
+                : setAgreed((prev) =>
+                    prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+                  );
             return (
               <Row key={key}>
                 <CheckButton
@@ -72,7 +82,7 @@ export function AgreementsPage() {
                   role="checkbox"
                   aria-checked={checked}
                   aria-label={`${required ? '(필수)' : '(선택)'} ${label}`}
-                  onClick={() => checklist.toggle(key)}
+                  onClick={toggle}
                 >
                   <CheckBox selected={checked} aria-hidden>
                     {checked && <Icon src="/assets/icons/check.svg" width={9} height={9} alt="" />}
@@ -81,9 +91,11 @@ export function AgreementsPage() {
                     <Tag required={required}>{required ? '(필수)' : '(선택)'}</Tag> {label}
                   </span>
                 </CheckButton>
-                <ViewButton type="button" onClick={() => checklist.view(key)}>
-                  보기
-                </ViewButton>
+                {doc && (
+                  <ViewButton type="button" onClick={() => checklist.view(key)}>
+                    보기
+                  </ViewButton>
+                )}
               </Row>
             );
           })}
