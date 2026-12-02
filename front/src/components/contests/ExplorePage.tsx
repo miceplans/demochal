@@ -52,9 +52,6 @@ const MOBILE_FILTER_MAX_WIDTH = 110;
 // 한 페이지에 보여줄 공모전 수(데스크톱 4열 × 4행).
 const PAGE_SIZE = EXPLORE_PAGE_SIZE;
 
-// 페이지네이션에 한 번에 보여줄 페이지 번호 버튼 수.
-const PAGE_BUTTON_LIMIT = 10;
-
 export function ExplorePage({
   teamMode = false,
   initialCategory,
@@ -423,7 +420,7 @@ export function ExplorePage({
                   >
                     ‹
                   </PageButton>
-                  {pageWindow(page, totalPages, PAGE_BUTTON_LIMIT).map((n) => (
+                  {pageWindow(page, totalPages).map((n) => (
                     <PageButton
                       key={n}
                       type="button"

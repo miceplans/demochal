@@ -9,6 +9,7 @@ import { NotFound } from '@/components/common/NotFound';
 import { Muted, Tag } from '@/components/common/Primitives';
 import { BizOrgProfile } from '@/components/biz/BizOrgProfile';
 import { ContestCard, ContestGrid } from '@/components/contests/ContestCard';
+import { pageWindow } from '@/components/contests/page-window';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { daysUntil, isPastDeadline } from '@/lib/date';
@@ -166,7 +167,7 @@ function ChallengeSection({
           <PageButton type="button" disabled={current <= 1} onClick={() => setPage(current - 1)}>
             이전
           </PageButton>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+          {pageWindow(current, totalPages).map((n) => (
             <PageButton
               key={n}
               type="button"

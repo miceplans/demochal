@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ApiError, generated } from '@semochal/api-client';
@@ -179,5 +179,61 @@ describe('PublicBusinessProfilePage', () => {
     // beforeEach의 빈 목록 기본값을 그대로 둔다.
     render(<PublicBusinessProfilePage businessId="biz-1" />);
     expect(screen.queryByText('이 기관의 챌린지')).toBeNull();
+  });
+
+  it('챌린지 페이지 번호를 최대 5개 창으로 보여준다', () => {
+    mockQuery({ isLoading: false, isError: false, data: { status: 200, data: BUSINESS } });
+    // PAGE_SIZE(8) × 6 + 1 = 49개면 총 7페이지가 된다.
+    const many = Array.from({ length: 49 }, (_, i) => ({
+      ...CHALLENGES[0],
+      id: `c-${i + 1}`,
+      title: `챌린지 ${i + 1}`,
+    }));
+    mockChallengesQuery({ isLoading: false, isError: false, data: { status: 200, data: many } });
+    render(<PublicBusinessProfilePage businessId="biz-1" />);
+
+    const pager = screen.getByRole('navigation', { name: '챌린지 페이지 이동' });
+    const visibleNumbers = () =>
+      within(pager)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+        .filter((text) => /^\d+$/.test(text ?? ''));
+
+    // 총 7페이지지만 한 번에는 5개까지만 보인다.
+    expect(visibleNumbers()).toEqual(['1', '2', '3', '4', '5']);
+    // 첫 페이지에서는 이전 버튼이 비활성화된다.
+    expect(
+      (within(pager).getByRole('button', { name: '이전' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    // 3페이지까지는 창이 1~5로 유지된다.
+    expect(visibleNumbers()).toEqual(['1', '2', '3', '4', '5']);
+
+    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    // 4페이지가 되면 창이 2~6으로 밀리고 현재 페이지 표시가 따라간다.
+    expect(visibleNumbers()).toEqual(['2', '3', '4', '5', '6']);
+    expect(within(pager).getByRole('button', { name: '4' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+
+    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    // 마지막 7페이지에서는 창이 3~7에 붙고 다음 버튼이 비활성화된다.
+    expect(visibleNumbers()).toEqual(['3', '4', '5', '6', '7']);
+    expect(
+      (within(pager).getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    fireEvent.click(within(pager).getByRole('button', { name: '이전' }));
+    // 이전 버튼으로 돌아가면 현재 페이지 표시가 6으로 이동한다.
+    expect(within(pager).getByRole('button', { name: '6' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(
+      (within(pager).getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 });
