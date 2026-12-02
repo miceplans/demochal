@@ -10,6 +10,8 @@ import {
   DesktopOnly,
   MobileOnly,
   Muted,
+  EyeIcon,
+  formatCount,
   HeartIcon,
   Icon,
   SectionHeader,
@@ -22,6 +24,7 @@ import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmark
 import { ContestCard } from './ContestCard';
 import { ChallengeInterestStats } from './ChallengeInterestStats';
 import { ChallengeAwardsSection } from './ChallengeAwardsSection';
+import { ContestMoreMenu } from './ContestMoreMenu';
 import { TeamGrid, TeamCard } from '@/components/teams/TeamCard';
 import { toTeamCard } from '@/components/teams/team-model';
 import { useQueryClient } from '@tanstack/react-query';
@@ -362,21 +365,28 @@ export function ContestDetailPage({
                     )}
                     북마크
                   </HeaderButton>
+                  {challenge.viewCount !== undefined && (
+                    <DetailStat aria-label={`조회수 ${challenge.viewCount}회`}>
+                      <EyeIcon size={14} />
+                      <span aria-hidden="true">{formatCount(challenge.viewCount)}</span>
+                    </DetailStat>
+                  )}
+                  {challenge.bookmarkCount !== undefined && (
+                    <DetailStat aria-label={`하트 ${challenge.bookmarkCount}개`}>
+                      <HeartIcon filled={false} size={14} />
+                      <span aria-hidden="true">{formatCount(challenge.bookmarkCount)}</span>
+                    </DetailStat>
+                  )}
+                  {/* 공유·신고는 세로 점(⋮) 메뉴 안에 둔다. 공유 다이얼로그 상태는 ShareMenu가 유지한다. */}
                   <ShareMenu
                     title={detail.title}
-                    renderTrigger={(open) => (
-                      <HeaderButton type="button" aria-haspopup="dialog" onClick={open}>
-                        <Icon src="/assets/icons/share-outline.svg" size={14} alt="" />
-                        공유
-                      </HeaderButton>
+                    renderTrigger={(openShare) => (
+                      <ContestMoreMenu
+                        onShare={openShare}
+                        reportHref={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
+                      />
                     )}
                   />
-                  <ReportLink
-                    href={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
-                    aria-label="신고"
-                  >
-                    <Icon src="/assets/icons/report.svg" size={14} alt="" />
-                  </ReportLink>
                 </div>
               </div>
             </div>
@@ -706,16 +716,13 @@ const HeaderButton = styled.button({
     },
   },
 });
-const ReportLink = styled(Link)({
+const DetailStat = styled.span({
   display: 'inline-flex',
   alignItems: 'center',
-  boxSizing: 'border-box',
-  height: 26,
-  padding: '0 8px',
-  borderRadius: 8,
-  border: `0.5px solid ${c.gray100}`,
-  transition: 'background 0.15s ease',
-  '&:hover': { background: c.gray50 },
+  gap: 2,
+  color: c.gray500,
+  ...textStyle.metaText,
+  whiteSpace: 'nowrap',
 });
 const Columns = styled.div({
   display: 'grid',
