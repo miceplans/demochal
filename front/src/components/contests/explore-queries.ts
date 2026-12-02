@@ -13,6 +13,20 @@ export function initialExploreCategories(initialCategory?: string): string[] {
   return initialCategory && categories.includes(initialCategory) ? [initialCategory] : [];
 }
 
+// 정렬 탭 라벨 ↔ API sort 값. `/explore?sort=passRate`처럼 URL로 들어온 값도 이 표로만 받는다.
+export const EXPLORE_SORTS = [
+  { label: '마감임박', value: 'deadline' },
+  { label: '최신', value: 'latest' },
+  { label: '인기', value: 'popular' },
+  { label: '합격확률', value: 'passRate' },
+] as const;
+export const DEFAULT_EXPLORE_SORT = '마감임박';
+
+/** `/explore?sort=` 진입 값(API sort 값)을 정렬 탭 라벨로 바꾼다. 모르는 값이면 기본 정렬. */
+export function initialExploreSort(sort?: string): string {
+  return EXPLORE_SORTS.find((option) => option.value === sort)?.label ?? DEFAULT_EXPLORE_SORT;
+}
+
 export function exploreChallengeParams(filters: {
   page: number;
   query: string;
@@ -34,7 +48,7 @@ export function exploreChallengeParams(filters: {
     prizeMin: prize[0] > PRIZE_MIN ? prize[0] : undefined,
     prizeMax: prize[1] < PRIZE_MAX ? prize[1] : undefined,
     includeClosed: filters.includeClosed,
-    sort: filters.sort === '마감임박' ? 'deadline' : filters.sort === '인기' ? 'popular' : 'latest',
+    sort: EXPLORE_SORTS.find((option) => option.label === filters.sort)?.value ?? 'latest',
   };
 }
 
@@ -48,6 +62,6 @@ export function initialExploreChallengeParams(initialCategory?: string) {
     organizers: [],
     prize: [PRIZE_MIN, PRIZE_MAX],
     includeClosed: false,
-    sort: '마감임박',
+    sort: DEFAULT_EXPLORE_SORT,
   });
 }

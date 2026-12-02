@@ -1159,3 +1159,64 @@ function viewTransactionStub({
   };
   return vi.fn((fn: (t: typeof tx) => unknown) => fn(tx));
 }
+
+describe('ChallengesService.list sort=passRate', () => {
+  function createPassRateService(opts: {
+    candidates: ChallengeRow[];
+    user?: { interests: string[]; onboardingSurvey?: unknown };
+    applications?: { challengeId: string; total: number }[];
+    bookmarks?: { challengeId: string; total: number }[];
+  }) {
+    const db = { select: vi.fn() } as any;
+    db.select.mockReturnValueOnce(queryChain(opts.candidates));
+    if (opts.user) db.select.mockReturnValueOnce(queryChain([opts.user]));
+    db.select
+      .mockReturnValueOnce(queryChain(opts.applications ?? []))
+      .mockReturnValueOnce(queryChain(opts.bookmarks ?? []))
+      // withCardStats: 팀 모집 수 → 북마크 수 집계.
+      .mockReturnValue(queryChain([]));
+    return { service: new ChallengesService(db, {} as any, createFilesStub() as any), db };
+  }
+
+  it('ranks interest-matching, less competitive challenges first and pages in memory', async () => {
+    const { service } = createPassRateService({
+      candidates: [
+        challenge('crowded-match', 'AI/데이터', '2026-01-03'),
+        challenge('quiet-other', '디자인', '2026-01-02'),
+        challenge('quiet-match', 'AI/데이터', '2026-01-01'),
+      ],
+      user: { interests: ['데이터 · AI'] },
+      applications: [{ challengeId: 'crowded-match', total: 30 }],
+      bookmarks: [{ challengeId: 'crowded-match', total: 20 }],
+    });
+
+    const first = await service.list({ limit: 2, page: 1, sort: 'passRate', userId: 'user-1' });
+
+    expect(first.items.map((item) => item.id)).toEqual(['quiet-match', 'crowded-match']);
+    expect('total' in first && first.total).toBe(3);
+    expect(first.nextCursor).toBeNull();
+  });
+
+  it('ranks by competition only for anonymous viewers', async () => {
+    const { service, db } = createPassRateService({
+      candidates: [
+        challenge('crowded', 'AI/데이터', '2026-01-02'),
+        challenge('quiet', 'AI/데이터', '2026-01-01'),
+      ],
+      applications: [{ challengeId: 'crowded', total: 5 }],
+    });
+
+    const result = await service.list({ limit: 10, sort: 'passRate' });
+
+    expect(result.items.map((item) => item.id)).toEqual(['quiet', 'crowded']);
+    // 후보 + 신청 + 북마크 + 카드 통계 2회 — 사용자 관심사 조회는 하지 않는다.
+    expect(db.select).toHaveBeenCalledTimes(5);
+  });
+
+  it('rejects cursor pagination', async () => {
+    const { service } = createPassRateService({ candidates: [] });
+    await expect(service.list({ limit: 10, sort: 'passRate', cursor: 'x|y' })).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+});

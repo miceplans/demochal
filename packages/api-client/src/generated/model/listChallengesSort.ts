@@ -24,4 +24,5 @@ export const ListChallengesSort = {
   latest: 'latest',
   deadline: 'deadline',
   popular: 'popular',
+  passRate: 'passRate',
 } as const;

@@ -37,8 +37,10 @@ import { daysUntil, isPastDeadline } from '@/lib/date';
 import { pageWindow } from './page-window';
 import {
   EXPLORE_PAGE_SIZE,
+  EXPLORE_SORTS,
   exploreChallengeParams,
   initialExploreCategories,
+  initialExploreSort,
   PRIZE_MAX,
   PRIZE_MIN,
 } from './explore-queries';
@@ -58,12 +60,15 @@ export function ExplorePage({
   initialCategory,
   initialQuery,
   initialRole,
+  initialSort,
 }: {
   teamMode?: boolean;
   initialCategory?: string;
   /** `/explore?q=` 진입 시 헤더 검색어로 채울 값(예: 홈 부트캠프 섹션 더보기). */
   initialQuery?: string;
   initialRole?: string;
+  /** `/explore?sort=` 진입 시 API sort 값(예: 사람찾기 '합격확률' 섹션의 passRate). */
+  initialSort?: string;
 }) {
   const query = useUserStore((s) => s.query);
   const setQuery = useUserStore((s) => s.setQuery);
@@ -92,7 +97,7 @@ export function ExplorePage({
     initialRole && roles.includes(initialRole) ? [initialRole] : [],
   );
   const [regionLabels, setRegionLabels] = useState<string[]>([]);
-  const [sort, setSort] = useState('마감임박');
+  const [sort, setSort] = useState(() => initialExploreSort(initialSort));
   const [pageState, setPageState] = useState({ key: '', page: 1 });
   const [includeClosed, setIncludeClosed] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -320,7 +325,7 @@ export function ExplorePage({
             ) : (
               <>
                 <Row>
-                  {['마감임박', '최신', '인기'].map((x) => (
+                  {EXPLORE_SORTS.map(({ label: x }) => (
                     <Sort key={x} active={sort === x} onClick={() => setSort(x)}>
                       {x}
                     </Sort>

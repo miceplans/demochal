@@ -130,7 +130,12 @@ export function PersonCard({
         </Info>
         <Actions data-card-actions>
           <ActionLink href={`/profile?id=${person.id}`}>프로필 보기</ActionLink>
-          <ActionButton type="button" primary onClick={() => onSelect(person)}>
+          {/* 내 팀에 이미 지원·초대된 사람은 스카우트를 ghost(외곽선) 버튼으로 낮춘다. */}
+          <ActionButton
+            type="button"
+            primary={!person.connectedToMyTeam}
+            onClick={() => onSelect(person)}
+          >
             스카우트
           </ActionButton>
         </Actions>
