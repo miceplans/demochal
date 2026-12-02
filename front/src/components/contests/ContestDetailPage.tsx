@@ -34,7 +34,7 @@ import { daysUntil, isPastDeadline } from '@/lib/date';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
 import {
-  buildDeadlineIcs,
+  buildGoogleCalendarUrl,
   formatDate,
   formatDateTime,
   splitPlainItems,
@@ -231,22 +231,16 @@ export function ContestDetailPage({
     return () => observer.disconnect();
   }, [teamTab, ready]);
   const disabledCtaStyle = { background: c.gray300, borderColor: c.gray300, color: c.white };
-  // 접수 마감일을 종일 일정으로 담은 .ics를 내려받는다 — 구글·애플·아웃룩 캘린더가 모두 연다.
+  // 접수 마감일을 종일 일정으로 채운 Google 캘린더 '일정 만들기' 화면을 새 탭으로 연다.
   const addToCalendar = () => {
     if (!challenge?.endDate) return;
-    const ics = buildDeadlineIcs({
-      id: challengeId,
+    const href = buildGoogleCalendarUrl({
       title: detail.title,
       endDate: challenge.endDate,
       url: window.location.href,
       period: detail.period,
     });
-    const href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-    const anchor = document.createElement('a');
-    anchor.href = href;
-    anchor.download = `${detail.title || 'challenge'}.ics`;
-    anchor.click();
-    URL.revokeObjectURL(href);
+    window.open(href, '_blank', 'noopener,noreferrer');
   };
   const teamCta = isClosed ? (
     <Button tone="outline" fullWidth disabled style={disabledCtaStyle}>
