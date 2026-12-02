@@ -201,39 +201,42 @@ describe('PublicBusinessProfilePage', () => {
 
     // 총 7페이지지만 한 번에는 5개까지만 보인다.
     expect(visibleNumbers()).toEqual(['1', '2', '3', '4', '5']);
+    // 이전/다음은 ExplorePage와 같은 ‹ › 버튼이다(#1233).
+    expect(within(pager).getByRole('button', { name: '이전 페이지' }).textContent).toBe('‹');
+    expect(within(pager).getByRole('button', { name: '다음 페이지' }).textContent).toBe('›');
     // 첫 페이지에서는 이전 버튼이 비활성화된다.
     expect(
-      (within(pager).getByRole('button', { name: '이전' }) as HTMLButtonElement).disabled,
+      (within(pager).getByRole('button', { name: '이전 페이지' }) as HTMLButtonElement).disabled,
     ).toBe(true);
 
-    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
-    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음 페이지' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음 페이지' }));
     // 3페이지까지는 창이 1~5로 유지된다.
     expect(visibleNumbers()).toEqual(['1', '2', '3', '4', '5']);
 
-    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음 페이지' }));
     // 4페이지가 되면 창이 2~6으로 밀리고 현재 페이지 표시가 따라간다.
     expect(visibleNumbers()).toEqual(['2', '3', '4', '5', '6']);
     expect(within(pager).getByRole('button', { name: '4' }).getAttribute('aria-current')).toBe(
       'page',
     );
 
-    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
-    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
-    fireEvent.click(within(pager).getByRole('button', { name: '다음' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음 페이지' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음 페이지' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '다음 페이지' }));
     // 마지막 7페이지에서는 창이 3~7에 붙고 다음 버튼이 비활성화된다.
     expect(visibleNumbers()).toEqual(['3', '4', '5', '6', '7']);
     expect(
-      (within(pager).getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled,
+      (within(pager).getByRole('button', { name: '다음 페이지' }) as HTMLButtonElement).disabled,
     ).toBe(true);
 
-    fireEvent.click(within(pager).getByRole('button', { name: '이전' }));
+    fireEvent.click(within(pager).getByRole('button', { name: '이전 페이지' }));
     // 이전 버튼으로 돌아가면 현재 페이지 표시가 6으로 이동한다.
     expect(within(pager).getByRole('button', { name: '6' }).getAttribute('aria-current')).toBe(
       'page',
     );
     expect(
-      (within(pager).getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled,
+      (within(pager).getByRole('button', { name: '다음 페이지' }) as HTMLButtonElement).disabled,
     ).toBe(false);
   });
 });
