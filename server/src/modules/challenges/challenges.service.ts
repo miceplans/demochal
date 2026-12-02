@@ -43,6 +43,7 @@ import type { UpdateChallengeStatusDto } from './dto/update-challenge-status.dto
 import { AdminSettingsService } from '../admin/admin-settings.service.js';
 import { effectiveApplicationCondition } from '../applications/effective-application.js';
 import { interestsMatch, surveyInterests } from './interest-matching.js';
+import { rankByPassRate, type CompetitionCounts } from './pass-rate.js';
 import { FilesService } from '../files/files.service.js';
 
 // draft -> published -> closed; no other transition is valid.
@@ -51,7 +52,9 @@ const ALLOWED_TRANSITIONS: Record<string, string[]> = {
   published: ['closed'],
 };
 
-const CHALLENGE_SORTS = ['latest', 'deadline', 'popular'] as const;
+const CHALLENGE_SORTS = ['latest', 'deadline', 'popular', 'passRate'] as const;
+// 합격확률순은 관심사 매칭을 앱에서 계산하므로 최신 등록순 후보 창 안에서만 순위를 매긴다(추천과 같은 가정).
+const PASS_RATE_CANDIDATE_LIMIT = 200;
 const PUBLIC_CHALLENGE_STATUSES = ['published', 'closed'];
 type ChallengeSort = (typeof CHALLENGE_SORTS)[number];
 
@@ -72,6 +75,8 @@ export interface ListChallengesOptions {
   sort?: string;
   /** 1부터 시작하는 페이지 번호 — 지정하면 커서 대신 offset 방식으로 조회하고 `total`을 함께 반환한다. */
   page?: number;
+  /** sort=passRate에서 관심사 매칭에 쓰는 로그인 사용자 — 없으면 경쟁률만으로 정렬한다. */
+  userId?: string;
 }
 
 const splitList = (value?: string) =>
@@ -133,6 +138,7 @@ export class ChallengesService {
       includeClosed = true,
       sort: requestedSort,
       page,
+      userId,
     } = options;
     const sort: ChallengeSort = requestedSort ? this.parseSort(requestedSort) : 'latest';
 
@@ -162,6 +168,10 @@ export class ChallengesService {
     if (prizeMax !== undefined) conditions.push(lte(challenges.prizeAmount, prizeMax));
     if (q) {
       conditions.push(or(ilike(challenges.title, `%${q}%`), ilike(challenges.category, `%${q}%`))!);
+    }
+    if (sort === 'passRate') {
+      if (cursor) throw new BadRequestException('sort=passRate does not support cursor; use page');
+      return this.listByPassRate(and(...conditions), limit, page ?? 1, userId);
     }
     if (page !== undefined) {
       const where = and(...conditions);
@@ -195,6 +205,71 @@ export class ChallengesService {
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? this.encodeCursor(sort, last) : null;
     return { items: await this.withCardStats(items), nextCursor };
+  }
+
+  /**
+   * 합격확률순: 관심사 일치 + 낮은 경쟁률(접수된 신청 + 북마크) 점수로 정렬한다(pass-rate.ts).
+   * 필터 조건을 만족하는 최신 후보 PASS_RATE_CANDIDATE_LIMIT개 안에서 순위를 매기고 page로 자른다.
+   */
+  private async listByPassRate(
+    where: SQL | undefined,
+    limit: number,
+    page: number,
+    userId?: string,
+  ) {
+    const [candidates, interests] = await Promise.all([
+      this.db
+        .select()
+        .from(challenges)
+        .where(where)
+        .orderBy(desc(challenges.createdAt), desc(challenges.id))
+        .limit(PASS_RATE_CANDIDATE_LIMIT),
+      userId ? this.userInterests(userId) : Promise.resolve([]),
+    ]);
+    if (candidates.length === 0) return { items: [], nextCursor: null, total: 0 };
+
+    const candidateIds = candidates.map((challenge) => challenge.id);
+    const [applicationRows, bookmarkRows] = await Promise.all([
+      this.db
+        .select({ challengeId: applications.challengeId, total: count() })
+        .from(applications)
+        .where(and(inArray(applications.challengeId, candidateIds), effectiveApplicationCondition))
+        .groupBy(applications.challengeId),
+      this.db
+        .select({ challengeId: bookmarks.challengeId, total: count() })
+        .from(bookmarks)
+        .where(inArray(bookmarks.challengeId, candidateIds))
+        .groupBy(bookmarks.challengeId),
+    ]);
+    const competition = new Map<string, CompetitionCounts>(
+      candidateIds.map((id) => [id, { applications: 0, bookmarks: 0 }]),
+    );
+    for (const row of applicationRows) {
+      const entry = competition.get(row.challengeId);
+      if (entry) entry.applications = Number(row.total);
+    }
+    for (const row of bookmarkRows) {
+      const entry = competition.get(row.challengeId);
+      if (entry) entry.bookmarks = Number(row.total);
+    }
+
+    const ranked = rankByPassRate(candidates, interests, competition);
+    const items = ranked.slice((page - 1) * limit, page * limit);
+    return {
+      items: await this.withCardStats(items),
+      nextCursor: null,
+      total: ranked.length,
+    };
+  }
+
+  /** 저장 관심사 + 온보딩 설문 관심사(추천과 같은 병합 규칙). */
+  private async userInterests(userId: string): Promise<string[]> {
+    const [user] = await this.db
+      .select({ interests: users.interests, onboardingSurvey: users.onboardingSurvey })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    return [...new Set([...(user?.interests ?? []), ...surveyInterests(user?.onboardingSurvey)])];
   }
 
   /** 공개 목록 카드 응답: 포스터 URL + 팀 모집 수 + 하트(북마크) 수. */

@@ -23,6 +23,7 @@ export const colors = {
   overlayWhite: theme.colors.overlayWhite,
   overlayBlack: theme.colors.overlayBlack,
   overlayWhiteSoft: theme.colors.overlayWhiteSoft,
+  overlayWhiteHero: theme.colors.overlayWhiteHero,
   overlaySemo: theme.colors.overlaySemo,
   overlayDim: theme.colors.overlayDim,
   overlayBlackSoft: theme.colors.overlayBlackSoft,
@@ -38,3 +39,7 @@ export const shadows = {
   cardHover: theme.shadow.cardHover,
 };
 export const mobile = '@media (max-width: 480px)';
+// 모바일(≤480px)에서 모든 텍스트를 1px 키우는 전역 스위치(#1230).
+// globals.css가 이 브레이크포인트에서 --mobile-font-bump를 1px로 올리면
+// calc를 쓰는 모든 font-size가 함께 커진다. 데스크톱에서는 fallback 0px로 원래 크기.
+export const mobileFontSize = (px: number) => `calc(${px}px + var(--mobile-font-bump, 0px))`;

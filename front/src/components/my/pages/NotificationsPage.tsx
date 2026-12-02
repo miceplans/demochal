@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Button, Row, Stack, Heading, Muted } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { generated } from '@semochal/api-client';
 import {
   acceptedChatLink,
@@ -188,7 +188,7 @@ const MutedSpaced = styled(Muted)<{ $mt: number }>(({ $mt }) => ({ marginTop: $m
 const NotificationTitle = styled.h1({
   margin: 0,
   textAlign: 'center',
-  fontSize: 22,
+  fontSize: mobileFontSize(22),
   fontWeight: 700,
   color: c.gray900,
 });
@@ -201,13 +201,13 @@ const NotificationTabButton = styled.button({
   borderBottom: '0.5px solid transparent',
   background: 'transparent',
   fontFamily: 'inherit',
-  fontSize: 15,
+  fontSize: mobileFontSize(15),
   color: c.gray700,
   cursor: 'pointer',
   '&[aria-pressed="true"]': {
     borderBottomColor: c.primary,
     color: c.primary,
-    fontSize: 14,
+    fontSize: mobileFontSize(14),
     fontWeight: 600,
   },
 });
@@ -239,7 +239,7 @@ const NotificationBody = styled.div({
   flexDirection: 'column',
   gap: 4,
 });
-const NotificationHeading = styled(Heading)({ fontSize: 14 });
+const NotificationHeading = styled(Heading)({ fontSize: mobileFontSize(14) });
 const InviteActions = styled(Row)({ marginTop: 8 });
-const NotificationDetail = styled(Muted)({ fontSize: 13 });
-const NotificationMeta = styled(Muted)({ fontSize: 12 });
+const NotificationDetail = styled(Muted)({ fontSize: mobileFontSize(13) });
+const NotificationMeta = styled(Muted)({ fontSize: mobileFontSize(12) });

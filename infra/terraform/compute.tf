@@ -196,6 +196,17 @@ data "aws_iam_policy_document" "worker_task" {
     actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes"]
     resources = [aws_sqs_queue.inbound_emails.arn]
   }
+  statement {
+    # Business metrics (user counts etc.) for Grafana (BusinessMetricsService).
+    # PutMetricData has no resource-level ARN; the namespace condition scopes it.
+    actions   = ["cloudwatch:PutMetricData"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = [local.business_metrics_namespace]
+    }
+  }
   dynamic "statement" {
     # Only once a sender is configured; limited to the verified sending
     # identity and the two approved From addresses. The API task has no SES access.
@@ -393,7 +404,8 @@ locals {
   worker_environment = concat(local.common_environment, [
     { name = "SES_SUPPORT_FROM_EMAIL", value = var.ses_support_from_email },
     { name = "VERIFICATION_DOCUMENT_RETENTION_DAYS", value = tostring(var.business_document_retention_days) },
-    { name = "VERIFICATION_DOCUMENT_MAX_RETENTION_DAYS", value = tostring(var.business_document_max_retention_days) }
+    { name = "VERIFICATION_DOCUMENT_MAX_RETENTION_DAYS", value = tostring(var.business_document_max_retention_days) },
+    { name = "BUSINESS_METRICS_NAMESPACE", value = local.business_metrics_namespace }
   ])
   # The migration task only needs DB credentials, not the full application
   # secret set (Toss/NTS/OAuth keys are irrelevant to `drizzle-orm` migrate).

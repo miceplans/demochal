@@ -15,7 +15,7 @@ import {
   PAYMENTS_ENABLED,
 } from '@/lib/payments-gate';
 import { generated } from '@semochal/api-client';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { ApplicationQuestions, isAnswerValid, type Answers } from './ApplicationQuestions';
 import { invalidFileIdsOf, withoutFileIds } from './ApplicationPage.logic';
 
@@ -29,13 +29,13 @@ const FormTitle = styled.h1({
   alignItems: 'center',
   gap: 14,
   color: c.gray900,
-  fontSize: 40,
+  fontSize: mobileFontSize(40),
   fontWeight: 600,
   minWidth: 0,
   lineHeight: 1.3,
   letterSpacing: '-0.02em',
-  '@media (max-width: 900px)': { fontSize: 32 },
-  [mobile]: { gap: 8, fontSize: 20, letterSpacing: 0 },
+  '@media (max-width: 900px)': { fontSize: mobileFontSize(32) },
+  [mobile]: { gap: 8, fontSize: mobileFontSize(20), letterSpacing: 0 },
 });
 const Content = styled.div({
   display: 'flex',
@@ -60,8 +60,8 @@ const ActionButton = styled(Button)({
   minHeight: 37,
   padding: '10px 12px',
   borderRadius: 6,
-  fontSize: 12,
-  [mobile]: { minHeight: 52, borderRadius: 12, fontSize: 15 },
+  fontSize: mobileFontSize(12),
+  [mobile]: { minHeight: 52, borderRadius: 12, fontSize: mobileFontSize(15) },
 });
 // 제출/업로드 중임을 텍스트 교체만이 아니라 스피너로도 보여준다.
 const Spinner = styled.span({

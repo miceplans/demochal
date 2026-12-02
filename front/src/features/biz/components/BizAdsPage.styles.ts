@@ -1,7 +1,7 @@
 'use client';
 
 import styled from '@emotion/styled';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 
 // 목록·상품 화면이 공유하는 헤더 행.
 const HeaderRow = styled.div({
@@ -21,7 +21,7 @@ const PopupAction = styled('button', { shouldForwardProp: (prop) => prop !== 'se
   background: secondary ? c.white : c.primary,
   color: secondary ? c.gray900 : c.white,
   cursor: 'pointer',
-  fontSize: secondary ? 12 : 13,
+  fontSize: secondary ? mobileFontSize(12) : mobileFontSize(13),
   fontWeight: 600,
   lineHeight: secondary ? 'normal' : 1.4,
   '&:disabled': { opacity: 0.4, cursor: 'not-allowed' },

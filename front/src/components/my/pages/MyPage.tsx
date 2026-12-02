@@ -17,7 +17,7 @@ import {
 } from '@/components/common/Primitives';
 import { Badges, HistoryCard } from '@/components/profile/ProfileCards';
 import { useToast } from '@/components/common/Toast';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { ApiError, generated } from '@semochal/api-client';
 import { compressToWebP, PROFILE_IMAGE_PRESET } from '@/lib/image-compression';
 import { useFileUpload } from '@/lib/upload';
@@ -304,8 +304,8 @@ const AvatarPicker = styled.label<{ busy?: boolean }>(({ busy }) => ({
   '&:focus-within': { outline: '2px solid currentColor', outlineOffset: 2 },
 }));
 const HeadingSpaced = styled(Heading)<{ $mb: number }>(({ $mb }) => ({ marginBottom: $mb }));
-const ProfileName = styled.h2({ fontSize: 20 });
-const MenuArrow = styled.span({ fontSize: 14 });
-const ParticipationTitle = styled(Heading)({ fontSize: 15 });
+const ProfileName = styled.h2({ fontSize: mobileFontSize(20) });
+const MenuArrow = styled.span({ fontSize: mobileFontSize(14) });
+const ParticipationTitle = styled(Heading)({ fontSize: mobileFontSize(15) });
 const ParticipationTags = styled(Wrap)({ gap: 6 });
-const ParticipationMeta = styled(Muted)({ fontSize: 12 });
+const ParticipationMeta = styled(Muted)({ fontSize: mobileFontSize(12) });

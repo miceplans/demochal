@@ -27,7 +27,7 @@ import {
 } from '@/components/applications/ApplicationQuestions';
 import { apiErrorMessage } from '@/lib/api-error';
 import { clearFormDraft, readFormDraft, useFormDraftSaver } from '@/lib/form-draft';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { formatDateDot as formatDate } from '@/lib/date';
 import { teamCapacity } from './team-model';
@@ -388,7 +388,7 @@ const Header = styled.div({
   gap: 24,
   marginBottom: 32,
   '.heading': { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 },
-  h1: { ...textStyle.display, fontSize: 22, fontWeight: 700 },
+  h1: { ...textStyle.display, fontSize: mobileFontSize(22), fontWeight: 700 },
   '.heading p': { ...textStyle.caption, color: c.gray900 },
   [mobile]: { gap: 20, marginBottom: 24 },
 });
@@ -401,8 +401,8 @@ const Cover = styled.div({
   background: '#d8e4f0',
   overflow: 'hidden',
   img: { width: '100%', height: '100%', objectFit: 'cover' },
-  span: { fontSize: 64, fontWeight: 700, color: 'rgb(255 255 255 / 90%)' },
-  [mobile]: { height: 180, borderRadius: 12, span: { fontSize: 44 } },
+  span: { fontSize: mobileFontSize(64), fontWeight: 700, color: 'rgb(255 255 255 / 90%)' },
+  [mobile]: { height: 180, borderRadius: 12, span: { fontSize: mobileFontSize(44) } },
 });
 const RolePicker = styled.div({
   display: 'flex',

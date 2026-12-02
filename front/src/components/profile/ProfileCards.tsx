@@ -3,7 +3,7 @@ import Link from 'next/link';
 import styled from '@emotion/styled';
 import type { ReactNode } from 'react';
 import { Icon, Tag, Row, Stack, Muted, Wrap } from '@/components/common/Primitives';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 // GET /users/{id} 공개 프로필 응답의 부분 집합 — 서버 실데이터만 렌더한다.
@@ -88,7 +88,9 @@ export function Identity({ user, large = false }: { user?: ProfileUserData; larg
     <Row gap={24}>
       <Avatar large={large} />
       <Stack gap={8}>
-        <h2 style={{ fontSize: large ? 20 : 16 }}>{user?.name ?? '이름 없음'}</h2>
+        <h2 style={{ fontSize: large ? mobileFontSize(20) : mobileFontSize(16) }}>
+          {user?.name ?? '이름 없음'}
+        </h2>
         {subline ? <Muted>{subline}</Muted> : null}
       </Stack>
     </Row>
@@ -101,7 +103,12 @@ export function SkillStack({ skills = [], trailing }: { skills?: string[]; trail
       {skills.map((x) => (
         <span
           key={x}
-          style={{ background: c.gray100, borderRadius: 24, padding: '8px 16px', fontSize: 13 }}
+          style={{
+            background: c.gray100,
+            borderRadius: 24,
+            padding: '8px 16px',
+            fontSize: mobileFontSize(13),
+          }}
         >
           {x}
         </span>

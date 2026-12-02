@@ -8,7 +8,7 @@ import { generated } from '@semochal/api-client';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { useToast } from '@/components/common/Toast';
 import { Button, Muted, Row, Stack } from '@/components/common/Primitives';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useAuth } from '@/features/auth/AuthProvider';
 
@@ -170,7 +170,7 @@ export function OfferDetailPage() {
                 <Circle size={52} aria-hidden />
                 <Stack gap={3}>
                   <strong style={{ ...textStyle.h2_2 }}>{offer.sender?.name ?? '이름 없음'}</strong>
-                  <Muted style={{ fontSize: 12 }}>{received} 받음</Muted>
+                  <Muted style={{ fontSize: mobileFontSize(12) }}>{received} 받음</Muted>
                 </Stack>
               </Row>
               <Chip>{statusLabel[offer.status ?? ''] ?? offer.status}</Chip>
@@ -179,8 +179,8 @@ export function OfferDetailPage() {
               <Circle size={48} aria-hidden />
               <Stack gap={4}>
                 <strong style={{ ...textStyle.h2, color: c.gray900 }}>{teamTitle}</strong>
-                <Muted style={{ fontSize: 12 }}>{offer.team?.challengeTitle}</Muted>
-                <Muted style={{ fontSize: 11 }}>
+                <Muted style={{ fontSize: mobileFontSize(12) }}>{offer.team?.challengeTitle}</Muted>
+                <Muted style={{ fontSize: mobileFontSize(11) }}>
                   팀원 {offer.team?.memberCount}/{offer.team?.capacity}명
                   {offer.team?.status === 'recruiting' ? ' · 모집 중' : ' · 모집 마감'}
                 </Muted>
@@ -227,7 +227,9 @@ export function OfferDetailPage() {
             <strong style={{ ...textStyle.caption2, color: c.gray900 }}>
               수락하면 &lsquo;{teamTitle}&rsquo; 팀원으로 합류돼요
             </strong>
-            <Muted style={{ fontSize: 11 }}>거절해도 다른 팀의 제안은 계속 받을 수 있어요</Muted>
+            <Muted style={{ fontSize: mobileFontSize(11) }}>
+              거절해도 다른 팀의 제안은 계속 받을 수 있어요
+            </Muted>
           </Stack>
           <Row gap={8}>
             <Button tone="plain" disabled={respond.isPending} onClick={() => decide('rejected')}>

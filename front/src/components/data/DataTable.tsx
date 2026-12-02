@@ -95,7 +95,7 @@ const TableWrapper = styled.div`
 const Table = styled.table`
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: calc(14px + var(--mobile-font-bump, 0px));
 `;
 
 const Th = styled.th<{ sortable?: boolean }>`

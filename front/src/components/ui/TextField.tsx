@@ -16,7 +16,7 @@ const Wrapper = styled.label`
 `;
 
 const Label = styled.span`
-  font-size: 13px;
+  font-size: calc(13px + var(--mobile-font-bump, 0px));
   font-weight: 600;
   color: ${(p) => p.theme.colors.gray[700]};
 `;
@@ -25,7 +25,7 @@ const Input = styled.input<{ hasError?: boolean }>`
   padding: 10px 12px;
   border-radius: 8px;
   border: 0.5px solid ${(p) => (p.hasError ? p.theme.colors.red : p.theme.colors.gray[200])};
-  font-size: 15px;
+  font-size: calc(15px + var(--mobile-font-bump, 0px));
   background: ${(p) => p.theme.colors.gray[50]};
   outline: none;
 
@@ -36,7 +36,7 @@ const Input = styled.input<{ hasError?: boolean }>`
 `;
 
 const ErrorText = styled.span`
-  font-size: 12px;
+  font-size: calc(12px + var(--mobile-font-bump, 0px));
   color: ${(p) => p.theme.colors.red};
 `;
 

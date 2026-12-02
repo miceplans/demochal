@@ -3,7 +3,7 @@
 import { BizLink } from '@/components/biz/BizShell';
 import { Content } from '@/components/common/UserShell';
 import { Heading, Icon, Stack, Title } from '@/components/common/Primitives';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 // 다른 정보 페이지(LegalPageBody)와 동일한 문서형 구조: 제목 · 소개 · (불릿 제목 + 본문) 섹션.
@@ -50,7 +50,14 @@ export function AdvertisingProductsPage() {
   return (
     <Content>
       <Stack gap={24}>
-        <Title style={{ fontSize: 32, fontWeight: 700, lineHeight: 'normal', color: c.gray900 }}>
+        <Title
+          style={{
+            fontSize: mobileFontSize(32),
+            fontWeight: 700,
+            lineHeight: 'normal',
+            color: c.gray900,
+          }}
+        >
           광고 상품 안내
         </Title>
         <p style={{ ...textStyle.body, color: c.gray700, whiteSpace: 'pre-wrap' }}>

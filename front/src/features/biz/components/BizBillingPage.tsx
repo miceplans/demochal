@@ -18,7 +18,7 @@ import {
 } from '@/lib/payments-gate';
 import { apiErrorMessage } from '@/lib/api-error';
 import { won } from '@/data/biz-design';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -226,8 +226,8 @@ const SectionHeader = styled.div({
   justifyContent: 'space-between',
   gap: 16,
 });
-const TotalText = styled.span({ fontSize: 13, color: c.gray500 });
-const StatusText = styled.p({ margin: 0, fontSize: 14, color: c.gray500 });
+const TotalText = styled.span({ fontSize: mobileFontSize(13), color: c.gray500 });
+const StatusText = styled.p({ margin: 0, fontSize: mobileFontSize(14), color: c.gray500 });
 const PaymentList = styled.ul({
   width: '100%',
   margin: 0,

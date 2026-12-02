@@ -6,7 +6,7 @@ import styled from '@emotion/styled';
 import { UserShell, Logo } from '@/components/common/UserShell';
 import { Button, Icon, Stack, Chip, Wrap } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useUserStore } from '@/stores/useUserStore';
 import { invalidateAuth, needsOnboarding, useAuth } from '@/features/auth/AuthProvider';
@@ -67,7 +67,7 @@ export function LoginPage({ next = null }: { next?: string | null }) {
       <Login>
         <Stack gap={4} style={{ alignItems: 'center' }}>
           <Logo dot />
-          <p style={{ fontSize: 11 }}>세상의 모든 챌린지</p>
+          <p style={{ fontSize: mobileFontSize(11) }}>세상의 모든 챌린지</p>
         </Stack>
         <Stack gap={8}>
           {['Kakao', 'Google', 'Naver'].map((provider, i) => (
@@ -103,11 +103,11 @@ const Survey = styled.div({
 });
 const Choices = styled(Wrap)({
   gap: 8,
-  '& button': { borderRadius: 999, padding: '5px 10px', fontSize: 11 },
+  '& button': { borderRadius: 999, padding: '5px 10px', fontSize: mobileFontSize(11) },
   '& button[aria-pressed="true"]': { fontWeight: 600 },
   [mobile]: {
     gap: 6,
-    '& button': { padding: '7px 12px', fontSize: 12 },
+    '& button': { padding: '7px 12px', fontSize: mobileFontSize(12) },
   },
 });
 const CheckGrid = styled.div({
@@ -128,7 +128,7 @@ const CheckOption = styled.button({
   cursor: 'pointer',
   textAlign: 'left',
   ...textStyle.mBodyDetail,
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
   color: c.gray700,
   [mobile]: { padding: '8px 0', gap: 8, ...textStyle.mBodyDetail },
 });

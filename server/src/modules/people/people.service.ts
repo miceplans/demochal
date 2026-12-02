@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { files, users } from '../../db/schema.js';
+import { files, teamMembers, teams, users } from '../../db/schema.js';
 import { buildPublicFileUrl } from '../files/public-file-url.js';
 
 export interface PeopleFilters {
@@ -13,6 +13,13 @@ export interface PeopleFilters {
   /** 콤마 구분 지역 — 하나라도 일치하면 반환(OR, 정확 일치). */
   region?: string;
   /** 콤마 구분 기술스택 — 하나라도 보유하면 반환(OR). */
+  stack?: string;
+}
+
+/** 추천 페이지 조건 — 각각 콤마 구분, 모두 선택. */
+export interface RecommendCriteria {
+  position?: string;
+  region?: string;
   stack?: string;
 }
 
@@ -44,6 +51,10 @@ type CardRow = {
   awardHistory: unknown;
   profileImageFileId: string | null;
 };
+
+// 보는 사람이 팀장인 팀에 지원(pending)·초대(invited)됐거나 이미 합류(accepted)한 상태.
+// 카드에서 스카우트 버튼을 ghost로 낮추는 기준이다(거절된 행은 다시 스카우트할 수 있어 제외).
+const CONNECTED_MEMBER_STATUSES = ['pending', 'invited', 'accepted'];
 
 // 탈퇴·정지 계정과 본인은 목록·추천에서 제외한다.
 const visibleUserConditions = (viewerId: string) => [
@@ -79,21 +90,33 @@ export class PeopleService {
       .where(and(...conditions))
       .orderBy(filters.sort === 'name' ? asc(users.name) : desc(users.createdAt))
       .limit(200);
-    return this.toCards(rows);
+    return this.toCards(rows, viewerId);
   }
 
   /**
-   * "나와 맞는 사람 찾기": 본인 기술스택·지역과 겹치는 사용자를 점수순으로 추천한다.
+   * 팀원 추천. 조건(`criteria`)이 없으면 "나와 맞는 사람 찾기": 본인 기술스택·지역과 겹치는 순.
+   * 조건이 있으면(추천 페이지) 요청한 포지션·기술스택·지역과 하나 이상 일치하는 사람만 일치도순으로 돌려준다.
    * 최신 가입 200명만 후보로 점수화한다(소규모 가정 — 사용자가 늘면 SQL 점수화 + 인덱스로 교체).
    */
-  async recommended(viewerId: string, requestedLimit?: number) {
+  async recommended(viewerId: string, requestedLimit?: number, criteria: RecommendCriteria = {}) {
     const limit = Math.max(1, Math.min(20, Number.isFinite(requestedLimit) ? requestedLimit! : 3));
-    const [viewer] = await this.db
-      .select({ stacks: users.stacks, region: users.region })
-      .from(users)
-      .where(eq(users.id, viewerId))
-      .limit(1);
-    const myStacks = new Set((viewer?.stacks ?? []).map((stack) => stack.toLowerCase()));
+    const wantedPositions = new Set(splitList(criteria.position));
+    const wantedRegions = new Set(splitList(criteria.region));
+    const wantedStacks = splitList(criteria.stack);
+    const hasCriteria = wantedPositions.size + wantedRegions.size + wantedStacks.length > 0;
+
+    let targetStacks = wantedStacks;
+    let viewerRegion: string | null = null;
+    if (!hasCriteria) {
+      const [viewer] = await this.db
+        .select({ stacks: users.stacks, region: users.region })
+        .from(users)
+        .where(eq(users.id, viewerId))
+        .limit(1);
+      targetStacks = viewer?.stacks ?? [];
+      viewerRegion = viewer?.region ?? null;
+    }
+    const stackSet = new Set(targetStacks.map((stack) => stack.toLowerCase()));
 
     const rows = await this.db
       .select(CARD_COLUMNS)
@@ -104,16 +127,18 @@ export class PeopleService {
 
     const ranked = rows
       .map((row) => {
-        const shared = (row.stacks ?? []).filter((stack) => myStacks.has(stack.toLowerCase()));
+        const shared = (row.stacks ?? []).filter((stack) => stackSet.has(stack.toLowerCase()));
+        const regionMatch = hasCriteria
+          ? row.region !== null && wantedRegions.has(row.region)
+          : viewerRegion !== null && row.region === viewerRegion;
+        const positionMatch = row.position !== null && wantedPositions.has(row.position);
+        const match = shared.length * 10 + (positionMatch ? 20 : 0) + (regionMatch ? 5 : 0);
         const card = this.cardFlags(row.externalLinks, row.awardHistory);
         const score =
-          shared.length * 10 +
-          (viewer?.region && row.region === viewer.region ? 5 : 0) +
-          (card.hasGithub ? 2 : 0) +
-          (card.hasPortfolio ? 2 : 0) +
-          (card.hasAwards ? 1 : 0);
-        return { row, score };
+          match + (card.hasGithub ? 2 : 0) + (card.hasPortfolio ? 2 : 0) + (card.hasAwards ? 1 : 0);
+        return { row, match, score };
       })
+      .filter(({ match }) => !hasCriteria || match > 0)
       .sort(
         (left, right) =>
           right.score - left.score ||
@@ -121,7 +146,7 @@ export class PeopleService {
       )
       .slice(0, limit)
       .map(({ row }) => row);
-    return this.toCards(ranked);
+    return this.toCards(ranked, viewerId);
   }
 
   private cardFlags(externalLinks: unknown, awardHistory: unknown) {
@@ -140,19 +165,35 @@ export class PeopleService {
     };
   }
 
-  private async toCards(rows: CardRow[]) {
+  private async toCards(rows: CardRow[], viewerId: string) {
     // 프로필 사진은 files를 한 번에 조회해 붙인다(카드마다 조회하는 N+1 방지).
     const fileIds = rows.flatMap((row) => (row.profileImageFileId ? [row.profileImageFileId] : []));
-    const imageFiles =
+    const userIds = rows.map((row) => row.id);
+    const [imageFiles, connectedRows] = await Promise.all([
       fileIds.length > 0
-        ? await this.db.select().from(files).where(inArray(files.id, fileIds))
-        : [];
+        ? this.db.select().from(files).where(inArray(files.id, fileIds))
+        : Promise.resolve([]),
+      userIds.length > 0
+        ? this.db
+            .select({ userId: teamMembers.userId })
+            .from(teamMembers)
+            .where(
+              and(
+                inArray(teamMembers.userId, userIds),
+                inArray(teamMembers.status, CONNECTED_MEMBER_STATUSES),
+                sql`${teamMembers.teamId} in (select ${teams.id} from ${teams} where ${teams.leaderUserId} = ${viewerId})`,
+              ),
+            )
+        : Promise.resolve([]),
+    ]);
     const urlById = new Map(imageFiles.map((file) => [file.id, buildPublicFileUrl(file)]));
+    const connected = new Set(connectedRows.map((row) => row.userId));
 
     return rows.map(({ externalLinks, awardHistory, profileImageFileId, ...person }) => ({
       ...person,
       profileImageUrl: (profileImageFileId && urlById.get(profileImageFileId)) || null,
       ...this.cardFlags(externalLinks, awardHistory),
+      connectedToMyTeam: connected.has(person.id),
     }));
   }
 }

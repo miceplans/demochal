@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { adminMenu } from '@/data/admin-design';
 import { routeOf } from './AdminShell.logic';
@@ -91,7 +91,9 @@ function AdminSidebar() {
         <Avatar aria-hidden>{name.charAt(0)}</Avatar>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <strong style={{ ...textStyle.caption2, color: c.gray900 }}>{name}</strong>
-          <span style={{ fontSize: 11, fontWeight: 500, color: c.gray700 }}>{role}</span>
+          <span style={{ fontSize: mobileFontSize(11), fontWeight: 500, color: c.gray700 }}>
+            {role}
+          </span>
         </span>
         <LogoutButton type="button" onClick={logout}>
           로그아웃

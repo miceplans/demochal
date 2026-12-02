@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
 import styled from '@emotion/styled';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 const Dialog = styled.dialog<{ width: number }>(({ width }) => ({
   margin: 'auto',
   padding: 24,
@@ -52,7 +52,7 @@ export function Modal({
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <h2 style={{ fontSize: 16 }}>{title}</h2>
+        <h2 style={{ fontSize: mobileFontSize(16) }}>{title}</h2>
         {children}
       </div>
     </Dialog>

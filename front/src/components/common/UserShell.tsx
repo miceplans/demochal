@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
-import { colors as c, shadows as s, mobile } from '@/styles/design';
+import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { Icon, Row, MobileOnly, Input, Button } from './Primitives';
 import { useUserStore } from '@/stores/useUserStore';
@@ -92,7 +92,7 @@ const Nav = styled.nav({
   '& a': {
     padding: '8px 10px',
     ...textStyle.body,
-    fontSize: 16,
+    fontSize: mobileFontSize(16),
     color: c.gray700,
     borderRadius: 6,
     transition: 'background 0.15s ease, color 0.15s ease',
@@ -194,7 +194,7 @@ const MobileBackLink = styled(Link)({
   height: 44,
   marginLeft: -10,
   borderRadius: 6,
-  fontSize: 28,
+  fontSize: mobileFontSize(28),
   lineHeight: 1,
   color: c.gray900,
   transition: 'background 0.15s ease, transform 0.1s ease',
@@ -208,7 +208,7 @@ const MobileTitle = styled.h1({
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
   ...textStyle.h1_2,
-  fontSize: 18,
+  fontSize: mobileFontSize(18),
 });
 const Bottom = styled.nav({
   display: 'none',

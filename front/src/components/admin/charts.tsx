@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { colors as c, shadows } from '@/styles/design';
+import { colors as c, shadows, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { AdDailyStat, TrafficRange } from '@/data/admin-design';
 import { arcPath, trafficTop, TRAFFIC_TICK_COUNT } from './charts.logic';
@@ -43,7 +43,7 @@ function ChartTooltip({
         borderRadius: 6,
         padding: '8px 12px',
         color: c.white,
-        fontSize: 12,
+        fontSize: mobileFontSize(12),
         lineHeight: 1.6,
         boxShadow: shadows.card,
         whiteSpace: 'nowrap',
@@ -160,7 +160,7 @@ export function AdRatioChart({ value, ratio }: { value: string; ratio: number })
             right: 0,
             bottom: 0,
             textAlign: 'center',
-            fontSize: 52,
+            fontSize: mobileFontSize(52),
             fontWeight: 700,
             color: c.gray900,
           }}
@@ -184,7 +184,7 @@ const Legend = styled.span({
   display: 'inline-flex',
   alignItems: 'center',
   gap: 3,
-  fontSize: 11,
+  fontSize: mobileFontSize(11),
   color: c.gray900,
 });
 const LegendDot = styled('span', { shouldForwardProp: (prop) => prop !== 'color' })<{
@@ -294,7 +294,7 @@ export function TrafficChart({
             flexDirection: 'column-reverse',
             justifyContent: 'space-between',
             height,
-            fontSize: 9,
+            fontSize: mobileFontSize(9),
             color: c.gray900,
             textAlign: 'right',
           }}

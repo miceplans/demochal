@@ -1,15 +1,17 @@
 'use client';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { Button, Icon } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 // TODO: 카카오톡 공유는 Kakao JS SDK 앱 키가 필요해 보류 — https://developers.kakao.com/docs/latest/ko/kakaotalk-share/js
 interface ShareMenuProps {
   title: string;
+  /** 기본 '공유' 버튼 대신 쓸 트리거(화면별 디자인). 받은 open을 클릭 핸들러로 연결한다. */
+  renderTrigger?: (open: () => void) => ReactNode;
 }
 
 const Backdrop = styled.div({
@@ -41,7 +43,7 @@ const CloseButton = styled.button({
   border: 0,
   background: 'transparent',
   padding: 4,
-  fontSize: 24,
+  fontSize: mobileFontSize(24),
   lineHeight: 1,
   color: c.gray500,
   cursor: 'pointer',
@@ -78,7 +80,7 @@ const targetStyle = {
 } as const;
 const TargetButton = styled.button(targetStyle);
 const TargetLink = styled.a(targetStyle);
-export function ShareMenu({ title }: ShareMenuProps) {
+export function ShareMenu({ title, renderTrigger }: ShareMenuProps) {
   const toast = useToast();
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -137,10 +139,14 @@ export function ShareMenu({ title }: ShareMenuProps) {
 
   return (
     <>
-      <Button small tone="plain" aria-haspopup="dialog" onClick={openDialog}>
-        <Icon src="/assets/icons/share-ic.webp" size={14} alt="공유" />
-        공유
-      </Button>
+      {renderTrigger ? (
+        renderTrigger(openDialog)
+      ) : (
+        <Button small tone="plain" aria-haspopup="dialog" onClick={openDialog}>
+          <Icon src="/assets/icons/share-ic.webp" size={14} alt="공유" />
+          공유
+        </Button>
+      )}
       {open &&
         createPortal(
           <Backdrop

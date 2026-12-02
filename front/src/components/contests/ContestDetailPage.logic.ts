@@ -13,8 +13,33 @@ const splitPlainItems = (text: string) =>
         .replace(/ - (?=\S)/g, '\n- ')
         .trim();
 
-// 공고 포스터 크롭 썸네일 비율(등록 폼의 POSTER_THUMBNAIL_ASPECT와 동일) — 상세 포스터 슬롯도
-// 이 비율로 노출해 사용자가 자른 영역이 잘리지 않고 그대로 보이게 한다.
-const POSTER_ASPECT = '416 / 415';
+// '캘린더에 추가' — 접수 마감일(KST)을 종일 일정으로 채운 Google 캘린더 일정 만들기 링크.
+// dates는 종일 일정이면 YYYYMMDD/YYYYMMDD(종료일 미포함)로 넘긴다.
+// TODO: 공식 문서화된 파라미터가 아니므로 동작이 바뀌면 확인 — https://github.com/InteractionDesignFoundation/add-event-to-calendar-docs/blob/main/services/google.md
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const kstDate = (time: number) =>
+  new Date(time + KST_OFFSET_MS).toISOString().slice(0, 10).replace(/-/g, '');
+function buildGoogleCalendarUrl({
+  title,
+  endDate,
+  url,
+  period,
+}: {
+  title: string;
+  endDate: string;
+  url: string;
+  period: string;
+}) {
+  const end = new Date(endDate).getTime();
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `[접수 마감] ${title}`,
+    dates: `${kstDate(end)}/${kstDate(end + DAY_MS)}`,
+    details: [period && `접수기간 ${period}`, url].filter(Boolean).join('\n'),
+    ctz: 'Asia/Seoul',
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
 
-export { formatDate, formatDateTime, POSTER_ASPECT, splitPlainItems };
+export { buildGoogleCalendarUrl, formatDate, formatDateTime, splitPlainItems };

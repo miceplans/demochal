@@ -15,7 +15,7 @@ import {
 } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { ChallengeSearch } from '@/components/contests/ChallengeSearch';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useUserStore } from '@/stores/useUserStore';
 import { useToast } from '@/components/common/Toast';
@@ -49,7 +49,7 @@ export function StepLabel({
           background: completed ? c.primary : c.white,
           border: `0.5px solid ${c.primary}`,
           color: completed ? c.white : c.primary,
-          fontSize: 12,
+          fontSize: mobileFontSize(12),
         }}
       >
         {number}

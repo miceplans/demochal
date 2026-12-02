@@ -31,4 +31,6 @@ export interface PersonCard {
   hasGithub?: boolean;
   hasPortfolio?: boolean;
   hasAwards?: boolean;
+  /** 보는 사람이 팀장인 팀에 이미 지원(pending)·초대(invited)·합류(accepted)한 사람이면 true — 카드의 스카우트 버튼을 ghost로 표시한다. */
+  connectedToMyTeam?: boolean;
 }

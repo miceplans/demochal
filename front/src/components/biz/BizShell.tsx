@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
-import { colors as c, shadows as s, mobile } from '@/styles/design';
+import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { usePathname, useRouter } from 'next/navigation';
 import { generated } from '@semochal/api-client';
@@ -138,7 +138,7 @@ const HeaderJoin = styled(BizLink)({
   background: c.primary,
   color: c.white,
   ...textStyle.subtitle,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
   [mobile]: { width: 'auto', padding: '0 12px' },
 });
 const HeaderSignup = styled(BizLink)({
@@ -152,7 +152,7 @@ const HeaderSignup = styled(BizLink)({
   border: `0.5px solid ${c.gray200}`,
   color: c.gray900,
   ...textStyle.overline,
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
   [mobile]: { width: 'auto', padding: '0 12px' },
 });
 
@@ -328,7 +328,9 @@ export function BizSidebar() {
           </Avatar>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <strong style={{ ...textStyle.caption2, color: c.gray900 }}>{accountName}</strong>
-            <span style={{ fontSize: 11, fontWeight: 500, color: c.gray500 }}>{businessName}</span>
+            <span style={{ fontSize: mobileFontSize(11), fontWeight: 500, color: c.gray500 }}>
+              {businessName}
+            </span>
           </span>
         </AdminIdentity>
         <LogoutIcon type="button" onClick={logout} aria-label="로그아웃">
@@ -494,6 +496,6 @@ export const StatBox = styled.div({
   borderRadius: 12,
   minWidth: 0,
 });
-export const StatValue = styled.strong({ fontSize: 28, fontWeight: 700 });
+export const StatValue = styled.strong({ fontSize: mobileFontSize(28), fontWeight: 700 });
 export const Delta = styled.span({ ...textStyle.metaText, color: c.green });
 export const StatusTag = styled(BaseBadge)(textStyle.label);

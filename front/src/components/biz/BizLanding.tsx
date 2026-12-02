@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import styled from '@emotion/styled';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import {
   BizGlobalStyles,
@@ -38,7 +38,7 @@ const Join = styled(BizLink)({
   background: c.primary,
   color: c.white,
   ...textStyle.subtitle,
-  fontSize: 18,
+  fontSize: mobileFontSize(18),
 });
 const Consult = styled.button({
   display: 'flex',
@@ -50,7 +50,7 @@ const Consult = styled.button({
   background: c.white,
   border: `0.5px solid ${c.gray200}`,
   ...textStyle.overline,
-  fontSize: 17,
+  fontSize: mobileFontSize(17),
 });
 const FlowLabel = styled.span({ ...textStyle.overline, color: c.gray700 });
 const Intro = styled.section({
@@ -319,7 +319,9 @@ export function BizLanding() {
             <HeroTitle>쉬운 행사 관리</HeroTitle>
             <BrandRow>
               <Logo size={80} />
-              <span style={{ ...textStyle.display, fontSize: 48 }}>에서 시작해보세요!</span>
+              <span style={{ ...textStyle.display, fontSize: mobileFontSize(48) }}>
+                에서 시작해보세요!
+              </span>
             </BrandRow>
           </HeroCopy>
           <CtaRow data-reveal-item>

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import styled from '@emotion/styled';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
+import { PASS_RATE_EXPLORE_HREF } from './PeopleRecommendations';
 
 // Figma 1331:22665 — 사람찾기 목록 상단 배너 2개(팀원 추천 / 공모전 추천).
 // 배너 배경색은 이미지 소재에 맞춘 값이라 디자인 토큰에 없다.
@@ -42,13 +43,13 @@ const TeamTitle = styled.p({
   left: 26,
   top: 33,
   margin: 0,
-  fontSize: 32,
+  fontSize: mobileFontSize(32),
   fontWeight: 700,
   lineHeight: 'normal',
   color: '#000',
-  [mobile]: { left: 20, top: 24, fontSize: 22 },
+  [mobile]: { left: 20, top: 24, fontSize: mobileFontSize(22) },
 });
-const UseButton = styled.button({
+const UseButton = styled(Link)({
   position: 'absolute',
   left: 26,
   bottom: 24,
@@ -57,9 +58,10 @@ const UseButton = styled.button({
   borderRadius: 8,
   background: c.primary,
   color: c.white,
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   fontWeight: 600,
   lineHeight: 'normal',
+  textDecoration: 'none',
   '&:hover': { background: c.primaryHover },
   [mobile]: { left: 20, bottom: 16 },
 });
@@ -69,7 +71,7 @@ const ContestTitle = styled.p({
   right: 23,
   top: 17.5,
   margin: 0,
-  fontSize: 24,
+  fontSize: mobileFontSize(24),
   fontWeight: 700,
   lineHeight: 'normal',
   textAlign: 'right',
@@ -166,21 +168,10 @@ export function PeopleBanners() {
           <br />
           추천기능으로 찾아보세요
         </TeamTitle>
-        {/* 같은 페이지의 "나와 맞는 사람 찾기" 추천 영역(PeopleRecommendations)으로 스크롤한다. */}
-        <UseButton
-          type="button"
-          onClick={() =>
-            document.getElementById('recommended-people')?.scrollIntoView({
-              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                ? 'auto'
-                : 'smooth',
-            })
-          }
-        >
-          지금 사용하기
-        </UseButton>
+        {/* 조건을 골라 추천받는 전용 페이지(PeopleRecommendPage)로 이동한다. */}
+        <UseButton href="/people/recommend">지금 사용하기</UseButton>
       </TeamBanner>
-      <ContestBanner href="/explore" aria-label="합격 확률 높은 공모전 추천">
+      <ContestBanner href={PASS_RATE_EXPLORE_HREF} aria-label="합격 확률 높은 공모전 추천">
         <Layer style={{ left: -13, top: -717.5, width: 632, height: 1122, opacity: 0.12 }}>
           <Image
             src="/assets/people/banner-contest-bg.webp"

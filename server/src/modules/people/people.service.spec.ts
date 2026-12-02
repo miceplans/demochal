@@ -5,17 +5,24 @@ vi.mock('../files/public-file-url.js', () => ({
 
 import { PeopleService } from './people.service.js';
 
-function createDbStub(rows: unknown[], imageFiles: unknown[] = []) {
+function createDbStub(
+  rows: unknown[],
+  imageFiles: unknown[] = [],
+  connectedRows: { userId: string }[] = [],
+) {
   const limit = vi.fn().mockResolvedValue(rows);
   const orderBy = vi.fn().mockReturnValue({ limit });
   const where = vi.fn().mockReturnValue({ orderBy });
   const from = vi.fn().mockReturnValue({ where });
   const filesWhere = vi.fn().mockResolvedValue(imageFiles);
-  const select = vi
-    .fn()
-    .mockReturnValueOnce({ from })
-    .mockReturnValue({ from: vi.fn().mockReturnValue({ where: filesWhere }) });
-  return { db: { select }, where, orderBy, filesWhere };
+  const connectedWhere = vi.fn().mockResolvedValue(connectedRows);
+  const select = vi.fn().mockReturnValueOnce({ from });
+  // toCards: 프로필 사진(files) 조회는 사진이 있을 때만, 내 팀 지원·초대 조회는 항상 나간다.
+  if ((rows as { profileImageFileId?: string | null }[]).some((row) => row.profileImageFileId)) {
+    select.mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: filesWhere }) });
+  }
+  select.mockReturnValue({ from: vi.fn().mockReturnValue({ where: connectedWhere }) });
+  return { db: { select }, where, orderBy, filesWhere, connectedWhere };
 }
 
 describe('PeopleService.list', () => {
@@ -62,6 +69,7 @@ describe('PeopleService.list', () => {
       hasGithub: true,
       hasPortfolio: true,
       hasAwards: true,
+      connectedToMyTeam: false,
     });
     expect(result[1]).toMatchObject({
       profileImageUrl: null,
@@ -70,6 +78,33 @@ describe('PeopleService.list', () => {
       hasAwards: false,
     });
     expect(result[0]).not.toHaveProperty('externalLinks');
+  });
+
+  it('marks people who already applied to or were invited by my teams', async () => {
+    const person = (id: string) => ({
+      id,
+      name: id,
+      position: null,
+      region: null,
+      stacks: [],
+      externalLinks: [],
+      awardHistory: [],
+      profileImageFileId: null,
+    });
+    const { db, connectedWhere } = createDbStub(
+      [person('applied'), person('stranger')],
+      [],
+      [{ userId: 'applied' }],
+    );
+    const service = new PeopleService(db as any);
+
+    const result = await service.list({}, 'viewer');
+
+    expect(result.map((p) => [p.id, p.connectedToMyTeam])).toEqual([
+      ['applied', true],
+      ['stranger', false],
+    ]);
+    expect(connectedWhere).toHaveBeenCalledTimes(1);
   });
 
   it('does not grant the portfolio badge for links that did not request it', async () => {
@@ -140,11 +175,47 @@ describe('PeopleService.recommended', () => {
     const rowsQuery = {
       from: () => ({ where: () => ({ orderBy: () => ({ limit: rowsLimit }) }) }),
     };
-    const db = { select: vi.fn().mockReturnValueOnce(viewerQuery).mockReturnValueOnce(rowsQuery) };
+    const connectedQuery = { from: () => ({ where: () => Promise.resolve([]) }) };
+    const db = {
+      select: vi
+        .fn()
+        .mockReturnValueOnce(viewerQuery)
+        .mockReturnValueOnce(rowsQuery)
+        .mockReturnValueOnce(connectedQuery),
+    };
     const service = new PeopleService(db as any);
 
     const result = await service.recommended('viewer', 2);
 
     expect(result.map((p) => p.id)).toEqual(['a', 'b']);
+  });
+
+  it('ranks by requested position/stack/region and drops non-matching people', async () => {
+    const rowsLimit = vi
+      .fn()
+      .mockResolvedValue([
+        row('none', ['Go'], '서울'),
+        { ...row('pos', [], null), position: '디자이너' },
+        row('stack', ['figma'], '부산'),
+        row('region', [], '부산'),
+      ]);
+    const rowsQuery = {
+      from: () => ({ where: () => ({ orderBy: () => ({ limit: rowsLimit }) }) }),
+    };
+    const connectedQuery = { from: () => ({ where: () => Promise.resolve([]) }) };
+    // 조건이 있으면 내 프로필을 조회하지 않는다(목록 + 내 팀 연결 여부 = select 2회).
+    const db = {
+      select: vi.fn().mockReturnValueOnce(rowsQuery).mockReturnValueOnce(connectedQuery),
+    };
+    const service = new PeopleService(db as any);
+
+    const result = await service.recommended('viewer', 10, {
+      position: '디자이너',
+      stack: 'Figma',
+      region: '부산,대구',
+    });
+
+    expect(result.map((p) => p.id)).toEqual(['pos', 'stack', 'region']);
+    expect(db.select).toHaveBeenCalledTimes(2);
   });
 });

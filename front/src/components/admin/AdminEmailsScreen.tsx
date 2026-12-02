@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import {
   AdminInlineNotice,
@@ -621,7 +621,7 @@ const BackGlyph = styled.button({
   background: 'transparent',
   color: c.gray700,
   cursor: 'pointer',
-  fontSize: 28,
+  fontSize: mobileFontSize(28),
   lineHeight: 1,
 });
 const ToolRow = styled.div({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 });
@@ -647,7 +647,7 @@ const ListSummary = styled.span({
   alignSelf: 'center',
   marginLeft: 'auto',
   color: c.gray500,
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
 });
 const MailList = styled.ul({
   margin: 0,
@@ -698,7 +698,7 @@ const Sender = styled.span({
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   fontWeight: 'inherit',
   '@media (max-width: 700px)': { width: 'auto', flex: 1 },
 });
@@ -716,7 +716,7 @@ const Subject = styled.span({
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   fontWeight: 'inherit',
 });
 const Preview = styled.span({
@@ -725,7 +725,7 @@ const Preview = styled.span({
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
   color: c.gray500,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
   fontWeight: 400,
 });
 const AutomatedMessageBody = styled.pre({
@@ -733,13 +733,22 @@ const AutomatedMessageBody = styled.pre({
   padding: '0 16px 16px 38px',
   color: c.gray700,
   fontFamily: 'inherit',
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   lineHeight: 1.6,
   whiteSpace: 'pre-wrap',
   wordBreak: 'break-word',
 });
-const TypeTag = styled.span({ color: c.gray500, fontSize: 12, fontWeight: 400, flexShrink: 0 });
-const TimeCell = styled.span({ color: c.gray500, whiteSpace: 'nowrap', fontSize: 12 });
+const TypeTag = styled.span({
+  color: c.gray500,
+  fontSize: mobileFontSize(12),
+  fontWeight: 400,
+  flexShrink: 0,
+});
+const TimeCell = styled.span({
+  color: c.gray500,
+  whiteSpace: 'nowrap',
+  fontSize: mobileFontSize(12),
+});
 const TitleRow = styled.div({
   display: 'flex',
   alignItems: 'center',
@@ -781,7 +790,7 @@ const ComposeFooter = styled.div({
   gap: 12,
   marginTop: 2,
 });
-const CharacterCount = styled.span({ color: c.gray500, fontSize: 12 });
+const CharacterCount = styled.span({ color: c.gray500, fontSize: mobileFontSize(12) });
 const Detail = styled.section({
   border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
@@ -801,7 +810,7 @@ const Eyebrow = styled.span({
   display: 'block',
   marginBottom: 7,
   color: c.primary,
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
   fontWeight: 700,
 });
 const ThreadTitle = styled.h2({ margin: 0, color: c.gray900, ...textStyle.h3_2 });
@@ -811,7 +820,7 @@ const CustomerLine = styled.div({
   gap: 8,
   marginTop: 9,
   color: c.gray500,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
 });
 const CopyButton = styled.button({
   padding: 0,
@@ -819,7 +828,7 @@ const CopyButton = styled.button({
   background: 'transparent',
   color: c.primary,
   cursor: 'pointer',
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
 });
 const Timeline = styled.div({
   display: 'flex',
@@ -838,7 +847,7 @@ const MailHead = styled.div({
   gridTemplateColumns: 'max-content 1fr',
   gap: '6px 16px',
   marginBottom: 16,
-  fontSize: 13,
+  fontSize: mobileFontSize(13),
 });
 const HeadLabel = styled.span({ color: c.gray500 });
 const HeadValue = styled.span({
@@ -854,7 +863,7 @@ const DirectionTag = styled.span<{ outbound?: boolean }>(({ outbound }) => ({
   borderRadius: 999,
   background: outbound ? c.lightBlue : c.gray100,
   color: outbound ? c.primary : c.gray700,
-  fontSize: 11,
+  fontSize: mobileFontSize(11),
   fontWeight: 700,
   flexShrink: 0,
 }));
@@ -868,7 +877,7 @@ const AttachmentList = styled.ul({
   margin: '12px 0 0',
   paddingLeft: 18,
   color: c.gray500,
-  fontSize: 12,
+  fontSize: mobileFontSize(12),
 });
 const ReplyBox = styled.div({
   display: 'flex',

@@ -1,7 +1,7 @@
 'use client';
 
 import styled from '@emotion/styled';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { BizContent, PrimaryButton } from '@/components/biz/BizShell';
 import type { BizAdsController } from './useBizAdsController';
@@ -37,6 +37,6 @@ const SuccessIcon = styled.div({
   margin: '0 auto',
   background: '#e7f2ff',
   color: c.primary,
-  fontSize: 28,
+  fontSize: mobileFontSize(28),
   fontWeight: 700,
 });

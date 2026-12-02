@@ -7,7 +7,7 @@ import { generated } from '@semochal/api-client';
 import { LoadingState } from '@/components/common/LoadingState';
 import { BizContent, StatBox, useBizHref } from '@/components/biz/BizShell';
 import { apiErrorMessage } from '@/lib/api-error';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
@@ -140,7 +140,11 @@ const PageHeading = styled.h1({ margin: 0, ...textStyle.display, color: c.gray90
 const Stats = styled.div({ display: 'flex', gap: 24, flexWrap: 'wrap' });
 const Stat = styled(StatBox)({ flex: 1, border: 0, background: c.gray50 });
 const StatLabel = styled.span({ ...textStyle.caption, color: c.gray700 });
-const StatValue = styled.strong({ fontSize: 28, fontWeight: 700, color: c.gray900 });
+const StatValue = styled.strong({
+  fontSize: mobileFontSize(28),
+  fontWeight: 700,
+  color: c.gray900,
+});
 const SectionHeading = styled.h2({ margin: 0, ...textStyle.h1_2 });
 const List = styled.ul({
   listStyle: 'none',
@@ -190,7 +194,7 @@ const Count = styled.div({
   flexDirection: 'column',
   alignItems: 'center',
   gap: 2,
-  '& strong': { fontSize: 20, fontWeight: 700, color: c.gray900 },
+  '& strong': { fontSize: mobileFontSize(20), fontWeight: 700, color: c.gray900 },
   '& span': { ...textStyle.metaText, color: c.gray500 },
 });
 const Go = styled.span({

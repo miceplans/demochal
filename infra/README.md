@@ -91,6 +91,14 @@ ECS Exec에는 AWS CLI Session Manager Plugin이 필요합니다. task가 종료
 
 Grafana Cloud에서 발급한 external ID는 저장소나 `tfvars`에 기록하지 않습니다. apply를 실행하는 승인된 운영자 세션에서 `TF_VAR_grafana_external_id` 환경변수로만 제공하고, apply 후 `terraform output -raw grafana_cloudwatch_role_arn`의 ARN을 Grafana Cloud CloudWatch integration에 등록합니다. external ID는 IAM trust policy의 일부이므로 Terraform state에는 포함될 수 있습니다. state backend와 state를 읽을 수 있는 IAM principal은 승인된 운영자로 제한합니다. Terraform은 Grafana Labs AWS account에만 이 역할을 assume하도록 제한하며, trust policy의 external ID 조건도 함께 검증합니다.
 
+### 서비스 지표 대시보드 (유저 수 등)
+
+워커의 `BusinessMetricsService`(`server/src/modules/metrics/`)가 5분마다 DB를 집계해 CloudWatch 커스텀 메트릭 네임스페이스 `Semochall/<environment>`로 올립니다(`BUSINESS_METRICS_NAMESPACE`, 워커 task role의 `cloudwatch:PutMetricData`는 이 네임스페이스로 제한). 지표는 개인정보 없는 집계 숫자뿐입니다: 전체/개인/기관/정지/탈퇴 회원 수, 최근 24시간 신규 가입·제출물·순매출, 인증 기관, 게시 중 챌린지, 누적 제출물. RDS는 private subnet이라 Grafana가 DB를 직접 조회하지 않습니다.
+
+1. apply 후 다음 배포로 워커가 새 task definition을 쓰면 지표가 올라옵니다(`aws cloudwatch list-metrics --namespace Semochall/staging`).
+2. Grafana Cloud의 CloudWatch 데이터소스(위 integration 역할)에서 Dashboards → Import로 `infra/grafana/business-metrics-dashboard.json`을 가져오고, 상단 `환경` 변수로 staging/production을 고릅니다. Grafana Cloud AWS Observability 앱의 수집(scrape) job을 쓰는 경우 custom namespace에 `Semochall/<environment>`를 추가합니다.
+3. 비용: 커스텀 메트릭 11개 × 환경 수만큼 월 메트릭 요금이 붙습니다. https://aws.amazon.com/cloudwatch/pricing/
+
 ECS task는 NAT Gateway 비용을 피하기 위해 public subnet에서 public IP를 사용합니다. API의 인바운드는 ALB security group만 허용하며 worker와 migrate task에는 인바운드가 없습니다. RDS는 private subnet 및 ECS task(API/worker/migrate) security group에서만 접근됩니다. 비용 최소화를 위해 API task 1개(0.25 vCPU/0.5 GB), worker 1개(큐 소비·주기 스캔용 상시 최소치), RDS `db.t4g.micro` 20 GiB·1일 백업, CloudWatch 7일 보존입니다. ECR은 `test-` 태그 이미지 2개, `deploy-` 태그 이미지 10개를 보존합니다(4단계 참고).
 
 ### 서비스성 이메일 (SES)

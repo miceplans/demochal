@@ -8,8 +8,18 @@ export class PeopleController {
   constructor(private readonly peopleService: PeopleService) {}
 
   @Get('recommended')
-  recommended(@CurrentUser() user: AuthenticatedUser, @Query('limit') limit?: string) {
-    return this.peopleService.recommended(user.id, limit ? Number(limit) : undefined);
+  recommended(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('limit') limit?: string,
+    @Query('position') position?: string,
+    @Query('region') region?: string,
+    @Query('stack') stack?: string,
+  ) {
+    return this.peopleService.recommended(user.id, limit ? Number(limit) : undefined, {
+      position,
+      region,
+      stack,
+    });
   }
 
   @Get()
