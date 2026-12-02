@@ -45,12 +45,21 @@ const siteJsonLd = {
       alternateName: ['세모챌 공모전', '공모전 사이트 세모챌', 'semochall'],
       description: SITE_DESCRIPTION,
       inLanguage: 'ko-KR',
+      publisher: { '@id': `${ORIGIN}/#organization` },
+      // 사이트 내 검색(/explore?q=) — 검색 결과의 사이트링크 검색창 후보로 쓰인다.
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: { '@type': 'EntryPoint', urlTemplate: `${ORIGIN}/explore?q={search_term_string}` },
+        'query-input': 'required name=search_term_string',
+      },
     },
     {
       '@type': 'Organization',
       '@id': `${ORIGIN}/#organization`,
       name: SITE_NAME,
       url: ORIGIN,
+      logo: `${ORIGIN}/assets/SEMO.png`,
+      sameAs: ['https://www.instagram.com/miceplans/'],
     },
   ],
 };

@@ -8,6 +8,7 @@ import { htmlToSingleLine } from '@/lib/plain-text';
 import { pageMetadata } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
 import { loadPublishedChallenge } from './load-challenge';
+import { contestMetaDescription } from './meta-description';
 
 type Challenge = NonNullable<Awaited<ReturnType<typeof loadPublishedChallenge>>>;
 
@@ -19,12 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const challenge = await loadPublishedChallenge(id);
   if (!challenge) return { robots: { index: false, follow: false } };
-  // 상세 안내는 서식 HTML로 저장되므로 태그를 걷어낸 평문으로 요약한다.
-  const summary = htmlToSingleLine(challenge.summary ?? challenge.description ?? '');
-  const description = `${challenge.title} - ${summary || '공모전 일정·자격·시상 정보'}`.slice(
-    0,
-    150,
-  );
+  const description = contestMetaDescription(challenge);
   const base = pageMetadata({
     title: `${challenge.title} - 공모전 정보`,
     description,
@@ -67,6 +63,24 @@ export default async function Page({ params }: Props) {
   const { state, renderedAt } = await loadDetailQueries(id, challenge);
   return (
     <HydrationBoundary state={state}>
+      {challenge && (
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: '홈', item: ORIGIN },
+              { '@type': 'ListItem', position: 2, name: '공모전 찾기', item: `${ORIGIN}/explore` },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: challenge.title,
+                item: `${ORIGIN}/contests/${id}`,
+              },
+            ],
+          }}
+        />
+      )}
       {challenge?.eventStartDate && (
         <JsonLd
           data={{

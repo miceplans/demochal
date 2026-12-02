@@ -206,7 +206,7 @@ const EmptyStateWrapper = styled.div({
   },
   '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
 });
-export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
+export function SectionHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
   return (
     <Row style={{ justifyContent: 'space-between' }}>
       <SectionHeading>{title}</SectionHeading>
