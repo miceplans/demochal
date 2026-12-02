@@ -26,11 +26,14 @@ import {
   isPushConfigured,
   parseNotificationPushPayload,
 } from './modules/notifications/push/web-push-config.js';
+import { BusinessMetricsService } from './modules/metrics/business-metrics.service.js';
 
 const CHALLENGE_SCAN_INTERVAL_MS = 60 * 60 * 1000;
 const REFUND_PENDING_SCAN_INTERVAL_MS = 10 * 60 * 1000;
 const KCP_APPROVAL_SCAN_INTERVAL_MS = 5 * 60 * 1000;
 const VERIFICATION_DOCUMENT_RETENTION_SCAN_INTERVAL_MS = 60 * 60 * 1000;
+// Grafana가 CloudWatch 커스텀 메트릭을 5분 해상도로 보므로 같은 주기로 올린다.
+const BUSINESS_METRICS_INTERVAL_MS = 5 * 60 * 1000;
 // Outbox rows are relayed by their own loop, not between long polls, so a new
 // email job reaches SQS within this delay instead of a full poll cycle.
 const OUTBOX_RELAY_INTERVAL_MS = 2000;
@@ -131,6 +134,23 @@ async function bootstrap() {
       logger,
     ),
   ];
+
+  if (env.businessMetricsNamespace) {
+    const businessMetrics = app.get(BusinessMetricsService);
+    // 유저 수 등 서비스 지표를 CloudWatch로 올린다 → Grafana 대시보드
+    // (infra/grafana/business-metrics-dashboard.json).
+    loops.push(
+      runPeriodic(
+        'Business metrics publish',
+        BUSINESS_METRICS_INTERVAL_MS,
+        async () => {
+          await businessMetrics.publish();
+        },
+        signal,
+        logger,
+      ),
+    );
+  }
 
   const relays: (() => Promise<void>)[] = [];
 

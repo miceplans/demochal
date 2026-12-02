@@ -46,6 +46,10 @@ const envSchema = z
     SQS_EMAILS_QUEUE_URL: z.string().default(''),
     SQS_INBOUND_EMAILS_QUEUE_URL: z.string().default(''),
 
+    // 서비스 지표(유저 수 등)를 올릴 CloudWatch 네임스페이스. Grafana가 이 네임스페이스를 읽는다.
+    // 비우면(로컬 개발) 워커가 지표를 올리지 않는다.
+    BUSINESS_METRICS_NAMESPACE: z.string().default(''),
+
     // Web Push(VAPID). 셋 다 있어야 켜진다 — 비우면 구독 API는 비활성 안내를 내리고 발송 outbox도 쌓지 않는다.
     // 키 생성: `npx web-push generate-vapid-keys`. https://datatracker.ietf.org/doc/html/rfc8292
     VAPID_PUBLIC_KEY: z.string().default(''),
@@ -209,6 +213,7 @@ export const env = {
   sesSupportFromEmail: raw.SES_SUPPORT_FROM_EMAIL,
   sqsEmailsQueueUrl: raw.SQS_EMAILS_QUEUE_URL,
   sqsInboundEmailsQueueUrl: raw.SQS_INBOUND_EMAILS_QUEUE_URL,
+  businessMetricsNamespace: raw.BUSINESS_METRICS_NAMESPACE,
   vapidPublicKey: raw.VAPID_PUBLIC_KEY,
   vapidPrivateKey: raw.VAPID_PRIVATE_KEY,
   vapidSubject: raw.VAPID_SUBJECT,
