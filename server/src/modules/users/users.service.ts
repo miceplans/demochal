@@ -77,10 +77,6 @@ export class UsersService {
   }
 
   /**
-   * 포트폴리오 뱃지 승인은 관리자만 줄 수 있다. 같은 URL이 이미 승인돼 있던 링크만 승인을 유지하고,
-   * 새로 신청하거나 URL이 바뀐 링크는 신청 중(pending)으로 저장한다. GitHub 링크는 신청 대상이 아니다.
-   */
-  /**
    * 수상·활동 뱃지(AWARD_BADGE_LABELS)는 관리자의 인증서 승인으로만 부여된다.
    * 이미 가진 것만 유지(삭제는 허용)하고, 새로 보낸 라벨은 버린다.
    */
@@ -101,6 +97,10 @@ export class UsersService {
     );
   }
 
+  /**
+   * 포트폴리오 뱃지 승인은 관리자만 줄 수 있다. 같은 URL이 이미 승인돼 있던 링크만 승인을 유지하고,
+   * 새로 신청하거나 URL이 바뀐 링크는 신청 중(pending)으로 저장한다. GitHub 링크는 신청 대상이 아니다.
+   */
   private async sanitizeExternalLinks(
     tx: Pick<Database, 'select'>,
     userId: string,
