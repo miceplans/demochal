@@ -361,12 +361,21 @@ export function BizFooter({ logoSize = 31 }: { logoSize?: number }) {
     <FooterBox>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <Logo size={logoSize} mono />
-        <nav style={{ display: 'flex', gap: 12, color: c.gray900 }}>
+        <nav
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            gap: 12,
+            color: c.gray900,
+          }}
+        >
           <Link href={hrefOf('/privacy')}>개인정보처리방침</Link>
           <Link href={hrefOf('/terms')}>이용약관</Link>
           <Link href={hrefOf('/advertising')}>광고 운영정책</Link>
           <Link href={hrefOf('/advertising/products')}>상품 설명</Link>
           <Link href={hrefOf('/refund-policy')}>환불 정책</Link>
+          <Link href={hrefOf('/business-info-consent')}>기관회원 정보 수집·이용 동의</Link>
         </nav>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>

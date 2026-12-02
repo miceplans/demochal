@@ -33,7 +33,19 @@ const LEGAL_DOCS = {
 
 export type LegalKind = keyof typeof LEGAL_DOCS;
 
-export function LegalPageBody({ kind }: { kind: LegalKind }) {
+export const legalTitle = (kind: LegalKind) => LEGAL_DOCS[kind].title;
+
+/**
+ * 약관 문서 본문(제목·서문·조항). 페이지(LegalPageBody)와 가입 동의 팝업이 함께 쓴다.
+ * 팝업은 헤더에 제목이 있으므로 `hideTitle`로 문서 제목을 뺀다.
+ */
+export function LegalDocument({
+  kind,
+  hideTitle = false,
+}: {
+  kind: LegalKind;
+  hideTitle?: boolean;
+}) {
   const paragraphs = (legalCopy as Record<LegalCopyKey, string[]>)[LEGAL_DOCS[kind].copyKey];
   // Data shape: [title, intro, heading, body?, heading, body?, ...] — a heading
   // (조/장) isn't always followed by a body: chapter dividers like "제1장 총칙"
@@ -41,22 +53,28 @@ export function LegalPageBody({ kind }: { kind: LegalKind }) {
   const [title, intro, ...articles] = paragraphs;
   const sections = buildLegalSections(articles);
   return (
+    <Stack gap={24}>
+      {!hideTitle && <LegalTitle>{title}</LegalTitle>}
+      <LegalIntro>{intro}</LegalIntro>
+      {sections.map((s, i) => (
+        <section key={i}>
+          <LegalHeading chapter={s.isChapter}>
+            {!s.isChapter && (
+              <Icon src="/assets/icons/bullet-icon.webp" width={8} height={23} alt="" />
+            )}
+            {s.heading}
+          </LegalHeading>
+          {s.body && <LegalBody>{s.body}</LegalBody>}
+        </section>
+      ))}
+    </Stack>
+  );
+}
+
+export function LegalPageBody({ kind }: { kind: LegalKind }) {
+  return (
     <Content>
-      <Stack gap={24}>
-        <LegalTitle>{title}</LegalTitle>
-        <LegalIntro>{intro}</LegalIntro>
-        {sections.map((s, i) => (
-          <section key={i}>
-            <LegalHeading chapter={s.isChapter}>
-              {!s.isChapter && (
-                <Icon src="/assets/icons/bullet-icon.webp" width={8} height={23} alt="" />
-              )}
-              {s.heading}
-            </LegalHeading>
-            {s.body && <LegalBody>{s.body}</LegalBody>}
-          </section>
-        ))}
-      </Stack>
+      <LegalDocument kind={kind} />
     </Content>
   );
 }

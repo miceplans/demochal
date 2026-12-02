@@ -24,4 +24,5 @@ export const RegisterBodyAgreementsItem = {
   terms: 'terms',
   privacy: 'privacy',
   business: 'business',
+  marketing: 'marketing',
 } as const;

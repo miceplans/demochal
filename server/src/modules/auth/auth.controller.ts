@@ -34,6 +34,7 @@ import { JwtAuthGuard, type AuthenticatedUser } from './jwt-auth.guard.js';
 import { WithdrawAccountDto } from './dto/withdraw-account.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LOGIN_NEXT_COOKIE_NAME, sanitizeNextPath } from './next-path.js';
+import { needsTermsAgreement } from '../users/terms-agreements.js';
 
 const GOOGLE_STATE_COOKIE_NAME = 'semochal_google_oauth_state';
 const GOOGLE_STATE_COOKIE_OPTIONS = {
@@ -477,14 +478,21 @@ export class AuthController {
     }
   }
 
-  /** Only a null survey is incomplete; otherwise return to the page from `?next=`. */
-  private postLoginUrl(user: { onboardingSurvey: unknown }, request: Request, response: Response) {
+  /**
+   * 필수 약관 미동의 → 동의 화면, null 설문 → 온보딩, 그 외에는 `?next=`로 돌아간다.
+   */
+  private postLoginUrl(
+    user: { onboardingSurvey: unknown; role?: string | null; termsAgreements?: unknown },
+    request: Request,
+    response: Response,
+  ) {
     const raw = request.headers.cookie
       ?.split(';')
       .map((value) => value.trim())
       .find((value) => value.startsWith(`${LOGIN_NEXT_COOKIE_NAME}=`))
       ?.slice(LOGIN_NEXT_COOKIE_NAME.length + 1);
     response.clearCookie(LOGIN_NEXT_COOKIE_NAME, { path: '/' });
+    if (needsTermsAgreement(user)) return this.frontendUrl('/onboarding/agreements');
     if (user.onboardingSurvey === null) return this.frontendUrl('/onboarding/activity');
     let next: string | null = null;
     try {

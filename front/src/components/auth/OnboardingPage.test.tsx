@@ -24,7 +24,10 @@ const mocks = vi.hoisted(() => {
       isFetchedAfterMount: true,
       isFetching: false,
       isError: false,
-      data: { status: 200, data: { onboardingSurvey: null } },
+      data: {
+        status: 200,
+        data: { onboardingSurvey: null, termsAgreements: { terms: 'now', privacy: 'now' } },
+      },
     },
     MockApiError,
     mutate: vi.fn(() => m.onSuccess?.()),
@@ -73,6 +76,21 @@ describe('OnboardingPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useUserStore.setState({ survey: {} });
+  });
+
+  it('sends a member without the required agreements to the agreements step first', async () => {
+    const original = mocks.authResult;
+    mocks.authResult = {
+      ...original,
+      data: { status: 200, data: { onboardingSurvey: null, termsAgreements: null } },
+    } as unknown as typeof original;
+    try {
+      await renderOnboarding('activity');
+      expect(mocks.replace).toHaveBeenCalledWith('/onboarding/agreements');
+      expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
+    } finally {
+      mocks.authResult = original;
+    }
   });
 
   it('toggles an interest chip and enables the next button only when selected', async () => {

@@ -155,6 +155,9 @@ describe('BizFooter 정책 링크', () => {
     expect(screen.getByRole('link', { name: '환불 정책' }).getAttribute('href')).toBe(
       '/biz/refund-policy',
     );
+    expect(
+      screen.getByRole('link', { name: '기관회원 정보 수집·이용 동의' }).getAttribute('href'),
+    ).toBe('/biz/business-info-consent');
   });
 });
 

@@ -4,6 +4,7 @@ import { generated } from '@semochal/api-client';
 import { OnboardingGate } from './OnboardingGate';
 
 const replace = vi.fn();
+const AGREED = { terms: '2026-12-02T00:00:00.000Z', privacy: '2026-12-02T00:00:00.000Z' };
 let pathname = '/';
 
 vi.mock('@/features/auth/AuthProvider', () => import('@/test/auth-mock'));
@@ -31,8 +32,22 @@ describe('OnboardingGate', () => {
 
   afterEach(() => cleanup());
 
+  it('필수 약관에 동의하지 않은 일반 회원은 설문보다 먼저 약관 동의로 보낸다', () => {
+    mockMe({ role: 'user', onboardingSurvey: null, termsAgreements: { terms: 'now' } });
+    render(<OnboardingGate>내용</OnboardingGate>);
+    expect(replace).toHaveBeenCalledWith('/onboarding/agreements');
+    expect(screen.queryByText('내용')).toBeNull();
+  });
+
+  it('새 동의 문서 페이지는 동의 전에도 볼 수 있다', () => {
+    pathname = '/privacy-consent';
+    mockMe({ role: 'user', onboardingSurvey: null, termsAgreements: null });
+    render(<OnboardingGate>내용</OnboardingGate>);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('설문을 마치지 않은 일반 회원은 온보딩으로 보낸다', () => {
-    mockMe({ role: 'user', onboardingSurvey: null });
+    mockMe({ role: 'user', onboardingSurvey: null, termsAgreements: AGREED });
     render(<OnboardingGate>내용</OnboardingGate>);
     expect(replace).toHaveBeenCalledWith('/onboarding/activity');
     expect(screen.queryByText('내용')).toBeNull();
@@ -45,7 +60,7 @@ describe('OnboardingGate', () => {
   });
 
   it('설문을 마친 회원은 그대로 둔다', () => {
-    mockMe({ role: 'user', onboardingSurvey: { activity: [] } });
+    mockMe({ role: 'user', onboardingSurvey: { activity: [] }, termsAgreements: AGREED });
     render(<OnboardingGate>내용</OnboardingGate>);
     expect(replace).not.toHaveBeenCalled();
     expect(screen.getByText('내용')).toBeTruthy();

@@ -270,11 +270,13 @@ export function Footer() {
     <FooterBox>
       <Row style={{ justifyContent: 'space-between' }}>
         <Logo dot mono />
-        <Row style={{ color: c.gray900 }}>
+        <Row style={{ color: c.gray900, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Link href="/privacy">개인정보처리방침</Link>
           <Link href="/terms">이용약관</Link>
           <Link href="/youth">청소년 보호 정책</Link>
           <Link href="/refund-policy">환불 정책</Link>
+          <Link href="/privacy-consent">개인정보 수집·이용 동의</Link>
+          <Link href="/marketing-consent">마케팅 정보 수신 동의</Link>
         </Row>
       </Row>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>

@@ -10,7 +10,13 @@ import { fetchJson } from '../../common/http/fetch-json.js';
 
 vi.mock('../../common/http/fetch-json.js', () => ({ fetchJson: vi.fn() }));
 
-const user = { id: 'user-1', email: 'member@semochal.kr', name: '회원', role: 'user' };
+const user = {
+  id: 'user-1',
+  email: 'member@semochal.kr',
+  name: '회원',
+  role: 'user',
+  termsAgreements: { terms: '2026-12-02T00:00:00.000Z', privacy: '2026-12-02T00:00:00.000Z' },
+};
 const testPassword = ['test', 'password'].join('-');
 
 function response() {
@@ -418,6 +424,25 @@ describe('AuthController Kakao callback', () => {
     });
     expect(res.cookie).toHaveBeenCalledWith(AUTH_COOKIE_NAME, 'signed.jwt', authCookieOptions);
     expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/onboarding/activity');
+  });
+
+  it('sends a member who has not agreed to the required terms to the agreements step', async () => {
+    const { controller, service, mockedFetchJson, request, state } = await setup();
+    service.loginWithKakao.mockResolvedValue({
+      accessToken: 'signed.jwt',
+      user: { ...user, onboardingSurvey: true, termsAgreements: { terms: '2026-12-02' } },
+    });
+    mockKakaoResponses(mockedFetchJson, {
+      email: 'Member@Kakao.com',
+      is_email_valid: true,
+      is_email_verified: true,
+      profile: { nickname: '카카오회원' },
+    });
+    const res = response();
+
+    await controller.kakaoCallback('kakao--code', state, undefined, request, res);
+
+    expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/onboarding/agreements');
   });
 
   it('does not send an existing user with a false survey value back to onboarding', async () => {

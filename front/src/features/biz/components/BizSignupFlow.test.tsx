@@ -59,6 +59,20 @@ vi.mock('@semochal/api-client', () => ({
   },
 }));
 
+// 약관은 전문 팝업에서 `동의합니다`를 눌러야 체크된다(jsdom은 스크롤 높이가 0이라 바로 활성화).
+async function agreeAll(user: ReturnType<typeof userEvent.setup>) {
+  for (const box of Array.from(document.querySelectorAll('input[type="checkbox"]'))) {
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: '동의합니다' }));
+  }
+}
+function agreeAllSync() {
+  for (const box of Array.from(document.querySelectorAll('input[type="checkbox"]'))) {
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: '동의합니다' }));
+  }
+}
+
 function renderSignup() {
   return render(
     <ThemeProvider theme={theme}>
@@ -88,54 +102,90 @@ describe('BizSignupFlow', () => {
     expect(screen.getByRole('link', { name: '로그인' }).getAttribute('href')).toBe('/biz/login');
   });
 
-  it('renders the consent items as links to the BIZ legal pages', () => {
+  it('opens each consent document in a dialog instead of leaving the signup page', async () => {
+    const user = userEvent.setup();
     renderSignup();
 
-    expect(screen.getByRole('link', { name: '이용약관 동의' }).getAttribute('href')).toBe(
-      '/biz/terms',
-    );
-    expect(screen.getByRole('link', { name: '개인정보처리방침 동의' }).getAttribute('href')).toBe(
-      '/biz/privacy',
-    );
-    expect(screen.getByRole('link', { name: '사업자 이용정보 동의' }).getAttribute('href')).toBe(
-      '/biz/business-info-consent',
-    );
+    await user.click(screen.getByRole('button', { name: '이용약관 동의' }));
+    expect(screen.getByRole('dialog', { name: '이용약관' })).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+
+    await user.click(screen.getByRole('button', { name: '개인정보처리방침 동의' }));
+    expect(screen.getByRole('dialog', { name: '개인정보처리방침' })).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+
+    await user.click(screen.getByRole('button', { name: '사업자 이용정보 동의' }));
+    expect(screen.getByRole('dialog', { name: '기관회원 정보 수집·이용 동의' })).not.toBeNull();
   });
 
-  it('does not toggle the checkbox when a consent link is clicked', async () => {
+  it('does not check an unread agreement — clicking it opens the document first', async () => {
     const user = userEvent.setup();
-    const { container } = renderSignup();
+    renderSignup();
 
-    await user.click(screen.getByRole('link', { name: '이용약관 동의' }));
-
-    const box = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
-    const next = screen.getByRole('button', { name: '다음' }) as HTMLButtonElement;
+    const box = screen.getByRole('checkbox', { name: '이용약관 동의' }) as HTMLInputElement;
+    await user.click(box);
     expect(box.checked).toBe(false);
-    expect(next.disabled).toBe(true);
+    expect(screen.getByRole('dialog', { name: '이용약관' })).not.toBeNull();
+
+    // 닫기만 하면 체크되지 않는다.
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+    expect(box.checked).toBe(false);
+
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: '동의합니다' }));
+    expect(box.checked).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps 동의합니다 disabled until the document is scrolled to the end', async () => {
+    const user = userEvent.setup();
+    const heights = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('aria-label') === '약관 전문' ? 2000 : 0;
+      });
+    const client = vi
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('aria-label') === '약관 전문' ? 500 : 0;
+      });
+    try {
+      renderSignup();
+      await user.click(screen.getByRole('checkbox', { name: '이용약관 동의' }));
+      const agree = screen.getByRole('button', { name: '동의합니다' }) as HTMLButtonElement;
+      expect(agree.disabled).toBe(true);
+
+      const scroller = screen.getByLabelText('약관 전문');
+      scroller.scrollTop = 1500;
+      fireEvent.scroll(scroller);
+      expect(agree.disabled).toBe(false);
+    } finally {
+      heights.mockRestore();
+      client.mockRestore();
+    }
   });
 
   it('keeps the next button disabled until all three agreements are checked', async () => {
     const user = userEvent.setup();
-    const { container } = renderSignup();
+    renderSignup();
 
-    const agreementBoxes = container.querySelectorAll('input[type="checkbox"]');
-    await user.click(agreementBoxes[0]);
-    await user.click(agreementBoxes[1]);
-    expect((screen.getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled).toBe(true);
-    await user.click(agreementBoxes[2]);
-    expect((screen.getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    const next = () => screen.getByRole('button', { name: '다음' }) as HTMLButtonElement;
+    const boxes = screen.getAllByRole('checkbox');
+    for (const box of boxes.slice(0, 2)) {
+      await user.click(box);
+      await user.click(screen.getByRole('button', { name: '동의합니다' }));
+    }
+    expect(next().disabled).toBe(true);
+    await user.click(boxes[2]!);
+    await user.click(screen.getByRole('button', { name: '동의합니다' }));
+    expect(next().disabled).toBe(false);
   });
 
   it('applies the BIZ landing reveal animation when entering the next step', async () => {
     const user = userEvent.setup();
-    const { container } = renderSignup();
+    renderSignup();
 
-    const agreementBoxes = container.querySelectorAll('input[type="checkbox"]');
-    await user.click(agreementBoxes[0]);
-    await user.click(agreementBoxes[1]);
-    await user.click(agreementBoxes[2]);
+    await agreeAll(user);
     await user.click(screen.getByRole('button', { name: '다음' }));
 
     expect(screen.getByText('성함을 입력해주세요')).not.toBeNull();
@@ -159,10 +209,7 @@ describe('BizSignupFlow', () => {
   });
 
   async function advanceToBusinessInfo(user: ReturnType<typeof userEvent.setup>) {
-    const agreementBoxes = document.querySelectorAll('input[type="checkbox"]');
-    await user.click(agreementBoxes[0]!);
-    await user.click(agreementBoxes[1]!);
-    await user.click(agreementBoxes[2]!);
+    await agreeAll(user);
     await user.click(screen.getByRole('button', { name: '다음' }));
 
     await user.type(document.querySelector('input[name="name"]')!, '기업 담당자');
@@ -320,10 +367,7 @@ describe('BizSignupFlow', () => {
     const user = userEvent.setup();
     const { container } = renderSignup();
 
-    const agreementBoxes = container.querySelectorAll('input[type="checkbox"]');
-    await user.click(agreementBoxes[0]);
-    await user.click(agreementBoxes[1]);
-    await user.click(agreementBoxes[2]);
+    await agreeAll(user);
     await user.click(screen.getByRole('button', { name: '다음' }));
 
     const setValue = async (name: string, value: string) => {
@@ -434,10 +478,7 @@ describe('BizSignupFlow', () => {
       vi.useFakeTimers();
       try {
         renderSignup();
-        const agreementBoxes = document.querySelectorAll('input[type="checkbox"]');
-        fireEvent.click(agreementBoxes[0]!);
-        fireEvent.click(agreementBoxes[1]!);
-        fireEvent.click(agreementBoxes[2]!);
+        agreeAllSync();
         fireEvent.click(screen.getByRole('button', { name: '다음' }));
 
         fireEvent.change(document.querySelector('input[name="name"]')!, {

@@ -2,11 +2,23 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { needsOnboarding, useAuth } from '@/features/auth/AuthProvider';
+import { needsOnboarding, needsTermsAgreement, useAuth } from '@/features/auth/AuthProvider';
 
 const ONBOARDING_PATH = '/onboarding/activity';
-// 인증·온보딩 자체와 약관/안내 페이지는 설문 전에도 볼 수 있어야 한다.
-const EXEMPT_PREFIXES = ['/onboarding', '/login', '/auth', '/terms', '/privacy', '/youth', '/biz'];
+const AGREEMENTS_PATH = '/onboarding/agreements';
+// 인증·온보딩 자체와 약관/안내 페이지는 동의·설문 전에도 볼 수 있어야 한다.
+const EXEMPT_PREFIXES = [
+  '/onboarding',
+  '/login',
+  '/auth',
+  '/terms',
+  '/privacy',
+  '/privacy-consent',
+  '/marketing-consent',
+  '/refund-policy',
+  '/youth',
+  '/biz',
+];
 
 function isExempt(pathname: string | null): boolean {
   if (!pathname) return true;
@@ -14,8 +26,9 @@ function isExempt(pathname: string | null): boolean {
 }
 
 /**
- * 온보딩 설문을 마치지 않은 일반 회원이 서비스에 들어오면 설문 화면으로 보낸다.
- * 서버의 onboardingSurvey(null = 미완료)가 기준이며(needsOnboarding), 기업·관리자 계정과
+ * 필수 약관에 동의하지 않은 일반 회원은 약관 동의 화면으로, 온보딩 설문을 마치지 않은 회원은
+ * 설문 화면으로 보낸다. 서버의 termsAgreements(needsTermsAgreement)와
+ * onboardingSurvey(null = 미완료, needsOnboarding)가 기준이며, 기업·관리자 계정과
  * 비로그인 방문자는 건드리지 않는다.
  */
 export function OnboardingGate({ children }: { children: ReactNode }) {
@@ -23,11 +36,19 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, isFetching } = useAuth();
   // 설문 직후엔 캐시가 아직 onboardingSurvey: null이라, 무효화 refetch가 끝나기 전엔 판단하지 않는다.
-  const redirect = !isExempt(pathname) && !isFetching && needsOnboarding(user);
+  const target =
+    isExempt(pathname) || isFetching
+      ? null
+      : needsTermsAgreement(user)
+        ? AGREEMENTS_PATH
+        : needsOnboarding(user)
+          ? ONBOARDING_PATH
+          : null;
+  const redirect = target !== null;
 
   useEffect(() => {
-    if (redirect) router.replace(ONBOARDING_PATH);
-  }, [redirect, router]);
+    if (target) router.replace(target);
+  }, [target, router]);
 
   // 미완료가 확정되면 이동하는 동안 대상 페이지 내용을 보여주지 않는다.
   if (redirect) return null;

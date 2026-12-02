@@ -4,6 +4,7 @@ import { JwtAuthGuard, type AuthenticatedUser } from '../auth/jwt-auth.guard.js'
 import { UsersService } from './users.service.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { SaveOnboardingSurveyDto } from './dto/save-onboarding-survey.dto.js';
+import { SaveTermsAgreementsDto } from './dto/save-terms-agreements.dto.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard)
@@ -27,5 +28,10 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.usersService.saveOnboardingSurvey(user.id, dto);
+  }
+
+  @Put('me/agreements')
+  saveTermsAgreements(@Body() dto: SaveTermsAgreementsDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.saveTermsAgreements(user.id, dto.agreements);
   }
 }

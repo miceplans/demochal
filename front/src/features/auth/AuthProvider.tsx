@@ -39,6 +39,21 @@ function isUnauthenticatedError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403);
 }
 
+/** 서비스 이용 전 반드시 동의해야 하는 약관 키(서버 REQUIRED_MEMBER_TERMS_KEYS와 같다). */
+export const REQUIRED_TERMS_KEYS = ['terms', 'privacy'] as const;
+
+/**
+ * 일반회원이 필수 약관에 아직 동의하지 않았는지 — 서버 User.termsAgreements 기준.
+ * 기업 계정은 기관 가입 화면에서 동의하고, 관리자는 대상이 아니다.
+ */
+export function needsTermsAgreement(
+  user: Pick<AuthUser, 'role' | 'termsAgreements'> | undefined,
+): boolean {
+  if (user === undefined || user.role === 'business' || user.role === 'admin') return false;
+  const agreed = user.termsAgreements ?? {};
+  return REQUIRED_TERMS_KEYS.some((key) => !agreed[key]);
+}
+
 /**
  * 온보딩 설문 완료 여부의 유일한 기준 — 서버 User.onboardingSurvey(null = 미완료).
  * 기업·관리자 계정은 설문 대상이 아니다.

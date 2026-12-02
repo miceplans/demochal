@@ -120,7 +120,7 @@ paths:
                   description: 로그인 아이디 (이메일 대신 로그인 가능)
                 agreements:
                   type: array
-                  items: { type: string, enum: [terms, privacy, business] }
+                  items: { type: string, enum: [terms, privacy, business, marketing] }
                   description: 동의한 약관 키 (동의 시각과 함께 저장)
       responses:
         '201':
@@ -735,6 +735,35 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409':
           description: 이미 온보딩 설문을 완료한 사용자
+  /users/me/agreements:
+    put:
+      tags: [Users]
+      summary: 가입 약관 동의 저장
+      operationId: saveTermsAgreements
+      x-impl-status: implemented
+      description: |
+        일반회원 가입 동의 화면에서 받은 약관 동의를 기록한다. 필수(terms, privacy)가 빠지면 400.
+        이미 동의한 키의 최초 동의 시각은 유지한다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agreements]
+              properties:
+                agreements:
+                  type: array
+                  uniqueItems: true
+                  items: { type: string, enum: [terms, privacy, marketing] }
+      responses:
+        '200':
+          description: 저장 완료 — 갱신된 사용자
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { description: 필수 약관 미동의 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 
   # ---------------------------------------------------------------- Challenges
   /challenges:
@@ -4047,6 +4076,11 @@ components:
           allOf: [{ $ref: '#/components/schemas/OnboardingSurvey' }]
           nullable: true
           description: 온보딩 설문 응답. null이면 아직 설문을 완료하지 않은 첫 가입 사용자.
+        termsAgreements:
+          type: object
+          nullable: true
+          additionalProperties: { type: string, format: date-time }
+          description: 약관 키(terms | privacy | business | marketing) → 동의 시각. 일반회원은 terms·privacy가 없으면 동의 화면으로 보낸다.
     LoginResponse:
       oneOf:
         - $ref: '#/components/schemas/LoginSessionResponse'
