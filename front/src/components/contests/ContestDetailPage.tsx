@@ -310,14 +310,26 @@ export function ContestDetailPage({
               {posterUrl ? <img src={posterUrl} alt="" /> : <span>{detail.title.slice(0, 1)}</span>}
             </div>
             <div className="intro-body">
-              <div className="heading">
-                <IntroTitle title={detail.title}>{detail.title}</IntroTitle>
-                {/* 주최가 등록 기업이면 그 기업의 공개 프로필로 연결한다. */}
-                {challenge.businessId ? (
-                  <OrgLink href={`/businesses/${challenge.businessId}`}>{detail.org}</OrgLink>
-                ) : (
-                  <span className="org">{detail.org}</span>
-                )}
+              <div className="heading-row">
+                <div className="heading">
+                  <IntroTitle title={detail.title}>{detail.title}</IntroTitle>
+                  {/* 주최가 등록 기업이면 그 기업의 공개 프로필로 연결한다. */}
+                  {challenge.businessId ? (
+                    <OrgLink href={`/businesses/${challenge.businessId}`}>{detail.org}</OrgLink>
+                  ) : (
+                    <span className="org">{detail.org}</span>
+                  )}
+                </div>
+                {/* 공유·신고는 세로 점(⋮) 메뉴 안에 둔다. 공유 다이얼로그 상태는 ShareMenu가 유지한다. */}
+                <ShareMenu
+                  title={detail.title}
+                  renderTrigger={(openShare) => (
+                    <ContestMoreMenu
+                      onShare={openShare}
+                      reportHref={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
+                    />
+                  )}
+                />
               </div>
               <div className="meta">
                 <dl className="facts">
@@ -371,16 +383,6 @@ export function ContestDetailPage({
                       <span aria-hidden="true">{formatCount(challenge.bookmarkCount)}</span>
                     </DetailStat>
                   )}
-                  {/* 공유·신고는 세로 점(⋮) 메뉴 안에 둔다. 공유 다이얼로그 상태는 ShareMenu가 유지한다. */}
-                  <ShareMenu
-                    title={detail.title}
-                    renderTrigger={(openShare) => (
-                      <ContestMoreMenu
-                        onShare={openShare}
-                        reportHref={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
-                      />
-                    )}
-                  />
                 </div>
               </div>
             </div>
@@ -613,7 +615,15 @@ const Intro = styled.div({
     flexDirection: 'column',
     justifyContent: 'space-between',
   },
-  '.heading': { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 },
+  // Figma 1744:8902 — 제목 블록과 오른쪽 위 세로 점(⋮) 메뉴를 양 끝에 둔다.
+  '.heading-row': {
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    minWidth: 0,
+  },
+  '.heading': { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, flex: 1 },
   '.org': { ...textStyle.body, color: c.gray700 },
   '.meta': { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 },
   '.facts': {

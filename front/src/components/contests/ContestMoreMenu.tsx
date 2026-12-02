@@ -12,7 +12,7 @@ interface ContestMoreMenuProps {
   reportHref: string;
 }
 
-/** 공모전 상세 상단 세로 점(⋮) 버튼 — 누르면 공유·신고 메뉴를 펼친다. */
+/** 공모전 상세 헤더 오른쪽 위 세로 점(⋮) 버튼 — 누르면 공유·신고 메뉴를 펼친다. */
 export function ContestMoreMenu({ onShare, reportHref }: ContestMoreMenuProps) {
   const menuId = useId();
   const [open, setOpen] = useState(false);
@@ -44,11 +44,7 @@ export function ContestMoreMenu({ onShare, reportHref }: ContestMoreMenuProps) {
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <svg width={14} height={14} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-          <circle cx="12" cy="5" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="12" cy="19" r="2" />
-        </svg>
+        <Icon src="/assets/icons/more-vertical.svg" size={24} alt="" />
       </Trigger>
       {open && (
         <Menu id={menuId} role="menu">
@@ -75,18 +71,17 @@ export function ContestMoreMenu({ onShare, reportHref }: ContestMoreMenuProps) {
 }
 
 const Root = styled.div({ position: 'relative', display: 'inline-flex' });
+// Figma 1744:8869 — 헤더 오른쪽 위 24×24 세로 점 아이콘(테두리·배경 없음).
 const Trigger = styled.button({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  boxSizing: 'border-box',
-  width: 26,
-  height: 26,
+  width: 24,
+  height: 24,
   padding: 0,
-  borderRadius: 8,
-  border: `0.5px solid ${c.gray100}`,
-  background: c.white,
-  color: c.gray700,
+  border: 0,
+  borderRadius: 4,
+  background: 'transparent',
   cursor: 'pointer',
   transition: 'background 0.15s ease',
   '&:hover, &[aria-expanded="true"]': { background: c.gray50 },
