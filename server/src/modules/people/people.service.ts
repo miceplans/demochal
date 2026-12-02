@@ -16,6 +16,13 @@ export interface PeopleFilters {
   stack?: string;
 }
 
+/** 추천 페이지 조건 — 각각 콤마 구분, 모두 선택. */
+export interface RecommendCriteria {
+  position?: string;
+  region?: string;
+  stack?: string;
+}
+
 const splitList = (value?: string) =>
   (value ?? '')
     .split(',')
@@ -83,17 +90,29 @@ export class PeopleService {
   }
 
   /**
-   * "나와 맞는 사람 찾기": 본인 기술스택·지역과 겹치는 사용자를 점수순으로 추천한다.
+   * 팀원 추천. 조건(`criteria`)이 없으면 "나와 맞는 사람 찾기": 본인 기술스택·지역과 겹치는 순.
+   * 조건이 있으면(추천 페이지) 요청한 포지션·기술스택·지역과 하나 이상 일치하는 사람만 일치도순으로 돌려준다.
    * 최신 가입 200명만 후보로 점수화한다(소규모 가정 — 사용자가 늘면 SQL 점수화 + 인덱스로 교체).
    */
-  async recommended(viewerId: string, requestedLimit?: number) {
+  async recommended(viewerId: string, requestedLimit?: number, criteria: RecommendCriteria = {}) {
     const limit = Math.max(1, Math.min(20, Number.isFinite(requestedLimit) ? requestedLimit! : 3));
-    const [viewer] = await this.db
-      .select({ stacks: users.stacks, region: users.region })
-      .from(users)
-      .where(eq(users.id, viewerId))
-      .limit(1);
-    const myStacks = new Set((viewer?.stacks ?? []).map((stack) => stack.toLowerCase()));
+    const wantedPositions = new Set(splitList(criteria.position));
+    const wantedRegions = new Set(splitList(criteria.region));
+    const wantedStacks = splitList(criteria.stack);
+    const hasCriteria = wantedPositions.size + wantedRegions.size + wantedStacks.length > 0;
+
+    let targetStacks = wantedStacks;
+    let viewerRegion: string | null = null;
+    if (!hasCriteria) {
+      const [viewer] = await this.db
+        .select({ stacks: users.stacks, region: users.region })
+        .from(users)
+        .where(eq(users.id, viewerId))
+        .limit(1);
+      targetStacks = viewer?.stacks ?? [];
+      viewerRegion = viewer?.region ?? null;
+    }
+    const stackSet = new Set(targetStacks.map((stack) => stack.toLowerCase()));
 
     const rows = await this.db
       .select(CARD_COLUMNS)
@@ -104,16 +123,18 @@ export class PeopleService {
 
     const ranked = rows
       .map((row) => {
-        const shared = (row.stacks ?? []).filter((stack) => myStacks.has(stack.toLowerCase()));
+        const shared = (row.stacks ?? []).filter((stack) => stackSet.has(stack.toLowerCase()));
+        const regionMatch = hasCriteria
+          ? row.region !== null && wantedRegions.has(row.region)
+          : viewerRegion !== null && row.region === viewerRegion;
+        const positionMatch = row.position !== null && wantedPositions.has(row.position);
+        const match = shared.length * 10 + (positionMatch ? 20 : 0) + (regionMatch ? 5 : 0);
         const card = this.cardFlags(row.externalLinks, row.awardHistory);
         const score =
-          shared.length * 10 +
-          (viewer?.region && row.region === viewer.region ? 5 : 0) +
-          (card.hasGithub ? 2 : 0) +
-          (card.hasPortfolio ? 2 : 0) +
-          (card.hasAwards ? 1 : 0);
-        return { row, score };
+          match + (card.hasGithub ? 2 : 0) + (card.hasPortfolio ? 2 : 0) + (card.hasAwards ? 1 : 0);
+        return { row, match, score };
       })
+      .filter(({ match }) => !hasCriteria || match > 0)
       .sort(
         (left, right) =>
           right.score - left.score ||

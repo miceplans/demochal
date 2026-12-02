@@ -48,7 +48,7 @@ const TeamTitle = styled.p({
   color: '#000',
   [mobile]: { left: 20, top: 24, fontSize: 22 },
 });
-const UseButton = styled.button({
+const UseButton = styled(Link)({
   position: 'absolute',
   left: 26,
   bottom: 24,
@@ -60,6 +60,7 @@ const UseButton = styled.button({
   fontSize: 14,
   fontWeight: 600,
   lineHeight: 'normal',
+  textDecoration: 'none',
   '&:hover': { background: c.primaryHover },
   [mobile]: { left: 20, bottom: 16 },
 });
@@ -166,19 +167,8 @@ export function PeopleBanners() {
           <br />
           추천기능으로 찾아보세요
         </TeamTitle>
-        {/* 같은 페이지의 "나와 맞는 사람 찾기" 추천 영역(PeopleRecommendations)으로 스크롤한다. */}
-        <UseButton
-          type="button"
-          onClick={() =>
-            document.getElementById('recommended-people')?.scrollIntoView({
-              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                ? 'auto'
-                : 'smooth',
-            })
-          }
-        >
-          지금 사용하기
-        </UseButton>
+        {/* 조건을 골라 추천받는 전용 페이지(PeopleRecommendPage)로 이동한다. */}
+        <UseButton href="/people/recommend">지금 사용하기</UseButton>
       </TeamBanner>
       <ContestBanner href="/explore" aria-label="합격 확률 높은 공모전 추천">
         <Layer style={{ left: -13, top: -717.5, width: 632, height: 1122, opacity: 0.12 }}>

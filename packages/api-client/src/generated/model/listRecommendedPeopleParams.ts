@@ -23,4 +23,7 @@ export type ListRecommendedPeopleParams = {
  * @maximum 20
  */
 limit?: number;
+position?: string;
+region?: string;
+stack?: string;
 };

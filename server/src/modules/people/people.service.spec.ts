@@ -147,4 +147,30 @@ describe('PeopleService.recommended', () => {
 
     expect(result.map((p) => p.id)).toEqual(['a', 'b']);
   });
+
+  it('ranks by requested position/stack/region and drops non-matching people', async () => {
+    const rowsLimit = vi
+      .fn()
+      .mockResolvedValue([
+        row('none', ['Go'], '서울'),
+        { ...row('pos', [], null), position: '디자이너' },
+        row('stack', ['figma'], '부산'),
+        row('region', [], '부산'),
+      ]);
+    const rowsQuery = {
+      from: () => ({ where: () => ({ orderBy: () => ({ limit: rowsLimit }) }) }),
+    };
+    // 조건이 있으면 내 프로필을 조회하지 않는다(select 1회).
+    const db = { select: vi.fn().mockReturnValueOnce(rowsQuery) };
+    const service = new PeopleService(db as any);
+
+    const result = await service.recommended('viewer', 10, {
+      position: '디자이너',
+      stack: 'Figma',
+      region: '부산,대구',
+    });
+
+    expect(result.map((p) => p.id)).toEqual(['pos', 'stack', 'region']);
+    expect(db.select).toHaveBeenCalledTimes(1);
+  });
 });
