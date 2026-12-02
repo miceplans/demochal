@@ -32,24 +32,24 @@ export const AWARD_BADGE_GROUPS: AwardBadgeGroup[] = [
       { label: '장려상', image: image('encouragement'), category: 'award' },
       { label: '금상', image: image('gold'), category: 'award' },
       { label: '은상', image: image('silver'), category: 'award' },
-      { label: '동상', category: 'award' },
+      { label: '동상', image: image('bronze'), category: 'award' },
     ],
   },
   {
     group: '특별상',
     badges: [
-      { label: '관객상', category: 'award' },
-      { label: '심사위원 특별상', category: 'award' },
-      { label: 'MVP', category: 'award' },
+      { label: '관객상', image: image('audience'), category: 'award' },
+      { label: '심사위원 특별상', image: image('jury-special'), category: 'award' },
+      { label: 'MVP', image: image('mvp'), category: 'award' },
     ],
   },
   {
     group: '진출·선정',
     badges: [
-      { label: '본선 진출', category: 'participation' },
+      { label: '본선 진출', image: image('main-round'), category: 'participation' },
       { label: '결선 진출', category: 'participation' },
-      { label: '전시 선정', category: 'participation' },
-      { label: '공식 상영', category: 'participation' },
+      { label: '전시 선정', image: image('exhibition'), category: 'participation' },
+      { label: '공식 상영', image: image('screening'), category: 'participation' },
     ],
   },
   {
