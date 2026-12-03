@@ -6,7 +6,12 @@ import type { Application } from '@semochal/api-client';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { ApplicationAnswerList } from './ApplicationAnswers';
-import { GhostButton, EVALUATION_LABEL, STATUS_LABEL } from './ApplicationTable';
+import {
+  GhostButton,
+  EVALUATION_LABEL,
+  STATUS_LABEL,
+  applicationTeamLabel,
+} from './ApplicationTable';
 
 /** 선택한 신청서의 응답을 오른쪽 사이드 패널로 보여주고, 전체화면으로 넓혀 볼 수 있다. */
 export function ApplicationResponsePanel({
@@ -28,7 +33,7 @@ export function ApplicationResponsePanel({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [fullscreen, onClose]);
 
-  const team = application.teammates.join(', ') || application.role || '—';
+  const team = applicationTeamLabel(application);
   return (
     <Panel
       role="complementary"
@@ -39,7 +44,7 @@ export function ApplicationResponsePanel({
       <Header>
         <div style={{ minWidth: 0 }}>
           <Title>{team}</Title>
-          <Meta>신청자 {application.userId.slice(0, 8)}</Meta>
+          <Meta>신청자 {application.applicantName || '—'}</Meta>
         </div>
         <Actions>
           <GhostButton type="button" onClick={() => setFullscreen((value) => !value)}>

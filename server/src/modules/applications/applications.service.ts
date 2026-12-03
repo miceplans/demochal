@@ -7,7 +7,16 @@ import {
 } from '@nestjs/common';
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { DRIZZLE, type Database, type DbTx } from '../../db/drizzle.provider.js';
-import { applications, businesses, challenges, files, orders } from '../../db/schema.js';
+import {
+  applications,
+  businesses,
+  challenges,
+  files,
+  orders,
+  teamMembers,
+  teams,
+  users,
+} from '../../db/schema.js';
 import type { ApplyChallengeDto } from './dto/apply-challenge.dto.js';
 import type { UpdateApplicationDto } from './dto/update-application.dto.js';
 import { effectiveApplicationCondition } from './effective-application.js';
@@ -216,15 +225,62 @@ export class ApplicationsService {
     if (filters.challengeId) conditions.push(eq(applications.challengeId, filters.challengeId));
     if (filters.status) conditions.push(eq(applications.status, filters.status));
     const rows = await this.db
-      .select({ application: applications, challengeTitle: challenges.title })
+      .select({
+        application: applications,
+        challengeTitle: challenges.title,
+        applicantName: users.name,
+      })
       .from(applications)
       .innerJoin(challenges, eq(applications.challengeId, challenges.id))
       .innerJoin(businesses, eq(challenges.businessId, businesses.id))
+      .innerJoin(users, eq(applications.userId, users.id))
       .where(and(...conditions, effectiveApplicationCondition))
       .orderBy(desc(applications.createdAt))
       .limit(100);
+    const teamNames = await this.teamNamesFor(
+      rows.map(({ application }) => ({
+        challengeId: application.challengeId,
+        userId: application.userId,
+      })),
+    );
     // 여러 공고의 지원서를 한 표로 볼 때 행사명 열을 그릴 수 있게 챌린지 제목을 함께 남긴다.
-    return rows.map(({ application, challengeTitle }) => ({ ...application, challengeTitle }));
+    // 신청자명·팀명은 지원서 관리 표에 실제 값으로 보여주기 위해 함께 내려준다(제3자 제공 동의 범위).
+    return rows.map(({ application, challengeTitle, applicantName }) => ({
+      ...application,
+      challengeTitle,
+      applicantName: applicantName ?? undefined,
+      teamName: teamNames.get(`${application.challengeId}:${application.userId}`),
+    }));
+  }
+
+  // 같은 챌린지에서 신청자가 팀장이거나 수락된 팀원인 팀의 이름. 팀장 팀을 우선한다.
+  private async teamNamesFor(pairs: { challengeId: string; userId: string }[]) {
+    const names = new Map<string, string>();
+    if (pairs.length === 0) return names;
+    const challengeIds = [...new Set(pairs.map((pair) => pair.challengeId))];
+    const userIds = [...new Set(pairs.map((pair) => pair.userId))];
+    const led = await this.db
+      .select({ challengeId: teams.challengeId, userId: teams.leaderUserId, title: teams.title })
+      .from(teams)
+      .where(and(inArray(teams.challengeId, challengeIds), inArray(teams.leaderUserId, userIds)))
+      .orderBy(desc(teams.createdAt));
+    const joined = await this.db
+      .select({ challengeId: teams.challengeId, userId: teamMembers.userId, title: teams.title })
+      .from(teamMembers)
+      .innerJoin(teams, eq(teamMembers.teamId, teams.id))
+      .where(
+        and(
+          inArray(teams.challengeId, challengeIds),
+          inArray(teamMembers.userId, userIds),
+          eq(teamMembers.status, 'accepted'),
+        ),
+      )
+      .orderBy(desc(teamMembers.createdAt));
+    for (const row of [...led, ...joined]) {
+      const key = `${row.challengeId}:${row.userId}`;
+      if (!names.has(key)) names.set(key, row.title);
+    }
+    return names;
   }
 
   // Visible to the applicant themselves, or to the business that owns the challenge.

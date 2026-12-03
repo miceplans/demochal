@@ -700,3 +700,62 @@ describe('ApplicationsService.update', () => {
     expect(db.update).not.toHaveBeenCalled();
   });
 });
+
+describe('ApplicationsService.listForBusinessOwner', () => {
+  it('returns applicant name and team name for the managed application table', async () => {
+    const appRows = [
+      {
+        application: { id: 'app-1', challengeId: 'challenge-1', userId: 'user-1' },
+        challengeTitle: '2026 AI 챌린지',
+        applicantName: '홍길동',
+      },
+      {
+        application: { id: 'app-2', challengeId: 'challenge-1', userId: 'user-2' },
+        challengeTitle: '2026 AI 챌린지',
+        applicantName: null,
+      },
+    ];
+    const ledTeams = [{ challengeId: 'challenge-1', userId: 'user-1', title: '세모팀' }];
+    const joinedTeams = [
+      { challengeId: 'challenge-1', userId: 'user-1', title: '다른팀' },
+      { challengeId: 'challenge-1', userId: 'user-2', title: '네모팀' },
+    ];
+    const chain = (result: unknown) => {
+      const target: Record<string, unknown> = {};
+      for (const key of ['from', 'innerJoin', 'where']) target[key] = vi.fn(() => target);
+      target.orderBy = vi.fn(() =>
+        Object.assign(Promise.resolve(result), { limit: vi.fn().mockResolvedValue(result) }),
+      );
+      return target;
+    };
+    const db: any = {
+      select: vi
+        .fn()
+        .mockReturnValueOnce(chain(appRows))
+        .mockReturnValueOnce(chain(ledTeams))
+        .mockReturnValueOnce(chain(joinedTeams)),
+    };
+    const service = new ApplicationsService(db, { create: vi.fn() } as never);
+
+    const result = await service.listForBusinessOwner('owner-1', { challengeId: 'challenge-1' });
+
+    expect(result).toEqual([
+      {
+        id: 'app-1',
+        challengeId: 'challenge-1',
+        userId: 'user-1',
+        challengeTitle: '2026 AI 챌린지',
+        applicantName: '홍길동',
+        teamName: '세모팀',
+      },
+      {
+        id: 'app-2',
+        challengeId: 'challenge-1',
+        userId: 'user-2',
+        challengeTitle: '2026 AI 챌린지',
+        applicantName: undefined,
+        teamName: '네모팀',
+      },
+    ]);
+  });
+});

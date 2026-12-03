@@ -96,7 +96,7 @@ const DeltaText = styled.span<{ negative?: boolean }>(({ negative }) => ({
   color: negative ? c.red : c.green,
 }));
 
-const BillingRow = styled.div({ display: 'flex', alignItems: 'flex-end', gap: 32 });
+const BillingRow = styled.div({ display: 'flex', alignItems: 'flex-start', gap: 32 });
 const Column = styled.div({ display: 'flex', flexDirection: 'column', gap: 32 });
 const MoreLink = styled(BizLink)({ ...textStyle.caption, color: c.gray500 });
 const PaymentList = styled.ul({

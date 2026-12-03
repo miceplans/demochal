@@ -25,6 +25,11 @@ export const EVALUATION_LABEL: Record<Application['evaluation'], string> = {
   fail: '불합격',
 };
 
+/** 팀명 열 — 서버가 내려준 실제 팀 이름이 없으면 신청서에 적은 팀원 구성·역할로 대신한다. */
+export function applicationTeamLabel(row: Application) {
+  return row.teamName || row.teammates.join(', ') || row.role || '—';
+}
+
 const STATUS_OPTIONS: DropdownOption[] = (
   ['submitted', 'reviewing', 'needs_revision', 'accepted', 'rejected'] as const
 ).map((value) => ({ value, label: STATUS_LABEL[value] }));
@@ -110,8 +115,8 @@ export function ApplicationTable({
         <Fragment key={row.id}>
           <Row>
             {challengeTitleOf && <Cell w={200}>{challengeTitleOf(row)}</Cell>}
-            <Cell w={150}>{row.teammates.join(', ') || row.role || '—'}</Cell>
-            <Cell w={150}>{row.userId.slice(0, 8)}</Cell>
+            <Cell w={150}>{applicationTeamLabel(row)}</Cell>
+            <Cell w={150}>{row.applicantName || '—'}</Cell>
             <Cell w={150}>
               <Dropdown
                 options={STATUS_OPTIONS}
