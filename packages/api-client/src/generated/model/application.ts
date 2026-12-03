@@ -43,4 +43,8 @@ export interface Application {
   challengeTitle?: string;
   /** listMyApplications 응답 전용 — 주최 기업(협회)명 */
   businessName?: string;
+  /** listManagedApplications 응답 전용 — 신청자 이름 */
+  applicantName?: string;
+  /** listManagedApplications 응답 전용 — 같은 챌린지에서 신청자가 팀장이거나 수락된 팀원인 팀 이름 */
+  teamName?: string;
 }

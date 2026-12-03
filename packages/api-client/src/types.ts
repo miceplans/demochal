@@ -137,6 +137,10 @@ export interface Application {
   formAnswers?: ApplicationFormAnswer[];
   /** listMyApplications·listManagedApplications 응답 — 챌린지 제목 */
   challengeTitle?: string | null;
+  /** listManagedApplications 응답 전용 — 신청자 이름 */
+  applicantName?: string;
+  /** listManagedApplications 응답 전용 — 신청자가 팀장이거나 수락된 팀원인 같은 챌린지의 팀 이름 */
+  teamName?: string;
 }
 
 export type ApplicationAnswerInput = { questionId: string; value: string | string[] };
