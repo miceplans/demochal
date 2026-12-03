@@ -107,6 +107,120 @@ describe('EmailService.getThread', () => {
   });
 });
 
+describe('EmailService.sendReply', () => {
+  function createReplyService(messages: Array<Record<string, unknown>>) {
+    const inserted: Array<Record<string, unknown>> = [];
+    const outboxService = { enqueue: vi.fn() };
+    const tx = {
+      insert: vi.fn(() => ({
+        values: (value: Record<string, unknown>) => ({
+          returning: async () => {
+            inserted.push(value);
+            return [{ id: 'reply-1', ...value }];
+          },
+        }),
+      })),
+      update: vi.fn(() => ({ set: () => ({ where: async () => undefined }) })),
+    };
+    const db = { transaction: (callback: (transaction: typeof tx) => unknown) => callback(tx) };
+    const service = new EmailService(db as never, outboxService as never);
+    vi.spyOn(service, 'getThread').mockResolvedValue({
+      id: 'thread-1',
+      subject: '문의',
+      messages,
+    } as never);
+    return { service, inserted, outboxService };
+  }
+
+  it('replies to the latest outbound message when a new thread has no inbound email', async () => {
+    const { service, inserted, outboxService } = createReplyService([
+      {
+        direction: 'outbound',
+        messageId: 'initial@example.com',
+        references: [],
+        fromAddress: 'help@semochall.com',
+        toAddresses: ['Customer <customer@example.com>'],
+      },
+    ]);
+
+    await service.sendReply('thread-1', '추가 안내입니다.', '');
+
+    expect(inserted[0]).toMatchObject({
+      threadId: 'thread-1',
+      inReplyTo: 'initial@example.com',
+      references: 'initial@example.com',
+      toAddresses: ['customer@example.com'],
+      deliveryStatus: 'QUEUED',
+    });
+    expect(outboxService.enqueue).toHaveBeenCalledWith(expect.anything(), 'support.email', {
+      messageId: 'reply-1',
+    });
+  });
+
+  it('keeps replying to the latest inbound email when the thread has one', async () => {
+    const { service, inserted } = createReplyService([
+      {
+        direction: 'outbound',
+        messageId: 'initial@example.com',
+        references: [],
+        fromAddress: 'help@semochall.com',
+        toAddresses: ['other@example.com'],
+      },
+      {
+        direction: 'inbound',
+        messageId: 'customer-reply@example.com',
+        references: ['initial@example.com'],
+        fromAddress: 'Customer <customer@example.com>',
+        toAddresses: ['help@semochall.com'],
+      },
+    ]);
+
+    await service.sendReply('thread-1', '답변입니다.', '');
+
+    expect(inserted[0]).toMatchObject({
+      inReplyTo: 'customer-reply@example.com',
+      references: 'initial@example.com customer-reply@example.com',
+      toAddresses: ['customer@example.com'],
+    });
+  });
+
+  it('rejects an outbound-only thread without a recipient address', async () => {
+    const { service, inserted, outboxService } = createReplyService([
+      {
+        direction: 'outbound',
+        messageId: 'initial@example.com',
+        references: [],
+        fromAddress: 'help@semochall.com',
+        toAddresses: [],
+      },
+    ]);
+
+    await expect(service.sendReply('thread-1', '추가 안내입니다.', '')).rejects.toThrow(
+      '답장할 메시지의 수신 주소를 찾을 수 없습니다.',
+    );
+    expect(inserted).toHaveLength(0);
+    expect(outboxService.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('rejects an outbound-only thread without a message id', async () => {
+    const { service, inserted, outboxService } = createReplyService([
+      {
+        direction: 'outbound',
+        messageId: null,
+        references: [],
+        fromAddress: 'help@semochall.com',
+        toAddresses: ['customer@example.com'],
+      },
+    ]);
+
+    await expect(service.sendReply('thread-1', '추가 안내입니다.', '')).rejects.toThrow(
+      '답장할 메시지 정보가 없습니다.',
+    );
+    expect(inserted).toHaveLength(0);
+    expect(outboxService.enqueue).not.toHaveBeenCalled();
+  });
+});
+
 describe('EmailService.ingestInbound', () => {
   const inbound = {
     messageId: '<new-1@example.com>',
