@@ -8,8 +8,24 @@ const AD_INQUIRY_BANNER: AdCarouselItem = {
   href: '/biz/ad-inquiry',
 };
 
-// 기본 광고는 상단·중간 모든 칸을 광고 문의 배너로 채운다. 칸 수(상단 5, 중간 6)는
-// 캐러셀·미리보기 페이저 구성을 유지하기 위해 그대로 둔다.
+// 상단(메인) 광고 1~3번 칸에 고정 노출하는 배너. 랜딩 URL은 받지 않아 클릭 이동이 없다.
+const HERO_FEATURED_BANNERS: AdCarouselItem[] = [
+  {
+    src: '/assets/ads/home-hero-midibus.webp',
+    alt: '연말 행사, 오프라인 현장을 넘어 온라인까지! 세미나·컨퍼런스 생중계는 미디버스로',
+  },
+  {
+    src: '/assets/ads/home-hero-ixcloud.webp',
+    alt: '2027년 클라우드 전환, IXcloud와 함께 준비하세요! 최대 3,000만 원 크레딧 지원',
+  },
+  {
+    src: '/assets/ads/home-hero-aiffel.webp',
+    alt: '아이펠 AI 취업의 첫 선택 LLM 엔지니어 0원 시작',
+  },
+];
+
+// 기본 광고는 상단 1~3번을 고정 배너로, 나머지 칸을 광고 문의 배너로 채운다.
+// 칸 수(상단 5, 중간 6)는 캐러셀·미리보기 페이저 구성을 유지하기 위해 그대로 둔다.
 const HERO_SLOT_COUNT = 5;
 const GALLERY_SLOT_COUNT = 6;
 
@@ -19,7 +35,12 @@ const GALLERY_SLOT_COUNT = 6;
  * 목록을 보여주도록 여기서 단일 소스로 관리합니다.
  */
 export const fallbackAds: Record<'hero' | 'gallery', AdCarouselItem[]> = {
-  hero: Array.from({ length: HERO_SLOT_COUNT }, () => ({ ...AD_INQUIRY_BANNER })),
+  hero: [
+    ...HERO_FEATURED_BANNERS.map((ad) => ({ ...ad })),
+    ...Array.from({ length: HERO_SLOT_COUNT - HERO_FEATURED_BANNERS.length }, () => ({
+      ...AD_INQUIRY_BANNER,
+    })),
+  ],
   gallery: Array.from({ length: GALLERY_SLOT_COUNT }, () => ({ ...AD_INQUIRY_BANNER })),
 };
 

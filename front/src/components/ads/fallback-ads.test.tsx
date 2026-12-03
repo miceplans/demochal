@@ -42,10 +42,15 @@ describe('fillWithFallback', () => {
 });
 
 describe('fallbackAds', () => {
-  it('상단 5칸·중간 6칸을 모두 광고 문의 배너로 채운다', () => {
+  it('상단 1~3번은 고정 배너, 나머지 상단·중간 칸은 광고 문의 배너로 채운다', () => {
     expect(fallbackAds.hero).toHaveLength(5);
     expect(fallbackAds.gallery).toHaveLength(6);
-    for (const ad of [...fallbackAds.hero, ...fallbackAds.gallery]) {
+    expect(fallbackAds.hero.slice(0, 3).map((ad) => ad.src)).toEqual([
+      '/assets/ads/home-hero-midibus.webp',
+      '/assets/ads/home-hero-ixcloud.webp',
+      '/assets/ads/home-hero-aiffel.webp',
+    ]);
+    for (const ad of [...fallbackAds.hero.slice(3), ...fallbackAds.gallery]) {
       expect(ad).toEqual({
         src: '/assets/ads/ad-inquiry.webp',
         alt: '세모챌 홈 광고 문의 SEMO.BIZ 051-783-1170',
@@ -54,10 +59,10 @@ describe('fallbackAds', () => {
     }
   });
 
-  it('노출 광고가 부족하면 남은 칸을 광고 문의 배너로 채운다', () => {
+  it('노출 광고가 부족하면 남은 칸을 기본 세트 앞쪽부터 채운다', () => {
     const filled = fillWithFallback([live[0]], fallbackAds.hero);
     expect(filled).toHaveLength(5);
     expect(filled[0]).toBe(live[0]);
-    expect(filled.slice(1).every((ad) => ad.src === '/assets/ads/ad-inquiry.webp')).toBe(true);
+    expect(filled.slice(1)).toEqual(fallbackAds.hero.slice(0, 4));
   });
 });

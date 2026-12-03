@@ -6,6 +6,8 @@ import { AdPlacementPreview, GALLERY_CROP_SPEC, HERO_CROP_SPEC } from './AdPlace
 type PublicAd = { id: string; title: string; imageUrl: string };
 
 const INQUIRY_IMG = 'img[src="/assets/ads/ad-inquiry.webp"]';
+// 상단 기본 세트는 1~3번 고정 배너 + 광고 문의 배너로 구성된다.
+const DEFAULT_IMG = 'img[src^="/assets/ads/"]';
 
 // 레일 자식은 [끝 복제, 슬롯 0..N-1, 첫 복제] 순이다. 슬롯 i는 자식 i + 1이다.
 function railOf(slotLabel: string): HTMLElement {
@@ -74,8 +76,8 @@ describe('AdPlacementPreview', () => {
     const { container } = render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
 
     expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-    // 옆 슬롯은 같은 광고 복제가 아니라 기본 광고(광고 문의 배너)다.
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(5);
+    // 옆 슬롯은 같은 광고 복제가 아니라 기본 광고다.
+    expect(railOf('홈 상단 광고 선택').querySelectorAll(DEFAULT_IMG).length).toBe(5);
     // 첫 슬롯이 복제 슬롯으로 오인되지 않아 alt가 비어 있지 않다.
     const img = container.querySelector<HTMLImageElement>(
       'img[src="https://cdn.example/hero-only.webp"]',
@@ -148,13 +150,13 @@ describe('AdPlacementPreview', () => {
     expect(keyConflicts.length).toBe(0);
   });
 
-  it('노출 광고가 없으면 홈과 같은 기본 광고(상단 5개, 중간 6개)를 전부 광고 문의 배너로 보여준다', () => {
+  it('노출 광고가 없으면 홈과 같은 기본 광고(상단 5개, 중간 6개)를 보여준다', () => {
     render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
 
     expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
     expect(screen.getByLabelText('중간 광고 1 / 6').children.length).toBe(6);
-    // 무한 순환용 복제 2칸을 포함해 모든 칸이 광고 문의 배너다.
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(7);
+    // 무한 순환용 복제 2칸을 포함해 모든 칸이 기본 광고다.
+    expect(railOf('홈 상단 광고 선택').querySelectorAll(DEFAULT_IMG).length).toBe(7);
     expect(railOf('홈 중간 이미지 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(8);
   });
 
@@ -166,7 +168,7 @@ describe('AdPlacementPreview', () => {
 
     expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
     expect(screen.getByLabelText('중간 광고 1 / 6').children.length).toBe(6);
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(7);
+    expect(railOf('홈 상단 광고 선택').querySelectorAll(DEFAULT_IMG).length).toBe(7);
   });
 
   it('업로드한 이미지는 해당 레일의 첫 슬롯 하나만 교체하고 나머지 슬롯은 유지한다', () => {
@@ -182,7 +184,7 @@ describe('AdPlacementPreview', () => {
     const uploadedSlots = container.querySelectorAll('img[src="blob:uploaded-hero"]');
     expect(uploadedSlots.length).toBe(2);
     // 나머지 슬롯은 기본 소재 그대로다.
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(5);
+    expect(railOf('홈 상단 광고 선택').querySelectorAll(DEFAULT_IMG).length).toBe(5);
     // 업로드하지 않은 gallery 레일은 기본 소재를 그대로 보여준다.
     expect(railOf('홈 중간 이미지 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(8);
     expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
@@ -197,7 +199,7 @@ describe('AdPlacementPreview', () => {
     const fileInputs = container.querySelectorAll('input[type="file"][accept="image/*"]');
     expect(fileInputs.length).toBe(1);
     expect(screen.getAllByText('파일 찾기').length).toBe(1);
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(6);
+    expect(railOf('홈 상단 광고 선택').querySelectorAll(DEFAULT_IMG).length).toBe(6);
     expect(railOf('홈 중간 이미지 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(8);
   });
 
@@ -214,8 +216,8 @@ describe('AdPlacementPreview', () => {
     expect(screen.getAllByText('파일 찾기').length).toBe(1);
     expect(rail.children[2]!.textContent).toContain('파일 찾기');
     // 첫 칸과 나머지 칸은 기존 광고를 유지한다.
-    expect(rail.children[1]!.querySelector(INQUIRY_IMG)).not.toBeNull();
-    expect(rail.children[3]!.querySelector(INQUIRY_IMG)).not.toBeNull();
+    expect(rail.children[1]!.querySelector(DEFAULT_IMG)).not.toBeNull();
+    expect(rail.children[3]!.querySelector(DEFAULT_IMG)).not.toBeNull();
   });
 
   it('업로드 모드 중에는 다른 칸을 호버해도 업로더 위치가 바뀌지 않는다', () => {
@@ -229,7 +231,7 @@ describe('AdPlacementPreview', () => {
     // 업로더는 그대로 1개이고 호버한 칸의 기존 광고는 유지된다.
     expect(screen.getAllByText('파일 찾기').length).toBe(1);
     expect(rail.children[1]!.textContent).toContain('파일 찾기');
-    expect(rail.children[3]!.querySelector(INQUIRY_IMG)).not.toBeNull();
+    expect(rail.children[3]!.querySelector(DEFAULT_IMG)).not.toBeNull();
   });
 
   it('업로드 완료한 이미지는 선택한 칸에 표시되고 이후 호버로 옮겨가지 않는다', () => {
@@ -256,14 +258,14 @@ describe('AdPlacementPreview', () => {
     expect(uploaded).not.toBeNull();
     expect(uploaded!.alt).toBe('업로드한 홈 상단 광고 이미지');
     // 첫 칸과 나머지 칸은 기존 광고를 유지한다.
-    expect(uploadedRail.children[1]!.querySelector(INQUIRY_IMG)).not.toBeNull();
+    expect(uploadedRail.children[1]!.querySelector(DEFAULT_IMG)).not.toBeNull();
 
     // 이후 다른 칸을 호버해도 결과 이미지 위치는 그대로 유지된다.
     fireEvent.mouseOver(uploadedRail.children[3]!);
     expect(
       railOf('홈 상단 광고 선택').children[2]!.querySelector('img[src="blob:uploaded-hero"]'),
     ).not.toBeNull();
-    expect(railOf('홈 상단 광고 선택').children[3]!.querySelector(INQUIRY_IMG)).not.toBeNull();
+    expect(railOf('홈 상단 광고 선택').children[3]!.querySelector(DEFAULT_IMG)).not.toBeNull();
   });
 
   it('업로드 처리 중에는 안내 문구가 바뀐다', () => {
