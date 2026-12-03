@@ -4,31 +4,33 @@ import { BizPostingsPage } from './BizPostingsPage';
 
 const mocks = vi.hoisted(() => ({
   hasPosting: true,
+  postingsPending: false,
   hrefOf: vi.fn((path: string) => `/biz${path}`),
 }));
 
 vi.mock('@semochal/api-client', () => ({
   generated: {
     useListMyChallenges: () => ({
-      data: mocks.hasPosting
-        ? {
-            status: 200,
-            data: {
-              items: [
-                {
-                  id: 'ch-1',
-                  title: '해커톤',
-                  organizer: '세모챌',
-                  startDate: new Date(Date.now() - 86_400_000).toISOString(),
-                  endDate: new Date(Date.now() + 86_400_000).toISOString(),
-                  thumbnailUrl: null,
-                  posterUrl: null,
-                },
-              ],
+      data:
+        mocks.postingsPending || !mocks.hasPosting
+          ? undefined
+          : {
+              status: 200,
+              data: {
+                items: [
+                  {
+                    id: 'ch-1',
+                    title: '해커톤',
+                    organizer: '세모챌',
+                    startDate: new Date(Date.now() - 86_400_000).toISOString(),
+                    endDate: new Date(Date.now() + 86_400_000).toISOString(),
+                    thumbnailUrl: null,
+                    posterUrl: null,
+                  },
+                ],
+              },
             },
-          }
-        : undefined,
-      isPending: false,
+      isPending: mocks.postingsPending,
       isError: false,
     }),
     useGetMyChallengeStats: () => ({ data: undefined, isPending: false, isError: false }),
@@ -54,7 +56,18 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
   afterEach(() => {
     cleanup();
     mocks.hasPosting = true;
+    mocks.postingsPending = false;
     mocks.hrefOf.mockClear();
+  });
+
+  it('공고 목록 로딩 중에는 텍스트 대신 카드 형태 스켈레톤을 보여준다', () => {
+    mocks.postingsPending = true;
+    render(<BizPostingsPage />);
+    const status = screen.getByRole('status', { name: '공고를 불러오는 중입니다' });
+    expect(status.querySelectorAll('[data-skeleton-card]')).toHaveLength(3);
+    // 기존 텍스트 스피너 문구(마침표 포함)는 목록 로딩에서 제거됐다.
+    expect(screen.queryByText('공고를 불러오는 중입니다.')).toBeNull();
+    expect(screen.queryByRole('region', { name: '등록 공고 없음' })).toBeNull();
   });
 
   it('공고가 있으면 섹션 헤더의 지원자 관리가 /applications 링크로 렌더된다', () => {

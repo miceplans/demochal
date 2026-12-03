@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { UserShell } from '@/components/common/UserShell';
+import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import { SectionHeader, DesktopOnly, MobileOnly } from '@/components/common/Primitives';
 import {
   FeaturedContestShowcase,
@@ -88,11 +89,11 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
   const { user: authUser } = useAuth();
   const isLoggedIn = authUser !== undefined;
   const userName = authUser?.name;
-  const { data: teamList } = generated.useListTeams();
+  const { data: teamList, isPending: teamsPending } = generated.useListTeams();
   // Figma sec3grid: 팀 카드 5장(오른쪽 끝은 잘려 보이며 레일로 스크롤).
   const liveTeams = (teamList?.data ?? []).slice(0, 5).map(toTeamCard);
   // 추천은 인증 기반 엔드포인트라 비로그인이면 요청하지 않는다.
-  const { data: recommended } = generated.useListRecommendedChallenges(
+  const { data: recommended, isError: recommendedError } = generated.useListRecommendedChallenges(
     { limit: DESKTOP_GRID_COUNT },
     { query: { enabled: isLoggedIn } },
   );
@@ -102,9 +103,11 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
   // 비로그인(추천 API는 인증 필요)이거나 추천 결과가 비면 인기순 8개로 채워 섹션을 항상 노출한다(Figma 1-홈).
   // 인증 상태(에러↔재조회 pending)에 따라 카드를 붙였다 뗐다 하면 카드의 인증 조회가 재시작되며 루프가 생기므로,
   // 대체 목록은 항상 받아두고 '로그인 사용자의 추천을 기다리는 중'일 때만 숨긴다.
-  const { data: recommendationFallbackList } = generated.useListChallenges(
-    HOME_CHALLENGE_LISTS.recommendationFallback,
-  );
+  const {
+    data: recommendationFallbackList,
+    isPending: recommendationFallbackPending,
+    isError: recommendationFallbackError,
+  } = generated.useListChallenges(HOME_CHALLENGE_LISTS.recommendationFallback);
   const waitingForRecommendations = isLoggedIn && recommended === undefined;
   const recommendationFallbackContests = waitingForRecommendations
     ? []
@@ -112,23 +115,31 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
         challengeToContest(challenge, now),
       );
   // 마감 임박순 8개(데스크톱 4열 2줄) — 마감일이 없는 챌린지는 D-day를 표시할 수 없어 제외한다.
-  const { data: deadlineList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.deadline);
+  const { data: deadlineList, isPending: deadlinePending } = generated.useListChallenges(
+    HOME_CHALLENGE_LISTS.deadline,
+  );
   const liveDeadlineContests = (deadlineList?.data.items ?? [])
     .filter((challenge) => Boolean(challenge.endDate))
     .slice(0, DESKTOP_GRID_COUNT)
     .map((challenge) => challengeToContest(challenge, now));
   // 가장 인기많은 공모전: 조회수순 1위는 대표 카드, 나머지는 가로 레일.
-  const { data: popularList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.popular);
+  const { data: popularList, isPending: popularPending } = generated.useListChallenges(
+    HOME_CHALLENGE_LISTS.popular,
+  );
   const popularContests = (popularList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
   // 부트캠프 전용 분야가 없어 제목/분야 검색(q)으로 모은다. 결과가 없으면 섹션을 숨긴다.
-  const { data: bootcampList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.bootcamp);
+  const { data: bootcampList, isPending: bootcampPending } = generated.useListChallenges(
+    HOME_CHALLENGE_LISTS.bootcamp,
+  );
   const bootcampContests = (bootcampList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
   // 하단 가로형 목록: 최신 등록순 5개.
-  const { data: latestList } = generated.useListChallenges(HOME_CHALLENGE_LISTS.latest);
+  const { data: latestList, isPending: latestPending } = generated.useListChallenges(
+    HOME_CHALLENGE_LISTS.latest,
+  );
   const latestContests = (latestList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
@@ -139,6 +150,13 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
       : recommendationFallbackContests;
   const deadlineContests = liveDeadlineContests;
   const teams = liveTeams;
+  // 로딩 중에는 빈 화면 대신 섹션 형태의 스켈레톤을 보여준다. 에러 시에는 기존처럼 섹션을 숨긴다.
+  // 추천은 비로그인 대체 목록·로그인 추천 대기 분기가 있어 카드 부재 + 조회 미완료를 함께 본다.
+  const recommendationPending =
+    recommendationContests.length === 0 &&
+    !recommendedError &&
+    !recommendationFallbackError &&
+    (waitingForRecommendations || recommendationFallbackPending);
 
   return (
     <PreviewLock locked={adPreviewPrice !== null}>
@@ -159,7 +177,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
             />
           </HeroSlot>
           <Sections>
-            {recommendationContests.length > 0 && (
+            {recommendationContests.length > 0 ? (
               <section>
                 <SectionHeader
                   title={userName ? `${userName}님에게 맞는 AI 추천` : '회원님에게 맞는 AI 추천'}
@@ -176,8 +194,26 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                   ))}
                 </Rail>
               </section>
-            )}
-            {teams.length > 0 && (
+            ) : recommendationPending ? (
+              <section>
+                <SectionHeader
+                  title={userName ? `${userName}님에게 맞는 AI 추천` : '회원님에게 맞는 AI 추천'}
+                  action={<More href="/explore">더보기 →</More>}
+                />
+                <div style={{ height: 16 }} />
+                <SkeletonStatus role="status" aria-label="추천 공모전을 불러오는 중입니다">
+                  <Rail aria-hidden="true">
+                    {Array.from({ length: DESKTOP_GRID_COUNT }, (_, index) => (
+                      <ContestPosterSkeleton
+                        key={index}
+                        hideOnMobile={index >= MOBILE_GRID_COUNT}
+                      />
+                    ))}
+                  </Rail>
+                </SkeletonStatus>
+              </section>
+            ) : null}
+            {teams.length > 0 ? (
               <section>
                 <MobileOnly style={{ marginBottom: 16 }}>
                   <SectionHeader
@@ -205,7 +241,37 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                   </ScrollRail>
                 </MobileOnly>
               </section>
-            )}
+            ) : teamsPending ? (
+              <section>
+                <MobileOnly style={{ marginBottom: 16 }}>
+                  <SectionHeader
+                    title="팀원모집중"
+                    action={
+                      <More href="/teams">
+                        더보기
+                        <MoreIcon />
+                      </More>
+                    }
+                  />
+                </MobileOnly>
+                <SkeletonStatus role="status" aria-label="모집 중인 팀을 불러오는 중입니다">
+                  <DesktopOnly>
+                    <TeamRail aria-hidden="true">
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <TeamThumbSkeleton key={index} />
+                      ))}
+                    </TeamRail>
+                  </DesktopOnly>
+                  <MobileOnly>
+                    <TeamRail aria-hidden="true">
+                      {Array.from({ length: 3 }, (_, index) => (
+                        <TeamDefaultSkeleton key={index} />
+                      ))}
+                    </TeamRail>
+                  </MobileOnly>
+                </SkeletonStatus>
+              </section>
+            ) : null}
           </Sections>
           <AdCarousel
             key={liveGalleryAds ? 'gallery-live' : 'gallery-default'}
@@ -215,7 +281,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
             interval={4000}
           />
           <Sections last>
-            {deadlineContests.length > 0 && (
+            {deadlineContests.length > 0 ? (
               <section>
                 {/* 데스크톱/모바일 문구만 다르므로 h2는 하나로 두고 문구만 화면별로 바꾼다(제목 중복 방지). */}
                 <SectionHeader
@@ -239,13 +305,60 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                   ))}
                 </DeadlineRail>
               </section>
-            )}
-            <HomePopular
-              title="가장 인기많은 공모전"
-              titleId="home-popular-title"
-              contests={popularContests}
-            />
-            {bootcampContests.length > 0 && (
+            ) : deadlinePending ? (
+              <section>
+                <SectionHeader
+                  title={
+                    <>
+                      <DesktopOnly as="span">{`마감임박 D-${DEADLINE_SOON_DAYS}`}</DesktopOnly>
+                      <MobileOnly as="span">마감임박! 지금 해야하는 챌린지</MobileOnly>
+                    </>
+                  }
+                  action={<More href="/explore">더보기 →</More>}
+                />
+                <div style={{ height: 16 }} />
+                <SkeletonStatus role="status" aria-label="마감임박 공모전을 불러오는 중입니다">
+                  <DesktopOnly>
+                    <Rail aria-hidden="true">
+                      {Array.from({ length: DESKTOP_GRID_COUNT }, (_, index) => (
+                        <ContestPosterSkeleton key={index} />
+                      ))}
+                    </Rail>
+                  </DesktopOnly>
+                  <MobileOnly>
+                    <SkeletonStack aria-hidden="true">
+                      {Array.from({ length: MOBILE_GRID_COUNT }, (_, index) => (
+                        <ContestRowSkeleton key={index} />
+                      ))}
+                    </SkeletonStack>
+                  </MobileOnly>
+                </SkeletonStatus>
+              </section>
+            ) : null}
+            {popularContests.length > 0 ? (
+              <HomePopular
+                title="가장 인기많은 공모전"
+                titleId="home-popular-title"
+                contests={popularContests}
+              />
+            ) : popularPending ? (
+              <SkeletonStatus role="status" aria-label="인기 공모전을 불러오는 중입니다">
+                <PopularSkeleton aria-hidden="true">
+                  <PopularFeaturedSkeleton>
+                    <Shimmer className="heading" />
+                    <Shimmer className="featured" />
+                  </PopularFeaturedSkeleton>
+                  <RailSlot>
+                    <SmallCardRail>
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <ContestPosterSkeleton key={index} />
+                      ))}
+                    </SmallCardRail>
+                  </RailSlot>
+                </PopularSkeleton>
+              </SkeletonStatus>
+            ) : null}
+            {bootcampContests.length > 0 ? (
               <Bootcamp aria-labelledby="home-bootcamp-title">
                 <BootcampHeader>
                   <BootcampHeading id="home-bootcamp-title">
@@ -261,8 +374,26 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                   </ScrollRail>
                 </RailSlot>
               </Bootcamp>
-            )}
-            {latestContests.length > 0 && (
+            ) : bootcampPending ? (
+              <Bootcamp aria-labelledby="home-bootcamp-title">
+                <BootcampHeader>
+                  <BootcampHeading id="home-bootcamp-title">
+                    취준생에게 딱 맞는 부트 캠프!
+                  </BootcampHeading>
+                  <BootcampMore href={BOOTCAMP_HREF}>더보기 →</BootcampMore>
+                </BootcampHeader>
+                <RailSlot>
+                  <SkeletonStatus role="status" aria-label="부트캠프 공모전을 불러오는 중입니다">
+                    <BootcampRail aria-hidden="true">
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <ContestPosterSkeleton key={index} />
+                      ))}
+                    </BootcampRail>
+                  </SkeletonStatus>
+                </RailSlot>
+              </Bootcamp>
+            ) : null}
+            {latestContests.length > 0 ? (
               <LatestList aria-label="최신 공모전">
                 {latestContests.map((contest) => (
                   <ResponsiveContestCard
@@ -273,7 +404,15 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                   />
                 ))}
               </LatestList>
-            )}
+            ) : latestPending ? (
+              <SkeletonStatus role="status" aria-label="최신 공모전을 불러오는 중입니다">
+                <LatestList aria-hidden="true">
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <ContestRowSkeleton key={index} />
+                  ))}
+                </LatestList>
+              </SkeletonStatus>
+            ) : null}
           </Sections>
         </Home>
       </UserShell>
@@ -376,4 +515,178 @@ const BootcampMore = styled(More)({
   position: 'absolute',
   right: 0,
   [mobile]: { position: 'static' },
+});
+
+// 로딩 중 섹션에 깔리는 스켈레톤 카드들. 실제 카드(ContestCard·TeamCard)의 데스크톱/모바일 형태와
+// 치수를 맞춰 로딩→렌더 전환 때 레이아웃이 밀리지 않게 한다.
+function ContestPosterSkeleton({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
+  return (
+    <PosterSkeletonCard data-skeleton-card $hideOnMobile={hideOnMobile}>
+      <Shimmer className="artwork" />
+      <div className="body">
+        <Shimmer className="title" />
+        <Shimmer className="meta" />
+      </div>
+    </PosterSkeletonCard>
+  );
+}
+
+function ContestRowSkeleton() {
+  return (
+    <RowSkeletonCard data-skeleton-card>
+      <Shimmer className="thumb" />
+      <div className="body">
+        <Shimmer className="title" />
+        <Shimmer className="meta" />
+        <Shimmer className="actions" />
+      </div>
+    </RowSkeletonCard>
+  );
+}
+
+function TeamThumbSkeleton() {
+  return (
+    <TeamThumbSkeletonCard data-skeleton-card>
+      <Shimmer className="art" />
+      <div className="body">
+        <Shimmer className="name" />
+        <div className="roles">
+          <Shimmer />
+          <Shimmer />
+        </div>
+        <div className="bottom">
+          <Shimmer className="members" />
+          <Shimmer className="apply" />
+        </div>
+      </div>
+    </TeamThumbSkeletonCard>
+  );
+}
+
+function TeamDefaultSkeleton() {
+  return (
+    <TeamDefaultSkeletonCard data-skeleton-card>
+      <Shimmer className="challenge" />
+      <Shimmer className="name" />
+      <div className="bottom">
+        <div className="roles">
+          <Shimmer />
+          <Shimmer />
+        </div>
+        <Shimmer className="apply" />
+      </div>
+    </TeamDefaultSkeletonCard>
+  );
+}
+
+// 홈 포스터 카드(ContestCard poster 298:416) 스켈레톤. 모바일에서는 simple 카드처럼 정사각형 이미지+본문.
+const PosterSkeletonCard = styled.div<{ $hideOnMobile?: boolean }>(({ $hideOnMobile }) => ({
+  aspectRatio: '298 / 416',
+  minWidth: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  borderRadius: 12,
+  background: c.white,
+  overflow: 'hidden',
+  '.artwork': { flex: 1, minHeight: 0, borderRadius: 0 },
+  '.body': { display: 'flex', flexDirection: 'column', gap: 8, padding: 14 },
+  '.title': { width: '76%', height: 16 },
+  '.meta': { width: '48%' },
+  [mobile]: {
+    aspectRatio: 'auto',
+    border: `0.5px solid ${c.gray200}`,
+    '.artwork': { flex: 'none', aspectRatio: '416 / 415' },
+  },
+  ...($hideOnMobile ? { [mobile]: { display: 'none' } } : {}),
+}));
+
+// 홈 가로형 카드(ContestCard list 105px / 모바일 horizontal 100px 썸네일) 스켈레톤.
+const RowSkeletonCard = styled.div({
+  display: 'flex',
+  alignItems: 'stretch',
+  height: 105,
+  padding: 14,
+  borderRadius: 12,
+  background: c.white,
+  minWidth: 0,
+  '.thumb': { flex: '0 0 141px', height: 'auto', borderRadius: 8 },
+  '.body': {
+    flex: 1,
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    gap: 8,
+    padding: '0 14px',
+  },
+  '.title': { width: '52%', height: 16 },
+  '.meta': { width: '32%' },
+  '.actions': { width: '24%' },
+  [mobile]: {
+    height: 'auto',
+    padding: 10,
+    borderRadius: 6,
+    '.thumb': { flex: '0 0 100px', height: 100 },
+  },
+});
+
+// 홈 팀 썸네일 카드(TeamCard thumbnail, 사진 298:315 + 본문) 스켈레톤.
+const TeamThumbSkeletonCard = styled.article({
+  minWidth: 0,
+  borderRadius: 12,
+  border: `0.5px solid ${c.gray200}`,
+  background: c.white,
+  overflow: 'hidden',
+  '.art': { aspectRatio: '298 / 315', height: 'auto', borderRadius: 0 },
+  '.body': { display: 'flex', flexDirection: 'column', gap: 10, padding: 16 },
+  '.name': { width: '58%', height: 16 },
+  '.roles': { display: 'flex', gap: 6 },
+  '.roles > div': { width: 52, height: 21, borderRadius: 4 },
+  '.bottom': { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  '.members': { width: '40%' },
+  '.apply': { width: 64, height: 24, borderRadius: 8 },
+});
+
+// 모바일 기본 팀 카드(TeamCard default는 모바일에서 사진을 숨기고 본문만 보인다) 스켈레톤.
+const TeamDefaultSkeletonCard = styled.article({
+  minWidth: 0,
+  background: c.white,
+  border: `0.5px solid ${c.gray100}`,
+  borderRadius: 14,
+  padding: 14,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 10,
+  '.challenge': { width: '44%' },
+  '.name': { width: '68%', height: 16 },
+  '.bottom': { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  '.roles': { display: 'flex', gap: 6 },
+  '.roles > div': { width: 52, height: 21, borderRadius: 4 },
+  '.apply': { width: 72, height: 25, borderRadius: 8 },
+});
+
+// 인기 섹션(FeaturedContestShowcase) 스켈레톤: 대표 카드(447px, 298:366) + 소형 카드 레일.
+const PopularSkeleton = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 120,
+  overflow: 'hidden',
+  padding: '160px 0',
+  [mobile]: { flexDirection: 'column', alignItems: 'stretch', gap: 16, padding: 0 },
+});
+const PopularFeaturedSkeleton = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 16,
+  flex: '0 0 447px',
+  minWidth: 0,
+  '.heading': { width: 180, height: 22 },
+  '.featured': { height: 'auto', aspectRatio: '298 / 366', borderRadius: 12 },
+  [mobile]: { flex: 'none' },
+});
+// 마감임박 모바일 가로형 카드 스택(DeadlineRail 모바일 간격 14와 동일).
+const SkeletonStack = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 14,
 });

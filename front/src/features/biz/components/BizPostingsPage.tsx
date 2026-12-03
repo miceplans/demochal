@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
-import { LoadingState } from '@/components/common/LoadingState';
+import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import styled from '@emotion/styled';
 import { siteHref } from '@/lib/biz';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
@@ -75,7 +75,21 @@ export function BizPostingsPage() {
     (stats?.exposure?.value ?? 0) > 0 || monthlyExposure.some((bar) => (bar.value ?? 0) > 0);
   return (
     <BizContent>
-      {loading && <LoadingState label="공고를 불러오는 중입니다." />}
+      {loading && (
+        <SkeletonStatus role="status" aria-label="공고를 불러오는 중입니다">
+          <PostingsSkeletonGrid aria-hidden="true">
+            {Array.from({ length: 3 }, (_, index) => (
+              <PostingSkeletonCard key={index} data-skeleton-card>
+                <Shimmer className="thumb" />
+                <div className="body">
+                  <Shimmer className="title" />
+                  <Shimmer className="meta" />
+                </div>
+              </PostingSkeletonCard>
+            ))}
+          </PostingsSkeletonGrid>
+        </SkeletonStatus>
+      )}
       {error && <Message role="alert">{error}</Message>}
       {!loading && !error && !latest && (
         <EmptyState aria-label="등록 공고 없음">
@@ -380,6 +394,19 @@ const PostingGroup = styled.section({
   flexDirection: 'column',
   gap: 16,
   marginBottom: 40,
+});
+// 로딩 중 공고 카드(PostingsGrid·CardBox)와 같은 치수의 스켈레톤 그리드.
+const PostingsSkeletonGrid = styled.div({ display: 'flex', gap: 16, flexWrap: 'wrap' });
+const PostingSkeletonCard = styled.div({
+  width: 416,
+  flexShrink: 0,
+  borderRadius: 12,
+  overflow: 'hidden',
+  background: c.gray100,
+  '.thumb': { height: 189, borderRadius: 0 },
+  '.body': { display: 'flex', flexDirection: 'column', gap: 8, padding: 14 },
+  '.title': { width: '62%', height: 18 },
+  '.meta': { width: '38%' },
 });
 const GroupTitle = styled.h3({ margin: 0, ...textStyle.h3_2, color: c.gray900 });
 const GroupCount = styled.span({ color: c.primary });
