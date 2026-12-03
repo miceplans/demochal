@@ -76,16 +76,23 @@ function RecommendedPersonCard({
   person: PersonCardModel;
   onSelect: (person: PersonCardModel) => void;
 }) {
+  // 내 팀에 이미 지원·초대(스카우트)된 사람은 카드를 눌러도 스카우트 모달을 열지 않는다.
+  const disabled = Boolean(person.connectedToMyTeam);
   return (
     <Card
       role="button"
       tabIndex={0}
       aria-label={`${person.name ?? '이름 없음'} 스카우트하기`}
-      onClick={() => onSelect(person)}
+      aria-disabled={disabled || undefined}
+      title={disabled ? '이미 내 팀에 지원했거나 초대한 사람이에요' : undefined}
+      style={disabled ? { cursor: 'default' } : undefined}
+      onClick={() => {
+        if (!disabled) onSelect(person);
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onSelect(person);
+          if (!disabled) onSelect(person);
         }
       }}
     >

@@ -86,6 +86,11 @@ function ScoutForm({
           void queryClient.invalidateQueries({
             queryKey: generated.getGetTeamScoutQuotaQueryKey(teamId),
           });
+          // 스카우트한 사람은 connectedToMyTeam=true가 되므로 목록·추천을 다시 받아 버튼을 비활성화한다.
+          void queryClient.invalidateQueries({ queryKey: generated.getListPeopleQueryKey() });
+          void queryClient.invalidateQueries({
+            queryKey: generated.getListRecommendedPeopleQueryKey(),
+          });
           onClose();
         },
         onError: (error) => {
