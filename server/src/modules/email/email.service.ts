@@ -283,17 +283,18 @@ export class EmailService {
 
   async sendReply(threadId: string, text: string, html: string) {
     const thread = await this.getThread(threadId);
+    // 받는 사람은 관리자 화면의 "받는 사람"과 같은 값(customerEmail)을 쓴다.
+    const recipient = extractAddress(thread.customerEmail);
+    if (!recipient) throw new BadRequestException('받는 사람 주소가 없어 답장할 수 없습니다.');
+    // 스레드 연결 헤더는 최신 inbound(없으면 최신 outbound) 메일 기준이며, Message-ID가 없으면 헤더 없이 보낸다.
+    const latest = [...thread.messages].reverse();
     const replyTarget =
-      [...thread.messages].reverse().find((message) => message.direction === 'inbound') ??
-      [...thread.messages].reverse().find((message) => message.direction === 'outbound');
-    if (!replyTarget?.messageId) throw new BadRequestException('답장할 메시지 정보가 없습니다.');
-    const recipient =
-      replyTarget.direction === 'inbound'
-        ? extractAddress(replyTarget.fromAddress)
-        : extractAddress(replyTarget.toAddresses?.[0] ?? '');
-    if (!recipient) throw new BadRequestException('답장할 메시지의 수신 주소를 찾을 수 없습니다.');
+      latest.find((message) => message.direction === 'inbound' && message.messageId) ??
+      latest.find((message) => message.direction === 'outbound' && message.messageId);
     const messageId = `<${randomUUID()}@semochall.com>`;
-    const references = [...new Set([...replyTarget.references, replyTarget.messageId])];
+    const references = replyTarget?.messageId
+      ? [...new Set([...replyTarget.references, replyTarget.messageId])]
+      : [];
     const subject = thread.subject?.startsWith('Re:')
       ? thread.subject
       : `Re: ${thread.subject ?? '(제목 없음)'}`;
@@ -305,8 +306,8 @@ export class EmailService {
           threadId,
           direction: 'OUTBOUND',
           messageId,
-          inReplyTo: replyTarget.messageId,
-          references: references.join(' '),
+          inReplyTo: replyTarget?.messageId ?? null,
+          references: references.length ? references.join(' ') : null,
           fromAddress: SUPPORT_EMAIL,
           toAddresses: [recipient],
           subject,
