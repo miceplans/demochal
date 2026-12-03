@@ -5,6 +5,7 @@ import Link from 'next/link';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
 import { UserShell } from '@/components/common/UserShell';
+import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import { DesktopOnly, EmptyState, MobileOnly, Row, Heading } from '@/components/common/Primitives';
 import { ContestCard, ContestGrid } from './ContestCard';
 import { contestHref } from './contest-links';
@@ -671,19 +672,6 @@ const MobileFilters = styled.div({
   },
 });
 
-const shimmer = keyframes({
-  '0%': { backgroundPosition: '100% 0' },
-  '100%': { backgroundPosition: '-100% 0' },
-});
-const Shimmer = styled.div({
-  height: 12,
-  borderRadius: 6,
-  background: `linear-gradient(90deg, ${c.gray100} 25%, ${c.gray50} 50%, ${c.gray100} 75%)`,
-  backgroundSize: '200% 100%',
-  animation: `${shimmer} 1.4s ease-in-out infinite`,
-  '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-});
-const SkeletonStatus = styled.div({ width: '100%' });
 const TeamSkeletonCard = styled.article({
   background: c.white,
   border: `0.5px solid ${c.gray200}`,
