@@ -10,7 +10,7 @@ type PostingInput = {
   description: string;
   /** 참가비(원) — 신규는 0(무료)에서 시작하고, 수정은 기존 값을 채운다. */
   price: number;
-  /** 참가비 납부 방법 — 유료일 때만 의미가 있다. 생략하면 세모챌 결제. */
+  /** 참가비 납부 방법 — 유료면 계좌 입금 또는 자체 결제 링크(세모챌 결제는 없음). */
   feePaymentMethod?: FeePaymentMethod;
   feeBankName?: string;
   feeAccountNumber?: string;

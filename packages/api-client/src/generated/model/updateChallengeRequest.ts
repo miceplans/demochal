@@ -56,7 +56,7 @@ export interface UpdateChallengeRequest {
   description?: string;
   /** @minimum 0 */
   price?: number;
-  /** 참가비 납부 방법. semochall=세모챌 결제, bank_transfer=계좌 이체, external_link=주최 측 결제 링크(계좌·링크는 세모챌 결제 없이 바로 접수) */
+  /** 참가비 납부 방법. 유료 공고는 bank_transfer(계좌 이체) 또는 external_link(주최 측 결제 링크)만 받고 결제 없이 바로 접수한다. semochall은 무료 공고와 기존 Toss 결제 공고용 */
   feePaymentMethod?: UpdateChallengeRequestFeePaymentMethod;
   /**
      * 계좌 이체 은행명

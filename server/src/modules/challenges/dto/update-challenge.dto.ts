@@ -38,7 +38,7 @@ export class UpdateChallengeDto {
   @Min(0)
   price?: number;
 
-  // 참가비 납부 방법. 생략하면 semochall(세모챌 결제). 유료일 때만 의미가 있다.
+  // 참가비 납부 방법. 유료면 bank_transfer | external_link 중 하나가 필수다.
   @IsOptional()
   @IsIn(FEE_PAYMENT_METHODS)
   feePaymentMethod?: FeePaymentMethod;

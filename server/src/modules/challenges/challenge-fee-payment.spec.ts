@@ -16,6 +16,13 @@ describe('resolveFeePayment', () => {
     ).toEqual({ feePaymentMethod: 'semochall', ...empty });
   });
 
+  it.each([undefined, 'semochall'])(
+    'rejects a paid challenge without a bank account or link (%s)',
+    (feePaymentMethod) => {
+      expect(() => resolveFeePayment(10000, { feePaymentMethod })).toThrow(BadRequestException);
+    },
+  );
+
   it('keeps only the trimmed bank fields for bank_transfer', () => {
     expect(
       resolveFeePayment(10000, {

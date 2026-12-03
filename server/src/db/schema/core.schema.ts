@@ -207,8 +207,8 @@ export const challenges = pgTable(
     title: varchar('title', { length: 200 }).notNull(),
     description: text('description').notNull(),
     price: integer('price').notNull(),
-    // 참가비 납부 방법. 유효값: semochall(세모챌 결제) | bank_transfer(계좌 이체) |
-    // external_link(주최 측 결제 링크). 계좌·링크는 세모챌 결제 없이 바로 접수된다.
+    // 참가비 납부 방법. 유효값: semochall(무료 공고·기존 Toss 결제 공고) | bank_transfer(계좌 이체) |
+    // external_link(주최 측 결제 링크). 새 유료 공고는 계좌·링크만 받고 결제 없이 바로 접수된다.
     feePaymentMethod: varchar('fee_payment_method', { length: 20 }).notNull().default('semochall'),
     // feePaymentMethod === 'bank_transfer'일 때만 값이 있다.
     feeBankName: varchar('fee_bank_name', { length: 50 }),

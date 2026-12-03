@@ -128,6 +128,10 @@ type PostingDraft = {
 const MAX_PRICE = 2_147_483_647;
 
 const FEE_PAYMENT_METHODS = ['semochall', 'bank_transfer', 'external_link'] as const;
+// 세모챌 결제는 없앴다 — 유료 공고는 계좌 입금 또는 자체 결제 링크로만 받는다.
+type DirectFeeMethod = Exclude<FeePaymentMethod, 'semochall'>;
+const directFeeMethod = (method: FeePaymentMethod | undefined): DirectFeeMethod =>
+  method === 'external_link' ? 'external_link' : 'bank_transfer';
 // 참가비 납부 정보 — 이 필드들이 생기기 전 초안에는 없을 수 있어 선택값으로 검사한다.
 const FEE_DRAFT_STRING_FIELDS = [
   'feeBankName',
@@ -224,7 +228,7 @@ function postingDraftBaseline(initial: PostingInput): PostingDraft {
     organizerType: initial.organizerType,
     prizeAmount: initial.prizeAmount,
     price: String(initial.price),
-    feePaymentMethod: initial.feePaymentMethod ?? 'semochall',
+    feePaymentMethod: directFeeMethod(initial.feePaymentMethod),
     feeBankName: initial.feeBankName ?? '',
     feeAccountNumber: initial.feeAccountNumber ?? '',
     feeAccountHolder: initial.feeAccountHolder ?? '',
@@ -302,8 +306,8 @@ export function PostingForm({
   const [organizerType, setOrganizerType] = useState(initial.organizerType);
   const [prizeAmount, setPrizeAmount] = useState(initial.prizeAmount);
   const [price, setPrice] = useState(String(initial.price));
-  const [feePaymentMethod, setFeePaymentMethod] = useState<FeePaymentMethod>(
-    initial.feePaymentMethod ?? 'semochall',
+  const [feePaymentMethod, setFeePaymentMethod] = useState<DirectFeeMethod>(
+    directFeeMethod(initial.feePaymentMethod),
   );
   const [feeBankName, setFeeBankName] = useState(initial.feeBankName ?? '');
   const [feeAccountNumber, setFeeAccountNumber] = useState(initial.feeAccountNumber ?? '');
@@ -412,7 +416,7 @@ export function PostingForm({
     setOrganizerType(draft.organizerType);
     setPrizeAmount(draft.prizeAmount);
     setPrice(draft.price ?? String(initial.price));
-    setFeePaymentMethod(draft.feePaymentMethod ?? initial.feePaymentMethod ?? 'semochall');
+    setFeePaymentMethod(directFeeMethod(draft.feePaymentMethod ?? initial.feePaymentMethod));
     setFeeBankName(draft.feeBankName ?? initial.feeBankName ?? '');
     setFeeAccountNumber(draft.feeAccountNumber ?? initial.feeAccountNumber ?? '');
     setFeeAccountHolder(draft.feeAccountHolder ?? initial.feeAccountHolder ?? '');
@@ -796,7 +800,7 @@ export function PostingForm({
     // 서버 price 컬럼이 integer라 그 범위를 넘지 않게 막는다.
     if (!Number.isInteger(parsedPrice) || parsedPrice < 0 || parsedPrice > MAX_PRICE)
       return fail(['price'], '참가비는 0 이상의 정수(원)로 입력해 주세요.');
-    // 무료면 납부 정보는 버리고 세모챌 기본값으로 보낸다.
+    // 무료면 납부 정보는 버리고 기본값(semochall = 받을 참가비 없음)으로 보낸다.
     const feeMethod: FeePaymentMethod = parsedPrice > 0 ? feePaymentMethod : 'semochall';
     const trimmedFeeUrl = feePaymentUrl.trim();
     if (feeMethod === 'bank_transfer') {
@@ -1429,16 +1433,6 @@ export function PostingForm({
             <FieldBlock wide>
               <FieldLabel>참가비 납부 방법</FieldLabel>
               <RadioColumn>
-                <RadioOption>
-                  <RadioInput
-                    type="radio"
-                    name="feePaymentMethod"
-                    checked={feePaymentMethod === 'semochall'}
-                    onChange={() => setFeePaymentMethod('semochall')}
-                  />
-                  <RadioIcon src={radioIcon(feePaymentMethod === 'semochall')} alt="" />
-                  세모챌에서 결제
-                </RadioOption>
                 <RadioOption>
                   <RadioInput
                     type="radio"

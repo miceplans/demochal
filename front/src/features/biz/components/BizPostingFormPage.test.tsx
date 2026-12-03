@@ -294,6 +294,10 @@ describe('BizPostingFormPage', () => {
     fireEvent.change(screen.getByLabelText('주최'), { target: { value: '세모챌' } });
     const price = screen.getByLabelText('참가비(원)');
     fireEvent.change(price, { target: { value: '15000' } });
+    fireEvent.click(screen.getByText('자체 결제 링크'));
+    fireEvent.change(screen.getByLabelText('참가비 결제 링크'), {
+      target: { value: 'https://pay.example' },
+    });
     await waitFor(() => expect(screen.getByText('게시하기')).toHaveProperty('disabled', false));
     fireEvent.click(screen.getByText('게시하기'));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
@@ -303,12 +307,17 @@ describe('BizPostingFormPage', () => {
     fireEvent.click(screen.getByText('게시하기'));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
     expect(mocks.create.mock.calls[1]![0].data.price).toBe(0);
+    // 무료면 납부 정보는 보내지 않는다.
+    expect(mocks.create.mock.calls[1]![0].data.feePaymentMethod).toBe('semochall');
+    expect(mocks.create.mock.calls[1]![0].data.feePaymentUrl).toBeUndefined();
   });
 
   it('유료일 때만 납부 방법을 고르고, 계좌 입금 정보를 함께 전송한다', async () => {
     renderForm();
     expect(screen.queryByText('참가비 납부 방법')).toBeNull();
     await fillRequired();
+    // 세모챌 결제는 고를 수 없다.
+    expect(screen.queryByText('세모챌에서 결제')).toBeNull();
     fireEvent.change(screen.getByLabelText('주최'), { target: { value: '세모챌' } });
     fireEvent.change(screen.getByLabelText('참가비(원)'), { target: { value: '15000' } });
     fireEvent.click(screen.getByText('계좌 입금'));
