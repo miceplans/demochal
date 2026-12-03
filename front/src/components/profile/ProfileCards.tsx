@@ -46,17 +46,46 @@ function badgeIcon(badge: string) {
   return 'imgCertificate';
 }
 
-/** 검토 중인 인증 요청 라벨 접미사(`useCertificateLabels`). */
-export const PENDING_BADGE_SUFFIX = ' · 검토 중';
+/** 내 인증 요청 뱃지. 검토 중(pending)이면 비활성 모양으로 보인다. */
+export type CertificateBadge = { label: string; pending?: boolean };
 
 // 승인된 수상·활동 뱃지는 텍스트 태그 대신 메달 이미지로 보여준다(라벨은 alt·툴팁).
-export function AwardBadgeImage({ label, size = 40 }: { label: string; size?: number }) {
+export function AwardBadgeImage({
+  label,
+  size = 40,
+  pending = false,
+}: {
+  label: string;
+  size?: number;
+  pending?: boolean;
+}) {
   const image = awardBadgeImage(label);
   if (!image) return null;
-  return <AwardImage src={image} alt={label} title={label} width={size} height={size} />;
+  const text = pending ? `${label} (검토 중)` : label;
+  return (
+    <AwardImage
+      src={image}
+      alt={text}
+      title={text}
+      width={size}
+      height={size}
+      aria-disabled={pending || undefined}
+      $pending={pending}
+    />
+  );
 }
 
-const AwardImage = styled.img({ display: 'block', objectFit: 'contain', flexShrink: 0 });
+// 검토 중인 뱃지는 글자 대신 흐리게(비활성) 보여준다.
+const pendingStyle = { opacity: 0.4, filter: 'grayscale(1)' } as const;
+
+const AwardImage = styled.img<{ $pending?: boolean }>(({ $pending }) => ({
+  display: 'block',
+  objectFit: 'contain',
+  flexShrink: 0,
+  ...($pending && pendingStyle),
+}));
+
+const PendingTag = styled(Tag)(pendingStyle);
 
 export function Badges({
   badges = [],
@@ -64,7 +93,7 @@ export function Badges({
   trailing,
 }: {
   badges?: string[];
-  extra?: string[];
+  extra?: CertificateBadge[];
   trailing?: ReactNode;
 }) {
   return (
@@ -79,21 +108,20 @@ export function Badges({
           </Tag>
         ),
       )}
-      {extra.map((label) => {
-        if (awardBadgeImage(label)) return <AwardBadgeImage key={label} label={label} />;
-        // 검토 중인 수상·활동 뱃지는 상태 텍스트를 유지하되, 문서 아이콘 대신 메달 이미지를 앞에 둔다.
-        const pendingImage = label.endsWith(PENDING_BADGE_SUFFIX)
-          ? awardBadgeImage(label.slice(0, -PENDING_BADGE_SUFFIX.length))
-          : undefined;
+      {extra.map(({ label, pending = false }, index) => {
+        const key = `${label}-${index}`;
+        if (awardBadgeImage(label))
+          return <AwardBadgeImage key={key} label={label} pending={pending} />;
+        const TagComponent = pending ? PendingTag : Tag;
         return (
-          <Tag key={label}>
-            {pendingImage ? (
-              <AwardImage src={pendingImage} alt="" width={14} height={14} />
-            ) : (
-              <Icon name="imgCertificate" size={12} />
-            )}
+          <TagComponent
+            key={key}
+            title={pending ? `${label} (검토 중)` : undefined}
+            aria-disabled={pending || undefined}
+          >
+            <Icon name="imgCertificate" size={12} />
             {label}
-          </Tag>
+          </TagComponent>
         );
       })}
       {trailing}

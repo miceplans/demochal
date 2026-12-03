@@ -19,7 +19,7 @@ import {
   Badges,
   SkillStack,
   AddButton,
-  PENDING_BADGE_SUFFIX,
+  type CertificateBadge,
 } from '@/components/profile/ProfileCards';
 import { normalizeLinkUrl, isGithubUrl } from '@/components/profile/link-model';
 import { skillCatalog } from '@/data/user-design';
@@ -447,14 +447,12 @@ function InlineLinks({
   );
 }
 
-// 쿼리 결과를 뱃지 라벨로 바꾼다. 반려된 요청은 보이지 않고, 검토 중인 요청은 상태를 함께 표시한다.
-export function useCertificateLabels() {
+// 쿼리 결과를 뱃지로 바꾼다. 반려된 요청은 보이지 않고, 검토 중인 요청은 비활성 모양으로 표시한다.
+export function useCertificateLabels(): CertificateBadge[] {
   const certificatesQuery = generated.useListMyCertificates();
   return (certificatesQuery.data?.data ?? [])
     .filter((x) => x.status !== 'rejected')
-    .map((x) =>
-      x.status === 'verified' ? (x.title ?? '') : `${x.title ?? ''}${PENDING_BADGE_SUFFIX}`,
-    );
+    .map((x) => ({ label: x.title ?? '', pending: x.status !== 'verified' }));
 }
 
 // 한 줄 소개·뱃지·기술 스택·링크 편집. 데스크톱은 MY에, 모바일은 /my/profile-edit에서 쓴다.
