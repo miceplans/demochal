@@ -130,14 +130,11 @@ export function PersonCard({
         </Info>
         <Actions data-card-actions>
           <ActionLink href={`/profile?id=${person.id}`}>프로필 보기</ActionLink>
-          {/* 내 팀에 이미 지원·초대된 사람은 스카우트를 ghost(외곽선) 버튼으로 낮추고 누를 수 없게 한다. */}
+          {/* 내 팀에 이미 지원·초대된 사람은 스카우트를 ghost(외곽선) 버튼으로 낮춘다.
+              다른 팀으로는 보낼 수 있어 창은 열고, 같은 팀 중복 제안은 스카우트 모달에서 막는다. */}
           <ActionButton
             type="button"
             primary={!person.connectedToMyTeam}
-            disabled={person.connectedToMyTeam}
-            title={
-              person.connectedToMyTeam ? '이미 내 팀에 지원했거나 초대한 사람이에요' : undefined
-            }
             onClick={() => onSelect(person)}
           >
             스카우트

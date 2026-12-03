@@ -37,14 +37,15 @@ describe('PersonCard 스카우트 버튼', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it('이미 내 팀에 지원·초대된 사람은 스카우트 버튼이 비활성화된다', () => {
+  // 같은 팀 중복 제안은 스카우트 모달에서 팀 단위로 막고, 카드는 다른 팀 제안을 위해 창을 연다.
+  it('이미 내 팀에 지원·초대된 사람도 스카우트 창은 열 수 있다', () => {
     const onSelect = vi.fn();
     const { container } = render(
       <PersonCard person={person({ connectedToMyTeam: true })} onSelect={onSelect} />,
     );
     const button = scoutButton(container);
-    expect(button.disabled).toBe(true);
+    expect(button.disabled).toBe(false);
     fireEvent.click(button);
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
