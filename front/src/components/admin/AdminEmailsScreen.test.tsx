@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 vi.mock('@semochal/api-client', () => ({
+  getApiErrorMessage: (error: unknown) =>
+    (error as { body?: { message?: string } } | null)?.body?.message,
   generated: {
     useListAdminEmails: mocks.list,
     useListAdminAutomatedEmails: mocks.automated,
@@ -285,6 +287,24 @@ describe('AdminEmailsScreen', () => {
       id: 'thread-1',
       data: { status: 'pending' },
     });
+  });
+
+  it('shows the server reason when the reply is rejected', () => {
+    mocks.send.mockReturnValue({
+      isPending: false,
+      isError: true,
+      error: { body: { message: '답장할 메시지의 수신 주소를 찾을 수 없습니다.' } },
+      mutateAsync: vi.fn(),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AdminEmailThreadScreen id="thread-1" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('alert').textContent).toBe(
+      '답장할 메시지의 수신 주소를 찾을 수 없습니다.',
+    );
   });
 
   it('updates observed detail, list, and summary immediately, then restores both when status saving fails', async () => {

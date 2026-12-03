@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { DayPicker } from 'react-day-picker';
@@ -18,10 +18,21 @@ import type { BizAdsController } from './useBizAdsController';
 
 // 광고 계약 신청(결제 유도) 팝업: 기간 선택 달력과 예상 광고비, 계약 신청 액션을 렌더링한다.
 export function BizAdsPaymentModal({ controller }: { controller: BizAdsController }) {
+  const { paymentOpen, selectedAd } = controller;
+  if (!paymentOpen || !selectedAd || typeof document === 'undefined') return null;
+  // 팝업이 열릴 때마다 새로 마운트되므로 결제 동의 상태도 매번 초기화된다.
+  return <BizAdsPaymentPopup controller={controller} selectedAd={selectedAd} />;
+}
+
+function BizAdsPaymentPopup({
+  controller,
+  selectedAd,
+}: {
+  controller: BizAdsController;
+  selectedAd: NonNullable<BizAdsController['selectedAd']>;
+}) {
   const {
-    paymentOpen,
     setPaymentOpen,
-    selectedAd,
     paymentDays,
     paymentAmount,
     reserved,
@@ -42,11 +53,6 @@ export function BizAdsPaymentModal({ controller }: { controller: BizAdsControlle
   const hrefOf = useBizHref();
   // 계약 신청(결제) 전에 주문 내용 확인·결제 동의를 받는다. 팝업을 다시 열면 새로 받는다.
   const [paymentAgreed, setPaymentAgreed] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 팝업이 열릴 때마다 동의를 초기화한다.
-    if (paymentOpen) setPaymentAgreed(false);
-  }, [paymentOpen]);
-  if (!paymentOpen || !selectedAd || typeof document === 'undefined') return null;
   return createPortal(
     <PaymentBackdrop role="presentation" onMouseDown={() => setPaymentOpen(false)}>
       <PaymentPopup

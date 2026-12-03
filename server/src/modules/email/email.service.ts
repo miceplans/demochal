@@ -283,13 +283,17 @@ export class EmailService {
 
   async sendReply(threadId: string, text: string, html: string) {
     const thread = await this.getThread(threadId);
-    const lastInbound = [...thread.messages]
-      .reverse()
-      .find((message) => message.direction === 'inbound');
-    if (!lastInbound || !lastInbound.messageId)
-      throw new BadRequestException('답장할 inbound 메일이 없습니다.');
+    const replyTarget =
+      [...thread.messages].reverse().find((message) => message.direction === 'inbound') ??
+      [...thread.messages].reverse().find((message) => message.direction === 'outbound');
+    if (!replyTarget?.messageId) throw new BadRequestException('답장할 메시지 정보가 없습니다.');
+    const recipient =
+      replyTarget.direction === 'inbound'
+        ? extractAddress(replyTarget.fromAddress)
+        : extractAddress(replyTarget.toAddresses?.[0] ?? '');
+    if (!recipient) throw new BadRequestException('답장할 메시지의 수신 주소를 찾을 수 없습니다.');
     const messageId = `<${randomUUID()}@semochall.com>`;
-    const references = [...new Set([...lastInbound.references, lastInbound.messageId])];
+    const references = [...new Set([...replyTarget.references, replyTarget.messageId])];
     const subject = thread.subject?.startsWith('Re:')
       ? thread.subject
       : `Re: ${thread.subject ?? '(제목 없음)'}`;
@@ -301,10 +305,10 @@ export class EmailService {
           threadId,
           direction: 'OUTBOUND',
           messageId,
-          inReplyTo: lastInbound.messageId,
+          inReplyTo: replyTarget.messageId,
           references: references.join(' '),
           fromAddress: SUPPORT_EMAIL,
-          toAddresses: [extractAddress(lastInbound.fromAddress)],
+          toAddresses: [recipient],
           subject,
           textBody: text,
           htmlBody: html || null,
