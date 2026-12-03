@@ -40,7 +40,11 @@ vi.mock('@/components/biz/BizShell', () => ({
   PrimaryButton: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button {...props}>{children}</button>
   ),
+  useBizHref: () => (path: string) => `/biz${path}`,
 }));
+
+const agreePayment = () =>
+  fireEvent.click(screen.getByRole('checkbox', { name: /주문 내용을 확인/ }));
 
 afterEach(() => {
   cleanup();
@@ -56,6 +60,7 @@ describe('BizDesignProductsPage', () => {
     mocks.requestPayment.mockResolvedValue(true);
 
     render(<BizDesignProductsPage />);
+    agreePayment();
     fireEvent.click(screen.getByRole('button', { name: '구매하기' }));
 
     await waitFor(() =>
@@ -69,6 +74,17 @@ describe('BizDesignProductsPage', () => {
     expect(mocks.cancelOrder).not.toHaveBeenCalled();
   });
 
+  it('주문 내용 확인·결제 동의 전에는 구매할 수 없다', () => {
+    render(<BizDesignProductsPage />);
+    const buy = screen.getByRole('button', { name: '구매하기' }) as HTMLButtonElement;
+    expect(buy.disabled).toBe(true);
+    expect(screen.getByRole('link', { name: '환불 정책' }).getAttribute('href')).toBe(
+      '/biz/refund-policy',
+    );
+    agreePayment();
+    expect(buy.disabled).toBe(false);
+  });
+
   it('결제창을 열지 못하면 pending 주문을 취소한다', async () => {
     mocks.createOrder.mockResolvedValue({
       status: 201,
@@ -78,6 +94,7 @@ describe('BizDesignProductsPage', () => {
     mocks.cancelOrder.mockResolvedValue(undefined);
 
     render(<BizDesignProductsPage />);
+    agreePayment();
     fireEvent.click(screen.getByRole('button', { name: '구매하기' }));
 
     await waitFor(() => expect(mocks.cancelOrder).toHaveBeenCalledWith({ id: 'order-2' }));

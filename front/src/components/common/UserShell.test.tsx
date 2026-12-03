@@ -122,6 +122,28 @@ describe('공개 푸터 정책 링크', () => {
       '/refund-policy',
     );
   });
+
+  it('가입 동의 문서 링크를 포함한다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole('link', { name: '개인정보 수집·이용 동의' }).getAttribute('href')).toBe(
+      '/privacy-consent',
+    );
+    expect(screen.getByRole('link', { name: '마케팅 정보 수신 동의' }).getAttribute('href')).toBe(
+      '/marketing-consent',
+    );
+    expect(
+      screen.getByRole('link', { name: '개인정보 제3자 제공 동의' }).getAttribute('href'),
+    ).toBe('/application-consent');
+    expect(screen.getByText('(주)마이스플랜즈 | 대표 유철한')).not.toBeNull();
+    expect(screen.getByText('호스팅 제공자 Amazon Web Services')).not.toBeNull();
+  });
 });
 
 describe('로그인 사용자 프로필 아바타', () => {

@@ -361,22 +361,32 @@ export function BizFooter({ logoSize = 31 }: { logoSize?: number }) {
     <FooterBox>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <Logo size={logoSize} mono />
-        <nav style={{ display: 'flex', gap: 12, color: c.gray900 }}>
+        <nav
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            gap: 12,
+            color: c.gray900,
+          }}
+        >
           <Link href={hrefOf('/privacy')}>개인정보처리방침</Link>
           <Link href={hrefOf('/terms')}>이용약관</Link>
           <Link href={hrefOf('/advertising')}>광고 운영정책</Link>
           <Link href={hrefOf('/advertising/products')}>상품 설명</Link>
           <Link href={hrefOf('/refund-policy')}>환불 정책</Link>
+          <Link href={hrefOf('/business-info-consent')}>기관회원 정보 수집·이용 동의</Link>
         </nav>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div
           style={{ display: 'flex', flexDirection: 'column', gap: 6, width: 329, color: c.gray900 }}
         >
-          <span>대표 유철한</span>
+          <span>(주)마이스플랜즈 | 대표 유철한</span>
           <span>사업자등록번호 617-81-98126</span>
           <span>부산광역시 해운대구 센텀북대로 60 센텀IS타워 1807호</span>
           <span>051-783-1170 / mice@miceplans.com</span>
+          <span>호스팅 제공자 Amazon Web Services</span>
         </div>
         <span style={{ color: c.gray500 }}>© MICEPLANS. ALL Rights Reserved.</span>
       </div>

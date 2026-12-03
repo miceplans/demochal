@@ -8,9 +8,7 @@ import {
   Matches,
   MinLength,
 } from 'class-validator';
-
-export const TERMS_KEYS = ['terms', 'privacy', 'business'] as const;
-export type TermsKey = (typeof TERMS_KEYS)[number];
+import { TERMS_KEYS, type TermsKey } from '../../users/terms-agreements.js';
 
 export class RegisterDto {
   @IsEmail()

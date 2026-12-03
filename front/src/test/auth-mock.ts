@@ -14,7 +14,8 @@ import type { AuthState, AuthUser } from '@/features/auth/AuthProvider';
 
 const actual = await vi.importActual<typeof AuthProviderModule>('@/features/auth/AuthProvider');
 
-export const { AuthProvider, authQueryKey, invalidateAuth, needsOnboarding } = actual;
+export const { AuthProvider, authQueryKey, invalidateAuth, needsOnboarding, needsTermsAgreement } =
+  actual;
 export type { AuthState, AuthStatus, AuthUser } from '@/features/auth/AuthProvider';
 
 type MockQuery = {

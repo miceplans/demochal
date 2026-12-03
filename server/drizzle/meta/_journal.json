@@ -364,6 +364,13 @@
       "when": 1795678012000,
       "tag": "0052_outbox_next_attempt_at",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795678072000,
+      "tag": "0053_application_third_party_consent",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,8 @@ import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import styled from '@emotion/styled';
 import { UserShell, FormContent } from '@/components/common/UserShell';
+import { ApplicationConsentCheck } from '@/components/legal/ApplicationConsentCheck';
+import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
 import { Button } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -42,6 +44,14 @@ const Content = styled.div({
   flexDirection: 'column',
   gap: 60,
   [mobile]: { gap: 28 },
+});
+// 결제 동의 체크와 제출 버튼을 한 덩어리로 오른쪽(모바일은 하단)에 둔다.
+const SubmitArea = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-end',
+  gap: 16,
+  [mobile]: { alignItems: 'stretch', gap: 12, marginTop: 'auto' },
 });
 const Actions = styled.div({
   display: 'flex',
@@ -116,6 +126,13 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [answers, setAnswers] = useState<Answers>({});
+  // 유료 챌린지는 결제 전에 주문 내용 확인·결제 동의를 받는다.
+  const paid = (challenge?.price ?? 0) > 0;
+  const [paymentAgreed, setPaymentAgreed] = useState(false);
+  // 지원서는 주최 기관회원에게 제공되므로 제출 전에 제3자 제공 동의를 받는다(실제 신청 흐름만).
+  const [thirdPartyAgreed, setThirdPartyAgreed] = useState(false);
+  const needsThirdPartyConsent = Boolean(challengeId);
+  const recipient = challenge?.organizer || challenge?.host || '챌린지 주최 기관';
   // 초안 복원은 마운트 뒤 effect에서 한 번만 — 렌더 중에 저장소를 읽으면 서버 프리렌더(초안 없음)와
   // 하이드레이션 결과가 어긋난다. 마운트 1회 외부 저장소 동기화라 effect 안의 setState가 맞다.
   useEffect(() => {
@@ -157,6 +174,14 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
       toast.error(`“${invalid.title}” 답변을 확인해 주세요.`);
       return;
     }
+    if (needsThirdPartyConsent && !thirdPartyAgreed) {
+      toast.error('개인정보 제3자 제공에 동의해 주세요.');
+      return;
+    }
+    if (paid && !paymentAgreed) {
+      toast.error('주문 내용을 확인하고 결제에 동의해 주세요.');
+      return;
+    }
     save(answers);
     if (!challengeId) {
       // 목업 카탈로그 화면에서는 진입 링크에 챌린지 UUID가 없다 — 이 경우 저장만 하고
@@ -180,6 +205,7 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
     try {
       const response = await generated.applyChallenge({
         challengeId,
+        thirdPartyConsent: true,
         formAnswers: questions
           .filter((question) => answers[question.id] !== undefined)
           .map((question) => ({ questionId: question.id, value: answers[question.id]! })),
@@ -252,20 +278,42 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
             </p>
           )}
         </Content>
-        <Actions>
-          <ActionButton type="button" tone="plain" onClick={saveDraft}>
-            임시저장
-          </ActionButton>
-          <ActionButton
-            type="submit"
-            disabled={submitting || uploading || Boolean(challengeId && !challenge)}
-          >
-            {submitting || uploading ? (
-              <Spinner aria-hidden="true" data-component="submit-spinner" />
-            ) : null}
-            {uploading ? '첨부파일 업로드 중…' : submitting ? '처리 중…' : '제출'}
-          </ActionButton>
-        </Actions>
+        <SubmitArea>
+          {needsThirdPartyConsent && (
+            <ApplicationConsentCheck
+              recipient={recipient}
+              checked={thirdPartyAgreed}
+              onChange={setThirdPartyAgreed}
+            />
+          )}
+          {paid && (
+            <PaymentConsentCheck
+              checked={paymentAgreed}
+              onChange={setPaymentAgreed}
+              refundHref="/refund-policy"
+            />
+          )}
+          <Actions>
+            <ActionButton type="button" tone="plain" onClick={saveDraft}>
+              임시저장
+            </ActionButton>
+            <ActionButton
+              type="submit"
+              disabled={
+                submitting ||
+                uploading ||
+                Boolean(challengeId && !challenge) ||
+                (needsThirdPartyConsent && !thirdPartyAgreed) ||
+                (paid && !paymentAgreed)
+              }
+            >
+              {submitting || uploading ? (
+                <Spinner aria-hidden="true" data-component="submit-spinner" />
+              ) : null}
+              {uploading ? '첨부파일 업로드 중…' : submitting ? '처리 중…' : '제출'}
+            </ActionButton>
+          </Actions>
+        </SubmitArea>
       </Form>
     </UserShell>
   );

@@ -61,6 +61,48 @@ describe('UsersService.saveOnboardingSurvey', () => {
   });
 });
 
+describe('UsersService.saveTermsAgreements', () => {
+  it('rejects a submission without every required agreement', async () => {
+    const { db, set } = dbWith({ updated: [], existing: [] });
+    const service = new UsersService(db);
+
+    await expect(service.saveTermsAgreements('user-1', ['terms', 'marketing'])).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('records the agreements and returns the user without the password hash', async () => {
+    const stored = {
+      id: 'user-1',
+      passwordHash: 'hash',
+      profileImageFileId: null,
+      termsAgreements: { terms: 'now', privacy: 'now' },
+    };
+    const { db, set } = dbWith({ updated: [stored], existing: [] });
+    const service = new UsersService(db);
+
+    const result = await service.saveTermsAgreements('user-1', ['terms', 'privacy', 'age14']);
+
+    expect(set).toHaveBeenCalledWith({ termsAgreements: expect.anything() });
+    expect(result).toEqual({
+      id: 'user-1',
+      profileImageFileId: null,
+      termsAgreements: { terms: 'now', privacy: 'now' },
+      profileImageUrl: null,
+    });
+  });
+
+  it('returns 404 when the user does not exist', async () => {
+    const { db } = dbWith({ updated: [], existing: [] });
+    const service = new UsersService(db);
+
+    await expect(
+      service.saveTermsAgreements('missing', ['terms', 'privacy', 'age14']),
+    ).rejects.toThrow(NotFoundException);
+  });
+});
+
 describe('UsersService profile image', () => {
   const readyFile = {
     id: 'f0000000-0000-4000-8000-000000000001',

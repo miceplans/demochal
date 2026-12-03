@@ -30,4 +30,11 @@ describe('ApplyChallengeDto answers', () => {
     const errors = await validate(plainToInstance(ApplyChallengeDto, { challengeId, formAnswers }));
     expect(errors.some((error) => error.property === 'formAnswers')).toBe(true);
   });
+
+  it('rejects a non-boolean third-party consent', async () => {
+    const errors = await validate(
+      plainToInstance(ApplyChallengeDto, { challengeId, thirdPartyConsent: 'yes' }),
+    );
+    expect(errors.some((error) => error.property === 'thirdPartyConsent')).toBe(true);
+  });
 });

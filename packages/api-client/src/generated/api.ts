@@ -191,6 +191,7 @@ import type {
   SaveNotificationSettings200,
   SaveNotificationSettingsBody,
   SavePushSubscriptionRequest,
+  SaveTermsAgreementsBody,
   ScoutQuota,
   SendAdminEmailReply,
   SetupMfaTotpBody,
@@ -2896,6 +2897,120 @@ export const useSaveOnboardingSurvey = <TError = UnauthorizedResponse | void,
         TContext
       > => {
       return useMutation(getSaveOnboardingSurveyMutationOptions(options), queryClient);
+    }
+
+export type saveTermsAgreementsResponse200 = {
+  data: User
+  status: 200
+}
+
+export type saveTermsAgreementsResponse400 = {
+  data: void
+  status: 400
+}
+
+export type saveTermsAgreementsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type saveTermsAgreementsResponseSuccess = (saveTermsAgreementsResponse200) & {
+  headers: Headers;
+};
+export type saveTermsAgreementsResponseError = (saveTermsAgreementsResponse400 | saveTermsAgreementsResponse401) & {
+  headers: Headers;
+};
+
+export type saveTermsAgreementsResponse = (saveTermsAgreementsResponseSuccess | saveTermsAgreementsResponseError)
+
+export const getSaveTermsAgreementsUrl = () => {
+
+
+
+
+  return `/users/me/agreements`
+}
+
+/**
+ * 일반회원 가입 동의 화면에서 받은 약관 동의를 기록한다. 필수(terms, privacy)가 빠지면 400.
+ * 이미 동의한 키의 최초 동의 시각은 유지한다.
+ * @summary 가입 약관 동의 저장
+ */
+export const saveTermsAgreements = async (saveTermsAgreementsBody: SaveTermsAgreementsBody, options?: Parameters<typeof apiFetch>[1]): Promise<saveTermsAgreementsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<saveTermsAgreementsResponse>(getSaveTermsAgreementsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveTermsAgreementsBody)
+  }
+);}
+
+
+
+
+
+export const getSaveTermsAgreementsMutationKey = () => ['saveTermsAgreements'] as const;
+
+export const getSaveTermsAgreementsMutationOptions = <TError = void | UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveTermsAgreements>>, TError,SaveTermsAgreementsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveTermsAgreements>>, TError,SaveTermsAgreementsMutationVariables, TContext> => {
+
+const mutationKey = getSaveTermsAgreementsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveTermsAgreements>>, SaveTermsAgreementsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveTermsAgreements(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveTermsAgreementsMutationResult = NonNullable<Awaited<ReturnType<typeof saveTermsAgreements>>>
+    export type SaveTermsAgreementsMutationBody = SaveTermsAgreementsBody
+    export type SaveTermsAgreementsMutationError = void | UnauthorizedResponse
+    export type SaveTermsAgreementsMutationVariables = {data: SaveTermsAgreementsBody}
+
+    /**
+ * @summary 가입 약관 동의 저장
+ */
+export const useSaveTermsAgreements = <TError = void | UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveTermsAgreements>>, TError,SaveTermsAgreementsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveTermsAgreements>>,
+        TError,
+        SaveTermsAgreementsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveTermsAgreementsMutationOptions(options), queryClient);
     }
 
 export type listChallengesResponse200 = {

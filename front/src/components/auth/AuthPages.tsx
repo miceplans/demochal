@@ -9,7 +9,12 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useUserStore } from '@/stores/useUserStore';
-import { invalidateAuth, needsOnboarding, useAuth } from '@/features/auth/AuthProvider';
+import {
+  invalidateAuth,
+  needsOnboarding,
+  needsTermsAgreement,
+  useAuth,
+} from '@/features/auth/AuthProvider';
 import { useLoginRedirect } from '@/components/auth/RequireAuth';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, generated } from '@semochal/api-client';
@@ -231,6 +236,8 @@ export function OnboardingPage({ step }: { step: string }) {
   const unauthenticated = auth.status === 'unauthenticated';
   const alreadySurveyed =
     authChecked && auth.user !== undefined && auth.user.onboardingSurvey !== null;
+  // 필수 약관 동의가 설문보다 먼저다.
+  const needsAgreement = authChecked && needsTermsAgreement(auth.user);
   // 실패하면 전역 MutationCache가 에러 토스트를 띄우고, 로컬 완료 처리하지 않아 다시 시도할 수 있다.
   const saveSurvey = generated.useSaveOnboardingSurvey({
     mutation: {
@@ -253,8 +260,9 @@ export function OnboardingPage({ step }: { step: string }) {
   useEffect(() => {
     if (!authChecked) return;
     if (unauthenticated) redirectToLogin('guard');
+    else if (needsAgreement) router.replace('/onboarding/agreements');
     else if (alreadySurveyed) router.replace('/');
-  }, [authChecked, unauthenticated, alreadySurveyed, router, redirectToLogin]);
+  }, [authChecked, unauthenticated, needsAgreement, alreadySurveyed, router, redirectToLogin]);
   const titles = [
     '지금 어떤 활동을 하고 계신가요?',
     '어떤 분야에 관심이 있으신가요?',
@@ -264,7 +272,7 @@ export function OnboardingPage({ step }: { step: string }) {
   const options = index === 1 ? copy.fields : index === 2 ? copy.purposes : copy.types;
   const toggle = (x: string) =>
     setSurvey(step, selected.includes(x) ? selected.filter((v) => v !== x) : [...selected, x]);
-  if (!authChecked || unauthenticated || alreadySurveyed) return null;
+  if (!authChecked || unauthenticated || needsAgreement || alreadySurveyed) return null;
   if (auth.status === 'error') {
     // 네트워크/서버 오류는 로그인 만료가 아니므로 설문 화면에 머물며 다시 확인할 수 있게 한다.
     // (오류 토스트는 전역 QueryCache가 띄운다.)

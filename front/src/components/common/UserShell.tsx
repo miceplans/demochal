@@ -276,21 +276,25 @@ export function Footer() {
     <FooterBox>
       <Row style={{ justifyContent: 'space-between' }}>
         <Logo dot mono />
-        <Row style={{ color: c.gray900 }}>
+        <Row style={{ color: c.gray900, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Link href="/privacy">개인정보처리방침</Link>
           <Link href="/terms">이용약관</Link>
           <Link href="/youth">청소년 보호 정책</Link>
           <Link href="/refund-policy">환불 정책</Link>
+          <Link href="/privacy-consent">개인정보 수집·이용 동의</Link>
+          <Link href="/marketing-consent">마케팅 정보 수신 동의</Link>
+          <Link href="/application-consent">개인정보 제3자 제공 동의</Link>
         </Row>
       </Row>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div
           style={{ display: 'flex', flexDirection: 'column', gap: 6, width: 329, color: c.gray900 }}
         >
-          <span>대표 유철한</span>
+          <span>(주)마이스플랜즈 | 대표 유철한</span>
           <span>사업자등록번호 617-81-98126</span>
           <span>부산광역시 해운대구 센텀북대로 60 센텀IS타워 1807호</span>
           <span>051-783-1170 / mice@miceplans.com</span>
+          <span>호스팅 제공자 Amazon Web Services</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
           <Row style={{ gap: 4 }}>

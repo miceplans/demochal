@@ -18,14 +18,18 @@ import {
   OutlineButton,
   useBizHref,
 } from '@/components/biz/BizShell';
+import { ConsentDocumentDialog } from '@/components/legal/ConsentDocumentDialog';
+import { useConsentChecklist } from '@/components/legal/useConsentChecklist';
+import type { LegalKind } from '@/components/my/pages/LegalPage';
 
 const stepLabels = ['약관 동의', '계정 정보', '기관 인증'];
 
 type AgreementKey = 'terms' | 'privacy' | 'business';
-const agreements: { value: AgreementKey; label: string; href?: string }[] = [
-  { value: 'terms', label: '이용약관 동의', href: '/terms' },
-  { value: 'privacy', label: '개인정보처리방침 동의', href: '/privacy' },
-  { value: 'business', label: '사업자 이용정보 동의' },
+// 각 항목은 약관 전문을 끝까지 읽고 동의해야 체크된다(useConsentChecklist).
+const agreements: { value: AgreementKey; label: string; doc: LegalKind }[] = [
+  { value: 'terms', label: '이용약관 동의', doc: 'terms' },
+  { value: 'privacy', label: '개인정보처리방침 동의', doc: 'privacy' },
+  { value: 'business', label: '사업자 이용정보 동의', doc: 'business-info-consent' },
 ];
 
 const orgTypes = [
@@ -144,8 +148,8 @@ export function BizSignupFlow() {
     [step, agreed, account.name, account.email, org, orgType],
   );
 
-  const toggle = (v: AgreementKey) =>
-    setAgreed((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]));
+  const consent = useConsentChecklist(agreed, setAgreed);
+  const openDoc = agreements.find((a) => a.value === consent.openKey)?.doc;
   const setField = (key: keyof typeof account) => (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setAccount((prev) => ({ ...prev, [key]: value }));
@@ -246,6 +250,9 @@ export function BizSignupFlow() {
   return (
     <Wrap>
       {BizGlobalStyles}
+      {openDoc && (
+        <ConsentDocumentDialog kind={openDoc} onAgree={consent.agreeOpen} onClose={consent.close} />
+      )}
       {restored && !completed ? (
         <DraftSaver
           draftKey={SIGNUP_DRAFT_KEY}
@@ -264,21 +271,22 @@ export function BizSignupFlow() {
           <StepBody key={step}>
             {step === 0 && (
               <CheckList aria-label="약관 동의">
-                {agreements.map(({ value, label, href }) => (
+                {agreements.map(({ value, label }) => (
                   <CheckRow key={value}>
                     <CheckLabel>
                       <HiddenInput
                         type="checkbox"
-                        aria-label={href ? label : undefined}
+                        aria-label={label}
                         checked={agreed.includes(value)}
-                        onChange={() => toggle(value)}
+                        onChange={() => consent.toggle(value)}
                       />
                       <CheckBox aria-hidden>
                         <CheckIcon src="/assets/icons/biz-checkbox-check.svg" alt="" />
                       </CheckBox>
-                      {!href && label}
                     </CheckLabel>
-                    {href && <ConsentLink href={hrefOf(href)}>{label}</ConsentLink>}
+                    <ConsentDocButton type="button" onClick={() => consent.view(value)}>
+                      {label}
+                    </ConsentDocButton>
                   </CheckRow>
                 ))}
               </CheckList>
@@ -573,8 +581,13 @@ const ExistingAccount = styled.p({
   ...textStyle.mInfoText,
   color: c.gray700,
 });
-const ConsentLink = styled(Link)({
+const ConsentDocButton = styled.button({
+  border: 0,
+  background: 'transparent',
+  padding: 0,
+  font: 'inherit',
   color: 'inherit',
+  cursor: 'pointer',
   textDecoration: 'underline',
   textUnderlineOffset: 3,
   '&:hover': { color: c.gray900 },

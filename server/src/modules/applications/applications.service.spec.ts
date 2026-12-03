@@ -84,7 +84,7 @@ function createDbStub(options: {
   return db;
 }
 
-const dto: ApplyChallengeDto = { challengeId: 'challenge-1' };
+const dto: ApplyChallengeDto = { challengeId: 'challenge-1', thirdPartyConsent: true };
 
 describe('ApplicationsService.apply', () => {
   const fileId = '11111111-1111-4111-8111-111111111111';
@@ -115,6 +115,30 @@ describe('ApplicationsService.apply', () => {
           { questionId: 'q2', title: '자료', type: 'file', value: fileId },
         ],
       }),
+    );
+  });
+  it('rejects a new application without the third-party provision consent', async () => {
+    const db = createDbStub({
+      challenge: { id: 'challenge-1', price: 0, title: 'Form', applicationForm: [] },
+      application: { id: 'app-1' },
+    });
+    const service = new ApplicationsService(db, { create: vi.fn() } as never);
+    await expect(service.apply({ challengeId: 'challenge-1' }, 'user-1')).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(
+      service.apply({ challengeId: 'challenge-1', thirdPartyConsent: false }, 'user-1'),
+    ).rejects.toThrow(BadRequestException);
+    expect(db.values).not.toHaveBeenCalled();
+  });
+  it('records when the applicant agreed to the third-party provision', async () => {
+    const db = createDbStub({
+      challenge: { id: 'challenge-1', price: 0, title: 'Form', applicationForm: [] },
+      application: { id: 'app-1' },
+    });
+    await new ApplicationsService(db, { create: vi.fn() } as never).apply(dto, 'user-1');
+    expect(db.values).toHaveBeenCalledWith(
+      expect.objectContaining({ thirdPartyConsentedAt: expect.any(Date) }),
     );
   });
   it('rejects missing answers and unowned/non-ready/non-private attachments before creating an application or order', async () => {

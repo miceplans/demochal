@@ -5,13 +5,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
 import { files, users } from '../../db/schema.js';
 import { buildPublicFileUrl } from '../files/public-file-url.js';
 import { AWARD_BADGE_LABELS } from './award-badges.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 import type { SaveOnboardingSurveyDto } from './dto/save-onboarding-survey.dto.js';
+import { REQUIRED_MEMBER_TERMS_KEYS, type TermsKey } from './terms-agreements.js';
 
 type UserRow = typeof users.$inferSelect;
 type StoredLink = { label?: string; url?: string; portfolioBadge?: 'pending' | 'approved' };
@@ -156,6 +157,26 @@ export class UsersService {
    * 추천·알림이 `interests` 기준으로도 동작하게 한다. 이후 관심분야 변경은
    * `PUT /interests`(관심분야 설정 페이지)가 담당한다.
    */
+  /**
+   * 가입 동의 화면에서 받은 약관 동의를 기록한다. 필수 약관이 빠지면 거부한다.
+   * 이미 동의한 키의 최초 동의 시각은 덮어쓰지 않는다(`새 값 || 기존 값`이라 기존 키가 이긴다).
+   */
+  async saveTermsAgreements(userId: string, agreements: TermsKey[]) {
+    const missing = REQUIRED_MEMBER_TERMS_KEYS.filter((key) => !agreements.includes(key));
+    if (missing.length) throw new BadRequestException('필수 약관에 모두 동의해야 합니다.');
+    const now = new Date().toISOString();
+    const agreed = JSON.stringify(Object.fromEntries(agreements.map((key) => [key, now])));
+    const [user] = await this.db
+      .update(users)
+      .set({
+        termsAgreements: sql`${agreed}::jsonb || coalesce(${users.termsAgreements}, '{}'::jsonb)`,
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    if (!user) throw new NotFoundException('사용자를 찾을 수 없습니다.');
+    return this.withProfileImageUrl(toPublicUser(user), user.profileImageFileId);
+  }
+
   async saveOnboardingSurvey(userId: string, dto: SaveOnboardingSurveyDto) {
     const [user] = await this.db
       .update(users)
