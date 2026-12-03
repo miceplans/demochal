@@ -65,6 +65,13 @@ function ScoutForm({
   const teamId = options.some((o) => o.value === pickedTeamId)
     ? pickedTeamId
     : (options[0]?.value ?? '');
+  // 고른 팀에 이미 행(지원·스카우트 제안·합류·거절)이 있으면 서버가 409로 막으므로 버튼을 미리 비활성화한다.
+  // 다른 팀으로는 스카우트할 수 있도록 팀 단위로 판단한다.
+  const alreadyInTeam = Boolean(
+    teams
+      .find((team) => team.id === teamId)
+      ?.members?.some((member) => member.userId === person.id),
+  );
   const [message, setMessage] = useState('');
   const [confirming, setConfirming] = useState(false);
 
@@ -86,7 +93,8 @@ function ScoutForm({
           void queryClient.invalidateQueries({
             queryKey: generated.getGetTeamScoutQuotaQueryKey(teamId),
           });
-          // 스카우트한 사람은 connectedToMyTeam=true가 되므로 목록·추천을 다시 받아 버튼을 비활성화한다.
+          void queryClient.invalidateQueries({ queryKey: generated.getListManagedTeamsQueryKey() });
+          // 카드의 connectedToMyTeam(ghost 표시)도 갱신한다.
           void queryClient.invalidateQueries({ queryKey: generated.getListPeopleQueryKey() });
           void queryClient.invalidateQueries({
             queryKey: generated.getListRecommendedPeopleQueryKey(),
@@ -168,7 +176,10 @@ function ScoutForm({
         </Button>
         <Button
           style={{ flex: 1 }}
-          disabled={!teamId || remaining <= 0}
+          disabled={!teamId || remaining <= 0 || alreadyInTeam}
+          title={
+            alreadyInTeam ? '이미 이 팀에 지원했거나 스카우트 제안을 보낸 사람이에요' : undefined
+          }
           onClick={() => setConfirming(true)}
         >
           스카우트
