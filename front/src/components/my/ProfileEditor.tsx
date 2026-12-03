@@ -15,7 +15,12 @@ import {
 } from '@/components/common/Primitives';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { Modal } from '@/components/common/Feedback';
-import { Badges, SkillStack, AddButton } from '@/components/profile/ProfileCards';
+import {
+  Badges,
+  SkillStack,
+  AddButton,
+  PENDING_BADGE_SUFFIX,
+} from '@/components/profile/ProfileCards';
 import { normalizeLinkUrl, isGithubUrl } from '@/components/profile/link-model';
 import { skillCatalog } from '@/data/user-design';
 import { useToast } from '@/components/common/Toast';
@@ -447,7 +452,9 @@ export function useCertificateLabels() {
   const certificatesQuery = generated.useListMyCertificates();
   return (certificatesQuery.data?.data ?? [])
     .filter((x) => x.status !== 'rejected')
-    .map((x) => (x.status === 'verified' ? (x.title ?? '') : `${x.title ?? ''} · 검토 중`));
+    .map((x) =>
+      x.status === 'verified' ? (x.title ?? '') : `${x.title ?? ''}${PENDING_BADGE_SUFFIX}`,
+    );
 }
 
 // 한 줄 소개·뱃지·기술 스택·링크 편집. 데스크톱은 MY에, 모바일은 /my/profile-edit에서 쓴다.

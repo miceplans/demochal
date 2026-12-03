@@ -46,6 +46,9 @@ function badgeIcon(badge: string) {
   return 'imgCertificate';
 }
 
+/** 검토 중인 인증 요청 라벨 접미사(`useCertificateLabels`). */
+export const PENDING_BADGE_SUFFIX = ' · 검토 중';
+
 // 승인된 수상·활동 뱃지는 텍스트 태그 대신 메달 이미지로 보여준다(라벨은 alt·툴팁).
 export function AwardBadgeImage({ label, size = 40 }: { label: string; size?: number }) {
   const image = awardBadgeImage(label);
@@ -76,16 +79,23 @@ export function Badges({
           </Tag>
         ),
       )}
-      {extra.map((label) =>
-        awardBadgeImage(label) ? (
-          <AwardBadgeImage key={label} label={label} />
-        ) : (
+      {extra.map((label) => {
+        if (awardBadgeImage(label)) return <AwardBadgeImage key={label} label={label} />;
+        // 검토 중인 수상·활동 뱃지는 상태 텍스트를 유지하되, 문서 아이콘 대신 메달 이미지를 앞에 둔다.
+        const pendingImage = label.endsWith(PENDING_BADGE_SUFFIX)
+          ? awardBadgeImage(label.slice(0, -PENDING_BADGE_SUFFIX.length))
+          : undefined;
+        return (
           <Tag key={label}>
-            <Icon name="imgCertificate" size={12} />
+            {pendingImage ? (
+              <AwardImage src={pendingImage} alt="" width={14} height={14} />
+            ) : (
+              <Icon name="imgCertificate" size={12} />
+            )}
             {label}
           </Tag>
-        ),
-      )}
+        );
+      })}
       {trailing}
     </Wrap>
   );
