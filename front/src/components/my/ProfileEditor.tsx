@@ -15,7 +15,12 @@ import {
 } from '@/components/common/Primitives';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { Modal } from '@/components/common/Feedback';
-import { Badges, SkillStack, AddButton } from '@/components/profile/ProfileCards';
+import {
+  Badges,
+  SkillStack,
+  AddButton,
+  type CertificateBadge,
+} from '@/components/profile/ProfileCards';
 import { normalizeLinkUrl, isGithubUrl } from '@/components/profile/link-model';
 import { skillCatalog } from '@/data/user-design';
 import { useToast } from '@/components/common/Toast';
@@ -131,16 +136,19 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
             <Stack key={group} gap={6}>
               <Muted>{group}</Muted>
               <Wrap>
-                {badges.map(({ label }) => (
-                  <Chip
+                {badges.map(({ label, image }) => (
+                  <AwardChip
                     key={label}
                     type="button"
+                    $hasImage={Boolean(image)}
                     selected={badge === label}
                     aria-pressed={badge === label}
                     onClick={() => setBadge(label)}
                   >
+                    {/* 승인 후 프로필에 붙을 메달을 미리 보여준다. 라벨이 옆에 있으니 장식 이미지로 둔다. */}
+                    {image && <AwardChipImage src={image} alt="" width={18} height={18} />}
                     {label}
-                  </Chip>
+                  </AwardChip>
                 ))}
               </Wrap>
             </Stack>
@@ -439,12 +447,12 @@ function InlineLinks({
   );
 }
 
-// 쿼리 결과를 뱃지 라벨로 바꾼다. 반려된 요청은 보이지 않고, 검토 중인 요청은 상태를 함께 표시한다.
-export function useCertificateLabels() {
+// 쿼리 결과를 뱃지로 바꾼다. 반려된 요청은 보이지 않고, 검토 중인 요청은 비활성 모양으로 표시한다.
+export function useCertificateLabels(): CertificateBadge[] {
   const certificatesQuery = generated.useListMyCertificates();
   return (certificatesQuery.data?.data ?? [])
     .filter((x) => x.status !== 'rejected')
-    .map((x) => (x.status === 'verified' ? (x.title ?? '') : `${x.title ?? ''} · 검토 중`));
+    .map((x) => ({ label: x.title ?? '', pending: x.status !== 'verified' }));
 }
 
 // 한 줄 소개·뱃지·기술 스택·링크 편집. 데스크톱은 MY에, 모바일은 /my/profile-edit에서 쓴다.
@@ -629,3 +637,11 @@ const LinkAddButton = styled.button({
 const InlineEditForm = styled.form({ flex: 1 });
 const InlineEditCount = styled(Muted)({ textAlign: 'right' });
 const BadgeHeading = styled(Heading)({ marginBottom: 12 });
+// 메달 이미지(18px)가 들어가도 칩 높이가 텍스트 칩과 같도록 세로 여백을 줄인다.
+const AwardChip = styled(Chip)<{ $hasImage: boolean }>(({ $hasImage }) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  ...($hasImage && { padding: '7px 16px 7px 10px' }),
+}));
+const AwardChipImage = styled.img({ display: 'block', objectFit: 'contain', flexShrink: 0 });
