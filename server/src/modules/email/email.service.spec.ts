@@ -108,7 +108,7 @@ describe('EmailService.getThread', () => {
 });
 
 describe('EmailService.sendReply', () => {
-  function createReplyService(messages: Array<Record<string, unknown>>) {
+  function createReplyService(messages: Array<Record<string, unknown>>, customerEmail?: string) {
     const inserted: Array<Record<string, unknown>> = [];
     const outboxService = { enqueue: vi.fn() };
     const tx = {
@@ -127,6 +127,7 @@ describe('EmailService.sendReply', () => {
     vi.spyOn(service, 'getThread').mockResolvedValue({
       id: 'thread-1',
       subject: '문의',
+      customerEmail: customerEmail ?? 'Customer <customer@example.com>',
       messages,
     } as never);
     return { service, inserted, outboxService };
@@ -184,25 +185,28 @@ describe('EmailService.sendReply', () => {
     });
   });
 
-  it('rejects an outbound-only thread without a recipient address', async () => {
-    const { service, inserted, outboxService } = createReplyService([
-      {
-        direction: 'outbound',
-        messageId: 'initial@example.com',
-        references: [],
-        fromAddress: 'help@semochall.com',
-        toAddresses: [],
-      },
-    ]);
+  it('rejects a thread without a customer address', async () => {
+    const { service, inserted, outboxService } = createReplyService(
+      [
+        {
+          direction: 'outbound',
+          messageId: 'initial@example.com',
+          references: [],
+          fromAddress: 'help@semochall.com',
+          toAddresses: [],
+        },
+      ],
+      '',
+    );
 
     await expect(service.sendReply('thread-1', '추가 안내입니다.', '')).rejects.toThrow(
-      '답장할 메시지의 수신 주소를 찾을 수 없습니다.',
+      '받는 사람 주소가 없어 답장할 수 없습니다.',
     );
     expect(inserted).toHaveLength(0);
     expect(outboxService.enqueue).not.toHaveBeenCalled();
   });
 
-  it('rejects an outbound-only thread without a message id', async () => {
+  it('still sends to the shown address when no message has a Message-ID', async () => {
     const { service, inserted, outboxService } = createReplyService([
       {
         direction: 'outbound',
@@ -213,11 +217,14 @@ describe('EmailService.sendReply', () => {
       },
     ]);
 
-    await expect(service.sendReply('thread-1', '추가 안내입니다.', '')).rejects.toThrow(
-      '답장할 메시지 정보가 없습니다.',
-    );
-    expect(inserted).toHaveLength(0);
-    expect(outboxService.enqueue).not.toHaveBeenCalled();
+    await service.sendReply('thread-1', '추가 안내입니다.', '');
+
+    expect(inserted[0]).toMatchObject({
+      inReplyTo: null,
+      references: null,
+      toAddresses: ['customer@example.com'],
+    });
+    expect(outboxService.enqueue).toHaveBeenCalled();
   });
 });
 
