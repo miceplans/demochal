@@ -559,6 +559,9 @@ describe('ChallengesService.create', () => {
     title: '타이틀',
     description: '설명',
     price: 1000,
+    // 유료 공고는 계좌 입금 또는 자체 결제 링크가 필수다.
+    feePaymentMethod: 'external_link' as const,
+    feePaymentUrl: 'https://pay.example',
     host: '세모챌',
     startDate: '2029-01-01T00:00:00Z',
     endDate: '2029-02-01T00:00:00Z',

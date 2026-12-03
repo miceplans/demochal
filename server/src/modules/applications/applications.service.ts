@@ -21,6 +21,7 @@ import type { ApplyChallengeDto } from './dto/apply-challenge.dto.js';
 import type { UpdateApplicationDto } from './dto/update-application.dto.js';
 import { effectiveApplicationCondition } from './effective-application.js';
 import { fileAnswerIds, validateFormAnswers, type FormAnswer } from './form-answers.js';
+import { requiresSemochallPayment } from '../challenges/challenge-fee-payment.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
 // Toss orderName 상한은 100자 — 그 이상의 챌린지 제목이 checkout 오픈을 막지 않게 잘라낸다.
@@ -43,6 +44,7 @@ export class ApplicationsService {
         .select({
           id: challenges.id,
           price: challenges.price,
+          feePaymentMethod: challenges.feePaymentMethod,
           title: challenges.title,
           status: challenges.status,
           startDate: challenges.startDate,
@@ -126,14 +128,15 @@ export class ApplicationsService {
 
       // Free challenges (price 0) have nothing to bill — see AdsService.create for
       // the paid-order counterpart of this same pending -> Toss webhook -> paid flow.
-      if (challenge.price > 0) {
+      // 계좌 이체·주최 측 결제 링크로 받는 공고는 주최 측이 직접 정산하므로 무료처럼 바로 접수한다.
+      if (requiresSemochallPayment(challenge)) {
         return {
           ...application,
           order: await this.createPendingOrder(tx, application.id, userId, challenge),
         };
       }
 
-      // 무료 신청은 여기서 바로 접수 완료. 유료 신청은 결제 확정(OrdersService.settleOrderPaid)에서 알린다.
+      // 무료·직접 납부 신청은 여기서 바로 접수 완료. 유료 신청은 결제 확정(OrdersService.settleOrderPaid)에서 알린다.
       await this.notificationsService.create(
         userId,
         'application.submitted',
@@ -157,9 +160,9 @@ export class ApplicationsService {
     tx: DbTx,
     applicationId: string,
     userId: string,
-    challenge: { id: string; price: number; title: string },
+    challenge: { id: string; price: number; feePaymentMethod: string; title: string },
   ) {
-    if (challenge.price <= 0) return null;
+    if (!requiresSemochallPayment(challenge)) return null;
     const [latest] = await tx
       .select()
       .from(orders)

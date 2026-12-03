@@ -226,6 +226,30 @@ describe('ContestDetailPage 기업 프로필 진입점', () => {
     expect(link.getAttribute('href')).toBe(`/businesses/${CHALLENGE.businessId}`);
   });
 
+  it('계좌 입금으로 참가비를 받는 챌린지는 정보 탭에 납부 계좌를 안내한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: {
+          ...CHALLENGE,
+          price: 15000,
+          feePaymentMethod: 'bank_transfer',
+          feeBankName: '국민은행',
+          feeAccountNumber: '123-456',
+          feeAccountHolder: '세모챌',
+        },
+      },
+    } as never);
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByRole('heading', { name: '참가비 납부' })).toBeTruthy();
+    expect(screen.getByText('국민은행 123-456 (예금주 세모챌)')).toBeTruthy();
+  });
+
+  it('세모챌 결제·무료 챌린지는 납부 안내를 표시하지 않는다', () => {
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.queryByRole('heading', { name: '참가비 납부' })).toBeNull();
+  });
+
   it('businessId가 없는 챌린지는 주최가 링크가 아니라 일반 텍스트로 표시된다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({
       data: { status: 200, data: { ...CHALLENGE, businessId: undefined } },

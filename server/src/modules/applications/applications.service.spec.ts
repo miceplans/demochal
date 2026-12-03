@@ -19,6 +19,7 @@ function createDbStub(options: {
     applicationForm?: ApplicationFormQuestion[];
     recruitMethod?: string;
     capacity?: number;
+    feePaymentMethod?: string;
   };
   acceptedCount?: number;
   existingApplication?: Record<string, unknown>;
@@ -223,6 +224,29 @@ describe('ApplicationsService.apply', () => {
 
     expect(result.order).toBeNull();
   });
+
+  it.each(['bank_transfer', 'external_link'])(
+    'accepts a paid %s challenge directly without a Toss order',
+    async (feePaymentMethod) => {
+      const db = createDbStub({
+        challenge: { id: 'challenge-1', price: 10000, title: '계좌 챌린지', feePaymentMethod },
+        application: { id: 'app-3', challengeId: 'challenge-1', userId: 'user-1' },
+      });
+      const notifications = { create: vi.fn() };
+      const service = new ApplicationsService(db, notifications as never);
+
+      const result = await service.apply(dto, 'user-1');
+
+      expect(result.order).toBeNull();
+      expect(db.insert).toHaveBeenCalledTimes(1);
+      expect(notifications.create).toHaveBeenCalledWith(
+        'user-1',
+        'application.submitted',
+        expect.objectContaining({ applicationId: 'app-3' }),
+        expect.anything(),
+      );
+    },
+  );
 
   it('fails when the paid order insert returns no row', async () => {
     const db = createDbStub({

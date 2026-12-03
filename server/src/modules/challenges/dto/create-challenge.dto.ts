@@ -12,8 +12,10 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { FEE_PAYMENT_METHODS, type FeePaymentMethod } from '../challenge-fee-payment.js';
 import { Type } from 'class-transformer';
 import { ChallengeAttachmentDto, MAX_CHALLENGE_ATTACHMENTS } from './challenge-attachment.dto.js';
 import { CHALLENGE_ORGANIZER_TYPES, CHALLENGE_TARGETS } from '../challenge-filter-options.js';
@@ -33,6 +35,33 @@ export class CreateChallengeDto {
   @IsInt()
   @Min(0)
   price!: number;
+
+  // 참가비 납부 방법. 유료면 bank_transfer | external_link 중 하나가 필수다.
+  @IsOptional()
+  @IsIn(FEE_PAYMENT_METHODS)
+  feePaymentMethod?: FeePaymentMethod;
+
+  // bank_transfer일 때 필수 — 서비스 레벨에서 검사한다. null이면 비운다.
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString()
+  @MaxLength(50)
+  feeBankName?: string | null;
+
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString()
+  @MaxLength(50)
+  feeAccountNumber?: string | null;
+
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString()
+  @MaxLength(50)
+  feeAccountHolder?: string | null;
+
+  // external_link일 때 필수 — 서비스 레벨에서 검사한다.
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(2048)
+  feePaymentUrl?: string | null;
 
   // 접수 기간(시각 포함)
   @IsDateString()

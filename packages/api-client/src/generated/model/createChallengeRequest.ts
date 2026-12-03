@@ -17,6 +17,7 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { ChallengeAttachment } from './challengeAttachment';
+import type { CreateChallengeRequestFeePaymentMethod } from './createChallengeRequestFeePaymentMethod';
 import type { CreateChallengeRequestOrganizerType } from './createChallengeRequestOrganizerType';
 import type { CreateChallengeRequestRecruitMethod } from './createChallengeRequestRecruitMethod';
 import type { CreateChallengeRequestStatus } from './createChallengeRequestStatus';
@@ -44,6 +45,28 @@ export interface CreateChallengeRequest {
   description: string;
   /** @minimum 1 */
   price: number;
+  /** 참가비 납부 방법. 유료 공고는 bank_transfer(계좌 이체) 또는 external_link(주최 측 결제 링크)만 받고 결제 없이 바로 접수한다. semochall은 무료 공고와 기존 Toss 결제 공고용 */
+  feePaymentMethod?: CreateChallengeRequestFeePaymentMethod;
+  /**
+     * 계좌 이체 은행명
+     * @maxLength 50
+     */
+  feeBankName?: string;
+  /**
+     * 계좌번호
+     * @maxLength 50
+     */
+  feeAccountNumber?: string;
+  /**
+     * 예금주
+     * @maxLength 50
+     */
+  feeAccountHolder?: string;
+  /**
+     * 주최 측 참가비 결제 링크
+     * @maxLength 2048
+     */
+  feePaymentUrl?: string;
   /** 접수 시작 시각 */
   startDate: string;
   /** 접수 종료 시각 */
