@@ -131,16 +131,19 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
             <Stack key={group} gap={6}>
               <Muted>{group}</Muted>
               <Wrap>
-                {badges.map(({ label }) => (
-                  <Chip
+                {badges.map(({ label, image }) => (
+                  <AwardChip
                     key={label}
                     type="button"
+                    $hasImage={Boolean(image)}
                     selected={badge === label}
                     aria-pressed={badge === label}
                     onClick={() => setBadge(label)}
                   >
+                    {/* 승인 후 프로필에 붙을 메달을 미리 보여준다. 라벨이 옆에 있으니 장식 이미지로 둔다. */}
+                    {image && <AwardChipImage src={image} alt="" width={18} height={18} />}
                     {label}
-                  </Chip>
+                  </AwardChip>
                 ))}
               </Wrap>
             </Stack>
@@ -629,3 +632,11 @@ const LinkAddButton = styled.button({
 const InlineEditForm = styled.form({ flex: 1 });
 const InlineEditCount = styled(Muted)({ textAlign: 'right' });
 const BadgeHeading = styled(Heading)({ marginBottom: 12 });
+// 메달 이미지(18px)가 들어가도 칩 높이가 텍스트 칩과 같도록 세로 여백을 줄인다.
+const AwardChip = styled(Chip)<{ $hasImage: boolean }>(({ $hasImage }) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  ...($hasImage && { padding: '7px 16px 7px 10px' }),
+}));
+const AwardChipImage = styled.img({ display: 'block', objectFit: 'contain', flexShrink: 0 });
