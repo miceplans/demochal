@@ -34,7 +34,7 @@ export interface Application {
   evaluation: ApplicationEvaluation;
   managerMemo?: string;
   formAnswers?: ApplicationFormAnswer[];
-  /** listMyApplications 응답 전용 — 챌린지 제목 */
+  /** listMyApplications·listManagedApplications 응답 — 챌린지 제목 */
   challengeTitle?: string;
   /** listMyApplications 응답 전용 — 주최 기업(협회)명 */
   businessName?: string;

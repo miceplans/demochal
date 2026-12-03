@@ -135,6 +135,8 @@ export interface Application {
   evaluation: 'undecided' | 'pass' | 'fail';
   managerMemo?: string | null;
   formAnswers?: ApplicationFormAnswer[];
+  /** listMyApplications·listManagedApplications 응답 — 챌린지 제목 */
+  challengeTitle?: string | null;
 }
 
 export type ApplicationAnswerInput = { questionId: string; value: string | string[] };

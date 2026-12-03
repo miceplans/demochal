@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
 import { LoadingState } from '@/components/common/LoadingState';
 import styled from '@emotion/styled';
@@ -22,6 +22,9 @@ import { Icon } from '@/components/common/Primitives';
 import { apiErrorMessage } from '@/lib/api-error';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
+
+// 데이터가 없을 때 블러 뒤에 깔아 두는 스켈레톤 범례 너비(실제 값처럼 읽히지 않게 수치는 두지 않는다).
+const SKELETON_LEGEND_WIDTHS = [96, 72, 56];
 
 const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
 const daysLeft = (endDate: string) =>
@@ -64,8 +67,12 @@ export function BizPostingsPage() {
     query: { enabled: !!latest },
   });
   const stats = statsQuery.data?.status === 200 ? statsQuery.data.data : undefined;
-  const distribution = stats?.applicantDistribution ?? [];
-  const primaryShare = distribution[0]?.value ?? 0;
+  const realDistribution = stats?.applicantDistribution ?? [];
+  const distributionReady = realDistribution.length > 0;
+  const primaryShare = distributionReady ? (realDistribution[0]?.value ?? 0) : 60;
+  const monthlyExposure = stats?.monthlyExposure ?? [];
+  const exposureReady =
+    (stats?.exposure?.value ?? 0) > 0 || monthlyExposure.some((bar) => (bar.value ?? 0) > 0);
   return (
     <BizContent>
       {loading && <LoadingState label="공고를 불러오는 중입니다." />}
@@ -122,29 +129,40 @@ export function BizPostingsPage() {
           <StatsRow>
             <PieBox>
               <span style={textStyle.h3_2}>지원자 분포</span>
-              <PieRow>
-                <PieCircle pct={primaryShare} aria-hidden />
-                <Legend>
-                  {distribution.map((d, i) => (
-                    <LegendRow key={d.label}>
-                      <Dot tone={i === 0 ? 'primary' : 'light'} aria-hidden />
-                      {d.label}
-                      <LegendValue>{d.value}%</LegendValue>
-                    </LegendRow>
-                  ))}
-                </Legend>
-              </PieRow>
+              <NotReady ready={distributionReady}>
+                <PieRow>
+                  <PieCircle pct={primaryShare} aria-hidden />
+                  <Legend>
+                    {distributionReady
+                      ? realDistribution.map((d, i) => (
+                          <LegendRow key={d.label}>
+                            <Dot tone={i === 0 ? 'primary' : 'light'} aria-hidden />
+                            {d.label}
+                            <LegendValue>{d.value}%</LegendValue>
+                          </LegendRow>
+                        ))
+                      : SKELETON_LEGEND_WIDTHS.map((width, i) => (
+                          <LegendRow key={width}>
+                            <Dot tone={i === 0 ? 'primary' : 'light'} aria-hidden />
+                            <SkeletonBar style={{ width }} />
+                          </LegendRow>
+                        ))}
+                  </Legend>
+                </PieRow>
+              </NotReady>
             </PieBox>
             <ExposureBox>
               <span style={{ fontSize: mobileFontSize(13), color: c.gray700 }}>공고 노출수</span>
-              <strong style={{ fontSize: mobileFontSize(22), color: c.gray900 }}>
-                {(stats?.exposure?.value ?? 0).toLocaleString()} 조회수
-              </strong>
-              <ExposureChart bars={stats?.monthlyExposure ?? []} />
-              <span style={{ ...textStyle.finePrint, color: c.green }}>
-                {(stats?.exposure?.deltaPercent ?? 0) >= 0 ? '+' : ''}
-                {stats?.exposure?.deltaPercent ?? 0}% 전주 대비
-              </span>
+              <NotReady ready={exposureReady}>
+                <strong style={{ fontSize: mobileFontSize(22), color: c.gray900 }}>
+                  {(stats?.exposure?.value ?? 0).toLocaleString()} 조회수
+                </strong>
+                <ExposureChart bars={monthlyExposure} />
+                <span style={{ ...textStyle.finePrint, color: c.green }}>
+                  {(stats?.exposure?.deltaPercent ?? 0) >= 0 ? '+' : ''}
+                  {stats?.exposure?.deltaPercent ?? 0}% 전주 대비
+                </span>
+              </NotReady>
             </ExposureBox>
           </StatsRow>
 
@@ -213,6 +231,45 @@ export function BizPostingsPage() {
     </BizContent>
   );
 }
+
+/** 데이터가 아직 없으면 내용을 블러 처리하고 준비 중 안내를 덮는다 (공고 상세 관심 현황 잠금과 같은 방식). */
+function NotReady({ ready, children }: { ready: boolean; children: ReactNode }) {
+  if (ready) return <>{children}</>;
+  return (
+    <NotReadyWrap>
+      <NotReadyContent aria-hidden="true">{children}</NotReadyContent>
+      <NotReadyOverlay>아직 준비되지 않았습니다.</NotReadyOverlay>
+    </NotReadyWrap>
+  );
+}
+
+const NotReadyWrap = styled.div({
+  position: 'relative',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+});
+const NotReadyContent = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+  filter: 'blur(6px)',
+  userSelect: 'none',
+  pointerEvents: 'none',
+});
+const NotReadyOverlay = styled.p({
+  position: 'absolute',
+  inset: 0,
+  margin: 0,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  textAlign: 'center',
+  ...textStyle.body,
+  fontWeight: 700,
+  color: c.gray900,
+  background: 'rgb(255 255 255 / 55%)',
+});
 
 const Message = styled.p({ color: c.gray500, padding: '48px 0', textAlign: 'center' });
 const EmptyState = styled.section({
@@ -313,6 +370,7 @@ const Dot = styled.span<{ tone: 'primary' | 'light' }>(({ tone }) => ({
   flexShrink: 0,
   background: tone === 'primary' ? c.primary : c.lightBlue,
 }));
+const SkeletonBar = styled.span({ height: 10, borderRadius: 5, background: c.gray200 });
 const LegendValue = styled.strong({ marginLeft: 'auto', color: c.primary, ...textStyle.h3 });
 
 const ExposureBox = styled(StatBox)({ width: 297, flexShrink: 0, justifyContent: 'flex-start' });

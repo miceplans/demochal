@@ -84,16 +84,20 @@ export function ApplicationTable({
   onUpdate,
   onOpen,
   selectedId,
+  challengeTitleOf,
 }: {
   rows: Application[];
   onUpdate: (id: string, patch: ApplicationPatch) => void;
   /** 주어지면 표 안 펼침 대신 "응답 보기" 버튼으로 사이드 패널을 연다. */
   onOpen?: (id: string) => void;
   selectedId?: string | null;
+  /** 주어지면 여러 행사의 지원서를 섞어 보여줄 때 맨 앞에 행사명 열을 둔다. */
+  challengeTitleOf?: (row: Application) => string;
 }) {
   return (
     <Box>
       <HeadRow>
+        {challengeTitleOf && <Cell w={200}>행사</Cell>}
         <Cell w={150}>팀명</Cell>
         <Cell w={150}>신청자</Cell>
         <Cell w={150}>신청 상태</Cell>
@@ -105,6 +109,7 @@ export function ApplicationTable({
       {rows.map((row) => (
         <Fragment key={row.id}>
           <Row>
+            {challengeTitleOf && <Cell w={200}>{challengeTitleOf(row)}</Cell>}
             <Cell w={150}>{row.teammates.join(', ') || row.role || '—'}</Cell>
             <Cell w={150}>{row.userId.slice(0, 8)}</Cell>
             <Cell w={150}>
