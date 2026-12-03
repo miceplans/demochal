@@ -288,6 +288,36 @@ describe('BizPostingFormPage', () => {
     expect(new Date(data.eventEndDate).getDate()).toBe(11);
   });
 
+  it('참가비를 입력하면 원 단위로 전송하고, 비우면 무료(0원)로 전송한다', async () => {
+    renderForm();
+    await fillRequired();
+    fireEvent.change(screen.getByLabelText('주최'), { target: { value: '세모챌' } });
+    const price = screen.getByLabelText('참가비(원)');
+    fireEvent.change(price, { target: { value: '15000' } });
+    await waitFor(() => expect(screen.getByText('게시하기')).toHaveProperty('disabled', false));
+    fireEvent.click(screen.getByText('게시하기'));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create.mock.calls[0]![0].data.price).toBe(15000);
+
+    fireEvent.change(price, { target: { value: '' } });
+    fireEvent.click(screen.getByText('게시하기'));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
+    expect(mocks.create.mock.calls[1]![0].data.price).toBe(0);
+  });
+
+  it('참가비가 정수가 아니면 게시하지 않는다', async () => {
+    renderForm();
+    await fillRequired();
+    fireEvent.change(screen.getByLabelText('주최'), { target: { value: '세모챌' } });
+    fireEvent.change(screen.getByLabelText('참가비(원)'), { target: { value: '1000.5' } });
+    await waitFor(() => expect(screen.getByText('게시하기')).toHaveProperty('disabled', false));
+    fireEvent.click(screen.getByText('게시하기'));
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith('참가비는 0 이상의 정수(원)로 입력해 주세요.'),
+    );
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
   it('추가된 카테고리와 주제를 선택해 공고 생성 payload에 전송한다', async () => {
     renderForm();
     await fillRequired();

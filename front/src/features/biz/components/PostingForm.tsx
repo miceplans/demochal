@@ -102,6 +102,8 @@ type PostingDraft = {
   targets: PostingInput['targets'];
   organizerType: PostingInput['organizerType'];
   prizeAmount: string;
+  /** 참가비(원) — 이 필드가 생기기 전 초안에는 없을 수 있다. */
+  price?: string;
   poster: { posterFileId: string; thumbnailFileId: string; previewUrl?: string } | null;
   recruit: 'semo' | 'external';
   recruitUrl: string;
@@ -111,6 +113,9 @@ type PostingDraft = {
   inquiryContact: string;
   visibility: 'public' | 'private';
 };
+
+// 서버 challenges.price(integer) 상한.
+const MAX_PRICE = 2_147_483_647;
 
 const DRAFT_STRING_FIELDS = [
   'title',
@@ -141,6 +146,7 @@ function isPostingDraft(value: unknown): value is PostingDraft {
   if (!DRAFT_STRING_FIELDS.every((field) => typeof draft[field] === 'string')) return false;
   if (!isStringArray(draft.targets) || !isStringArray(draft.topics)) return false;
   if (!(draft.organizerType === null || typeof draft.organizerType === 'string')) return false;
+  if (!(draft.price === undefined || typeof draft.price === 'string')) return false;
   if (draft.recruit !== 'semo' && draft.recruit !== 'external') return false;
   if (draft.visibility !== 'public' && draft.visibility !== 'private') return false;
   if (
@@ -187,6 +193,7 @@ function postingDraftBaseline(initial: PostingInput): PostingDraft {
     targets: initial.targets,
     organizerType: initial.organizerType,
     prizeAmount: initial.prizeAmount,
+    price: String(initial.price),
     poster: null,
     recruit: initial.recruitMethod === 'external' ? 'external' : 'semo',
     recruitUrl: initial.recruitUrl ?? '',
@@ -259,6 +266,7 @@ export function PostingForm({
   const [targets, setTargets] = useState(initial.targets);
   const [organizerType, setOrganizerType] = useState(initial.organizerType);
   const [prizeAmount, setPrizeAmount] = useState(initial.prizeAmount);
+  const [price, setPrice] = useState(String(initial.price));
   // 포스터는 크롭 모달에서 썸네일 영역까지 함께 확정된 뒤 원본+썸네일을 같이 올린다.
   // durableUrl은 초안 복원용 서버 URL — blob: 미리보기는 새로고침 후 죽으므로 초안에는 이것만 남긴다.
   const [poster, setPoster] = useState<{
@@ -359,6 +367,7 @@ export function PostingForm({
     setTargets(draft.targets);
     setOrganizerType(draft.organizerType);
     setPrizeAmount(draft.prizeAmount);
+    setPrice(draft.price ?? String(initial.price));
     setRecruit(draft.recruit);
     setRecruitUrl(draft.recruitUrl);
     setSummary(draft.summary);
@@ -682,6 +691,7 @@ export function PostingForm({
     targets,
     organizerType,
     prizeAmount,
+    price,
     poster: poster
       ? {
           posterFileId: poster.posterFileId,
@@ -707,6 +717,8 @@ export function PostingForm({
     const hasContent = Boolean(editor?.querySelector('img')) || Boolean(editor?.innerText.trim());
     const description = hasContent ? sanitizeRichHtml(editor?.innerHTML ?? '').trim() : '';
     const parsedPrizeAmount = prizeAmount === '' ? null : Number(prizeAmount);
+    // 비워 두면 무료(0원)로 저장한다.
+    const parsedPrice = price.trim() === '' ? 0 : Number(price);
     const missing = [
       !title.trim() && 'title',
       !description && 'description',
@@ -727,6 +739,9 @@ export function PostingForm({
       (!Number.isInteger(parsedPrizeAmount) || parsedPrizeAmount < 0)
     )
       return fail(['prizeAmount'], '총상금은 0 이상의 정수(만원)로 입력해 주세요.');
+    // 서버 price 컬럼이 integer라 그 범위를 넘지 않게 막는다.
+    if (!Number.isInteger(parsedPrice) || parsedPrice < 0 || parsedPrice > MAX_PRICE)
+      return fail(['price'], '참가비는 0 이상의 정수(원)로 입력해 주세요.');
     if (endDate < startDate)
       return fail(['endDate'], '접수 종료 시각은 시작 시각 이후여야 합니다.');
     const trimmedRecruitUrl = recruitUrl.trim();
@@ -758,7 +773,7 @@ export function PostingForm({
       await onSubmit({
         title: title.trim(),
         description,
-        price: initial.price,
+        price: parsedPrice,
         startDate: new Date(startDate).toISOString(),
         endDate: new Date(endDate).toISOString(),
         eventStartDate: eventStartDate ? toLocalBoundary(eventStartDate, false) : null,
@@ -1315,6 +1330,25 @@ export function PostingForm({
             </FieldBlock>
           </TwoCol>
 
+          <TwoCol>
+            <HalfFieldBlock>
+              <FieldLabel>참가비(원)</FieldLabel>
+              <LineInput
+                type="number"
+                min={0}
+                step={1}
+                value={price}
+                placeholder="0원이면 무료"
+                aria-invalid={isInvalid('price')}
+                onChange={(e) => {
+                  setPrice(e.target.value);
+                  clearInvalid('price');
+                }}
+                aria-label="참가비(원)"
+              />
+            </HalfFieldBlock>
+          </TwoCol>
+
           {showRecruitMethod && (
             <FieldBlock wide>
               <FieldLabel>모집방법</FieldLabel>
@@ -1554,6 +1588,8 @@ const FieldBlock = styled.div<{ wide?: boolean }>(({ wide }) => ({
   flexDirection: 'column',
   gap: wide ? 10 : 8,
 }));
+// 한 줄에 필드가 하나뿐일 때도 두 칸 행과 같은 폭을 유지한다.
+const HalfFieldBlock = styled(FieldBlock)({ flex: '0 1 calc(50% - 10px)' });
 const FieldLabel = styled.span({
   fontSize: mobileFontSize(18),
   fontWeight: 400,

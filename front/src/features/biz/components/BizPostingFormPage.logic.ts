@@ -7,7 +7,7 @@ type Attachment = { fileId: string; name: string; size: number };
 type PostingInput = {
   title: string;
   description: string;
-  /** Figma 폼에는 참가비 입력이 없어 신규는 0, 수정은 기존 값을 그대로 보존한다. */
+  /** 참가비(원) — 신규는 0(무료)에서 시작하고, 수정은 기존 값을 채운다. */
   price: number;
   /** 접수 기간 — datetime-local 값(YYYY-MM-DDTHH:mm). */
   startDate: string;
