@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { apiErrorMessage } from '@/lib/api-error';
 import {
   AdminInlineNotice,
   AdminPageTitle,
@@ -387,7 +388,10 @@ export function AdminEmailThreadScreen({ id }: { id: string }) {
             }}
             error={
               reply.isError
-                ? '답장 발송에 실패했어요. 같은 내용으로 다시 시도해 주세요.'
+                ? apiErrorMessage(
+                    reply.error,
+                    '답장 발송에 실패했어요. 같은 내용으로 다시 시도해 주세요.',
+                  )
                 : undefined
             }
             statusError={
