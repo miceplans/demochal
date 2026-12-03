@@ -3,12 +3,19 @@ import { toDateKey } from '@/lib/date';
 import { organizerTypes } from '@/data/user-design';
 
 type Attachment = { fileId: string; name: string; size: number };
+type FeePaymentMethod = NonNullable<generated.UpdateChallengeMutationBody['feePaymentMethod']>;
 
 type PostingInput = {
   title: string;
   description: string;
   /** 참가비(원) — 신규는 0(무료)에서 시작하고, 수정은 기존 값을 채운다. */
   price: number;
+  /** 참가비 납부 방법 — 유료일 때만 의미가 있다. 생략하면 세모챌 결제. */
+  feePaymentMethod?: FeePaymentMethod;
+  feeBankName?: string;
+  feeAccountNumber?: string;
+  feeAccountHolder?: string;
+  feePaymentUrl?: string;
   /** 접수 기간 — datetime-local 값(YYYY-MM-DDTHH:mm). */
   startDate: string;
   endDate: string;
@@ -209,7 +216,7 @@ function toDateTimeInput(value: string | undefined) {
   return `${toDateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export type { Attachment, PostingInput, PostingValues };
+export type { Attachment, FeePaymentMethod, PostingInput, PostingValues };
 export {
   ATTACHMENT_ACCEPT,
   attachmentContentType,

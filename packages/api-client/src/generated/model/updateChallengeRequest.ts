@@ -18,6 +18,7 @@
  */
 import type { ApplicationFormQuestion } from './applicationFormQuestion';
 import type { ChallengeAttachment } from './challengeAttachment';
+import type { UpdateChallengeRequestFeePaymentMethod } from './updateChallengeRequestFeePaymentMethod';
 import type { UpdateChallengeRequestOrganizerType } from './updateChallengeRequestOrganizerType';
 import type { UpdateChallengeRequestTargetsItem } from './updateChallengeRequestTargetsItem';
 import type { UpdateChallengeRequestVisibility } from './updateChallengeRequestVisibility';
@@ -55,6 +56,32 @@ export interface UpdateChallengeRequest {
   description?: string;
   /** @minimum 0 */
   price?: number;
+  /** 참가비 납부 방법. semochall=세모챌 결제, bank_transfer=계좌 이체, external_link=주최 측 결제 링크(계좌·링크는 세모챌 결제 없이 바로 접수) */
+  feePaymentMethod?: UpdateChallengeRequestFeePaymentMethod;
+  /**
+     * 계좌 이체 은행명
+     * @maxLength 50
+     * @nullable
+     */
+  feeBankName?: string | null;
+  /**
+     * 계좌번호
+     * @maxLength 50
+     * @nullable
+     */
+  feeAccountNumber?: string | null;
+  /**
+     * 예금주
+     * @maxLength 50
+     * @nullable
+     */
+  feeAccountHolder?: string | null;
+  /**
+     * 주최 측 참가비 결제 링크
+     * @maxLength 2048
+     * @nullable
+     */
+  feePaymentUrl?: string | null;
   startDate?: string;
   endDate?: string;
   /** @nullable */

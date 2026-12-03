@@ -31,7 +31,12 @@ import {
   POSTER_THUMBNAIL_ASPECT,
   POSTER_TYPES,
 } from './BizPostingFormPage.logic';
-import type { Attachment, PostingInput, PostingValues } from './BizPostingFormPage.logic';
+import type {
+  Attachment,
+  FeePaymentMethod,
+  PostingInput,
+  PostingValues,
+} from './BizPostingFormPage.logic';
 import {
   AlignGlyph,
   ColorPalette,
@@ -104,6 +109,11 @@ type PostingDraft = {
   prizeAmount: string;
   /** 참가비(원) — 이 필드가 생기기 전 초안에는 없을 수 있다. */
   price?: string;
+  feePaymentMethod?: FeePaymentMethod;
+  feeBankName?: string;
+  feeAccountNumber?: string;
+  feeAccountHolder?: string;
+  feePaymentUrl?: string;
   poster: { posterFileId: string; thumbnailFileId: string; previewUrl?: string } | null;
   recruit: 'semo' | 'external';
   recruitUrl: string;
@@ -116,6 +126,15 @@ type PostingDraft = {
 
 // 서버 challenges.price(integer) 상한.
 const MAX_PRICE = 2_147_483_647;
+
+const FEE_PAYMENT_METHODS = ['semochall', 'bank_transfer', 'external_link'] as const;
+// 참가비 납부 정보 — 이 필드들이 생기기 전 초안에는 없을 수 있어 선택값으로 검사한다.
+const FEE_DRAFT_STRING_FIELDS = [
+  'feeBankName',
+  'feeAccountNumber',
+  'feeAccountHolder',
+  'feePaymentUrl',
+] as const;
 
 const DRAFT_STRING_FIELDS = [
   'title',
@@ -147,6 +166,17 @@ function isPostingDraft(value: unknown): value is PostingDraft {
   if (!isStringArray(draft.targets) || !isStringArray(draft.topics)) return false;
   if (!(draft.organizerType === null || typeof draft.organizerType === 'string')) return false;
   if (!(draft.price === undefined || typeof draft.price === 'string')) return false;
+  if (!(
+    draft.feePaymentMethod === undefined ||
+    (FEE_PAYMENT_METHODS as readonly unknown[]).includes(draft.feePaymentMethod)
+  ))
+    return false;
+  if (
+    !FEE_DRAFT_STRING_FIELDS.every(
+      (field) => draft[field] === undefined || typeof draft[field] === 'string',
+    )
+  )
+    return false;
   if (draft.recruit !== 'semo' && draft.recruit !== 'external') return false;
   if (draft.visibility !== 'public' && draft.visibility !== 'private') return false;
   if (
@@ -194,6 +224,11 @@ function postingDraftBaseline(initial: PostingInput): PostingDraft {
     organizerType: initial.organizerType,
     prizeAmount: initial.prizeAmount,
     price: String(initial.price),
+    feePaymentMethod: initial.feePaymentMethod ?? 'semochall',
+    feeBankName: initial.feeBankName ?? '',
+    feeAccountNumber: initial.feeAccountNumber ?? '',
+    feeAccountHolder: initial.feeAccountHolder ?? '',
+    feePaymentUrl: initial.feePaymentUrl ?? '',
     poster: null,
     recruit: initial.recruitMethod === 'external' ? 'external' : 'semo',
     recruitUrl: initial.recruitUrl ?? '',
@@ -267,6 +302,15 @@ export function PostingForm({
   const [organizerType, setOrganizerType] = useState(initial.organizerType);
   const [prizeAmount, setPrizeAmount] = useState(initial.prizeAmount);
   const [price, setPrice] = useState(String(initial.price));
+  const [feePaymentMethod, setFeePaymentMethod] = useState<FeePaymentMethod>(
+    initial.feePaymentMethod ?? 'semochall',
+  );
+  const [feeBankName, setFeeBankName] = useState(initial.feeBankName ?? '');
+  const [feeAccountNumber, setFeeAccountNumber] = useState(initial.feeAccountNumber ?? '');
+  const [feeAccountHolder, setFeeAccountHolder] = useState(initial.feeAccountHolder ?? '');
+  const [feePaymentUrl, setFeePaymentUrl] = useState(initial.feePaymentUrl ?? '');
+  // 참가비가 있을 때만 납부 방법을 고른다(비우거나 0이면 무료).
+  const hasFee = Number(price) > 0;
   // 포스터는 크롭 모달에서 썸네일 영역까지 함께 확정된 뒤 원본+썸네일을 같이 올린다.
   // durableUrl은 초안 복원용 서버 URL — blob: 미리보기는 새로고침 후 죽으므로 초안에는 이것만 남긴다.
   const [poster, setPoster] = useState<{
@@ -368,6 +412,11 @@ export function PostingForm({
     setOrganizerType(draft.organizerType);
     setPrizeAmount(draft.prizeAmount);
     setPrice(draft.price ?? String(initial.price));
+    setFeePaymentMethod(draft.feePaymentMethod ?? initial.feePaymentMethod ?? 'semochall');
+    setFeeBankName(draft.feeBankName ?? initial.feeBankName ?? '');
+    setFeeAccountNumber(draft.feeAccountNumber ?? initial.feeAccountNumber ?? '');
+    setFeeAccountHolder(draft.feeAccountHolder ?? initial.feeAccountHolder ?? '');
+    setFeePaymentUrl(draft.feePaymentUrl ?? initial.feePaymentUrl ?? '');
     setRecruit(draft.recruit);
     setRecruitUrl(draft.recruitUrl);
     setSummary(draft.summary);
@@ -692,6 +741,11 @@ export function PostingForm({
     organizerType,
     prizeAmount,
     price,
+    feePaymentMethod,
+    feeBankName,
+    feeAccountNumber,
+    feeAccountHolder,
+    feePaymentUrl,
     poster: poster
       ? {
           posterFileId: poster.posterFileId,
@@ -742,6 +796,23 @@ export function PostingForm({
     // 서버 price 컬럼이 integer라 그 범위를 넘지 않게 막는다.
     if (!Number.isInteger(parsedPrice) || parsedPrice < 0 || parsedPrice > MAX_PRICE)
       return fail(['price'], '참가비는 0 이상의 정수(원)로 입력해 주세요.');
+    // 무료면 납부 정보는 버리고 세모챌 기본값으로 보낸다.
+    const feeMethod: FeePaymentMethod = parsedPrice > 0 ? feePaymentMethod : 'semochall';
+    const trimmedFeeUrl = feePaymentUrl.trim();
+    if (feeMethod === 'bank_transfer') {
+      const missingBank = [
+        !feeBankName.trim() && 'feeBankName',
+        !feeAccountNumber.trim() && 'feeAccountNumber',
+        !feeAccountHolder.trim() && 'feeAccountHolder',
+      ].filter((key): key is string => Boolean(key));
+      if (missingBank.length)
+        return fail(missingBank, '참가비를 받을 은행명·계좌번호·예금주를 입력해 주세요.');
+    }
+    if (feeMethod === 'external_link' && !isHttpUrl(trimmedFeeUrl))
+      return fail(
+        ['feePaymentUrl'],
+        '참가비 결제 링크는 http(s)://로 시작하는 올바른 URL이어야 합니다.',
+      );
     if (endDate < startDate)
       return fail(['endDate'], '접수 종료 시각은 시작 시각 이후여야 합니다.');
     const trimmedRecruitUrl = recruitUrl.trim();
@@ -774,6 +845,11 @@ export function PostingForm({
         title: title.trim(),
         description,
         price: parsedPrice,
+        feePaymentMethod: feeMethod,
+        feeBankName: feeMethod === 'bank_transfer' ? feeBankName.trim() : null,
+        feeAccountNumber: feeMethod === 'bank_transfer' ? feeAccountNumber.trim() : null,
+        feeAccountHolder: feeMethod === 'bank_transfer' ? feeAccountHolder.trim() : null,
+        feePaymentUrl: feeMethod === 'external_link' ? trimmedFeeUrl : null,
         startDate: new Date(startDate).toISOString(),
         endDate: new Date(endDate).toISOString(),
         eventStartDate: eventStartDate ? toLocalBoundary(eventStartDate, false) : null,
@@ -1348,6 +1424,104 @@ export function PostingForm({
               />
             </HalfFieldBlock>
           </TwoCol>
+
+          {hasFee && (
+            <FieldBlock wide>
+              <FieldLabel>참가비 납부 방법</FieldLabel>
+              <RadioColumn>
+                <RadioOption>
+                  <RadioInput
+                    type="radio"
+                    name="feePaymentMethod"
+                    checked={feePaymentMethod === 'semochall'}
+                    onChange={() => setFeePaymentMethod('semochall')}
+                  />
+                  <RadioIcon src={radioIcon(feePaymentMethod === 'semochall')} alt="" />
+                  세모챌에서 결제
+                </RadioOption>
+                <RadioOption>
+                  <RadioInput
+                    type="radio"
+                    name="feePaymentMethod"
+                    checked={feePaymentMethod === 'bank_transfer'}
+                    onChange={() => setFeePaymentMethod('bank_transfer')}
+                  />
+                  <RadioIcon src={radioIcon(feePaymentMethod === 'bank_transfer')} alt="" />
+                  계좌 입금
+                </RadioOption>
+                {feePaymentMethod === 'bank_transfer' && (
+                  <TwoCol>
+                    <FieldBlock>
+                      <LineInput
+                        aria-label="은행명"
+                        placeholder="은행명"
+                        value={feeBankName}
+                        maxLength={50}
+                        aria-invalid={isInvalid('feeBankName')}
+                        onChange={(e) => {
+                          setFeeBankName(e.target.value);
+                          clearInvalid('feeBankName');
+                        }}
+                      />
+                    </FieldBlock>
+                    <FieldBlock>
+                      <LineInput
+                        aria-label="계좌번호"
+                        placeholder="계좌번호"
+                        inputMode="numeric"
+                        value={feeAccountNumber}
+                        maxLength={50}
+                        aria-invalid={isInvalid('feeAccountNumber')}
+                        onChange={(e) => {
+                          setFeeAccountNumber(e.target.value);
+                          clearInvalid('feeAccountNumber');
+                        }}
+                      />
+                    </FieldBlock>
+                    <FieldBlock>
+                      <LineInput
+                        aria-label="예금주"
+                        placeholder="예금주"
+                        value={feeAccountHolder}
+                        maxLength={50}
+                        aria-invalid={isInvalid('feeAccountHolder')}
+                        onChange={(e) => {
+                          setFeeAccountHolder(e.target.value);
+                          clearInvalid('feeAccountHolder');
+                        }}
+                      />
+                    </FieldBlock>
+                  </TwoCol>
+                )}
+                <RoleRow>
+                  <RadioOption>
+                    <RadioInput
+                      type="radio"
+                      name="feePaymentMethod"
+                      checked={feePaymentMethod === 'external_link'}
+                      onChange={() => setFeePaymentMethod('external_link')}
+                    />
+                    <RadioIcon src={radioIcon(feePaymentMethod === 'external_link')} alt="" />
+                    자체 결제 링크
+                  </RadioOption>
+                  {feePaymentMethod === 'external_link' && (
+                    <LinkInput
+                      type="url"
+                      aria-label="참가비 결제 링크"
+                      value={feePaymentUrl}
+                      maxLength={2048}
+                      aria-invalid={isInvalid('feePaymentUrl')}
+                      onChange={(e) => {
+                        setFeePaymentUrl(e.target.value);
+                        clearInvalid('feePaymentUrl');
+                      }}
+                      placeholder="https://example.com/pay"
+                    />
+                  )}
+                </RoleRow>
+              </RadioColumn>
+            </FieldBlock>
+          )}
 
           {showRecruitMethod && (
             <FieldBlock wide>

@@ -305,6 +305,55 @@ describe('BizPostingFormPage', () => {
     expect(mocks.create.mock.calls[1]![0].data.price).toBe(0);
   });
 
+  it('유료일 때만 납부 방법을 고르고, 계좌 입금 정보를 함께 전송한다', async () => {
+    renderForm();
+    expect(screen.queryByText('참가비 납부 방법')).toBeNull();
+    await fillRequired();
+    fireEvent.change(screen.getByLabelText('주최'), { target: { value: '세모챌' } });
+    fireEvent.change(screen.getByLabelText('참가비(원)'), { target: { value: '15000' } });
+    fireEvent.click(screen.getByText('계좌 입금'));
+    fireEvent.change(screen.getByLabelText('은행명'), { target: { value: '국민은행' } });
+    fireEvent.change(screen.getByLabelText('계좌번호'), { target: { value: '123-456' } });
+    await waitFor(() => expect(screen.getByText('게시하기')).toHaveProperty('disabled', false));
+    fireEvent.click(screen.getByText('게시하기'));
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        '참가비를 받을 은행명·계좌번호·예금주를 입력해 주세요.',
+      ),
+    );
+    expect(mocks.create).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('예금주'), { target: { value: '세모챌' } });
+    fireEvent.click(screen.getByText('게시하기'));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0]![0].data).toMatchObject({
+      price: 15000,
+      feePaymentMethod: 'bank_transfer',
+      feeBankName: '국민은행',
+      feeAccountNumber: '123-456',
+      feeAccountHolder: '세모챌',
+    });
+    expect(mocks.create.mock.calls[0]![0].data.feePaymentUrl).toBeUndefined();
+  });
+
+  it('자체 결제 링크는 올바른 URL만 받아 전송한다', async () => {
+    renderForm();
+    await fillRequired();
+    fireEvent.change(screen.getByLabelText('주최'), { target: { value: '세모챌' } });
+    fireEvent.change(screen.getByLabelText('참가비(원)'), { target: { value: '5000' } });
+    fireEvent.click(screen.getByText('자체 결제 링크'));
+    fireEvent.change(screen.getByLabelText('참가비 결제 링크'), {
+      target: { value: 'https://pay.example/semo' },
+    });
+    await waitFor(() => expect(screen.getByText('게시하기')).toHaveProperty('disabled', false));
+    fireEvent.click(screen.getByText('게시하기'));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0]![0].data).toMatchObject({
+      feePaymentMethod: 'external_link',
+      feePaymentUrl: 'https://pay.example/semo',
+    });
+  });
+
   it('참가비가 정수가 아니면 게시하지 않는다', async () => {
     renderForm();
     await fillRequired();

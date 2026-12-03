@@ -371,6 +371,13 @@
       "when": 1795678072000,
       "tag": "0053_application_third_party_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795764472000,
+      "tag": "0054_challenge_fee_payment",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@
  */
 import type { ApplicationFormQuestion } from './applicationFormQuestion';
 import type { ChallengeAttachment } from './challengeAttachment';
+import type { ChallengeFeePaymentMethod } from './challengeFeePaymentMethod';
 import type { ChallengeOrganizerType } from './challengeOrganizerType';
 import type { ChallengeRecruitMethod } from './challengeRecruitMethod';
 import type { ChallengeStatus } from './challengeStatus';
@@ -44,6 +45,32 @@ export interface Challenge {
   visibility?: ChallengeVisibility;
   /** 참가비 (원) */
   price?: number;
+  /** 참가비 납부 방법. semochall=세모챌 결제, bank_transfer=계좌 이체, external_link=주최 측 결제 링크(계좌·링크는 세모챌 결제 없이 바로 접수) */
+  feePaymentMethod?: ChallengeFeePaymentMethod;
+  /**
+     * 계좌 이체 은행명
+     * @maxLength 50
+     * @nullable
+     */
+  feeBankName?: string | null;
+  /**
+     * 계좌번호
+     * @maxLength 50
+     * @nullable
+     */
+  feeAccountNumber?: string | null;
+  /**
+     * 예금주
+     * @maxLength 50
+     * @nullable
+     */
+  feeAccountHolder?: string | null;
+  /**
+     * 주최 측 참가비 결제 링크
+     * @maxLength 2048
+     * @nullable
+     */
+  feePaymentUrl?: string | null;
   /**
      * 정원(입력 폼에서 제거됨 — 기존 공고만 값 보유)
      * @nullable

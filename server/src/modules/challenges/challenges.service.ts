@@ -44,6 +44,7 @@ import { AdminSettingsService } from '../admin/admin-settings.service.js';
 import { effectiveApplicationCondition } from '../applications/effective-application.js';
 import { interestsMatch, surveyInterests } from './interest-matching.js';
 import { rankByPassRate, type CompetitionCounts } from './pass-rate.js';
+import { resolveFeePayment } from './challenge-fee-payment.js';
 import { FilesService } from '../files/files.service.js';
 
 // draft -> published -> closed; no other transition is valid.
@@ -573,6 +574,7 @@ export class ChallengesService {
     if (recruitMethod === 'external' && !dto.recruitUrl) {
       throw new BadRequestException('recruitUrl is required when recruitMethod is external');
     }
+    const feePayment = resolveFeePayment(dto.price, dto);
 
     // 자동 게시가 꺼져 있으면 소유자가 published를 요청해도 draft로 저장하고
     // 관리자 승인(POST /admin/challenges/{id}/publish) 뒤에 게시한다.
@@ -587,6 +589,7 @@ export class ChallengesService {
         title: dto.title,
         description: sanitizeDescription(dto.description),
         price: dto.price,
+        ...feePayment,
         startDate,
         endDate,
         eventStartDate,
@@ -637,6 +640,12 @@ export class ChallengesService {
         targets: challenges.targets,
         recruitMethod: challenges.recruitMethod,
         posterFileId: challenges.posterFileId,
+        price: challenges.price,
+        feePaymentMethod: challenges.feePaymentMethod,
+        feeBankName: challenges.feeBankName,
+        feeAccountNumber: challenges.feeAccountNumber,
+        feeAccountHolder: challenges.feeAccountHolder,
+        feePaymentUrl: challenges.feePaymentUrl,
       })
       .from(challenges)
       .innerJoin(businesses, eq(businesses.id, challenges.businessId))
@@ -666,10 +675,29 @@ export class ChallengesService {
         ? await this.resolveAttachments(dto.attachments, user.id, current.attachments)
         : undefined;
 
+    // 참가비나 납부 정보 중 하나라도 바뀌면, 빠진 칸은 현재 값으로 채워 납부 정보 전체를 다시 맞춘다.
+    const feeKeys = [
+      'feePaymentMethod',
+      'feeBankName',
+      'feeAccountNumber',
+      'feeAccountHolder',
+      'feePaymentUrl',
+    ] as const;
+    const feePayment =
+      dto.price !== undefined || feeKeys.some((key) => dto[key] !== undefined)
+        ? resolveFeePayment(
+            dto.price ?? current.price,
+            Object.fromEntries(
+              feeKeys.map((key) => [key, dto[key] === undefined ? current[key] : dto[key]]),
+            ),
+          )
+        : undefined;
+
     const patch = {
       ...(dto.title !== undefined && { title: dto.title }),
       ...(dto.description !== undefined && { description: sanitizeDescription(dto.description) }),
       ...(dto.price !== undefined && { price: dto.price }),
+      ...feePayment,
       ...(dto.startDate !== undefined && { startDate }),
       ...(dto.endDate !== undefined && { endDate }),
       ...eventPeriod,

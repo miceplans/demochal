@@ -207,6 +207,15 @@ export const challenges = pgTable(
     title: varchar('title', { length: 200 }).notNull(),
     description: text('description').notNull(),
     price: integer('price').notNull(),
+    // 참가비 납부 방법. 유효값: semochall(세모챌 결제) | bank_transfer(계좌 이체) |
+    // external_link(주최 측 결제 링크). 계좌·링크는 세모챌 결제 없이 바로 접수된다.
+    feePaymentMethod: varchar('fee_payment_method', { length: 20 }).notNull().default('semochall'),
+    // feePaymentMethod === 'bank_transfer'일 때만 값이 있다.
+    feeBankName: varchar('fee_bank_name', { length: 50 }),
+    feeAccountNumber: varchar('fee_account_number', { length: 50 }),
+    feeAccountHolder: varchar('fee_account_holder', { length: 50 }),
+    // feePaymentMethod === 'external_link'일 때만 값이 있다.
+    feePaymentUrl: varchar('fee_payment_url', { length: 2048 }),
     // 인원 제한 입력은 폼에서 제거됐다. null이면 정원 제한 없음(기존 공고는 값 유지).
     capacity: integer('capacity'),
     // 접수 기간(시각 포함). 행사 기간은 아래 eventStartDate/eventEndDate로 분리한다.

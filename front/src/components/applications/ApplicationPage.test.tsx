@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   pay: vi.fn(),
   questions: [] as Question[],
   price: 0,
+  fee: {} as Record<string, string>,
   failed: false,
   draft: null as { challengeId?: string; answers?: Record<string, string | string[]> } | null,
 }));
@@ -69,6 +70,7 @@ vi.mock('@semochal/api-client', async (importOriginal) => ({
               roles: ['개발'],
               applicationForm: mocks.questions,
               price: mocks.price,
+              ...mocks.fee,
               organizer: '세모 협회',
             },
           },
@@ -105,6 +107,7 @@ describe('saved application questionnaires', () => {
     vi.clearAllMocks();
     mocks.questions = [];
     mocks.price = 0;
+    mocks.fee = {};
     mocks.failed = false;
     mocks.draft = null;
     mocks.apply.mockResolvedValue({ status: 201, data: { id: 'app-1', order: null } });
@@ -381,6 +384,39 @@ describe('saved application questionnaires', () => {
     );
     await user.click(screen.getByRole('checkbox', { name: /주문 내용을 확인/ }));
     expect(submit.disabled).toBe(false);
+  });
+
+  it('shows the bank account and skips the Toss payment for a bank-transfer challenge', async () => {
+    mocks.price = 15000;
+    mocks.fee = {
+      feePaymentMethod: 'bank_transfer',
+      feeBankName: '국민은행',
+      feeAccountNumber: '123-456',
+      feeAccountHolder: '세모챌',
+    };
+    const user = userEvent.setup();
+    render(<ApplicationPage />);
+    expect(screen.getByText('국민은행 123-456 (예금주 세모챌)')).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /주문 내용을 확인/ })).toBeNull();
+    await agreeThirdParty(user);
+    await user.click(screen.getByRole('button', { name: '제출' }));
+    await waitFor(() =>
+      expect(mocks.success).toHaveBeenCalledWith(
+        '신청이 완료됐어요',
+        '안내된 방법으로 참가비를 납부해 주세요',
+      ),
+    );
+    expect(mocks.pay).not.toHaveBeenCalled();
+  });
+
+  it('links to the organizer payment page for an external-link challenge', () => {
+    mocks.price = 15000;
+    mocks.fee = { feePaymentMethod: 'external_link', feePaymentUrl: 'https://pay.example' };
+    render(<ApplicationPage />);
+    const link = screen.getByRole('link', { name: '참가비 결제하러 가기' });
+    expect(link.getAttribute('href')).toBe('https://pay.example');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(screen.queryByRole('checkbox', { name: /주문 내용을 확인/ })).toBeNull();
   });
 
   it('clears the draft once a paid application is created, before the payment window', async () => {

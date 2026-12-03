@@ -22,6 +22,7 @@ import { ShareMenu } from '@/components/common/ShareMenu';
 import { useToast } from '@/components/common/Toast';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
 import { ContestCard } from './ContestCard';
+import { FeePaymentNotice, hasDirectFeePayment } from './FeePaymentNotice';
 import { ChallengeInterestStats } from './ChallengeInterestStats';
 import { ChallengeAwardsSection } from './ChallengeAwardsSection';
 import { ContestMoreMenu } from './ContestMoreMenu';
@@ -426,6 +427,12 @@ export function ContestDetailPage({
                       <SectionBody>{body}</SectionBody>
                     </section>
                   ))}
+                  {hasDirectFeePayment(challenge) && (
+                    <section>
+                      <h2>참가비 납부</h2>
+                      <FeePaymentNotice challenge={challenge} />
+                    </section>
+                  )}
                   {(challenge.attachments ?? []).length > 0 && (
                     <section>
                       <h2>첨부파일</h2>

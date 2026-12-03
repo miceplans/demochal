@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(54);
+    expect(journal.entries).toHaveLength(55);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -739,5 +739,22 @@ describe('0047_core_foreign_key_indexes migration', () => {
     expect(sql()).toContain(
       `CREATE INDEX IF NOT EXISTS "${name}_${column}_idx" ON "${name}" ("${column}");`,
     );
+  });
+});
+
+describe('0054_challenge_fee_payment migration', () => {
+  it('adds the fee payment method and bank/link columns without destructive DDL', () => {
+    const tag = journal.entries[54]?.tag;
+    expect(tag).toBe('0054_challenge_fee_payment');
+
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain(
+      `ADD COLUMN IF NOT EXISTS "fee_payment_method" varchar(20) DEFAULT 'semochall' NOT NULL`,
+    );
+    for (const column of ['fee_bank_name', 'fee_account_number', 'fee_account_holder']) {
+      expect(sql).toContain(`ADD COLUMN IF NOT EXISTS "${column}" varchar(50)`);
+    }
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "fee_payment_url" varchar(2048)');
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });

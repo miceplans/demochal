@@ -4311,6 +4311,23 @@ components:
         inquiryContact: { type: string, nullable: true, maxLength: 200 }
         visibility: { type: string, enum: [public, private], default: public }
         price: { type: integer, description: 참가비 (원) }
+        feePaymentMethod:
+          {
+            type: string,
+            enum: [semochall, bank_transfer, external_link],
+            description: '참가비 납부 방법. semochall=세모챌 결제, bank_transfer=계좌 이체, external_link=주최 측 결제 링크(계좌·링크는 세모챌 결제 없이 바로 접수)',
+          }
+        feeBankName: { type: string, nullable: true, maxLength: 50, description: 계좌 이체 은행명 }
+        feeAccountNumber: { type: string, nullable: true, maxLength: 50, description: 계좌번호 }
+        feeAccountHolder: { type: string, nullable: true, maxLength: 50, description: 예금주 }
+        feePaymentUrl:
+          {
+            type: string,
+            format: uri,
+            nullable: true,
+            maxLength: 2048,
+            description: 주최 측 참가비 결제 링크,
+          }
         capacity:
           {
             type: integer,
@@ -4476,6 +4493,17 @@ components:
         title: { type: string }
         description: { type: string }
         price: { type: integer, minimum: 1 }
+        feePaymentMethod:
+          {
+            type: string,
+            enum: [semochall, bank_transfer, external_link],
+            description: '참가비 납부 방법. semochall=세모챌 결제, bank_transfer=계좌 이체, external_link=주최 측 결제 링크(계좌·링크는 세모챌 결제 없이 바로 접수)',
+          }
+        feeBankName: { type: string, maxLength: 50, description: 계좌 이체 은행명 }
+        feeAccountNumber: { type: string, maxLength: 50, description: 계좌번호 }
+        feeAccountHolder: { type: string, maxLength: 50, description: 예금주 }
+        feePaymentUrl:
+          { type: string, format: uri, maxLength: 2048, description: 주최 측 참가비 결제 링크 }
         startDate: { type: string, format: date-time, description: 접수 시작 시각 }
         endDate: { type: string, format: date-time, description: 접수 종료 시각 }
         eventStartDate:
@@ -4581,6 +4609,23 @@ components:
         title: { type: string, maxLength: 200 }
         description: { type: string, maxLength: 100000 }
         price: { type: integer, minimum: 0 }
+        feePaymentMethod:
+          {
+            type: string,
+            enum: [semochall, bank_transfer, external_link],
+            description: '참가비 납부 방법. semochall=세모챌 결제, bank_transfer=계좌 이체, external_link=주최 측 결제 링크(계좌·링크는 세모챌 결제 없이 바로 접수)',
+          }
+        feeBankName: { type: string, nullable: true, maxLength: 50, description: 계좌 이체 은행명 }
+        feeAccountNumber: { type: string, nullable: true, maxLength: 50, description: 계좌번호 }
+        feeAccountHolder: { type: string, nullable: true, maxLength: 50, description: 예금주 }
+        feePaymentUrl:
+          {
+            type: string,
+            format: uri,
+            nullable: true,
+            maxLength: 2048,
+            description: 주최 측 참가비 결제 링크,
+          }
         startDate: { type: string, format: date-time }
         endDate: { type: string, format: date-time }
         eventStartDate: { type: string, format: date-time, nullable: true }

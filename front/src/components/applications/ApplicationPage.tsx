@@ -6,6 +6,7 @@ import styled from '@emotion/styled';
 import { UserShell, FormContent } from '@/components/common/UserShell';
 import { ApplicationConsentCheck } from '@/components/legal/ApplicationConsentCheck';
 import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
+import { FeePaymentNotice, hasDirectFeePayment } from '@/components/contests/FeePaymentNotice';
 import { Button } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -126,8 +127,11 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [answers, setAnswers] = useState<Answers>({});
-  // 유료 챌린지는 결제 전에 주문 내용 확인·결제 동의를 받는다.
-  const paid = (challenge?.price ?? 0) > 0;
+  // 세모챌에서 결제하는 유료 챌린지만 결제 전에 주문 내용 확인·결제 동의를 받는다.
+  // 계좌 이체·자체 결제 링크 공고는 신청만 받고 납부 안내를 보여준다(결제는 주최 측과 직접).
+  const directFee = hasDirectFeePayment(challenge);
+  const paid =
+    (challenge?.price ?? 0) > 0 && (challenge?.feePaymentMethod ?? 'semochall') === 'semochall';
   const [paymentAgreed, setPaymentAgreed] = useState(false);
   // 지원서는 주최 기관회원에게 제공되므로 제출 전에 제3자 제공 동의를 받는다(실제 신청 흐름만).
   const [thirdPartyAgreed, setThirdPartyAgreed] = useState(false);
@@ -217,7 +221,10 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
       clearApplication();
       // 무료 챌린지(price 0)는 결제 없이 완료. 유료는 서버가 만든 pending 주문으로 토스 결제창을 연다.
       if (!result.order) {
-        toast.success('신청이 완료됐어요');
+        toast.success(
+          '신청이 완료됐어요',
+          directFee ? '안내된 방법으로 참가비를 납부해 주세요' : undefined,
+        );
         router.push('/my/applications');
         return;
       }
@@ -286,6 +293,7 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
               onChange={setThirdPartyAgreed}
             />
           )}
+          {directFee && <FeePaymentNotice challenge={challenge} />}
           {paid && (
             <PaymentConsentCheck
               checked={paymentAgreed}
