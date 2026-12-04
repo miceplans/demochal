@@ -26,6 +26,18 @@ function scoutButton(container: HTMLElement) {
 afterEach(cleanup);
 
 describe('PersonCard 스카우트 버튼', () => {
+  it('저장된 뱃지를 표시하고 기존 인증 뱃지와 중복하지 않는다', () => {
+    const { getByText, getAllByText } = render(
+      <PersonCard
+        person={person({ hasGithub: true, badges: ['자격증', '깃허브 인증'] })}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(getByText('자격증')).toBeTruthy();
+    expect(getAllByText('깃허브 인증')).toHaveLength(1);
+  });
+
   it('내 팀과 연결되지 않은 사람은 스카우트할 수 있다', () => {
     const onSelect = vi.fn();
     const { container } = render(

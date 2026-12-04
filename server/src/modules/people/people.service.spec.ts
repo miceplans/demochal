@@ -35,6 +35,7 @@ describe('PeopleService.list', () => {
           position: '프론트엔드',
           region: '부산',
           stacks: ['React'],
+          badges: ['수상경력', '자격증'],
           externalLinks: [
             { label: 'GitHub', url: 'https://github.com/x' },
             { label: '블로그', url: 'https://blog.example/x', portfolioBadge: 'approved' },
@@ -65,6 +66,7 @@ describe('PeopleService.list', () => {
       position: '프론트엔드',
       region: '부산',
       stacks: ['React'],
+      badges: ['수상경력', '자격증'],
       profileImageUrl: 'https://cdn.test/profiles/a.png',
       hasGithub: true,
       hasPortfolio: true,
@@ -87,6 +89,7 @@ describe('PeopleService.list', () => {
       position: null,
       region: null,
       stacks: [],
+      badges: [],
       externalLinks: [],
       awardHistory: [],
       profileImageFileId: null,
@@ -116,6 +119,7 @@ describe('PeopleService.list', () => {
           position: null,
           region: null,
           stacks: [],
+          badges: [],
           externalLinks: [
             { label: '블로그', url: 'https://blog.example/y' },
             { label: '노션', url: 'https://notion.example/y', portfolioBadge: 'pending' },
@@ -130,7 +134,7 @@ describe('PeopleService.list', () => {
 
     const result = await service.list({}, 'viewer');
 
-    expect(result[0]).toMatchObject({ hasPortfolio: false });
+    expect(result[0]).toMatchObject({ hasPortfolio: false, badges: [] });
   });
 
   it('applies filters and sort without throwing for empty and comma lists', async () => {
@@ -155,6 +159,7 @@ describe('PeopleService.recommended', () => {
     position: null,
     region,
     stacks,
+    badges: [],
     externalLinks: [],
     awardHistory: [],
     profileImageFileId: null,
@@ -170,7 +175,7 @@ describe('PeopleService.recommended', () => {
       .mockResolvedValue([
         row('c', ['Go']),
         row('a', ['react', 'python']),
-        row('b', ['React'], '부산'),
+        { ...row('b', ['React'], '부산'), badges: ['자격증'] },
       ]);
     const rowsQuery = {
       from: () => ({ where: () => ({ orderBy: () => ({ limit: rowsLimit }) }) }),
@@ -188,6 +193,7 @@ describe('PeopleService.recommended', () => {
     const result = await service.recommended('viewer', 2);
 
     expect(result.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(result[1]?.badges).toEqual(['자격증']);
   });
 
   it('ranks by requested position/stack/region and drops non-matching people', async () => {
