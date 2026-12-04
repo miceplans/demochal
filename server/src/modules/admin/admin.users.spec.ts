@@ -9,7 +9,7 @@ import {
 } from './admin.test-helpers.js';
 
 describe('AdminService — users', () => {
-  it('suspend sets suspended/reason/at and returns the masked entry', async () => {
+  it('suspend sets suspended/reason/at and returns the raw entry', async () => {
     const userRow = {
       id: 'u1',
       name: '김수아',
@@ -36,7 +36,7 @@ describe('AdminService — users', () => {
     expect(result).toEqual({
       id: 'u1',
       name: '김수아',
-      email: 'k***@gmail.com',
+      email: 'kim.dev@gmail.com',
       position: '',
       reports: 3,
       status: 'suspended',
@@ -65,7 +65,7 @@ describe('AdminService — users', () => {
     expect(result).toEqual({
       id: 'u1',
       name: '김수아',
-      email: 'k***@gmail.com',
+      email: 'kim.dev@gmail.com',
       position: '프론트엔드',
       reports: 0,
       status: 'active',

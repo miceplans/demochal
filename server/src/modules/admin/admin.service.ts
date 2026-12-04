@@ -45,7 +45,7 @@ import {
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { AdminSettingsService } from './admin-settings.service.js';
 import { AdminVerificationsService } from './admin.verifications.service.js';
-import { countRows, formatMonthDayShort, like, maskEmail } from './admin.utils.js';
+import { countRows, formatMonthDayShort, like } from './admin.utils.js';
 import { FilesService } from '../files/files.service.js';
 import { AdsService } from '../ads/ads.service.js';
 import type { AdminCreateAdDto } from './dto/admin-create-ad.dto.js';
@@ -768,7 +768,8 @@ export class AdminService {
     return {
       id: row.id,
       name: row.name ?? '탈퇴한 사용자',
-      email: row.email ? maskEmail(row.email) : '탈퇴한 사용자',
+      // 마스킹은 관리자 화면에서 unveilmask(MaskedText)로 한다 — 호버 시 원문 확인. 탈퇴 사용자는 null.
+      email: row.email ?? null,
       position: row.position ?? '',
       reports: reportCount,
       status: row.suspended ? ('suspended' as const) : ('active' as const),
