@@ -2,6 +2,7 @@ import { hkdfSync, randomBytes } from 'node:crypto';
 import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
 import { parseIpAllowlist } from '../common/throttling/ip-allowlist.js';
+import { resolveDatabaseUrl } from './database-url.js';
 
 // No-op when env vars are injected directly (docker compose services, CI);
 // only local shell runs load a .env file. Vitest skips it so a developer's local
@@ -20,6 +21,9 @@ const envSchema = z
 
     DATABASE_URL: z.string().default('postgres://localhost:5432/semochal'),
     DATABASE_SSL_CA_PATH: z.string().min(1).optional(),
+    // 설정하면 DATABASE_URL의 계정 정보를 덮어쓴다(배포 환경: RDS 관리 시크릿 주입, 로테이션 대응).
+    DATABASE_USERNAME: z.string().optional(),
+    DATABASE_PASSWORD: z.string().optional(),
 
     // 분산 레이트리밋 저장소(redis:// 또는 rediss://). 비워두면 태스크 메모리의
     // 인메모리 저장소를 쓰므로 스케일아웃 환경에서는 반드시 설정한다.
@@ -195,7 +199,7 @@ export const env = {
     ? raw.SWAGGER_ENABLED === 'true'
     : raw.NODE_ENV !== 'production',
 
-  databaseUrl: raw.DATABASE_URL,
+  databaseUrl: resolveDatabaseUrl(raw.DATABASE_URL, raw.DATABASE_USERNAME, raw.DATABASE_PASSWORD),
   databaseSslCaPath: raw.DATABASE_SSL_CA_PATH,
 
   redisUrl: raw.REDIS_URL || undefined,

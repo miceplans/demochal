@@ -20,6 +20,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy" {
   threshold           = 0
   alarm_description   = "The ${var.environment} API has no healthy ALB targets."
   alarm_actions       = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
+  ok_actions          = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
   dimensions = {
     LoadBalancer = aws_lb.api.arn_suffix
     TargetGroup  = aws_lb_target_group.api.arn_suffix
@@ -48,6 +49,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_no_healthy_hosts" {
   treat_missing_data  = "breaching"
   alarm_description   = "The ${var.environment} API has zero healthy ALB targets registered."
   alarm_actions       = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
+  ok_actions          = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
   dimensions = {
     LoadBalancer = aws_lb.api.arn_suffix
     TargetGroup  = aws_lb_target_group.api.arn_suffix
@@ -68,6 +70,7 @@ resource "aws_cloudwatch_metric_alarm" "emails_dlq_not_empty" {
   treat_missing_data  = "notBreaching"
   alarm_description   = "Service email jobs were dead-lettered after exhausting SQS retries."
   alarm_actions       = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
+  ok_actions          = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
   dimensions = {
     QueueName = aws_sqs_queue.emails_dlq.name
   }
@@ -86,6 +89,7 @@ resource "aws_cloudwatch_metric_alarm" "inbound_emails_dlq_not_empty" {
   treat_missing_data  = "notBreaching"
   alarm_description   = "Inbound support emails were dead-lettered after exhausting SQS retries."
   alarm_actions       = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
+  ok_actions          = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
   dimensions = {
     QueueName = aws_sqs_queue.inbound_emails_dlq.name
   }
@@ -105,6 +109,7 @@ resource "aws_cloudwatch_metric_alarm" "email_processor_dlq_not_empty" {
   treat_missing_data  = "notBreaching"
   alarm_description   = "The inbound email Lambda failed after retries; raw MIME remains in the inbox bucket."
   alarm_actions       = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
+  ok_actions          = local.has_alarm_email ? [aws_sns_topic.alarms[0].arn] : []
   dimensions = {
     QueueName = aws_sqs_queue.email_processor_dlq[0].name
   }

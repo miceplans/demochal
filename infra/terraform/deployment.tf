@@ -189,6 +189,7 @@ resource "aws_lambda_function" "secret_redeploy" {
       WORKER_SERVICE  = aws_ecs_service.worker.name
       APP_SECRET_ARN  = aws_secretsmanager_secret.app.arn
       APP_SECRET_NAME = aws_secretsmanager_secret.app.name
+      DB_SECRET_ARN   = local.db_master_secret_arn
     }
   }
 
@@ -197,13 +198,14 @@ resource "aws_lambda_function" "secret_redeploy" {
 
 resource "aws_cloudwatch_event_rule" "app_secret_value_changed" {
   name        = "${local.name_prefix}-app-secret-value-changed"
-  description = "Restart API and worker when the active app secret value changes."
+  description = "Restart API and worker when the active app secret or RDS master password changes."
+  # The RDS-managed master secret is rotated by RDS; its AWSCURRENT label moves
+  # at the end of each rotation, so the same event restarts tasks onto the new password.
   event_pattern = jsonencode({
     source        = ["aws.secretsmanager"]
     "detail-type" = ["Secret Label Updated"]
-    resources     = [aws_secretsmanager_secret.app.arn]
+    resources     = [aws_secretsmanager_secret.app.arn, local.db_master_secret_arn]
     detail = {
-      name         = [aws_secretsmanager_secret.app.name]
       labelUpdated = ["AWSCURRENT"]
     }
   })
