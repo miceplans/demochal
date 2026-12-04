@@ -14,6 +14,7 @@ import {
   Icon,
 } from '@/components/common/Primitives';
 import { FileUploader } from '@/components/ui/FileUploader';
+import { AttachedFileList } from '@/components/ui/AttachedFileList';
 import { Modal } from '@/components/common/Feedback';
 import {
   Badges,
@@ -163,26 +164,12 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
             disabled={submitting || pickedFiles.length >= CERTIFICATE_MAX_FILES}
             onFiles={pickFiles}
           />
-          {pickedFiles.length > 0 && (
-            <PickedFileList aria-label="선택한 증명 파일">
-              {pickedFiles.map((picked, index) => (
-                <PickedFileItem key={`${picked.name}-${index}`}>
-                  <PickedFileName title={picked.name}>{picked.name}</PickedFileName>
-                  <Muted>{formatFileSize(picked.size)}</Muted>
-                  <Button
-                    type="button"
-                    small
-                    tone="plain"
-                    disabled={submitting}
-                    aria-label={`${picked.name} 삭제`}
-                    onClick={() => setPickedFiles((list) => list.filter((_, i) => i !== index))}
-                  >
-                    삭제
-                  </Button>
-                </PickedFileItem>
-              ))}
-            </PickedFileList>
-          )}
+          <AttachedFileList
+            aria-label="선택한 증명 파일"
+            files={pickedFiles}
+            disabled={submitting}
+            onRemove={(index) => setPickedFiles((list) => list.filter((_, i) => i !== index))}
+          />
           <EndRow $mt={4}>
             <Button type="button" small tone="plain" onClick={close} disabled={submitting}>
               취소
@@ -196,37 +183,6 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
     </Modal>
   );
 }
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-}
-
-const PickedFileList = styled.ul({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  margin: 0,
-  padding: 0,
-  listStyle: 'none',
-});
-const PickedFileItem = styled.li({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  padding: '6px 6px 6px 12px',
-  border: `1px solid ${c.gray100}`,
-  borderRadius: 8,
-});
-const PickedFileName = styled.span({
-  flex: 1,
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  ...textStyle.caption,
-  color: c.gray900,
-});
 
 const BIO_MAX_LENGTH = 100;
 
