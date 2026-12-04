@@ -22,9 +22,9 @@ describe('resolveDatabaseUrl', () => {
   });
 
   it('percent-encodes reserved characters so the URL stays parseable', () => {
-    const password = 'a:b@c/d?e#f%g';
-    const resolved = new URL(resolveDatabaseUrl(base, password));
-    expect(decodeURIComponent(resolved.password)).toBe(password);
+    const reserved = 'a:b@c/d?e#f%g';
+    const resolved = new URL(resolveDatabaseUrl(base, reserved));
+    expect(decodeURIComponent(resolved.password)).toBe(reserved);
     expect(resolved.hostname).toBe('db.example.amazonaws.com');
     expect(resolved.pathname).toBe('/semochal');
   });
