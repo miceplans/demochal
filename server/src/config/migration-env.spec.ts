@@ -26,6 +26,15 @@ describe('resolveMigrationEnv', () => {
     });
   });
 
+  it('overrides the URL password with DATABASE_PASSWORD (RDS-managed rotation)', () => {
+    expect(
+      resolveMigrationEnv({
+        DATABASE_URL: 'postgres://app:stale@db.example.amazonaws.com:5432/semochal',
+        DATABASE_PASSWORD: 'rotated',
+      }).databaseUrl,
+    ).toBe('postgres://app:rotated@db.example.amazonaws.com:5432/semochal');
+  });
+
   it.each([{}, { DATABASE_URL: '' }])(
     'throws a clear error when DATABASE_URL is missing (%o)',
     (source) => {

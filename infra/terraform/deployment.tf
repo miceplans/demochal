@@ -130,6 +130,11 @@ resource "aws_iam_role_policy" "github_actions_deploy" {
   policy = data.aws_iam_policy_document.github_actions_deploy.json
 }
 
+locals {
+  # RDS 관리형 시크릿 이름(rds!db-…)은 ARN의 secret: 뒤에서 6자리 랜덤 접미사를 뗀 값이다.
+  db_master_secret_name = regex("secret:(.+)-[A-Za-z0-9]{6}$", local.db_master_secret_arn)[0]
+}
+
 resource "aws_cloudwatch_log_group" "secret_redeploy" {
   name              = "/aws/lambda/${local.name_prefix}-secret-redeploy"
   retention_in_days = 7
@@ -189,6 +194,8 @@ resource "aws_lambda_function" "secret_redeploy" {
       WORKER_SERVICE  = aws_ecs_service.worker.name
       APP_SECRET_ARN  = aws_secretsmanager_secret.app.arn
       APP_SECRET_NAME = aws_secretsmanager_secret.app.name
+      DB_SECRET_ARN   = local.db_master_secret_arn
+      DB_SECRET_NAME  = local.db_master_secret_name
     }
   }
 
@@ -197,13 +204,13 @@ resource "aws_lambda_function" "secret_redeploy" {
 
 resource "aws_cloudwatch_event_rule" "app_secret_value_changed" {
   name        = "${local.name_prefix}-app-secret-value-changed"
-  description = "Restart API and worker when the active app secret value changes."
+  description = "Restart API and worker when the active app secret or RDS master password changes."
   event_pattern = jsonencode({
     source        = ["aws.secretsmanager"]
     "detail-type" = ["Secret Label Updated"]
-    resources     = [aws_secretsmanager_secret.app.arn]
+    resources     = [aws_secretsmanager_secret.app.arn, local.db_master_secret_arn]
     detail = {
-      name         = [aws_secretsmanager_secret.app.name]
+      name         = [aws_secretsmanager_secret.app.name, local.db_master_secret_name]
       labelUpdated = ["AWSCURRENT"]
     }
   })

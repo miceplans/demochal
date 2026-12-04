@@ -1,6 +1,12 @@
-function isAppSecret(event, env) {
-  return (
-    event?.detail?.name === env.APP_SECRET_NAME && event?.resources?.includes(env.APP_SECRET_ARN)
+// 앱 시크릿 값 변경과 RDS 관리형 마스터 시크릿의 7일 자동 교체(DATABASE_PASSWORD) 모두
+// 태스크가 새 값을 읽도록 재시작해야 한다.
+function isWatchedSecret(event, env) {
+  return [
+    [env.APP_SECRET_NAME, env.APP_SECRET_ARN],
+    [env.DB_SECRET_NAME, env.DB_SECRET_ARN],
+  ].some(
+    ([name, arn]) =>
+      Boolean(name && arn) && event?.detail?.name === name && event?.resources?.includes(arn),
   );
 }
 
@@ -13,8 +19,8 @@ function changesCurrentValue(event) {
 
 export function createHandler({ requestDeployment, logger = console, env = process.env }) {
   return async function handleSecretChange(event) {
-    if (!isAppSecret(event, env) || !changesCurrentValue(event)) {
-      logger.info('Ignored a non-value or non-application-secret event.');
+    if (!isWatchedSecret(event, env) || !changesCurrentValue(event)) {
+      logger.info('Ignored a non-value or unwatched-secret event.');
       return;
     }
 
