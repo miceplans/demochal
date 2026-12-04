@@ -166,9 +166,14 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
           />
           <AttachedFileList
             aria-label="선택한 증명 파일"
-            files={pickedFiles}
+            items={pickedFiles.map((file, index) => ({
+              key: String(index),
+              name: file.name,
+              size: file.size,
+              file,
+            }))}
             disabled={submitting}
-            onRemove={(index) => setPickedFiles((list) => list.filter((_, i) => i !== index))}
+            onRemove={(key) => setPickedFiles((list) => list.filter((_, i) => String(i) !== key))}
           />
           <EndRow $mt={4}>
             <Button type="button" small tone="plain" onClick={close} disabled={submitting}>

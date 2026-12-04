@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { FileUploader } from '@/components/ui/FileUploader';
+import { AttachedFileList } from '@/components/ui/AttachedFileList';
 import styled from '@emotion/styled';
 import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -30,7 +31,7 @@ export function ApplicationQuestions({
   // 업로드 실패는 uploadError 문구로 직접 안내하므로 전역 토스트를 끈다.
   const uploadFile = useFileUpload({ localErrors: true });
   const [uploadError, setUploadError] = useState('');
-  const [fileNames, setFileNames] = useState<Record<string, string>>({});
+  const [fileInfo, setFileInfo] = useState<Record<string, { name: string; size: number }>>({});
   const upload = async (questionId: string, picked: File[]) => {
     if (busy.current) return;
     const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
@@ -62,7 +63,7 @@ export function ApplicationQuestions({
         const contentType = allowed.find((type) => type === file.type)!;
         const { fileId } = await uploadFile(file, { bucket: 'private', contentType });
         uploaded.push(fileId);
-        setFileNames((names) => ({ ...names, [fileId]: file.name }));
+        setFileInfo((info) => ({ ...info, [fileId]: { name: file.name, size: file.size } }));
       }
     } catch {
       setUploadError('첨부파일을 업로드하지 못했습니다. 다시 시도해 주세요.');
@@ -159,27 +160,23 @@ export function ApplicationQuestions({
                 />
                 <small>PDF, JPG, PNG, WebP · 파일당 최대 10MB · 최대 {MAX_FILE_ANSWERS}개</small>
                 {fileAnswerIds(value).length > 0 && (
-                  <div>
-                    첨부 완료
-                    <ul>
-                      {fileAnswerIds(value).map((fileId) => (
-                        <li key={fileId}>
-                          {fileNames[fileId] ?? '첨부파일'}{' '}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onChange(
-                                question.id,
-                                fileAnswerIds(value).filter((id) => id !== fileId),
-                              )
-                            }
-                          >
-                            첨부 삭제
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <AttachedFiles>
+                    <small>첨부 완료</small>
+                    <AttachedFileList
+                      aria-label={`${question.title} 첨부파일`}
+                      items={fileAnswerIds(value).map((fileId) => ({
+                        key: fileId,
+                        name: fileInfo[fileId]?.name ?? '첨부파일',
+                        size: fileInfo[fileId]?.size,
+                      }))}
+                      onRemove={(fileId) =>
+                        onChange(
+                          question.id,
+                          fileAnswerIds(value).filter((id) => id !== fileId),
+                        )
+                      }
+                    />
+                  </AttachedFiles>
                 )}
               </>
             )}
@@ -190,6 +187,8 @@ export function ApplicationQuestions({
     </Questions>
   );
 }
+
+const AttachedFiles = styled.div({ display: 'flex', flexDirection: 'column', gap: 6 });
 
 const Questions = styled.div({
   display: 'flex',

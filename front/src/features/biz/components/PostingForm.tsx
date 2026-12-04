@@ -9,9 +9,10 @@ import { useFileUpload } from '@/lib/upload';
 import { clearFormDraft, readFormDraftEntry, useFormDraftSaver } from '@/lib/form-draft';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { FileUploader } from '@/components/ui/FileUploader';
+import { AttachedFileList } from '@/components/ui/AttachedFileList';
 import { ImageCropModal } from '@/components/ui/ImageCropModal';
 import { isRichHtml, sanitizeRichHtml } from '@/lib/rich-text';
-import { AD_IMAGE_PRESETS, compressToWebP, formatBytes } from '@/lib/image-compression';
+import { AD_IMAGE_PRESETS, compressToWebP } from '@/lib/image-compression';
 import { cropErrorMessage, readImage, type CropImage } from '@/lib/image-crop';
 import { recommendPosterCropPosition, type Position } from '@/lib/poster-ocr';
 import { colors as c, mobileFontSize } from '@/styles/design';
@@ -1592,26 +1593,13 @@ export function PostingForm({
             <AttachHint>
               PDF·한글·워드·엑셀·PPT·압축·이미지, 파일당 10MB 이하, 최대 {MAX_ATTACHMENTS}개
             </AttachHint>
-            {attachments.length > 0 && (
-              <AttachList aria-label="첨부파일 목록">
-                {attachments.map((file) => (
-                  <AttachItem key={file.fileId}>
-                    <span>
-                      {file.name} <small>({formatBytes(file.size)})</small>
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`${file.name} 삭제`}
-                      onClick={() =>
-                        setAttachments((list) => list.filter((x) => x.fileId !== file.fileId))
-                      }
-                    >
-                      삭제
-                    </button>
-                  </AttachItem>
-                ))}
-              </AttachList>
-            )}
+            <AttachedFileList
+              aria-label="첨부파일 목록"
+              items={attachments.map(({ fileId, name, size }) => ({ key: fileId, name, size }))}
+              onRemove={(fileId) =>
+                setAttachments((list) => list.filter((x) => x.fileId !== fileId))
+              }
+            />
           </FieldBlock>
 
           <FieldBlock>
@@ -1808,25 +1796,6 @@ const ScriptGlyph = styled.span({
   color: c.gray900,
 });
 const AttachHint = styled.span({ fontSize: mobileFontSize(12), color: c.gray500 });
-const AttachList = styled.ul({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  margin: 0,
-  padding: 0,
-  listStyle: 'none',
-});
-const AttachItem = styled.li({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: 12,
-  padding: '8px 12px',
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 8,
-  fontSize: mobileFontSize(14),
-  '& button': { border: 0, background: 'none', color: c.red, cursor: 'pointer' },
-});
 const ContentsArea = styled.div({
   padding: '12px 16px 16px',
   outline: 'none',

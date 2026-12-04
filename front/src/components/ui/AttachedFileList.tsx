@@ -11,18 +11,31 @@ export function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
-function fileExtension(file: File) {
-  const dot = file.name.lastIndexOf('.');
-  return dot > 0 ? file.name.slice(dot + 1).toUpperCase() : 'FILE';
+function fileExtension(name: string) {
+  const dot = name.lastIndexOf('.');
+  return dot > 0
+    ? name
+        .slice(dot + 1)
+        .slice(0, 4)
+        .toUpperCase()
+    : 'FILE';
 }
 
-// 이미지 파일은 미리보기 썸네일, 그 밖(PDF 등)은 확장자 배지를 보여준다.
-function FileThumb({ file }: { file: File }) {
-  const isImage = file.type.startsWith('image/');
+export type AttachedFileItem = {
+  key: string;
+  name: string;
+  size?: number;
+  /** 업로드 전 File이 있으면 이미지 썸네일을 보여준다. */
+  file?: File;
+};
+
+// 이미지 파일은 미리보기 썸네일, 그 밖(PDF 등·업로드 완료 파일)은 확장자 배지를 보여준다.
+function FileThumb({ name, file }: { name: string; file?: File }) {
+  const isImage = Boolean(file?.type.startsWith('image/'));
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
   // blob URL은 StrictMode 이중 실행에서 먼저 revoke될 수 있어 data URL로 읽는다(파일당 10MB·최대 5개).
   useEffect(() => {
-    if (!isImage) return;
+    if (!file || !isImage) return;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') setPreview({ file, url: reader.result });
@@ -30,40 +43,40 @@ function FileThumb({ file }: { file: File }) {
     reader.readAsDataURL(file);
     return () => reader.abort();
   }, [file, isImage]);
-  const previewUrl = preview?.file === file ? preview.url : null;
+  const previewUrl = preview && preview.file === file ? preview.url : null;
   if (isImage && previewUrl) {
     return <ThumbImage src={previewUrl} alt="" />;
   }
-  return <ThumbBadge>{fileExtension(file)}</ThumbBadge>;
+  return <ThumbBadge>{fileExtension(name)}</ThumbBadge>;
 }
 
-// 업로드 전 선택한 파일 목록(썸네일·파일명·용량·삭제).
+// 첨부 파일 목록(썸네일·파일명·용량·삭제). 업로드 전 File과 업로드된 파일 정보 모두 받는다.
 export function AttachedFileList({
-  files,
+  items,
   disabled,
   onRemove,
   'aria-label': ariaLabel = '첨부한 파일',
 }: {
-  files: File[];
+  items: AttachedFileItem[];
   disabled?: boolean;
-  onRemove: (index: number) => void;
+  onRemove: (key: string) => void;
   'aria-label'?: string;
 }) {
-  if (files.length === 0) return null;
+  if (items.length === 0) return null;
   return (
     <List aria-label={ariaLabel}>
-      {files.map((file, index) => (
-        <Item key={`${file.name}-${file.size}-${file.lastModified}-${index}`}>
-          <FileThumb file={file} />
+      {items.map(({ key, name, size, file }) => (
+        <Item key={key}>
+          <FileThumb name={name} file={file} />
           <Info>
-            <Name title={file.name}>{file.name}</Name>
-            <Size>{formatFileSize(file.size)}</Size>
+            <Name title={name}>{name}</Name>
+            {size !== undefined && <Size>{formatFileSize(size)}</Size>}
           </Info>
           <RemoveButton
             type="button"
             disabled={disabled}
-            aria-label={`${file.name} 삭제`}
-            onClick={() => onRemove(index)}
+            aria-label={`${name} 삭제`}
+            onClick={() => onRemove(key)}
           >
             <Icon src="/assets/icons/delete.svg" size={16} />
           </RemoveButton>
