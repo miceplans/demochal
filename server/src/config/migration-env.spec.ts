@@ -26,6 +26,16 @@ describe('resolveMigrationEnv', () => {
     });
   });
 
+  it('overrides URL credentials with DATABASE_USERNAME/DATABASE_PASSWORD', () => {
+    expect(
+      resolveMigrationEnv({
+        DATABASE_URL: 'postgres://stale:old@db.example.amazonaws.com:5432/semochal',
+        DATABASE_USERNAME: 'app',
+        DATABASE_PASSWORD: 'rotated',
+      }).databaseUrl,
+    ).toBe('postgres://app:rotated@db.example.amazonaws.com:5432/semochal');
+  });
+
   it.each([{}, { DATABASE_URL: '' }])(
     'throws a clear error when DATABASE_URL is missing (%o)',
     (source) => {
