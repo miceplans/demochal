@@ -6,6 +6,7 @@ import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { useToast } from '@/components/common/Toast';
+import { MaskedText } from '@/components/ui/MaskedText';
 import type { UserRow } from '@/data/admin-design';
 import { colors as c, shadows } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -99,7 +100,8 @@ export function AdminUsersScreen() {
       key: 'email',
       header: '이메일',
       width: 200,
-      // 서버가 이미 마스킹한 값이므로 그대로 표시한다.
+      // unveilmask로 가운데를 가리고, 호버/포커스 시 원문을 보여준다.
+      render: (row) => (row.email ? <MaskedText value={row.email} /> : '탈퇴한 사용자'),
     },
     { key: 'position', header: '포지션', width: 100 },
     { key: 'reports', header: '신고 누적', width: 80 },

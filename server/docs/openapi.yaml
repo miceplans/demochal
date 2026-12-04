@@ -3497,7 +3497,7 @@ paths:
       operationId: listAdminUsers
       x-impl-status: implemented
       description: |
-        사용자 관리(`/admin/users`): 이름/이메일(마스킹)/포지션/신고 누적/상태(활성·정지) 테이블,
+        사용자 관리(`/admin/users`): 이름/이메일(화면에서 unveilmask 마스킹)/포지션/신고 누적/상태(활성·정지) 테이블,
         가입일/뱃지/활동상태 필터. 신고 누적은 해당 사용자를 대상으로 한 신고(`reportedUserId`) 수.
       parameters:
         - name: q
@@ -5793,11 +5793,14 @@ components:
         pageSize: { type: integer }
     AdminUserEntry:
       type: object
-      description: 사용자 관리 테이블 행 (UserRow) — 이메일 마스킹, 신고 누적 포함
+      description: 사용자 관리 테이블 행 (UserRow) — 이메일 원문(화면에서 마스킹), 신고 누적 포함
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
-        email: { type: string, description: 마스킹된 이메일 }
+        email:
+          type: string
+          nullable: true
+          description: 원문 이메일 — 관리자 화면에서 unveilmask로 마스킹(호버 시 노출), 탈퇴 사용자는 null
         position: { type: string, description: 포지션 (프론트엔드/백엔드/디자이너/기획 등) }
         reports: { type: integer, description: 이 사용자를 대상으로 접수된 신고 누적 건수 }
         status: { type: string, enum: [active, suspended], description: 활성/정지 뱃지 }

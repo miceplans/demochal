@@ -19,13 +19,16 @@
 import type { AdminUserEntryStatus } from './adminUserEntryStatus';
 
 /**
- * 사용자 관리 테이블 행 (UserRow) — 이메일 마스킹, 신고 누적 포함
+ * 사용자 관리 테이블 행 (UserRow) — 이메일 원문(화면에서 마스킹), 신고 누적 포함
  */
 export interface AdminUserEntry {
   id?: string;
   name?: string;
-  /** 마스킹된 이메일 */
-  email?: string;
+  /**
+     * 원문 이메일 — 관리자 화면에서 unveilmask로 마스킹(호버 시 노출), 탈퇴 사용자는 null
+     * @nullable
+     */
+  email?: string | null;
   /** 포지션 (프론트엔드/백엔드/디자이너/기획 등) */
   position?: string;
   /** 이 사용자를 대상으로 접수된 신고 누적 건수 */
