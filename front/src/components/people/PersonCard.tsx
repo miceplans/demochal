@@ -103,6 +103,13 @@ export function PersonCard({
   if (person.hasGithub) badges.push({ label: '깃허브 인증', tone: 'gray' });
   if (person.hasPortfolio) badges.push({ label: '포트폴리오', tone: 'blue' });
   if (person.hasAwards) badges.push({ label: '출품이력', tone: 'green' });
+  const known = new Set(badges.map((badge) => badge.label));
+  for (const label of person.badges ?? []) {
+    if (!known.has(label)) {
+      badges.push({ label, tone: 'gray' });
+      known.add(label);
+    }
+  }
   return (
     <Card>
       <Row gap={12}>

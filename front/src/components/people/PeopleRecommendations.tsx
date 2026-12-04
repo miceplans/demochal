@@ -76,6 +76,17 @@ function RecommendedPersonCard({
   person: PersonCardModel;
   onSelect: (person: PersonCardModel) => void;
 }) {
+  const badges = [
+    ...(person.hasGithub ? [{ label: '깃허브 인증', tone: 'gray' as const }] : []),
+    ...(person.hasPortfolio ? [{ label: '포트폴리오', tone: 'blue' as const }] : []),
+  ];
+  const knownBadges = new Set(badges.map((badge) => badge.label));
+  for (const label of person.badges ?? []) {
+    if (!knownBadges.has(label)) {
+      badges.push({ label, tone: 'gray' });
+      knownBadges.add(label);
+    }
+  }
   return (
     <Card
       role="button"
@@ -91,22 +102,24 @@ function RecommendedPersonCard({
     >
       <Avatar src={person.profileImageUrl ?? DEFAULT_PROFILE_IMAGE} alt="" />
       <Name>{person.name ?? '이름 없음'}</Name>
-      {(person.hasGithub || person.hasPortfolio) && (
+      {badges.length > 0 && (
         <Chips>
-          {person.hasGithub && (
-            <Badge tone="gray">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 정적 아이콘이라 next/image의 고정 크기 계약과 맞지 않는다. */}
-              <img src="/assets/people/github-badge.svg" alt="" />
-              깃허브 인증
+          {badges.map(({ label, tone }) => (
+            <Badge key={label} tone={tone}>
+              {tone !== 'gray' || label === '깃허브 인증' ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 정적 아이콘이라 next/image의 고정 크기 계약과 맞지 않는다.
+                <img
+                  src={
+                    label === '깃허브 인증'
+                      ? '/assets/people/github-badge.svg'
+                      : '/assets/people/portfolio-badge.svg'
+                  }
+                  alt=""
+                />
+              ) : null}
+              {label}
             </Badge>
-          )}
-          {person.hasPortfolio && (
-            <Badge tone="blue">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 정적 아이콘이라 next/image의 고정 크기 계약과 맞지 않는다. */}
-              <img src="/assets/people/portfolio-badge.svg" alt="" />
-              포트폴리오
-            </Badge>
-          )}
+          ))}
         </Chips>
       )}
       {(person.stacks ?? []).length > 0 && (

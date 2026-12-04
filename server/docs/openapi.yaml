@@ -4886,6 +4886,12 @@ components:
         position: { type: string, nullable: true }
         region: { type: string, nullable: true }
         stacks: { type: array, items: { type: string } }
+        badges:
+          {
+            type: array,
+            items: { type: string },
+            description: 공개 프로필에 표시되는 사용자 뱃지 라벨,
+          }
         hasGithub: { type: boolean }
         hasPortfolio: { type: boolean }
         hasAwards: { type: boolean }

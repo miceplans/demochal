@@ -28,6 +28,8 @@ export interface PersonCard {
   /** @nullable */
   region?: string | null;
   stacks?: string[];
+  /** 공개 프로필에 표시되는 사용자 뱃지 라벨 */
+  badges?: string[];
   hasGithub?: boolean;
   hasPortfolio?: boolean;
   hasAwards?: boolean;

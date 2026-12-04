@@ -37,6 +37,7 @@ const CARD_COLUMNS = {
   position: users.position,
   region: users.region,
   stacks: users.stacks,
+  badges: users.badges,
   externalLinks: users.externalLinks,
   awardHistory: users.awardHistory,
   profileImageFileId: users.profileImageFileId,
@@ -47,6 +48,7 @@ type CardRow = {
   position: string | null;
   region: string | null;
   stacks: string[] | null;
+  badges: string[] | null;
   externalLinks: unknown;
   awardHistory: unknown;
   profileImageFileId: string | null;
@@ -191,6 +193,7 @@ export class PeopleService {
 
     return rows.map(({ externalLinks, awardHistory, profileImageFileId, ...person }) => ({
       ...person,
+      badges: Array.isArray(person.badges) ? person.badges : [],
       profileImageUrl: (profileImageFileId && urlById.get(profileImageFileId)) || null,
       ...this.cardFlags(externalLinks, awardHistory),
       connectedToMyTeam: connected.has(person.id),
