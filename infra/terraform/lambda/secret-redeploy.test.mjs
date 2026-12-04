@@ -9,6 +9,8 @@ const env = {
   APP_SECRET_ARN:
     'arn:aws:secretsmanager:ap-northeast-2:724229572952:secret:semochal-staging/app-abc',
   APP_SECRET_NAME: 'semochal-staging/app',
+  DB_SECRET_ARN: 'arn:aws:secretsmanager:ap-northeast-2:724229572952:secret:rds!db-1234-AbCdEf',
+  DB_SECRET_NAME: 'rds!db-1234',
 };
 
 function event({
@@ -41,6 +43,21 @@ test('AWSCURRENT change restarts exactly API and worker', async () => {
     { cluster: env.ECS_CLUSTER, service: env.API_SERVICE },
     { cluster: env.ECS_CLUSTER, service: env.WORKER_SERVICE },
   ]);
+});
+
+test('RDS-managed master password rotation restarts API and worker', async () => {
+  const { handler, requests } = harness();
+  await handler(event({ secretArn: env.DB_SECRET_ARN, secretName: env.DB_SECRET_NAME }));
+  assert.deepEqual(requests, [
+    { cluster: env.ECS_CLUSTER, service: env.API_SERVICE },
+    { cluster: env.ECS_CLUSTER, service: env.WORKER_SERVICE },
+  ]);
+});
+
+test('a secret name paired with the other secret ARN does not restart services', async () => {
+  const { handler, requests } = harness();
+  await handler(event({ secretArn: env.APP_SECRET_ARN, secretName: env.DB_SECRET_NAME }));
+  assert.deepEqual(requests, []);
 });
 
 test('unrelated secret and metadata label do not restart services', async () => {

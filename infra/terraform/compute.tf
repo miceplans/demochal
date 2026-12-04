@@ -135,8 +135,9 @@ resource "aws_iam_role_policy_attachment" "execution" {
 
 data "aws_iam_policy_document" "execution_secrets" {
   statement {
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.app.arn]
+    actions = ["secretsmanager:GetSecretValue"]
+    # RDS 관리형 마스터 시크릿: DATABASE_PASSWORD 주입용(기본 aws/secretsmanager 키로 암호화).
+    resources = [aws_secretsmanager_secret.app.arn, local.db_master_secret_arn]
   }
 }
 
@@ -386,7 +387,16 @@ resource "aws_lb_listener" "https" {
 
 locals {
   secret_keys = ["DATABASE_URL", "JWT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET", "NAVER_REDIRECT_URI", "KAKAO_CLIENT_ID", "KAKAO_CLIENT_SECRET", "KAKAO_REDIRECT_URI", "TOSS_SECRET_KEY", "TOSS_WEBHOOK_ALLOWED_IPS", "NAVERPAY_CLIENT_ID", "NAVERPAY_CLIENT_SECRET", "NAVERPAY_CHAIN_ID", "KCP_SITE_CD", "KCP_CERT_INFO", "KCP_PRIVATE_KEY", "KCP_PRIVATE_KEY_PASSWORD", "KCP_MOBILE_RETURN_URL", "NTS_API_KEY"]
-  app_secrets = [for key in local.secret_keys : { name = key, valueFrom = "${aws_secretsmanager_secret.app.arn}:${key}::" }]
+  # RDS가 마스터 비밀번호를 7일마다 자동 교체하므로 DATABASE_URL(앱 시크릿)에 박힌 비밀번호는
+  # 곧 무효가 된다. 관리형 시크릿의 password 키를 DATABASE_PASSWORD로 따로 주입하면 서버가
+  # URL 비밀번호를 덮어쓰고(server/src/config/database-url.ts), 교체 시 secret-redeploy가
+  # 태스크를 재시작해 새 값을 읽는다.
+  db_master_secret_arn = aws_db_instance.postgres.master_user_secret[0].secret_arn
+  db_password_secret   = { name = "DATABASE_PASSWORD", valueFrom = "${local.db_master_secret_arn}:password::" }
+  app_secrets = concat(
+    [for key in local.secret_keys : { name = key, valueFrom = "${aws_secretsmanager_secret.app.arn}:${key}::" }],
+    [local.db_password_secret],
+  )
   common_environment = [
     { name = "NODE_ENV", value = "production" }, { name = "AWS_REGION", value = var.aws_region },
     { name = "DATABASE_SSL_CA_PATH", value = "/app/certs/global-bundle.pem" },
@@ -409,7 +419,7 @@ locals {
   ])
   # The migration task only needs DB credentials, not the full application
   # secret set (Toss/NTS/OAuth keys are irrelevant to `drizzle-orm` migrate).
-  migrate_secrets = [for s in local.app_secrets : s if s.name == "DATABASE_URL"]
+  migrate_secrets = [for s in local.app_secrets : s if contains(["DATABASE_URL", "DATABASE_PASSWORD"], s.name)]
 }
 
 resource "aws_ecs_task_definition" "api" {
