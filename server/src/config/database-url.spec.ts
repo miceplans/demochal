@@ -32,9 +32,9 @@ describe('resolveDatabaseUrl', () => {
   });
 
   it('round-trips passwords with URL-reserved characters', () => {
-    const password = 'p%a:s@s/w#o?r&d!$^*()[]~';
-    const parsed = parse(resolveDatabaseUrl(base, 'semochal_admin', password));
-    expect(parsed.password).toBe(password);
+    const reservedChars = 'p%a:s@s/w#o?r&d!$^*()[]~';
+    const parsed = parse(resolveDatabaseUrl(base, 'semochal_admin', reservedChars));
+    expect(parsed.password).toBe(reservedChars);
     expect(parsed.host).toBe('db.example.amazonaws.com');
   });
 
