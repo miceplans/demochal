@@ -160,11 +160,12 @@ const Title = styled.h1({
   color: c.gray900,
   '& span': { display: 'block' },
 });
-const Bottom = styled.div({
+// 슬라이드 카드는 제목과 다음 버튼 사이 남는 높이의 세로 가운데에 둔다(화면 높이가 달라도 가운데 유지).
+const SlideArea = styled.div({
+  flex: 1,
   display: 'flex',
   flexDirection: 'column',
-  alignItems: 'center',
-  gap: 93,
+  justifyContent: 'center',
 });
 const NextButton = styled(Button)({
   // 화면 좌우 여백(20/40)과 무관하게 Figma처럼 356px 폭으로 가운데 둔다.
@@ -316,7 +317,7 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
             <span key={line}>{line}</span>
           ))}
         </Title>
-        <Bottom>
+        <SlideArea>
           <Carousel
             role="region"
             aria-roledescription="carousel"
@@ -381,10 +382,10 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
               ))}
             </Dots>
           </Carousel>
-          <NextButton type="button" onClick={() => go(index + 1)}>
-            다음
-          </NextButton>
-        </Bottom>
+        </SlideArea>
+        <NextButton type="button" onClick={() => go(index + 1)}>
+          다음
+        </NextButton>
       </Content>
     </Screen>
   );
