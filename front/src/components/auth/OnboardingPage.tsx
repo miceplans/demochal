@@ -13,6 +13,7 @@ import { useUserStore } from '@/stores/useUserStore';
 import { invalidateAuth, needsTermsAgreement, useAuth } from '@/features/auth/AuthProvider';
 import { useLoginRedirect } from '@/components/auth/RequireAuth';
 import { celebrateBadgeAcquisition } from '@/lib/confetti';
+import { SURVEY_SECTIONS, SurveyQuestions, SurveyTitle as Title } from './SurveyQuestions';
 
 // Figma 온보딩 페이지(1813:10172): 소개 슬라이드 3장 → 설문 안내 → 활동 선택 → 관심 분야·목적·도전 선택.
 // 화면은 모바일 402×874 프레임 기준이며, 데스크톱은 배경을 전체 폭으로 깔고 같은 폭의 열을 가운데 둔다.
@@ -37,61 +38,6 @@ const ACTIVITIES = [
   { label: '취준생', icon: 'activity-jobseeker.png', crop: [-49.23, -54.83, 208.41, 208.41] },
   { label: '직장인', icon: 'activity-worker.png', crop: [-38.93, -44.49, 183.33, 183.33] },
 ] as const;
-
-export const ONBOARDING_INTERESTS = [
-  'IT',
-  '디자인',
-  '영상',
-  '문학',
-  '창업',
-  '과학',
-  '광고',
-  '음악',
-  '취업',
-  '사회공헌',
-];
-export const ONBOARDING_PURPOSES = [
-  '포트폴리오를 쌓고 싶어요',
-  '상금이 목적이에요',
-  '취업·이직·스펙업에 활용하고 싶어요',
-  '실력을 검증하고 새로운 걸 배우고 싶어요',
-  '사람들과 네트워킹하고 싶어요',
-];
-export const ONBOARDING_CHALLENGES = ['공모전', '대외활동', '행사', '멘토링', '채용'];
-
-type Section = {
-  key: string;
-  title: readonly string[];
-  options: readonly string[];
-  /** 줄마다 놓을 칩 수(Figma 고정 줄 구성). null이면 한 줄에 하나씩 세로로 쌓는다. */
-  rows: readonly number[] | null;
-};
-const SECTIONS: readonly Section[] = [
-  {
-    key: 'interests',
-    title: ['어떤 분야에', '관심이 있으신가요?'],
-    options: ONBOARDING_INTERESTS,
-    rows: [5, 5],
-  },
-  { key: 'purpose', title: ['참여 목적은 무엇인가요?'], options: ONBOARDING_PURPOSES, rows: null },
-  {
-    key: 'challenge',
-    title: ['어떤 도전에', '관심이 있으신가요?'],
-    options: ONBOARDING_CHALLENGES,
-    rows: [3, 2],
-  },
-];
-
-function chipRows(options: readonly string[], rows: readonly number[] | null): string[][] {
-  if (!rows) return options.map((o) => [o]);
-  const out: string[][] = [];
-  let start = 0;
-  for (const n of rows) {
-    out.push(options.slice(start, start + n));
-    start += n;
-  }
-  return out;
-}
 
 // 설문 안내 화면이 활동 선택으로 넘어가기까지의 시간.
 const INTRO_NOTICE_MS = 1800;
@@ -153,15 +99,6 @@ const Content = styled.div<{ $padX: number }>(({ $padX }) => ({
   padding: `80px ${$padX}px`,
   gap: 56,
 }));
-const Title = styled.h1({
-  margin: 0,
-  fontFamily: textStyle.h1.fontFamily,
-  fontSize: mobileFontSize(30),
-  fontWeight: 600,
-  lineHeight: 'normal',
-  color: c.gray900,
-  '& span': { display: 'block' },
-});
 // 슬라이드 카드는 제목과 다음 버튼 사이 남는 높이의 세로 가운데에 둔다(화면 높이가 달라도 가운데 유지).
 const SlideArea = styled.div({
   flex: 1,
@@ -601,8 +538,6 @@ function ActivityWheel({ value, onChange }: { value: string; onChange: (value: s
 }
 
 // ── 관심 분야·목적·도전 선택 ───────────────────────────────────
-const Sections = styled.div({ display: 'flex', flexDirection: 'column', gap: 56 });
-const Section = styled.section({ display: 'flex', flexDirection: 'column', gap: 48 });
 // 활동 휠처럼 화면 위·아래 가장자리로 갈수록 흐려지게 덮는다. 모두 답하면 걷어내 전부 또렷하게 보인다.
 const EdgeFade = styled.div<{ $edge: 'top' | 'bottom' }>(({ $edge }) => ({
   position: 'fixed',
@@ -640,45 +575,6 @@ const SurveyScroll = styled.div({
   margin: '0 auto',
   padding: 'calc(50dvh - 160px) 40px calc(50dvh + 40px)',
 });
-const Chips = styled.div<{ $column?: boolean }>(({ $column }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-start',
-  gap: $column ? 4.4 : 8,
-}));
-// Figma는 줄 구성을 고정해 둔다(둘째 줄이 콘텐츠 폭을 몇 px 넘는 것도 원본과 같다).
-// 좁은 기기(<380px)에서만 줄바꿈을 허용해 칩이 화면 밖으로 잘리지 않게 한다.
-const ChipRow = styled.div({
-  display: 'flex',
-  flexWrap: 'nowrap',
-  gap: 5,
-  '@media (max-width: 379px)': { flexWrap: 'wrap', rowGap: 8 },
-});
-const SurveyChip = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  height: 34.5,
-  maxWidth: '100%',
-  padding: '0 13.7px',
-  border: 0,
-  borderRadius: 999,
-  background: c.gray100,
-  color: c.gray700,
-  fontFamily: textStyle.h1.fontFamily,
-  // 줄 구성이 Figma와 같도록 칩 글자는 모바일 +1px 보정 없이 원본 크기를 쓴다.
-  fontSize: '16.418px',
-  flexShrink: 0,
-  fontWeight: 400,
-  lineHeight: 'normal',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  cursor: 'pointer',
-  transition: 'background 0.15s ease, color 0.15s ease, transform 0.1s ease',
-  '&[aria-pressed="true"]': { background: c.primary, color: c.gray100, fontWeight: 600 },
-  '&:active': { transform: 'scale(0.95)' },
-});
 
 // 한 섹션에 답하고 이 시간(ms) 동안 더 고르지 않으면 다음 섹션으로 넘어간다(복수 선택 여유).
 const SECTION_ADVANCE_MS = 700;
@@ -699,10 +595,10 @@ function InterestsSurvey({
   // 이전 버전 선택지(예: 'IT/SW')가 로컬에 남아 있어도 현재 화면의 선택지만 보여주고 저장한다.
   const picked = (key: string, options: readonly string[]) =>
     (survey[key] ?? EMPTY).filter((x) => options.includes(x));
-  const selections = SECTIONS.map((s) => picked(s.key, s.options));
+  const selections = SURVEY_SECTIONS.map((s) => picked(s.key, s.options));
   const complete = selections.every((x) => x.length > 0);
   const toggle = (index: number, value: string) => {
-    const section = SECTIONS[index];
+    const section = SURVEY_SECTIONS[index];
     if (!section) return;
     const current = picked(section.key, section.options);
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
@@ -720,39 +616,13 @@ function InterestsSurvey({
     <UserShell compact navigation={false} footer={false} hideMobileHeader>
       <Screen $scroll>
         <SurveyScroll>
-          <Sections>
-            {SECTIONS.map((section, i) => (
-              <Section
-                key={section.key}
-                ref={(el) => {
-                  sectionRefs.current[i] = el;
-                }}
-                aria-labelledby={`onboarding-${section.key}`}
-              >
-                <Title id={`onboarding-${section.key}`} as={i === 0 ? 'h1' : 'h2'}>
-                  {section.title.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </Title>
-                <Chips $column={!section.rows}>
-                  {chipRows(section.options, section.rows).map((row) => (
-                    <ChipRow key={row.join()}>
-                      {row.map((option) => (
-                        <SurveyChip
-                          key={option}
-                          type="button"
-                          aria-pressed={selections[i]?.includes(option) ?? false}
-                          onClick={() => toggle(i, option)}
-                        >
-                          {option}
-                        </SurveyChip>
-                      ))}
-                    </ChipRow>
-                  ))}
-                </Chips>
-              </Section>
-            ))}
-          </Sections>
+          <SurveyQuestions
+            selections={selections}
+            onToggle={toggle}
+            sectionRef={(i, el) => {
+              sectionRefs.current[i] = el;
+            }}
+          />
         </SurveyScroll>
         <EdgeFade $edge="top" data-hidden={complete} aria-hidden />
         <EdgeFade $edge="bottom" data-hidden={complete} aria-hidden />

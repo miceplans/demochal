@@ -18,5 +18,16 @@
  */
 
 export type SaveInterestsBody = {
+  /** @minItems 1 */
   categories: string[];
+  /**
+     * 보내면 온보딩 설문의 참여 목적을 바꾼다(설문 미완료 사용자는 무시)
+     * @minItems 1
+     */
+  purposes?: string[];
+  /**
+     * 보내면 온보딩 설문의 도전 종류를 바꾼다(설문 미완료 사용자는 무시)
+     * @minItems 1
+     */
+  challengeTypes?: string[];
 };

@@ -19,4 +19,6 @@
 
 export type SaveInterests200 = {
   categories?: string[];
+  purposes?: string[];
+  challengeTypes?: string[];
 };

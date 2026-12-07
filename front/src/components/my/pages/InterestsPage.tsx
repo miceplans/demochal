@@ -3,65 +3,71 @@ import { useMemo, useState } from 'react';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { MyShell } from '@/components/common/UserShell';
-import {
-  Button,
-  Chip,
-  DesktopOnly,
-  Stack,
-  Wrap,
-  Title,
-  Heading,
-  Muted,
-} from '@/components/common/Primitives';
-import { preferenceGroups } from '@/data/user-design';
+import { Button, DesktopOnly, Stack, Title, Muted } from '@/components/common/Primitives';
+import { SURVEY_SECTIONS, SurveyQuestions } from '@/components/auth/SurveyQuestions';
 import { useToast } from '@/components/common/Toast';
 import { generated } from '@semochal/api-client';
 import { mobileFontSize } from '@/styles/design';
 
+type Lists = [string[], string[], string[]];
+const EMPTY_LISTS: Lists = [[], [], []];
+
 export function InterestsPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
-  // 관심분야는 서버 값이 기준이다. 브라우저에 남은 기본값이나 다른 계정의 값으로 덮어쓰지
-  // 않도록, 서버 값을 받은 뒤에만 편집/저장할 수 있게 한다.
-  // (선호 역할/참가 대상 칩은 서버 저장 필드가 없는 죽은 UI라 제거했다 — #278)
+  // 설문 결과(분야·참여 목적·도전 종류)는 서버 값이 기준이다. 브라우저에 남은 기본값이나 다른 계정의
+  // 값으로 덮어쓰지 않도록, 서버 값을 받은 뒤에만 편집/저장할 수 있게 한다.
   const interestsQuery = generated.useGetInterests();
-  const [editedInterests, setEditedInterests] = useState<string[] | null>(null);
-  const interests = editedInterests ?? interestsQuery.data?.data.categories ?? [];
-  const interestsReady = interestsQuery.isSuccess;
+  const serverData = interestsQuery.data?.data;
+  const server = useMemo<Lists | undefined>(
+    () =>
+      serverData
+        ? [serverData.categories ?? [], serverData.purposes ?? [], serverData.challengeTypes ?? []]
+        : undefined,
+    [serverData],
+  );
+  const [edited, setEdited] = useState<Lists | null>(null);
+  const selections = edited ?? server ?? EMPTY_LISTS;
+  const ready = interestsQuery.isSuccess;
   const saveInterests = generated.useSaveInterests();
-  const isSelected = (value: string) => interests.includes(value);
-  // 온볼딩에서 선택한 관심분야는 칩 기본 옵션 어휘와 다를 수 있다('IT/SW', '취업' 등 —
-  // design-copy.json fields). 서버가 내준 값 중 옵션에 없는 것도 칩으로 표시해
-  // 해제/재선택이 가능하게 한다. 이 화면에서 본 서버 값을 누적해 두어, 해제·저장 후
-  // 재조회돼 서버 목록에서 빠져도 칩이 사라지지 않고 다시 선택할 수 있게 한다.
-  const optionSet = useMemo(() => new Set(preferenceGroups.flatMap((g) => g.options)), []);
-  const serverCategories = interestsQuery.data?.data.categories;
+  // 예전 설문 어휘('IT/SW', '상금이 목적이예요' 등)처럼 지금 선택지에 없는 서버 값도 칩으로 보여
+  // 해제/재선택할 수 있게 한다. 이 화면에서 본 서버 값을 누적해 두어, 해제·저장 후 재조회돼
+  // 서버 목록에서 빠져도 칩이 사라지지 않는다.
+  const extrasOf = (lists: Lists | undefined, prev: Lists): Lists =>
+    SURVEY_SECTIONS.map((section, i) => {
+      const options = new Set(section.options);
+      return [...new Set([...(prev[i] ?? []), ...(lists?.[i] ?? [])])].filter(
+        (x) => !options.has(x),
+      );
+    }) as Lists;
   // 파생 상태 조정 패턴: 서버 목록이 바뀌는 렌더에서만 누적 값을 갱신한다.
-  const [seen, setSeen] = useState<{ server: typeof serverCategories; extras: string[] }>(() => ({
-    server: serverCategories,
-    extras: serverCategories ? [...new Set(serverCategories)].filter((x) => !optionSet.has(x)) : [],
+  // 같은 내용의 새 응답 객체로는 다시 계산하지 않도록 내용(JSON)으로 비교한다.
+  const serverKey = server ? JSON.stringify(server) : '';
+  const [seen, setSeen] = useState<{ key: string; extras: Lists }>(() => ({
+    key: serverKey,
+    extras: extrasOf(server, EMPTY_LISTS),
   }));
-  if (serverCategories !== seen.server) {
-    setSeen({
-      server: serverCategories,
-      extras: serverCategories
-        ? [...new Set([...seen.extras, ...serverCategories])].filter((x) => !optionSet.has(x))
-        : seen.extras,
-    });
-  }
-  const extraOptions = seen.extras;
-  const toggle = (value: string) => {
-    if (!interestsReady) return;
-    setEditedInterests(
-      interests.includes(value) ? interests.filter((x) => x !== value) : [...interests, value],
-    );
+  if (serverKey !== seen.key) setSeen({ key: serverKey, extras: extrasOf(server, seen.extras) });
+
+  const toggle = (index: number, value: string) => {
+    if (!ready) return;
+    const next = selections.map((list, i) =>
+      i !== index
+        ? list
+        : list.includes(value)
+          ? list.filter((x) => x !== value)
+          : [...list, value],
+    ) as Lists;
+    setEdited(next);
   };
-  // 빈 관심분야는 저장하지 않는다. 빈 배열이 저장되면 GET /interests의 온볼딩 설문
-  // 평백이 다시 발동해, 사용자가 비우려던 관심분야가 되살아난다(서버도 1개 이상 요구).
+  // 빈 섹션은 저장하지 않는다. 빈 관심분야가 저장되면 GET /interests의 온보딩 설문
+  // 폴백이 다시 발동해, 사용자가 비우려던 관심분야가 되살아난다(서버도 1개 이상 요구).
+  const complete = selections.every((list) => list.length > 0);
   const save = () => {
-    if (!interestsReady || interests.length === 0) return;
+    if (!ready || !complete) return;
+    const [categories, purposes, challengeTypes] = selections;
     saveInterests.mutate(
-      { data: { categories: interests } },
+      { data: { categories, purposes, challengeTypes } },
       {
         onSuccess: () => {
           toast.success('관심분야를 저장했어요');
@@ -81,32 +87,15 @@ export function InterestsPage() {
           <Title>관심분야 설정</Title>
         </DesktopOnly>
         <IntroText>관심 있는 분야를 선택하면 맞춤 챌린지와 팀 모집을 추천해드려요</IntroText>
-        {preferenceGroups.map((g) => {
-          const options = g.key === 'interests' ? [...g.options, ...extraOptions] : g.options;
-          return (
-            <Stack key={g.key} gap={12}>
-              <Heading>{g.title}</Heading>
-              <InterestOptions>
-                {options.map((x) => (
-                  <Chip
-                    key={x}
-                    selected={isSelected(x)}
-                    aria-pressed={isSelected(x)}
-                    disabled={!interestsReady}
-                    onClick={() => toggle(x)}
-                  >
-                    {x}
-                  </Chip>
-                ))}
-              </InterestOptions>
-            </Stack>
-          );
-        })}
+        {/* 온보딩 설문과 같은 질문·칩 구성(SurveyQuestions)을 그대로 쓴다. */}
+        <SurveyQuestions
+          selections={selections}
+          onToggle={toggle}
+          extraOptions={seen.extras}
+          disabled={!ready}
+        />
         {interestsQuery.isError && <Muted>관심분야를 불러오지 못했어요. 새로고침해주세요.</Muted>}
-        <WideButton
-          onClick={save}
-          disabled={!interestsReady || interests.length === 0 || saveInterests.isPending}
-        >
+        <WideButton onClick={save} disabled={!ready || !complete || saveInterests.isPending}>
           저장하기
         </WideButton>
       </Stack>
@@ -116,5 +105,4 @@ export function InterestsPage() {
 
 // Styles are kept together at the bottom so page behavior and layout definitions remain separate.
 const IntroText = styled.p({ fontSize: mobileFontSize(15) });
-const InterestOptions = styled(Wrap)({ maxWidth: 550 });
 const WideButton = styled(Button)({ width: 160 });

@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   myTeamApplications: [] as Array<Record<string, unknown>>,
   myNotifications: [] as Array<Record<string, unknown>>,
   interests: [] as string[],
+  purposes: ['상금이 목적이에요'] as string[],
+  challengeTypes: ['공모전'] as string[],
   saveInterestsMutate: vi.fn(),
   push: vi.fn(),
   me: { name: '홍길동', bio: '안녕하세요' } as {
@@ -33,7 +35,14 @@ vi.mock('@semochal/api-client', () => ({
       data: mocks.meLoaded ? { status: 200, data: mocks.me } : undefined,
     }),
     useGetInterests: () => ({
-      data: { status: 200, data: { categories: mocks.interests } },
+      data: {
+        status: 200,
+        data: {
+          categories: mocks.interests,
+          purposes: mocks.purposes,
+          challengeTypes: mocks.challengeTypes,
+        },
+      },
       isSuccess: true,
       isError: false,
     }),
@@ -117,22 +126,26 @@ describe('InterestsPage 온볼딩 관심분야', () => {
     );
   }
 
-  it('온볼딩에서 선택한 값이 기본 칩 옵션 어휘와 달라도 선택된 칩으로 표시된다', () => {
-    mocks.interests = ['IT/SW', 'IT · 소프트웨어'];
+  const SURVEY_REST = { purposes: ['상금이 목적이에요'], challengeTypes: ['공모전'] };
 
+  it('온보딩과 같은 세 섹션에 서버의 설문 결과가 선택된 상태로 표시된다', () => {
+    mocks.interests = ['IT', '음악'];
     renderInterestsPage();
 
-    const onboardingChip = screen.getByRole('button', { name: 'IT/SW' });
-    expect(onboardingChip.getAttribute('aria-pressed')).toBe('true');
-    expect(
-      screen.getByRole('button', { name: 'IT · 소프트웨어' }).getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(screen.getByRole('button', { name: '디자인 · UX' }).getAttribute('aria-pressed')).toBe(
-      'false',
-    );
+    expect(screen.getByRole('heading', { name: /어떤 분야에/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /참여 목적은 무엇인가요/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /어떤 도전에/ })).toBeTruthy();
+    const pressed = (name: string) =>
+      screen.getByRole('button', { name }).getAttribute('aria-pressed');
+    expect(pressed('IT')).toBe('true');
+    expect(pressed('음악')).toBe('true');
+    expect(pressed('디자인')).toBe('false');
+    expect(pressed('상금이 목적이에요')).toBe('true');
+    expect(pressed('공모전')).toBe('true');
+    expect(pressed('채용')).toBe('false');
   });
 
-  it('온볼딩 어휘 칩을 해제한 뒤 저장하면 저장 목록에서 빠지고 칩은 남아 있다', async () => {
+  it('예전 설문 어휘도 선택된 칩으로 표시되고, 해제한 뒤 저장하면 빠지고 칩은 남는다', async () => {
     mocks.interests = ['IT/SW', '취업'];
     mocks.saveInterestsMutate.mockImplementation(
       (_data: unknown, options: { onSuccess?: () => void }) => options?.onSuccess?.(),
@@ -140,35 +153,45 @@ describe('InterestsPage 온볼딩 관심분야', () => {
     const user = userEvent.setup();
 
     renderInterestsPage();
-    await user.click(screen.getByRole('button', { name: 'IT/SW' }));
+    const legacy = screen.getByRole('button', { name: 'IT/SW' });
+    expect(legacy.getAttribute('aria-pressed')).toBe('true');
+    await user.click(legacy);
     await user.click(screen.getByRole('button', { name: '저장하기' }));
 
     expect(mocks.saveInterestsMutate).toHaveBeenCalledWith(
-      { data: { categories: ['취업'] } },
+      { data: { categories: ['취업'], ...SURVEY_REST } },
       expect.anything(),
     );
-    // 해제한 칩은 이 화면에서 본 서버 값 기준으로 남아 있어 다시 선택할 수 있다.
     expect(screen.getByRole('button', { name: 'IT/SW' }).getAttribute('aria-pressed')).toBe(
       'false',
     );
     expect(mocks.success).toHaveBeenCalledWith('관심분야를 저장했어요');
   });
 
-  it('서버에서 받은 전체 선택 목록이 저장 페이로드에 그대로 실린다', async () => {
-    mocks.interests = ['IT/SW'];
+  it('참여 목적·도전 종류를 바꿔 저장하면 세 섹션 값이 함께 실린다', async () => {
+    mocks.interests = ['IT'];
     const user = userEvent.setup();
 
     renderInterestsPage();
-    await user.click(screen.getByRole('button', { name: '디자인 · UX' }));
+    await user.click(screen.getByRole('button', { name: '디자인' }));
+    await user.click(screen.getByRole('button', { name: '포트폴리오를 쌓고 싶어요' }));
+    await user.click(screen.getByRole('button', { name: '공모전' }));
+    await user.click(screen.getByRole('button', { name: '채용' }));
     await user.click(screen.getByRole('button', { name: '저장하기' }));
 
     expect(mocks.saveInterestsMutate).toHaveBeenCalledWith(
-      { data: { categories: ['IT/SW', '디자인 · UX'] } },
+      {
+        data: {
+          categories: ['IT', '디자인'],
+          purposes: ['상금이 목적이에요', '포트폴리오를 쌓고 싶어요'],
+          challengeTypes: ['채용'],
+        },
+      },
       expect.anything(),
     );
   });
 
-  it('저장 후 재조회돼 서버 목록에서 빠져도 해제한 온볼딩 칩은 남아 재선택 가능하다', async () => {
+  it('저장 후 재조회돼 서버 목록에서 빠져도 해제한 예전 어휘 칩은 남아 재선택 가능하다', async () => {
     mocks.interests = ['IT/SW', '취업'];
     mocks.saveInterestsMutate.mockImplementation(
       (_data: unknown, options: { onSuccess?: () => void }) => options?.onSuccess?.(),
@@ -186,8 +209,6 @@ describe('InterestsPage 온볼딩 관심분야', () => {
     await user.click(screen.getByRole('button', { name: 'IT/SW' }));
     await user.click(screen.getByRole('button', { name: '저장하기' }));
 
-    // 저장 직후 invalidate된 재조회 결과에서 IT/SW가 빠진 경우에도
-    // 이 화면에서 본 값은 칩으로 남아 다시 선택할 수 있다.
     mocks.interests = ['취업'];
     rerender(view);
 
@@ -196,17 +217,17 @@ describe('InterestsPage 온볼딩 관심분야', () => {
     await user.click(chip);
     await user.click(screen.getByRole('button', { name: '저장하기' }));
     expect(mocks.saveInterestsMutate).toHaveBeenLastCalledWith(
-      { data: { categories: ['취업', 'IT/SW'] } },
+      { data: { categories: ['취업', 'IT/SW'], ...SURVEY_REST } },
       expect.anything(),
     );
   });
 
-  it('관심분야를 전부 해제하면 저장하기가 비활성화된다', async () => {
-    mocks.interests = ['IT/SW'];
+  it('한 섹션이라도 전부 해제하면 저장하기가 비활성화된다', async () => {
+    mocks.interests = ['IT'];
     const user = userEvent.setup();
 
     renderInterestsPage();
-    await user.click(screen.getByRole('button', { name: 'IT/SW' }));
+    await user.click(screen.getByRole('button', { name: '공모전' }));
 
     expect(screen.getByRole('button', { name: '저장하기' })).toHaveProperty('disabled', true);
     expect(mocks.saveInterestsMutate).not.toHaveBeenCalled();

@@ -1,4 +1,4 @@
-import { ArrayNotEmpty, IsArray, IsString } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsOptional, IsString } from 'class-validator';
 
 export class SaveInterestsDto {
   // 빈 배열 저장을 허용하면 users.interests가 []가 되어 GET /interests의
@@ -8,4 +8,17 @@ export class SaveInterestsDto {
   @IsArray()
   @IsString({ each: true })
   categories!: string[];
+
+  // 온보딩 설문의 참여 목적·도전 종류. 보내면 onboarding_survey의 해당 값을 바꾼다(마이페이지 설문 결과 수정).
+  @IsOptional()
+  @ArrayNotEmpty()
+  @IsArray()
+  @IsString({ each: true })
+  purposes?: string[];
+
+  @IsOptional()
+  @ArrayNotEmpty()
+  @IsArray()
+  @IsString({ each: true })
+  challengeTypes?: string[];
 }

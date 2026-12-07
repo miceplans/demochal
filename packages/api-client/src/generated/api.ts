@@ -7660,7 +7660,7 @@ export const getSaveInterestsUrl = () => {
 }
 
 /**
- * 관심분야 화면(`/my/interests`)의 Chip 그룹 토글 + 저장하기.
+ * 관심분야 화면(`/my/interests`)의 분야·참여 목적·도전 종류 Chip 토글 + 저장하기.
  * 홈의 AI 추천 챌린지 개인화와 연계.
  * @summary 관심분야 저장
  */
