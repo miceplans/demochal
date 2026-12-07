@@ -182,6 +182,27 @@ const Card = styled.div<{ $variant: 0 | 1 | 2 }>(({ $variant }) => ({
         ? c.primary
         : `linear-gradient(101.76deg, ${c.primary} 32.84%, ${c.lightBlue} 129.7%)`,
 }));
+// 첫 카드 도형 묶음(Figma Frame 559). 위 가운데 별 타일(Exclude 1803:9595)만 따로 겹쳐 움직인다.
+const ShapeGrid = styled.div({ position: 'relative', width: 248.74, height: 166.084 });
+// 별 타일: 위로 떠올랐다가 한 바퀴 돌고 제자리로 내려온다(첫 슬라이드가 보이는 동안 반복).
+const StarTile = styled.span({
+  position: 'absolute',
+  left: 84.458,
+  top: 0,
+  width: 79.823,
+  height: 80.725,
+  '& img': { display: 'block', width: '100%', height: '100%' },
+  '&[data-animate="true"]': {
+    animation: 'semo-onboarding-star 2.4s ease-in-out .4s infinite both',
+  },
+  '@keyframes semo-onboarding-star': {
+    '0%': { transform: 'translateY(0) rotate(0deg)' },
+    '20%': { transform: 'translateY(-28px) rotate(0deg)' },
+    '55%': { transform: 'translateY(-28px) rotate(360deg)' },
+    '75%, 100%': { transform: 'translateY(0) rotate(360deg)' },
+  },
+  '@media (prefers-reduced-motion: reduce)': { '&[data-animate="true"]': { animation: 'none' } },
+});
 const TeamArt = styled.div({
   position: 'relative',
   width: '100%',
@@ -275,14 +296,26 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
                 style={{ transform: `translateX(${-SLIDE_PITCH * index + (dragX ?? 0)}px)` }}
               >
                 <Card $variant={0} aria-hidden={index !== 0}>
-                  <Image
-                    src={`${ASSET}/slide-challenge.svg`}
-                    alt=""
-                    draggable={false}
-                    width={249}
-                    height={166}
-                    unoptimized
-                  />
+                  <ShapeGrid>
+                    <Image
+                      src={`${ASSET}/slide-challenge.svg`}
+                      alt=""
+                      draggable={false}
+                      width={249}
+                      height={166}
+                      unoptimized
+                    />
+                    <StarTile data-animate={index === 0}>
+                      <Image
+                        src={`${ASSET}/slide-challenge-star.svg`}
+                        alt=""
+                        draggable={false}
+                        width={80}
+                        height={81}
+                        unoptimized
+                      />
+                    </StarTile>
+                  </ShapeGrid>
                 </Card>
                 <Card $variant={1} aria-hidden={index !== 1}>
                   <TeamArt>
