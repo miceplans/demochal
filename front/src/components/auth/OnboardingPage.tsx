@@ -598,7 +598,16 @@ function ActivityWheel({ value, onChange }: { value: string; onChange: (value: s
 
 // ── 관심 분야·목적·도전 선택 ───────────────────────────────────
 const Sections = styled.div({ display: 'flex', flexDirection: 'column', gap: 56 });
-const Section = styled.section({ display: 'flex', flexDirection: 'column', gap: 48 });
+// 지금 답하는 섹션만 또렷하게, 나머지는 흐리게 둔다(흐린 섹션도 누르거나 스크롤해 오면 다시 고칠 수 있다).
+const Section = styled.section({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 48,
+  opacity: 0.3,
+  transition: 'opacity .3s ease',
+  '&[data-active="true"]': { opacity: 1 },
+  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+});
 const Chips = styled.div<{ $column?: boolean }>(({ $column }) => ({
   display: 'flex',
   flexDirection: 'column',
@@ -638,6 +647,149 @@ const SurveyChip = styled.button({
   '&[aria-pressed="true"]': { background: c.primary, color: c.gray100, fontWeight: 600 },
   '&:active': { transform: 'scale(0.95)' },
 });
+
+// 한 섹션에 답하고 이 시간(ms) 동안 더 고르지 않으면 다음 섹션으로 넘어간다(복수 선택 여유).
+const SECTION_ADVANCE_MS = 700;
+
+function InterestsSurvey({
+  pending,
+  onSubmit,
+}: {
+  pending: boolean;
+  onSubmit: (data: { interests: string[]; purposes: string[]; challengeTypes: string[] }) => void;
+}) {
+  const survey = useUserStore((s) => s.survey);
+  const setSurvey = useUserStore((s) => s.setSurvey);
+  const [active, setActive] = useState(0);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const advanceTimer = useRef<number | undefined>(undefined);
+  // 자동 스크롤 중에는 스크롤 위치로 현재 섹션을 다시 계산하지 않는다.
+  const autoScrolling = useRef(false);
+  const autoScrollTimer = useRef<number | undefined>(undefined);
+
+  const autoScroll = (scroll: (behavior: ScrollBehavior) => void) => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    autoScrolling.current = true;
+    window.clearTimeout(autoScrollTimer.current);
+    autoScrollTimer.current = window.setTimeout(() => {
+      autoScrolling.current = false;
+    }, 900);
+    scroll(reduced ? 'auto' : 'smooth');
+  };
+
+  // 사용자가 직접 스크롤하면 화면 가운데에 가장 가까운 섹션을 현재 섹션으로 삼는다.
+  useEffect(() => {
+    const onScroll = () => {
+      if (autoScrolling.current) return;
+      // 화면에 섹션 셋이 거의 다 들어가 스크롤 여유가 짧으므로, 맨 위/맨 아래는 첫/마지막 섹션으로 본다.
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (window.scrollY <= 4) return setActive(0);
+      if (maxScroll > 0 && window.scrollY >= maxScroll - 4) return setActive(SECTIONS.length - 1);
+      const mid = window.innerHeight / 2;
+      let best = -1;
+      let bestDist = Infinity;
+      sectionRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const dist = Math.abs(r.top + r.height / 2 - mid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = i;
+        }
+      });
+      if (best >= 0) setActive(best);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(advanceTimer.current);
+      window.clearTimeout(autoScrollTimer.current);
+    };
+  }, []);
+
+  // 이전 버전 선택지(예: 'IT/SW')가 로컬에 남아 있어도 현재 화면의 선택지만 보여주고 저장한다.
+  const picked = (key: string, options: readonly string[]) =>
+    (survey[key] ?? EMPTY).filter((x) => options.includes(x));
+  const selections = SECTIONS.map((s) => picked(s.key, s.options));
+  const complete = selections.every((x) => x.length > 0);
+  const toggle = (index: number, value: string) => {
+    const section = SECTIONS[index];
+    if (!section) return;
+    const current = picked(section.key, section.options);
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    setSurvey(section.key, next);
+    setActive(index);
+    window.clearTimeout(advanceTimer.current);
+    if (next.length === 0) return;
+    advanceTimer.current = window.setTimeout(() => {
+      if (index < SECTIONS.length - 1) {
+        setActive(index + 1);
+        const el = sectionRefs.current[index + 1];
+        autoScroll((behavior) => el?.scrollIntoView?.({ behavior, block: 'center' }));
+      } else {
+        // 마지막 섹션까지 답하면 아래의 다음 버튼이 보이도록 끝까지 내린다.
+        autoScroll((behavior) =>
+          window.scrollTo?.({ top: document.documentElement.scrollHeight, behavior }),
+        );
+      }
+    }, SECTION_ADVANCE_MS);
+  };
+  return (
+    <UserShell compact navigation={false} footer={false} hideMobileHeader>
+      <Screen $scroll>
+        <Content $padX={40}>
+          <Sections>
+            {SECTIONS.map((section, i) => (
+              <Section
+                key={section.key}
+                ref={(el) => {
+                  sectionRefs.current[i] = el;
+                }}
+                data-active={i === active}
+                aria-labelledby={`onboarding-${section.key}`}
+              >
+                <Title id={`onboarding-${section.key}`} as={i === 0 ? 'h1' : 'h2'}>
+                  {section.title.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </Title>
+                <Chips $column={!section.rows}>
+                  {chipRows(section.options, section.rows).map((row) => (
+                    <ChipRow key={row.join()}>
+                      {row.map((option) => (
+                        <SurveyChip
+                          key={option}
+                          type="button"
+                          aria-pressed={selections[i]?.includes(option) ?? false}
+                          onClick={() => toggle(i, option)}
+                        >
+                          {option}
+                        </SurveyChip>
+                      ))}
+                    </ChipRow>
+                  ))}
+                </Chips>
+              </Section>
+            ))}
+          </Sections>
+          <NextButton
+            type="button"
+            disabled={!complete || pending}
+            onClick={() =>
+              onSubmit({
+                interests: selections[0] ?? [],
+                purposes: selections[1] ?? [],
+                challengeTypes: selections[2] ?? [],
+              })
+            }
+          >
+            다음
+          </NextButton>
+        </Content>
+      </Screen>
+    </UserShell>
+  );
+}
 
 const steps = ['activity', 'interests'] as const;
 const EMPTY: readonly string[] = [];
@@ -758,69 +910,10 @@ export function OnboardingPage({ step }: { step: string }) {
     );
   }
 
-  // 이전 버전 선택지(예: 'IT/SW')가 로컬에 남아 있어도 현재 화면의 선택지만 보여주고 저장한다.
-  const picked = (key: string, options: readonly string[]) =>
-    (survey[key] ?? EMPTY).filter((x) => options.includes(x));
-  const selections = SECTIONS.map((s) => picked(s.key, s.options));
-  const complete = selections.every((x) => x.length > 0);
-  const toggle = (key: string, options: readonly string[], value: string) => {
-    const current = picked(key, options);
-    setSurvey(
-      key,
-      current.includes(value) ? current.filter((v) => v !== value) : [...current, value],
-    );
-  };
   return (
-    <UserShell compact navigation={false} footer={false} hideMobileHeader>
-      <Screen $scroll>
-        <Content $padX={40}>
-          <Sections>
-            {SECTIONS.map((section, i) => (
-              <Section key={section.key} aria-labelledby={`onboarding-${section.key}`}>
-                <Title id={`onboarding-${section.key}`} as={i === 0 ? 'h1' : 'h2'}>
-                  {section.title.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </Title>
-                <Chips $column={!section.rows}>
-                  {chipRows(section.options, section.rows).map((row) => (
-                    <ChipRow key={row.join()}>
-                      {row.map((option) => {
-                        const on = selections[i]?.includes(option) ?? false;
-                        return (
-                          <SurveyChip
-                            key={option}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => toggle(section.key, section.options, option)}
-                          >
-                            {option}
-                          </SurveyChip>
-                        );
-                      })}
-                    </ChipRow>
-                  ))}
-                </Chips>
-              </Section>
-            ))}
-          </Sections>
-          <NextButton
-            type="button"
-            disabled={!complete || saveSurvey.isPending}
-            onClick={() =>
-              saveSurvey.mutate({
-                data: {
-                  interests: selections[0] ?? [],
-                  purposes: selections[1] ?? [],
-                  challengeTypes: selections[2] ?? [],
-                },
-              })
-            }
-          >
-            다음
-          </NextButton>
-        </Content>
-      </Screen>
-    </UserShell>
+    <InterestsSurvey
+      pending={saveSurvey.isPending}
+      onSubmit={(data) => saveSurvey.mutate({ data })}
+    />
   );
 }

@@ -183,6 +183,35 @@ describe('OnboardingPage', () => {
     expect(useUserStore.getState().survey.activity).toEqual(['초등학생']);
   });
 
+  it('dims sections other than the current one and moves on after an answer', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await renderOnboarding('interests');
+      const sections = () =>
+        ['어떤 분야에', '참여 목적은', '어떤 도전에'].map((t) =>
+          screen.getByRole('heading', { name: new RegExp(t) }).closest('section')!,
+        );
+      const activeFlags = () => sections().map((el) => el.getAttribute('data-active'));
+      expect(activeFlags()).toEqual(['true', 'false', 'false']);
+
+      await user.click(screen.getByRole('button', { name: 'IT' }));
+      await act(async () => {
+        vi.advanceTimersByTime(800);
+      });
+      expect(activeFlags()).toEqual(['false', 'true', 'false']);
+
+      // 흐린 이전 섹션도 눌러서 바로 고칠 수 있다.
+      await user.click(screen.getByRole('button', { name: '디자인' }));
+      expect(activeFlags()).toEqual(['true', 'false', 'false']);
+      expect(screen.getByRole('button', { name: '디자인' }).getAttribute('aria-pressed')).toBe(
+        'true',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('enables the next button only when every section has a selection', async () => {
     const user = userEvent.setup();
     await renderOnboarding('interests');
