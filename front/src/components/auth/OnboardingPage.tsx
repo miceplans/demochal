@@ -15,7 +15,8 @@ import { useLoginRedirect } from '@/components/auth/RequireAuth';
 import { celebrateBadgeAcquisition } from '@/lib/confetti';
 
 // Figma 온보딩 페이지(1813:10172): 소개 슬라이드 3장 → 설문 안내 → 활동 선택 → 관심 분야·목적·도전 선택.
-// 화면은 모바일 402×874 프레임 기준이며, 데스크톱에서도 같은 폭의 열로 가운데 정렬한다.
+// 화면은 모바일 402×874 프레임 기준이며, 데스크톱은 배경을 전체 폭으로 깔고 같은 폭의 열을 가운데 둔다.
+// 슬라이드 2·3과 설문 안내 배경은 애니메이션 WebP라 최적화(재인코딩) 없이 원본을 그대로 쓴다.
 const ASSET = '/assets/onboarding';
 
 const SLIDES = [
@@ -293,15 +294,22 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
                 </Card>
                 <Card $variant={1} aria-hidden={index !== 1}>
                   <TeamArt>
-                    <Image src={`${ASSET}/slide-team.png`} alt="" width={640} height={256} />
+                    <Image
+                      src={`${ASSET}/people-asterisk.webp`}
+                      alt=""
+                      width={640}
+                      height={256}
+                      unoptimized
+                    />
                   </TeamArt>
                 </Card>
                 <Card $variant={2} aria-hidden={index !== 2}>
                   <Image
-                    src={`${ASSET}/slide-apply.png`}
+                    src={`${ASSET}/paper-writing.webp`}
                     alt=""
                     width={268}
                     height={268}
+                    unoptimized
                     style={{ objectFit: 'cover' }}
                   />
                 </Card>
@@ -369,7 +377,14 @@ function SurveyNotice({ onDone }: { onDone: () => void }) {
         <Image src={`${ASSET}/intro-glow.svg`} alt="" width={778} height={699} unoptimized />
       </NoticeGlow>
       <NoticeBackground aria-hidden>
-        <Image src={`${ASSET}/intro-bg.png`} alt="" width={360} height={640} />
+        <Image
+          src={`${ASSET}/survey-shapes.webp`}
+          alt=""
+          width={360}
+          height={640}
+          unoptimized
+          loading="eager"
+        />
       </NoticeBackground>
       <NoticeText role="status">
         <span>간단한 설문으로 더더욱 쉽게</span>
