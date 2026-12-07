@@ -168,8 +168,8 @@ export function PeopleBanners() {
           <br />
           추천기능으로 찾아보세요
         </TeamTitle>
-        {/* 조건을 골라 추천받는 전용 페이지(PeopleRecommendPage)로 이동한다. */}
-        <UseButton href="/people/recommend">지금 사용하기</UseButton>
+        {/* 레이더 로딩 후 나와 맞는 사람 목록을 보여주는 전용 페이지(PeopleMatchPage)로 이동한다. */}
+        <UseButton href="/people/match">지금 사용하기</UseButton>
       </TeamBanner>
       <ContestBanner href={PASS_RATE_EXPLORE_HREF} aria-label="합격 확률 높은 공모전 추천">
         <Layer style={{ left: -13, top: -717.5, width: 632, height: 1122, opacity: 0.12 }}>

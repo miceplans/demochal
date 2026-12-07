@@ -12,7 +12,7 @@ import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { PeopleBanners } from './PeopleBanners';
 import { PersonCard } from './PersonCard';
-import { RecommendedContests, RecommendedPeople } from './PeopleRecommendations';
+import { RecommendedContests } from './PeopleRecommendations';
 import { ScoutModal } from './ScoutModal';
 
 const ALL = '';
@@ -188,7 +188,6 @@ export function PeoplePage() {
               </Grid>
             )}
           </Stack>
-          <RecommendedPeople onSelect={setScoutTarget} />
           <RecommendedContests />
         </Stack>
       </Content>

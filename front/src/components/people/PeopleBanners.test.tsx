@@ -5,10 +5,10 @@ import { PeopleBanners } from './PeopleBanners';
 describe('PeopleBanners', () => {
   afterEach(() => cleanup());
 
-  it('"지금 사용하기"는 팀원 추천 페이지로 이동하는 링크다', () => {
+  it('"지금 사용하기"는 나와 맞는 사람 찾기 페이지로 이동하는 링크다', () => {
     render(<PeopleBanners />);
     const link = screen.getByRole('link', { name: '지금 사용하기' });
-    expect(link.getAttribute('href')).toBe('/people/recommend');
+    expect(link.getAttribute('href')).toBe('/people/match');
   });
 
   it('공모전 추천 배너는 합격확률순 공모전 탐색으로 이동한다', () => {
