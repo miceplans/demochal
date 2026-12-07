@@ -136,7 +136,7 @@ resource "aws_iam_role_policy_attachment" "execution" {
 data "aws_iam_policy_document" "execution_secrets" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.app.arn]
+    resources = [aws_secretsmanager_secret.app.arn, local.db_master_secret_arn]
   }
 }
 
@@ -386,7 +386,21 @@ resource "aws_lb_listener" "https" {
 
 locals {
   secret_keys = ["DATABASE_URL", "JWT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET", "NAVER_REDIRECT_URI", "KAKAO_CLIENT_ID", "KAKAO_CLIENT_SECRET", "KAKAO_REDIRECT_URI", "TOSS_SECRET_KEY", "TOSS_WEBHOOK_ALLOWED_IPS", "NAVERPAY_CLIENT_ID", "NAVERPAY_CLIENT_SECRET", "NAVERPAY_CHAIN_ID", "KCP_SITE_CD", "KCP_CERT_INFO", "KCP_PRIVATE_KEY", "KCP_PRIVATE_KEY_PASSWORD", "KCP_MOBILE_RETURN_URL", "NTS_API_KEY"]
-  app_secrets = [for key in local.secret_keys : { name = key, valueFrom = "${aws_secretsmanager_secret.app.arn}:${key}::" }]
+  # RDS rotates its managed master password (manage_master_user_password) on a
+  # schedule. A password baked into DATABASE_URL goes stale at every rotation and
+  # takes the API down, so DATABASE_URL only supplies host/db and the credentials
+  # come from the RDS-managed secret; the server overrides the URL's userinfo
+  # with them (server/src/config/database-url.ts). secret-redeploy restarts the
+  # services when this secret rotates so new tasks pick up the new password.
+  db_master_secret_arn = aws_db_instance.postgres.master_user_secret[0].secret_arn
+  db_credential_secrets = [
+    { name = "DATABASE_USERNAME", valueFrom = "${local.db_master_secret_arn}:username::" },
+    { name = "DATABASE_PASSWORD", valueFrom = "${local.db_master_secret_arn}:password::" },
+  ]
+  app_secrets = concat(
+    [for key in local.secret_keys : { name = key, valueFrom = "${aws_secretsmanager_secret.app.arn}:${key}::" }],
+    local.db_credential_secrets,
+  )
   common_environment = [
     { name = "NODE_ENV", value = "production" }, { name = "AWS_REGION", value = var.aws_region },
     { name = "DATABASE_SSL_CA_PATH", value = "/app/certs/global-bundle.pem" },
@@ -409,7 +423,7 @@ locals {
   ])
   # The migration task only needs DB credentials, not the full application
   # secret set (Toss/NTS/OAuth keys are irrelevant to `drizzle-orm` migrate).
-  migrate_secrets = [for s in local.app_secrets : s if s.name == "DATABASE_URL"]
+  migrate_secrets = [for s in local.app_secrets : s if contains(["DATABASE_URL", "DATABASE_USERNAME", "DATABASE_PASSWORD"], s.name)]
 }
 
 resource "aws_ecs_task_definition" "api" {

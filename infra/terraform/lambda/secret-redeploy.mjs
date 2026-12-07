@@ -4,6 +4,12 @@ function isAppSecret(event, env) {
   );
 }
 
+// RDS rotates its managed master password on a schedule; tasks read the
+// credentials from this secret at start-up, so they must restart after rotation.
+function isDbSecret(event, env) {
+  return Boolean(env.DB_SECRET_ARN) && event?.resources?.includes(env.DB_SECRET_ARN);
+}
+
 function changesCurrentValue(event) {
   return (
     event?.['detail-type'] === 'Secret Label Updated' &&
@@ -13,7 +19,7 @@ function changesCurrentValue(event) {
 
 export function createHandler({ requestDeployment, logger = console, env = process.env }) {
   return async function handleSecretChange(event) {
-    if (!isAppSecret(event, env) || !changesCurrentValue(event)) {
+    if (!(isAppSecret(event, env) || isDbSecret(event, env)) || !changesCurrentValue(event)) {
       logger.info('Ignored a non-value or non-application-secret event.');
       return;
     }
