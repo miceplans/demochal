@@ -144,6 +144,9 @@ export const organizerTypes: NonNullable<generated.UpdateChallengeMutationBody['
     '중소/벤처기업',
     '기타',
   ];
+// 직업(현재 활동) — 온보딩 1단계·프로필 편집·팀원 추천 필터가 같은 목록을 쓴다(서버 users.occupation 유효값).
+export const occupations: NonNullable<generated.SaveOnboardingSurveyMutationBody['occupation']>[] =
+  ['대학생', '대학원생', '직장인', '취업준비생', '프리랜서', '일반인', '청소년'];
 export const roles = [
   '프론트엔드',
   '백엔드',

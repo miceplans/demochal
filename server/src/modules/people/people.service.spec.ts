@@ -158,6 +158,7 @@ describe('PeopleService.recommended', () => {
     name: id,
     position: null,
     region,
+    occupation: null,
     stacks,
     badges: [],
     externalLinks: [],
@@ -223,5 +224,29 @@ describe('PeopleService.recommended', () => {
 
     expect(result.map((p) => p.id)).toEqual(['pos', 'stack', 'region']);
     expect(db.select).toHaveBeenCalledTimes(2);
+  });
+
+  it('scores requested occupations and keeps only people with every required badge', async () => {
+    const rowsLimit = vi.fn().mockResolvedValue([
+      { ...row('student', []), occupation: '대학생' },
+      { ...row('awarded', []), occupation: '대학생', awardHistory: [{ title: '대상' }] },
+      { ...row('worker', []), occupation: '직장인', awardHistory: [{ title: '대상' }] },
+    ]);
+    const rowsQuery = {
+      from: () => ({ where: () => ({ orderBy: () => ({ limit: rowsLimit }) }) }),
+    };
+    const connectedQuery = { from: () => ({ where: () => Promise.resolve([]) }) };
+    const db = {
+      select: vi.fn().mockReturnValueOnce(rowsQuery).mockReturnValueOnce(connectedQuery),
+    };
+    const service = new PeopleService(db as any);
+
+    const result = await service.recommended('viewer', 10, {
+      occupation: '대학생',
+      badge: 'awards',
+    });
+
+    expect(result.map((p) => p.id)).toEqual(['awarded']);
+    expect(result[0]?.occupation).toBe('대학생');
   });
 });

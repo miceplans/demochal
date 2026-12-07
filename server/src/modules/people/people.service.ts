@@ -21,7 +21,17 @@ export interface RecommendCriteria {
   position?: string;
   region?: string;
   stack?: string;
+  /** 콤마 구분 직업(현재 활동) — 일치하면 가산점. */
+  occupation?: string;
+  /** 콤마 구분 필수 조건(awards | github | portfolio) — 모두 갖춘 사람만 반환. */
+  badge?: string;
 }
+
+const BADGE_FLAGS = {
+  awards: 'hasAwards',
+  github: 'hasGithub',
+  portfolio: 'hasPortfolio',
+} as const;
 
 const splitList = (value?: string) =>
   (value ?? '')
@@ -36,6 +46,7 @@ const CARD_COLUMNS = {
   name: users.name,
   position: users.position,
   region: users.region,
+  occupation: users.occupation,
   stacks: users.stacks,
   badges: users.badges,
   externalLinks: users.externalLinks,
@@ -47,6 +58,7 @@ type CardRow = {
   name: string | null;
   position: string | null;
   region: string | null;
+  occupation: string | null;
   stacks: string[] | null;
   badges: string[] | null;
   externalLinks: unknown;
@@ -97,7 +109,8 @@ export class PeopleService {
 
   /**
    * 팀원 추천. 조건(`criteria`)이 없으면 "나와 맞는 사람 찾기": 본인 기술스택·지역과 겹치는 순.
-   * 조건이 있으면(추천 페이지) 요청한 포지션·기술스택·지역과 하나 이상 일치하는 사람만 일치도순으로 돌려준다.
+   * 조건이 있으면(추천 페이지) 요청한 포지션·기술스택·지역·직업과 하나 이상 일치하는 사람만 일치도순으로 돌려준다.
+   * `badge`(수상 실적·깃허브·포트폴리오 인증)는 점수가 아닌 필수 조건으로, 선택한 것을 모두 갖춘 사람만 남긴다.
    * 최신 가입 200명만 후보로 점수화한다(소규모 가정 — 사용자가 늘면 SQL 점수화 + 인덱스로 교체).
    */
   async recommended(viewerId: string, requestedLimit?: number, criteria: RecommendCriteria = {}) {
@@ -105,7 +118,12 @@ export class PeopleService {
     const wantedPositions = new Set(splitList(criteria.position));
     const wantedRegions = new Set(splitList(criteria.region));
     const wantedStacks = splitList(criteria.stack);
-    const hasCriteria = wantedPositions.size + wantedRegions.size + wantedStacks.length > 0;
+    const wantedOccupations = new Set(splitList(criteria.occupation));
+    const requiredFlags = splitList(criteria.badge).flatMap((badge) =>
+      badge in BADGE_FLAGS ? [BADGE_FLAGS[badge as keyof typeof BADGE_FLAGS]] : [],
+    );
+    const hasCriteria =
+      wantedPositions.size + wantedRegions.size + wantedStacks.length + wantedOccupations.size > 0;
 
     let targetStacks = wantedStacks;
     let viewerRegion: string | null = null;
@@ -134,13 +152,19 @@ export class PeopleService {
           ? row.region !== null && wantedRegions.has(row.region)
           : viewerRegion !== null && row.region === viewerRegion;
         const positionMatch = row.position !== null && wantedPositions.has(row.position);
-        const match = shared.length * 10 + (positionMatch ? 20 : 0) + (regionMatch ? 5 : 0);
+        const occupationMatch = row.occupation !== null && wantedOccupations.has(row.occupation);
+        const match =
+          shared.length * 10 +
+          (positionMatch ? 20 : 0) +
+          (occupationMatch ? 15 : 0) +
+          (regionMatch ? 5 : 0);
         const card = this.cardFlags(row.externalLinks, row.awardHistory);
         const score =
           match + (card.hasGithub ? 2 : 0) + (card.hasPortfolio ? 2 : 0) + (card.hasAwards ? 1 : 0);
-        return { row, match, score };
+        const meetsRequired = requiredFlags.every((flag) => card[flag]);
+        return { row, match, score, meetsRequired };
       })
-      .filter(({ match }) => !hasCriteria || match > 0)
+      .filter(({ match, meetsRequired }) => meetsRequired && (!hasCriteria || match > 0))
       .sort(
         (left, right) =>
           right.score - left.score ||

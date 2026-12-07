@@ -6,6 +6,7 @@ import styled from '@emotion/styled';
 import { UserShell, Logo } from '@/components/common/UserShell';
 import { Button, Icon, Stack, Chip, Wrap } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { occupations } from '@/data/user-design';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useUserStore } from '@/stores/useUserStore';
@@ -312,15 +313,7 @@ export function OnboardingPage({ step }: { step: string }) {
                 placeholder="활동을 선택하세요"
                 value={selected[0] ?? ''}
                 onChange={(x) => setSurvey(step, [x])}
-                options={[
-                  '대학생',
-                  '대학원생',
-                  '직장인',
-                  '취업준비생',
-                  '프리랜서',
-                  '일반인',
-                  '청소년',
-                ].map((x) => ({ value: x, label: x }))}
+                options={occupations.map((x) => ({ value: x, label: x }))}
               />
             </ActivityDropdown>
           ) : index === 2 ? (
@@ -363,6 +356,7 @@ export function OnboardingPage({ step }: { step: string }) {
               if (index === 3) {
                 saveSurvey.mutate({
                   data: {
+                    occupation: occupations.find((x) => x === survey.activity?.[0]),
                     interests: survey.interests ?? [],
                     purposes: survey.purpose ?? [],
                     challengeTypes: survey.challenge ?? [],

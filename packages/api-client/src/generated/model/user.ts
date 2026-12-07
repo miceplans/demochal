@@ -52,6 +52,11 @@ export interface User {
   position?: string;
   region?: string;
   /**
+     * 직업(현재 활동) — 청소년 | 대학생 | 대학원생 | 취업준비생 | 직장인 | 프리랜서 | 일반인
+     * @nullable
+     */
+  occupation?: string | null;
+  /**
      * 프로필 한 줄 소개
      * @maxLength 100
      * @nullable

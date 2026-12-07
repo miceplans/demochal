@@ -18,12 +18,18 @@
  */
 import type { AwardRecord } from './awardRecord';
 import type { ExternalLink } from './externalLink';
+import type { UpdateMyProfileBodyOccupation } from './updateMyProfileBodyOccupation';
 
 export type UpdateMyProfileBody = {
   name?: string;
   /** 포지션 (기획/디자인/개발 등) */
   role?: string;
   region?: string;
+  /**
+     * 직업(현재 활동). null이면 미입력으로 되돌린다.
+     * @nullable
+     */
+  occupation?: UpdateMyProfileBodyOccupation;
   /**
      * 한 줄 소개 (빈 문자열이면 삭제)
      * @maxLength 100

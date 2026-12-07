@@ -14,11 +14,15 @@ export class PeopleController {
     @Query('position') position?: string,
     @Query('region') region?: string,
     @Query('stack') stack?: string,
+    @Query('occupation') occupation?: string,
+    @Query('badge') badge?: string,
   ) {
     return this.peopleService.recommended(user.id, limit ? Number(limit) : undefined, {
       position,
       region,
       stack,
+      occupation,
+      badge,
     });
   }
 
