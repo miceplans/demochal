@@ -52,4 +52,19 @@ describe('PeopleRecommendPage', () => {
     await user.click(screen.getByRole('button', { name: '선택 초기화' }));
     expect(mocks.params.at(-1)).toEqual({ limit: 20 });
   });
+
+  it('직업은 콤마 목록, 수상·인증은 badge 키로 보낸다', async () => {
+    const user = userEvent.setup();
+    render(<PeopleRecommendPage />);
+    await user.click(screen.getByRole('button', { name: '대학생' }));
+    await user.click(screen.getByRole('button', { name: '청소년' }));
+    await user.click(screen.getByRole('button', { name: '수상 실적' }));
+    await user.click(screen.getByRole('button', { name: '포트폴리오 인증' }));
+
+    expect(mocks.params.at(-1)).toEqual({
+      limit: 20,
+      occupation: '대학생,청소년',
+      badge: 'awards,portfolio',
+    });
+  });
 });

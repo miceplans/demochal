@@ -59,6 +59,7 @@ export class UsersService {
           ...(dto.name !== undefined && { name: dto.name }),
           ...(dto.role !== undefined && { position: dto.role }),
           ...(dto.region !== undefined && { region: dto.region }),
+          ...(dto.occupation !== undefined && { occupation: dto.occupation }),
           ...(dto.bio !== undefined && { bio: dto.bio || null }),
           ...(dto.stacks !== undefined && { stacks: dto.stacks }),
           ...(externalLinks !== undefined && { externalLinks }),
@@ -180,7 +181,11 @@ export class UsersService {
   async saveOnboardingSurvey(userId: string, dto: SaveOnboardingSurveyDto) {
     const [user] = await this.db
       .update(users)
-      .set({ onboardingSurvey: dto, ...(dto.interests ? { interests: dto.interests } : {}) })
+      .set({
+        onboardingSurvey: dto,
+        ...(dto.interests ? { interests: dto.interests } : {}),
+        ...(dto.occupation ? { occupation: dto.occupation } : {}),
+      })
       .where(and(eq(users.id, userId), isNull(users.onboardingSurvey)))
       .returning();
     if (user) return user.onboardingSurvey ?? {};
@@ -214,6 +219,7 @@ function toPublicProfile(user: UserRow) {
     role,
     position,
     region,
+    occupation,
     bio,
     stacks,
     badges,
@@ -227,6 +233,7 @@ function toPublicProfile(user: UserRow) {
     role,
     position,
     region,
+    occupation,
     bio,
     stacks,
     badges,

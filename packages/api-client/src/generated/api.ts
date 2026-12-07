@@ -5356,7 +5356,9 @@ export const getListRecommendedPeopleUrl = (params?: ListRecommendedPeopleParams
  * 사람찾기 "나와 맞는 사람 찾기". 본인을 제외한 사용자 중 내 기술스택·지역이 겹치는 순으로
  * 정렬한다(동점은 id순으로 결정론적). 카드 형태는 `GET /people`과 같다. 로그인 필요.
  * `position`/`stack`/`region`(콤마 구분) 중 하나라도 주면 팀원 추천 페이지 모드 — 내 프로필 대신
- * 요청 조건과의 일치도(포지션 20, 스택당 10, 지역 5)로 정렬하고 하나도 일치하지 않는 사람은 제외한다.
+ * 요청 조건과의 일치도(포지션 20, 직업 15, 스택당 10, 지역 5)로 정렬하고 하나도 일치하지 않는 사람은 제외한다.
+ * `occupation`(콤마 구분 직업)도 일치 조건이다. `badge`(콤마 구분 awards | github | portfolio)는 필수 조건으로,
+ * 선택한 것을 모두 갖춘 사람(수상 실적·깃허브 연동·포트폴리오 인증)만 남긴다.
  * @summary 나와 맞는 사람 추천 조회
  */
 export const listRecommendedPeople = async (params?: ListRecommendedPeopleParams, options?: Parameters<typeof apiFetch>[1]): Promise<listRecommendedPeopleResponse> => {

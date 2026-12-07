@@ -22,7 +22,8 @@ import {
   type CertificateBadge,
 } from '@/components/profile/ProfileCards';
 import { normalizeLinkUrl, isGithubUrl } from '@/components/profile/link-model';
-import { skillCatalog } from '@/data/user-design';
+import { Dropdown } from '@/components/ui/Dropdown';
+import { occupations, skillCatalog } from '@/data/user-design';
 import { useToast } from '@/components/common/Toast';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -488,7 +489,9 @@ export function useCertificateLabels(): CertificateBadge[] {
     .map((x) => ({ label: x.title ?? '', pending: x.status !== 'verified' }));
 }
 
-// 한 줄 소개·뱃지·기술 스택·링크 편집. 데스크톱은 MY에, 모바일은 /my/profile-edit에서 쓴다.
+const OccupationField = styled.div({ maxWidth: 320 });
+
+// 한 줄 소개·직업·뱃지·기술 스택·링크 편집. 데스크톱은 MY에, 모바일은 /my/profile-edit에서 쓴다.
 export function ProfileEditor() {
   const toast = useToast();
   const [certOpen, setCertOpen] = useState(false);
@@ -524,6 +527,17 @@ export function ProfileEditor() {
       setBioSaving(false);
     }
   };
+  // 직업은 팀원 추천 필터에 쓰인다. 고르는 즉시 저장한다.
+  const saveOccupation = async (occupation: string) => {
+    try {
+      await updateProfile.mutateAsync({
+        data: { occupation: occupations.find((x) => x === occupation) },
+      });
+      toast.success('직업을 저장했어요');
+    } catch {
+      toast.error('저장에 실패했어요', '잠시 후 다시 시도해주세요');
+    }
+  };
   return (
     <Stack gap={28}>
       <Stack gap={12}>
@@ -552,6 +566,20 @@ export function ProfileEditor() {
             </AddButton>
           </Row>
         )}
+      </Stack>
+      <Stack gap={12}>
+        <Heading>직업</Heading>
+        <OccupationField>
+          <Dropdown
+            aria-label="직업"
+            placeholder="직업을 선택하세요"
+            value={meInfo?.occupation ?? ''}
+            // 서버 프로필을 받기 전이나 저장 중에는 바꾸지 못하게 막는다.
+            disabled={!meInfo || updateProfile.isPending}
+            onChange={(x) => void saveOccupation(x)}
+            options={occupations.map((x) => ({ value: x, label: x }))}
+          />
+        </OccupationField>
       </Stack>
       <div>
         <BadgeHeading>내 뱃지</BadgeHeading>
