@@ -6,7 +6,7 @@ import { generated } from '@semochal/api-client';
 import { LoadingState } from '@/components/common/LoadingState';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Chip, Muted, Panel, Stack, Wrap } from '@/components/common/Primitives';
-import { regionGroups, roles, skillCatalog } from '@/data/user-design';
+import { occupations, regionGroups, roles, skillCatalog } from '@/data/user-design';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { PersonCardModel } from './person';
@@ -14,18 +14,40 @@ import { PersonCard } from './PersonCard';
 import { ScoutModal } from './ScoutModal';
 
 // 팀원 찾기 배너 "필요한 팀원을 추천기능으로 찾아보세요"의 전용 페이지.
-// 필요한 포지션·기술스택·지역을 고르면 GET /people/recommended가 일치도순으로 추천한다.
+// 필요한 포지션·직업·기술스택·지역을 고르면 GET /people/recommended가 일치도순으로 추천한다.
+// 수상 실적·깃허브·포트폴리오 인증은 필수 조건(badge)이라 고른 것을 모두 갖춘 사람만 남는다.
 // 아무것도 고르지 않으면 내 프로필(기술스택·지역) 기준 추천을 보여준다.
 const LIMIT = 20;
+const BADGE_OPTIONS = [
+  { value: 'awards', label: '수상 실적' },
+  { value: 'github', label: '깃허브 연동' },
+  { value: 'portfolio', label: '포트폴리오 인증' },
+];
 
 const Header = styled.div({
   display: 'flex',
-  alignItems: 'flex-end',
+  alignItems: 'center',
   justifyContent: 'space-between',
   gap: 16,
-  '& h1': { ...textStyle.h1_2, margin: 0, color: c.gray900 },
+  '& h1': {
+    ...textStyle.h1_2,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    margin: 0,
+    color: c.gray900,
+  },
   '& a': { ...textStyle.caption, color: c.gray500, textDecoration: 'none' },
   '& a:hover': { color: c.gray700 },
+});
+// 레이더 아이콘이 제목 앞에서 계속 회전한다(모션 최소화 설정이면 멈춘다).
+const Radar = styled.img({
+  width: 44,
+  height: 44,
+  flexShrink: 0,
+  animation: 'semo-radar-spin 2.4s linear infinite',
+  '@keyframes semo-radar-spin': { to: { transform: 'rotate(360deg)' } },
+  '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
 });
 const Group = styled.fieldset({
   display: 'flex',
@@ -35,7 +57,6 @@ const Group = styled.fieldset({
   padding: 0,
   border: 0,
   '& legend': { ...textStyle.h3, padding: 0, marginBottom: 12, color: c.gray900 },
-  '& legend span': { ...textStyle.caption, marginLeft: 6, color: c.gray500 },
 });
 const Footer = styled.div({
   display: 'flex',
@@ -79,28 +100,29 @@ function ChipGroup({
   onToggle,
 }: {
   legend: string;
-  options: string[];
+  options: (string | { value: string; label: string })[];
   selected: string[];
   onToggle: (value: string) => void;
 }) {
   return (
     <Group>
-      <legend>
-        {legend}
-        <span>여러 개 선택 가능</span>
-      </legend>
+      <legend>{legend}</legend>
       <Wrap>
-        {options.map((option) => (
-          <Chip
-            key={option}
-            type="button"
-            selected={selected.includes(option)}
-            aria-pressed={selected.includes(option)}
-            onClick={() => onToggle(option)}
-          >
-            {option}
-          </Chip>
-        ))}
+        {options.map((option) => {
+          const { value, label } =
+            typeof option === 'string' ? { value: option, label: option } : option;
+          return (
+            <Chip
+              key={value}
+              type="button"
+              selected={selected.includes(value)}
+              aria-pressed={selected.includes(value)}
+              onClick={() => onToggle(value)}
+            >
+              {label}
+            </Chip>
+          );
+        })}
       </Wrap>
     </Group>
   );
@@ -110,13 +132,18 @@ export function PeopleRecommendPage() {
   const [positions, setPositions] = useState<string[]>([]);
   const [stacks, setStacks] = useState<string[]>([]);
   const [regions, setRegions] = useState<string[]>([]);
+  const [jobs, setJobs] = useState<string[]>([]);
+  const [badges, setBadges] = useState<string[]>([]);
   const [scoutTarget, setScoutTarget] = useState<PersonCardModel | null>(null);
 
-  const hasCriteria = positions.length + stacks.length + regions.length > 0;
+  const hasCriteria =
+    positions.length + stacks.length + regions.length + jobs.length + badges.length > 0;
   const query = generated.useListRecommendedPeople({
     limit: LIMIT,
     ...(positions.length > 0 && { position: positions.join(',') }),
     ...(stacks.length > 0 && { stack: stacks.join(',') }),
+    ...(jobs.length > 0 && { occupation: jobs.join(',') }),
+    ...(badges.length > 0 && { badge: badges.join(',') }),
     ...(regions.length > 0 && {
       region: regionGroups
         .filter((group) => regions.includes(group.label))
@@ -131,10 +158,10 @@ export function PeopleRecommendPage() {
       <Content>
         <Stack gap={28}>
           <Header>
-            <div>
-              <h1>필요한 팀원을 추천받아 보세요</h1>
-              <Muted>포지션·기술스택·지역을 고르면 가장 잘 맞는 사람부터 보여드려요.</Muted>
-            </div>
+            <h1>
+              <Radar src="/assets/people/recommend-icon.webp" alt="" />
+              필요한 팀원을 추천받아 보세요
+            </h1>
             <Link href="/people">팀원 찾기로 돌아가기</Link>
           </Header>
           <Panel>
@@ -144,6 +171,12 @@ export function PeopleRecommendPage() {
                 options={roles}
                 selected={positions}
                 onToggle={(v) => setPositions((prev) => toggle(prev, v))}
+              />
+              <ChipGroup
+                legend="직업"
+                options={occupations}
+                selected={jobs}
+                onToggle={(v) => setJobs((prev) => toggle(prev, v))}
               />
               <ChipGroup
                 legend="기술스택"
@@ -157,6 +190,12 @@ export function PeopleRecommendPage() {
                 selected={regions}
                 onToggle={(v) => setRegions((prev) => toggle(prev, v))}
               />
+              <ChipGroup
+                legend="수상·인증"
+                options={BADGE_OPTIONS}
+                selected={badges}
+                onToggle={(v) => setBadges((prev) => toggle(prev, v))}
+              />
               <Footer>
                 <button
                   type="button"
@@ -165,6 +204,8 @@ export function PeopleRecommendPage() {
                     setPositions([]);
                     setStacks([]);
                     setRegions([]);
+                    setJobs([]);
+                    setBadges([]);
                   }}
                 >
                   선택 초기화
@@ -185,7 +226,7 @@ export function PeopleRecommendPage() {
                 <Muted>
                   {hasCriteria
                     ? '선택한 조건과 맞는 분이 없어요. 조건을 바꾸거나 더 넓혀보세요.'
-                    : '찾는 포지션·기술스택·지역을 선택해 보세요.'}
+                    : '찾는 포지션·직업·기술스택·지역을 선택해 보세요.'}
                 </Muted>
               </Empty>
             )}

@@ -37,6 +37,20 @@ const ACTIVITIES = [
   { label: '직장인', icon: 'activity-worker.png', crop: [-38.93, -44.49, 183.33, 183.33] },
 ] as const;
 
+// 활동 휠 항목 → 서버 직업(users.occupation) 값. 초·중·고등학생은 '청소년'으로 저장한다.
+const OCCUPATION_BY_ACTIVITY: Record<
+  (typeof ACTIVITIES)[number]['label'],
+  NonNullable<generated.SaveOnboardingSurveyMutationBody['occupation']>
+> = {
+  초등학생: '청소년',
+  중학생: '청소년',
+  고등학생: '청소년',
+  대학생: '대학생',
+  대학원생: '대학원생',
+  취준생: '취업준비생',
+  직장인: '직장인',
+};
+
 // 설문 안내 화면이 활동 선택으로 넘어가기까지의 시간.
 const INTRO_NOTICE_MS = 1800;
 // 활동 휠: 항목 높이 45.6 + 간격 70 = 115.6px, 선택 항목 상단은 휠 위에서 98px(Figma 1808:9752).
@@ -798,7 +812,13 @@ export function OnboardingPage({ step }: { step: string }) {
   return (
     <InterestsSurvey
       pending={saveSurvey.isPending}
-      onSubmit={(data) => saveSurvey.mutate({ data })}
+      onSubmit={(data) => {
+        const activity = survey.activity?.[0];
+        const occupation = ACTIVITIES.find((x) => x.label === activity)?.label;
+        saveSurvey.mutate({
+          data: { ...data, ...(occupation && { occupation: OCCUPATION_BY_ACTIVITY[occupation] }) },
+        });
+      }}
     />
   );
 }

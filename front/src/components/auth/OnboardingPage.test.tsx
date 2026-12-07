@@ -262,9 +262,33 @@ describe('OnboardingPage', () => {
         interests: ['음악'],
         purposes: ['포트폴리오를 쌓고 싶어요'],
         challengeTypes: ['공모전'],
+        occupation: '대학생',
       },
     });
     expect(mocks.celebrate).toHaveBeenCalled();
     expect(mocks.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('maps school-age activities to the 청소년 occupation and 취준생 to 취업준비생', async () => {
+    const user = userEvent.setup();
+    for (const [activity, occupation] of [
+      ['고등학생', '청소년'],
+      ['취준생', '취업준비생'],
+    ] as const) {
+      useUserStore.setState({
+        survey: {
+          activity: [activity],
+          interests: ['IT'],
+          purpose: ['상금이 목적이에요'],
+          challenge: ['공모전'],
+        },
+      });
+      const view = await renderOnboarding('interests');
+      await user.click(screen.getByRole('button', { name: '다음' }));
+      expect(mocks.mutate).toHaveBeenLastCalledWith({
+        data: expect.objectContaining({ occupation }),
+      });
+      view.unmount();
+    }
   });
 });

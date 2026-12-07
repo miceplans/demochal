@@ -1,9 +1,15 @@
-import { IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
+import { OCCUPATIONS } from '../occupations.js';
 
 export class SaveOnboardingSurveyDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  // 1단계 현재 활동(직업). users.occupation에도 저장한다.
+  @IsOptional()
+  @IsIn(OCCUPATIONS)
+  occupation?: string;
 
   @IsOptional()
   @IsArray()

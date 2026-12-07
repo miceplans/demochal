@@ -47,6 +47,9 @@ export const users = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
     position: varchar('position', { length: 100 }),
     region: varchar('region', { length: 100 }),
+    // 직업(현재 활동). 유효값: 청소년 | 대학생 | 대학원생 | 취업준비생 | 직장인 | 프리랜서 | 일반인.
+    // 온보딩 1단계에서 받고 프로필에서 바꿀 수 있다. null이면 미입력.
+    occupation: varchar('occupation', { length: 20 }),
     // 프로필 한 줄 소개(최대 100자). 비어 있으면 null.
     bio: varchar('bio', { length: 100 }),
     stacks: jsonb('stacks').$type<string[]>().notNull().default([]),

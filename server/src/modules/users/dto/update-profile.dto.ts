@@ -10,6 +10,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { OCCUPATIONS } from '../occupations.js';
 
 export class ExternalLinkDto {
   @IsString()
@@ -65,6 +66,11 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(100)
   region?: string;
+
+  // 직업(현재 활동). null이면 미입력으로 되돌린다.
+  @IsOptional()
+  @IsIn(OCCUPATIONS)
+  occupation?: string | null;
 
   // 한 줄 소개. 빈 문자열은 소개 삭제로 취급한다.
   @IsOptional()

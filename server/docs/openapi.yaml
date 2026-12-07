@@ -693,6 +693,11 @@ paths:
                 name: { type: string }
                 role: { type: string, description: 포지션 (기획/디자인/개발 등) }
                 region: { type: string }
+                occupation:
+                  type: string
+                  nullable: true
+                  enum: [청소년, 대학생, 대학원생, 취업준비생, 직장인, 프리랜서, 일반인, null]
+                  description: 직업(현재 활동). null이면 미입력으로 되돌린다.
                 bio: { type: string, maxLength: 100, description: 한 줄 소개 (빈 문자열이면 삭제) }
                 stacks: { type: array, items: { type: string } }
                 externalLinks: { type: array, items: { $ref: '#/components/schemas/ExternalLink' } }
@@ -1255,7 +1260,9 @@ paths:
         사람찾기 "나와 맞는 사람 찾기". 본인을 제외한 사용자 중 내 기술스택·지역이 겹치는 순으로
         정렬한다(동점은 id순으로 결정론적). 카드 형태는 `GET /people`과 같다. 로그인 필요.
         `position`/`stack`/`region`(콤마 구분) 중 하나라도 주면 팀원 추천 페이지 모드 — 내 프로필 대신
-        요청 조건과의 일치도(포지션 20, 스택당 10, 지역 5)로 정렬하고 하나도 일치하지 않는 사람은 제외한다.
+        요청 조건과의 일치도(포지션 20, 직업 15, 스택당 10, 지역 5)로 정렬하고 하나도 일치하지 않는 사람은 제외한다.
+        `occupation`(콤마 구분 직업)도 일치 조건이다. `badge`(콤마 구분 awards | github | portfolio)는 필수 조건으로,
+        선택한 것을 모두 갖춘 사람(수상 실적·깃허브 연동·포트폴리오 인증)만 남긴다.
       parameters:
         - name: limit
           in: query
@@ -1263,6 +1270,8 @@ paths:
         - { name: position, in: query, schema: { type: string } }
         - { name: region, in: query, schema: { type: string } }
         - { name: stack, in: query, schema: { type: string } }
+        - { name: occupation, in: query, schema: { type: string } }
+        - { name: badge, in: query, schema: { type: string } }
       responses:
         '200':
           description: 추천 사람 카드 목록
@@ -4078,6 +4087,12 @@ components:
         # 아래는 planned 프로필 확장 (프론트 목업 기준)
         position: { type: string, description: 포지션 }
         region: { type: string }
+        occupation:
+          {
+            type: string,
+            nullable: true,
+            description: '직업(현재 활동) — 청소년 | 대학생 | 대학원생 | 취업준비생 | 직장인 | 프리랜서 | 일반인',
+          }
         bio: { type: string, nullable: true, maxLength: 100, description: 프로필 한 줄 소개 }
         stacks: { type: array, items: { type: string } }
         badges:
@@ -4315,6 +4330,10 @@ components:
       description: 가입 후 4단계 설문 (useUserStore.survey)
       properties:
         isActive: { type: boolean, description: 1단계 활동 여부 }
+        occupation:
+          type: string
+          enum: [청소년, 대학생, 대학원생, 취업준비생, 직장인, 프리랜서, 일반인]
+          description: 1단계 현재 활동(직업). users.occupation에도 저장된다.
         interests: { type: array, items: { type: string }, description: 2단계 관심 분야 Chip }
         purposes: { type: array, items: { type: string }, description: 3단계 목적 Chip }
         challengeTypes: { type: array, items: { type: string }, description: 4단계 도전 유형 Chip }
@@ -4905,6 +4924,7 @@ components:
         profileImageUrl: { type: string, nullable: true }
         position: { type: string, nullable: true }
         region: { type: string, nullable: true }
+        occupation: { type: string, nullable: true, description: 직업(현재 활동) }
         stacks: { type: array, items: { type: string } }
         badges:
           {

@@ -26,4 +26,6 @@ limit?: number;
 position?: string;
 region?: string;
 stack?: string;
+occupation?: string;
+badge?: string;
 };

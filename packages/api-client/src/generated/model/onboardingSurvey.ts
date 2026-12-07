@@ -16,6 +16,7 @@
  *
  * OpenAPI spec version: 0.0.1
  */
+import type { OnboardingSurveyOccupation } from './onboardingSurveyOccupation';
 
 /**
  * 가입 후 4단계 설문 (useUserStore.survey)
@@ -23,6 +24,8 @@
 export interface OnboardingSurvey {
   /** 1단계 활동 여부 */
   isActive?: boolean;
+  /** 1단계 현재 활동(직업). users.occupation에도 저장된다. */
+  occupation?: OnboardingSurveyOccupation;
   /** 2단계 관심 분야 Chip */
   interests?: string[];
   /** 3단계 목적 Chip */

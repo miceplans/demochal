@@ -13,11 +13,13 @@ import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { Button } from '@/components/common/Primitives';
 import { LegalDocument, legalTitle, type LegalKind } from '@/components/my/pages/LegalPage';
-import { colors as c, shadows as s, mobile } from '@/styles/design';
+import { colors as c, shadows as s } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 // 스크롤 끝 판정 여유(px) — 소수 픽셀 스크롤 오차로 끝에 닿지 못하는 경우를 막는다.
 const END_TOLERANCE = 8;
+// 패널(640px)과 좌우 여백(24px×2)이 다 들어가지 않는 폭부터는 전체 화면으로 띄운다.
+const fullScreen = '@media (max-width: 688px)';
 
 /**
  * 가입 동의 항목의 약관 전문을 띄운다. 문서를 끝까지 스크롤해야 `동의합니다`가 활성화된다
@@ -101,7 +103,7 @@ const Backdrop = styled.div({
   placeItems: 'center',
   padding: 24,
   background: 'rgba(17, 17, 17, .2)',
-  [mobile]: { padding: 0, placeItems: 'end stretch' },
+  [fullScreen]: { padding: 0, placeItems: 'stretch' },
 });
 const Panel = styled.div({
   width: 'min(100%, 640px)',
@@ -112,7 +114,13 @@ const Panel = styled.div({
   background: c.white,
   boxShadow: s.modal,
   overflow: 'hidden',
-  [mobile]: { width: '100%', maxHeight: '88dvh', borderRadius: '16px 16px 0 0' },
+  [fullScreen]: {
+    width: '100%',
+    height: '100dvh',
+    maxHeight: 'none',
+    borderRadius: 0,
+    boxShadow: 'none',
+  },
 });
 const Header = styled.div({
   display: 'flex',
@@ -122,6 +130,7 @@ const Header = styled.div({
   padding: '20px 24px',
   borderBottom: `0.5px solid ${c.gray100}`,
   '& h2': { margin: 0, ...textStyle.h2, color: c.gray900 },
+  [fullScreen]: { padding: 'calc(16px + env(safe-area-inset-top)) 16px 16px' },
 });
 const CloseButton = styled.button({
   border: 0,
@@ -146,7 +155,7 @@ const Footer = styled.div({
   gap: 16,
   padding: '16px 24px',
   borderTop: `0.5px solid ${c.gray100}`,
-  [mobile]: {
+  [fullScreen]: {
     flexDirection: 'column',
     alignItems: 'stretch',
     padding: '16px 16px calc(16px + env(safe-area-inset-bottom))',
