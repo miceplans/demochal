@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, generated } from '@semochal/api-client';
 import { UserShell, Logo } from '@/components/common/UserShell';
 import { Button, Stack } from '@/components/common/Primitives';
-import { colors as c, mobile, mobileFontSize } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useUserStore } from '@/stores/useUserStore';
 import { invalidateAuth, needsTermsAgreement, useAuth } from '@/features/auth/AuthProvider';
@@ -19,8 +19,6 @@ import { SURVEY_SECTIONS, SurveyQuestions, SurveyTitle as Title } from './Survey
 // 화면은 모바일 402×874 프레임 기준이며, 데스크톱은 배경을 전체 폭으로 깔고 같은 폭의 열을 가운데 둔다.
 // 슬라이드 2·3과 설문 안내 배경은 애니메이션 WebP라 최적화(재인코딩) 없이 원본을 그대로 쓴다.
 const ASSET = '/assets/onboarding';
-// 데스크톱 compact 헤더 높이(UserShell: 위아래 12px + 31px + 경계선).
-const HEADER_HEIGHT = 56;
 
 const SLIDES = [
   { title: ['특별한 챌린지를', '찾아보세요'] },
@@ -51,13 +49,13 @@ const Screen = styled.div<{ $scroll?: boolean }>(({ $scroll }) => ({
   // 배경은 화면 전체 폭으로 깔고, 콘텐츠만 Figma 모바일 폭(402) 열로 가운데 둔다.
   position: 'relative',
   width: '100%',
-  minHeight: $scroll ? 0 : `calc(100dvh - ${HEADER_HEIGHT}px)`,
+  // 온보딩은 PC·모바일 모두 헤더 없이 화면 전체를 쓴다.
+  minHeight: $scroll ? 0 : '100dvh',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'space-between',
   overflow: 'hidden',
   background: c.white,
-  [mobile]: { minHeight: '100dvh' },
 }));
 // 배경 빛은 콘텐츠 열(402) 기준 좌표라, 화면 폭과 관계없이 열과 함께 가운데에 놓는다.
 const GlowLayer = styled.span({
@@ -577,10 +575,8 @@ const EdgeFade = styled.div<{ $edge: 'top' | 'bottom' }>(({ $edge }) => ({
   position: 'fixed',
   left: 0,
   right: 0,
-  // 위쪽 흐림은 고정 헤더(데스크톱 56px) 바로 아래부터 시작한다. 모바일은 헤더가 없다.
-  [$edge]: $edge === 'top' ? HEADER_HEIGHT : 0,
+  [$edge]: 0,
   height: $edge === 'top' ? '28dvh' : '38dvh',
-  [mobile]: { [$edge]: 0 },
   pointerEvents: 'none',
   zIndex: 10,
   background: `linear-gradient(to ${$edge === 'top' ? 'bottom' : 'top'}, ${c.white} ${
@@ -647,7 +643,7 @@ function InterestsSurvey({
     }, SECTION_ADVANCE_MS);
   };
   return (
-    <UserShell compact navigation={false} footer={false} hideMobileHeader>
+    <UserShell compact navigation={false} footer={false} hideMobileHeader hideHeader>
       <Screen $scroll>
         <SurveyScroll>
           <SurveyQuestions
@@ -754,7 +750,7 @@ export function OnboardingPage({ step }: { step: string }) {
     // 네트워크/서버 오류는 로그인 만료가 아니므로 설문 화면에 머물며 다시 확인할 수 있게 한다.
     // (오류 토스트는 전역 QueryCache가 띄운다.)
     return (
-      <UserShell compact navigation={false} footer={false} hideMobileHeader>
+      <UserShell compact navigation={false} footer={false} hideMobileHeader hideHeader>
         <Screen>
           <Content $padX={20}>
             <Stack gap={16} style={{ alignItems: 'flex-start' }}>
@@ -772,7 +768,7 @@ export function OnboardingPage({ step }: { step: string }) {
 
   if (step === steps[0]) {
     return (
-      <UserShell compact navigation={false} footer={false} hideMobileHeader>
+      <UserShell compact navigation={false} footer={false} hideMobileHeader hideHeader>
         {phase === 'slides' ? (
           <IntroSlides onDone={() => setPhase('notice')} />
         ) : phase === 'notice' ? (

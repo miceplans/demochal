@@ -354,6 +354,7 @@ export function UserShell({
   footer = true,
   navigation = true,
   hideMobileHeader = false,
+  hideHeader = false,
   hideMobileTitle = false,
   back = '/my',
   backToPrevious = false,
@@ -364,6 +365,8 @@ export function UserShell({
   footer?: boolean;
   navigation?: boolean;
   hideMobileHeader?: boolean;
+  /** true면 데스크톱 헤더도 그리지 않는다(온보딩처럼 화면 전체를 쓰는 흐름). */
+  hideHeader?: boolean;
   hideMobileTitle?: boolean;
   back?: string;
   /** true면 앱 안에서 들어온 경우 뒤로가기가 직전 화면으로 돌아가고, 직접 진입이면 `back`으로 이동한다. */
@@ -410,99 +413,103 @@ export function UserShell({
           img: { display: 'block' },
         }}
       />
-      <HeaderBox
-        compact={compact}
-        onMouseLeave={() => setSubNav(null)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setSubNav(null);
-        }}
-      >
-        <Row
-          style={{
-            // 로고는 항상 레이아웃(최대 1200px) 왼쪽 끝에 맞춘다.
-            justifyContent: 'space-between',
-            minHeight: compact ? 31 : 56,
+      {!hideHeader && (
+        <HeaderBox
+          compact={compact}
+          onMouseLeave={() => setSubNav(null)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setSubNav(null);
           }}
         >
-          <Logo />
-          {!compact && (
-            <>
-              <SearchBar />
-              <Row gap={20}>
-                <HeaderActionLink href="/biz/postings/new">챌린지 만들기</HeaderActionLink>
-                <HeaderActionLink href="/biz/operations">챌린지 대행 문의</HeaderActionLink>
-                {isLoggedIn ? (
-                  <>
-                    <Link href="/notifications" aria-label="알림">
-                      <Icon src="/assets/icons/bell.webp" alt="알림" />
-                    </Link>
-                    <Link href="/my" aria-label="내 프로필">
-                      {profileImageUrl ? (
-                        <HeaderProfileAvatar src={profileImageUrl} alt="" />
-                      ) : (
-                        <Icon src="/assets/icons/profile.webp" alt="프로필" />
-                      )}
-                    </Link>
-                  </>
-                ) : (
-                  <Link href="/login">
-                    <Button as="span" small>
-                      로그인/회원가입
-                    </Button>
-                  </Link>
-                )}
-              </Row>
-            </>
-          )}
-        </Row>
-        {!compact && (
-          <Nav>
-            <Link
-              href="/explore"
-              aria-current={path.startsWith('/explore') ? 'page' : undefined}
-              onMouseEnter={(e) => setSubNav({ key: 'explore', left: e.currentTarget.offsetLeft })}
-              onFocus={(e) => setSubNav({ key: 'explore', left: e.currentTarget.offsetLeft })}
-            >
-              챌린지 탐색
-            </Link>
-            <Link
-              href="/teams"
-              aria-current={path.startsWith('/teams') ? 'page' : undefined}
-              onMouseEnter={(e) => setSubNav({ key: 'teams', left: e.currentTarget.offsetLeft })}
-              onFocus={(e) => setSubNav({ key: 'teams', left: e.currentTarget.offsetLeft })}
-            >
-              팀 탐색
-            </Link>
-            <Link
-              href="/people"
-              aria-current={path.startsWith('/people') ? 'page' : undefined}
-              onMouseEnter={() => setSubNav(null)}
-              onFocus={() => setSubNav(null)}
-            >
-              팀원 찾기
-            </Link>
-          </Nav>
-        )}
-        {!compact && subNav && (
-          <SubNavBar
-            style={{ paddingLeft: subNav.left }}
-            aria-label={subNav.key === 'explore' ? '챌린지 종목' : '팀 모집 역할'}
+          <Row
+            style={{
+              // 로고는 항상 레이아웃(최대 1200px) 왼쪽 끝에 맞춘다.
+              justifyContent: 'space-between',
+              minHeight: compact ? 31 : 56,
+            }}
           >
-            <ul>
-              {(subNav.key === 'explore' ? categories : roles).map((item) => (
-                <li key={item}>
-                  <Link
-                    onClick={() => setSubNav(null)}
-                    href={`/${subNav.key === 'explore' ? 'explore?category' : 'teams?role'}=${encodeURIComponent(item)}`}
-                  >
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </SubNavBar>
-        )}
-      </HeaderBox>
+            <Logo />
+            {!compact && (
+              <>
+                <SearchBar />
+                <Row gap={20}>
+                  <HeaderActionLink href="/biz/postings/new">챌린지 만들기</HeaderActionLink>
+                  <HeaderActionLink href="/biz/operations">챌린지 대행 문의</HeaderActionLink>
+                  {isLoggedIn ? (
+                    <>
+                      <Link href="/notifications" aria-label="알림">
+                        <Icon src="/assets/icons/bell.webp" alt="알림" />
+                      </Link>
+                      <Link href="/my" aria-label="내 프로필">
+                        {profileImageUrl ? (
+                          <HeaderProfileAvatar src={profileImageUrl} alt="" />
+                        ) : (
+                          <Icon src="/assets/icons/profile.webp" alt="프로필" />
+                        )}
+                      </Link>
+                    </>
+                  ) : (
+                    <Link href="/login">
+                      <Button as="span" small>
+                        로그인/회원가입
+                      </Button>
+                    </Link>
+                  )}
+                </Row>
+              </>
+            )}
+          </Row>
+          {!compact && (
+            <Nav>
+              <Link
+                href="/explore"
+                aria-current={path.startsWith('/explore') ? 'page' : undefined}
+                onMouseEnter={(e) =>
+                  setSubNav({ key: 'explore', left: e.currentTarget.offsetLeft })
+                }
+                onFocus={(e) => setSubNav({ key: 'explore', left: e.currentTarget.offsetLeft })}
+              >
+                챌린지 탐색
+              </Link>
+              <Link
+                href="/teams"
+                aria-current={path.startsWith('/teams') ? 'page' : undefined}
+                onMouseEnter={(e) => setSubNav({ key: 'teams', left: e.currentTarget.offsetLeft })}
+                onFocus={(e) => setSubNav({ key: 'teams', left: e.currentTarget.offsetLeft })}
+              >
+                팀 탐색
+              </Link>
+              <Link
+                href="/people"
+                aria-current={path.startsWith('/people') ? 'page' : undefined}
+                onMouseEnter={() => setSubNav(null)}
+                onFocus={() => setSubNav(null)}
+              >
+                팀원 찾기
+              </Link>
+            </Nav>
+          )}
+          {!compact && subNav && (
+            <SubNavBar
+              style={{ paddingLeft: subNav.left }}
+              aria-label={subNav.key === 'explore' ? '챌린지 종목' : '팀 모집 역할'}
+            >
+              <ul>
+                {(subNav.key === 'explore' ? categories : roles).map((item) => (
+                  <li key={item}>
+                    <Link
+                      onClick={() => setSubNav(null)}
+                      href={`/${subNav.key === 'explore' ? 'explore?category' : 'teams?role'}=${encodeURIComponent(item)}`}
+                    >
+                      {item}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </SubNavBar>
+          )}
+        </HeaderBox>
+      )}
       {!hideMobileHeader && (
         <MobileHeader>
           {title || hideMobileTitle ? (
