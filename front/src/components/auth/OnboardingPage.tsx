@@ -207,7 +207,6 @@ const TeamArt = styled.div({
   position: 'relative',
   width: '100%',
   aspectRatio: '163 / 100',
-  overflow: 'hidden',
   '& img': {
     position: 'absolute',
     top: 0,
@@ -215,6 +214,8 @@ const TeamArt = styled.div({
     width: '153.37%',
     height: '100%',
     maxWidth: 'none',
+    // Figma보다 1.21배 키워 사람·별표가 카드 폭(여백 제외)을 거의 채우게 한다.
+    transform: 'scale(1.21)',
   },
 });
 
