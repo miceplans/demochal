@@ -4,7 +4,7 @@ import { vi, describe, expect, it, beforeEach, afterEach } from 'vitest';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@emotion/react';
 import { theme } from '@/styles/theme';
-import { OnboardingPage } from './AuthPages';
+import { OnboardingPage } from './OnboardingPage';
 import { useUserStore } from '@/stores/useUserStore';
 
 const mocks = vi.hoisted(() => {
@@ -96,17 +96,75 @@ describe('OnboardingPage', () => {
     }
   });
 
-  it('toggles an interest chip and enables the next button only when selected', async () => {
+  it('walks through the intro slides and the survey notice before the activity wheel', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await renderOnboarding('activity');
+
+      expect(screen.getByRole('heading', { name: /특별한 챌린지를/ })).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: '다음' }));
+      expect(screen.getByRole('heading', { name: /나에게 딱 맞는 팀을/ })).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: '다음' }));
+      expect(screen.getByRole('heading', { name: /가장 유력한 챌린지에/ })).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: '다음' }));
+
+      expect(screen.getByRole('status').textContent).toContain('간단한 설문으로');
+      expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
+      await act(async () => {
+        vi.advanceTimersByTime(2000);
+      });
+
+      expect(screen.getByRole('listbox', { name: '현재 활동' })).toBeTruthy();
+      // 휠은 항상 한 항목이 가운데 놓이므로 첫 항목이 기본 선택된다.
+      expect(useUserStore.getState().survey.activity).toEqual(['초등학생']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('selects an activity from the wheel and moves to the next step', async () => {
+    useUserStore.setState({ survey: { activity: ['초등학생'] } });
+    const user = userEvent.setup();
+    await renderOnboarding('activity');
+
+    // 이미 활동을 고른 적이 있으면 소개 슬라이드 없이 휠부터 보여준다.
+    const option = screen.getByRole('option', { name: '대학생' });
+    expect(option.getAttribute('aria-selected')).toBe('false');
+    await user.click(option);
+    expect(option.getAttribute('aria-selected')).toBe('true');
+    expect(useUserStore.getState().survey.activity).toEqual(['대학생']);
+
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    expect(mocks.push).toHaveBeenCalledWith('/onboarding/interests');
+  });
+
+  it('moves the wheel selection with the arrow keys', async () => {
+    useUserStore.setState({ survey: { activity: ['중학생'] } });
+    const user = userEvent.setup();
+    await renderOnboarding('activity');
+
+    screen.getByRole('listbox', { name: '현재 활동' }).focus();
+    await user.keyboard('{ArrowDown}');
+    expect(useUserStore.getState().survey.activity).toEqual(['고등학생']);
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(useUserStore.getState().survey.activity).toEqual(['초등학생']);
+  });
+
+  it('enables the next button only when every section has a selection', async () => {
     const user = userEvent.setup();
     await renderOnboarding('interests');
 
-    const chip = screen.getByRole('button', { name: 'IT/SW' });
     const next = screen.getByRole('button', { name: '다음' });
+    const chip = screen.getByRole('button', { name: 'IT' });
     expect(chip.getAttribute('aria-pressed')).toBe('false');
     expect((next as HTMLButtonElement).disabled).toBe(true);
 
     await user.click(chip);
     expect(chip.getAttribute('aria-pressed')).toBe('true');
+    await user.click(screen.getByRole('button', { name: '상금이 목적이에요' }));
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: '공모전' }));
     expect((next as HTMLButtonElement).disabled).toBe(false);
 
     await user.click(chip);
@@ -114,111 +172,28 @@ describe('OnboardingPage', () => {
     expect((next as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('toggles a purpose check option and enables the next button only when selected', async () => {
-    const user = userEvent.setup();
-    await renderOnboarding('purpose');
-
-    const option = screen.getByRole('button', { name: '상금이 목적이예요' });
-    const next = screen.getByRole('button', { name: '다음' });
-    expect(option.getAttribute('aria-pressed')).toBe('false');
-    expect((next as HTMLButtonElement).disabled).toBe(true);
-
-    await user.click(option);
-    expect(option.getAttribute('aria-pressed')).toBe('true');
-    expect((next as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it('selects an activity from the dropdown and moves to the next step', async () => {
-    const user = userEvent.setup();
-    await renderOnboarding('activity');
-
-    const next = screen.getByRole('button', { name: '다음' });
-    expect((next as HTMLButtonElement).disabled).toBe(true);
-
-    await user.click(screen.getByRole('combobox', { name: '현재 활동' }));
-    await user.click(screen.getByRole('option', { name: '대학생' }));
-
-    expect((next as HTMLButtonElement).disabled).toBe(false);
-    await user.click(next);
-    expect(mocks.push).toHaveBeenCalledWith('/onboarding/interests');
-  });
-
-  it('saves the collected survey selections on the final step', async () => {
+  it('saves the collected survey selections, dropping stale options from older versions', async () => {
     useUserStore.setState({
       survey: {
-        interests: ['IT/SW'],
-        purpose: ['상금이 목적이예요'],
-        challenge: ['공모전'],
+        activity: ['대학생'],
+        interests: ['IT/SW', '음악'],
+        purpose: ['포트폴리오를 쌓고 싶어요'],
+        challenge: ['공모전', '해커톤'],
       },
     });
     const user = userEvent.setup();
-    await renderOnboarding('challenge');
+    await renderOnboarding('interests');
 
-    const finish = screen.getByRole('button', { name: '완료' });
-    expect((finish as HTMLButtonElement).disabled).toBe(false);
-
-    await user.click(finish);
+    await user.click(screen.getByRole('button', { name: '다음' }));
 
     expect(mocks.mutate).toHaveBeenCalledWith({
       data: {
-        interests: ['IT/SW'],
-        purposes: ['상금이 목적이예요'],
+        interests: ['음악'],
+        purposes: ['포트폴리오를 쌓고 싶어요'],
         challengeTypes: ['공모전'],
       },
     });
     expect(mocks.celebrate).toHaveBeenCalled();
     expect(mocks.replace).toHaveBeenCalledWith('/');
-  });
-
-  it.each([
-    ['activity', 0, 25, '1'],
-    ['interests', 25, 50, '2'],
-    ['purpose', 50, 75, '3'],
-    ['challenge', 75, 100, '4'],
-  ])(
-    'renders the %s step progress bar filled to %s%% with a fill animation from %s%%',
-    async (step, fromWidth, toWidth, valueNow) => {
-      await renderOnboarding(step);
-
-      const progress = screen.getByRole('progressbar');
-      expect(progress.getAttribute('aria-valuenow')).toBe(valueNow);
-      const fill = progress.firstElementChild as HTMLElement;
-      expect(fill.className).not.toBe('');
-
-      const styleText = Array.from(document.querySelectorAll('style'))
-        .map((s) => s.textContent ?? '')
-        .join('\n');
-      // 마운트 시 이전 스텝 폭(from)에서 현재 스텝 폭(to)으로 채우는 keyframes와
-      // 애니메이션 비활성화 선언이 주입된다. 이름에 from-to가 붙어 변형이 구분된다.
-      expect(styleText).toContain(`semo-onboarding-bar-fill-${fromWidth}-${toWidth}`);
-      expect(styleText).toContain(`width:${fromWidth}%`);
-      expect(styleText).toContain(`width:${toWidth}%`);
-      expect(styleText).toContain('prefers-reduced-motion');
-    },
-  );
-
-  it('keeps per-variant keyframes independent when steps are revisited in one session', async () => {
-    const first = await renderOnboarding('interests');
-    first.unmount();
-    await renderOnboarding('activity');
-
-    const styleText = Array.from(document.querySelectorAll('style'))
-      .map((s) => s.textContent ?? '')
-      .join('\n');
-    // browser back 등으로 변형을 재방문할 때도 이름 충돌 없이 각 keyframes가 유지돼야 한다.
-    expect(styleText).toContain('semo-onboarding-bar-fill-25-50');
-    expect(styleText).toContain('semo-onboarding-bar-fill-0-25');
-  });
-
-  it('applies a horizontal slide-in animation to the step content like the home carousel', async () => {
-    await renderOnboarding('interests');
-
-    const styleText = Array.from(document.querySelectorAll('style'))
-      .map((s) => s.textContent ?? '')
-      .join('\n');
-    expect(styleText).toContain('semo-onboarding-step-in');
-    expect(styleText).toContain('translateX');
-    expect(styleText).toContain('.5s ease-in-out');
-    expect(styleText).toContain('prefers-reduced-motion');
   });
 });
