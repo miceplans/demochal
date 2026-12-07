@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, describe, expect, it, beforeEach, afterEach } from 'vitest';
 import type { ReactNode } from 'react';
@@ -121,6 +121,38 @@ describe('OnboardingPage', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('swipes between intro cards and highlights the matching dot', async () => {
+    await renderOnboarding('activity');
+    const dots = () => screen.getAllByRole('button', { name: /번째 소개$/ });
+    const current = () => dots().map((d) => d.getAttribute('aria-current'));
+    const viewport = screen.getByRole('region', { name: '세모챌 소개' }).firstElementChild!;
+    const swipe = (from: number, to: number) => {
+      fireEvent.pointerDown(viewport, { pointerId: 1, clientX: from, button: 0 });
+      fireEvent.pointerMove(viewport, { pointerId: 1, clientX: to });
+      fireEvent.pointerUp(viewport, { pointerId: 1, clientX: to });
+    };
+    expect(current()).toEqual(['true', 'false', 'false']);
+
+    swipe(300, 200); // 왼쪽으로 밀면 다음 카드
+    expect(screen.getByRole('heading', { name: /나에게 딱 맞는 팀을/ })).toBeTruthy();
+    expect(current()).toEqual(['false', 'true', 'false']);
+
+    swipe(200, 180); // 기준 거리보다 짧으면 그대로
+    expect(current()).toEqual(['false', 'true', 'false']);
+
+    swipe(100, 250); // 오른쪽으로 밀면 이전 카드
+    expect(current()).toEqual(['true', 'false', 'false']);
+
+    swipe(100, 250); // 첫 카드에서 더 앞으로는 가지 않는다
+    expect(current()).toEqual(['true', 'false', 'false']);
+
+    fireEvent.click(dots()[2]!);
+    expect(screen.getByRole('heading', { name: /가장 유력한 챌린지에/ })).toBeTruthy();
+    expect(current()).toEqual(['false', 'false', 'true']);
+    swipe(300, 100); // 마지막 카드에서 밀어도 설문 안내로 넘어가지 않는다(다음 버튼으로만)
+    expect(current()).toEqual(['false', 'false', 'true']);
   });
 
   it('selects an activity from the wheel and moves to the next step', async () => {

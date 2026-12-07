@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, generated } from '@semochal/api-client';
@@ -188,7 +188,10 @@ const Carousel = styled.div({
   flexDirection: 'column',
   alignItems: 'center',
   gap: 60,
+  // 세로 스크롤은 브라우저에 맡기고 가로 드래그만 슬라이드 이동에 쓴다.
   touchAction: 'pan-y',
+  userSelect: 'none',
+  outline: 'none',
 });
 // 뷰포트를 카드 폭과 같게 둬 현재 카드가 항상 화면 정중앙에 온다.
 const Viewport = styled.div({
@@ -196,13 +199,30 @@ const Viewport = styled.div({
   // 모바일은 Figma처럼 양옆 카드가 화면 끝에 살짝 보이고, 넓은 화면에서는 현재 카드만 가운데 보인다.
   '@media (min-width: 481px)': { overflow: 'hidden', borderRadius: 27.116 },
 });
-const Track = styled.div<{ $index: number }>(({ $index }) => ({
+const SLIDE_PITCH = 332.972; // 카드 폭 302.972 + 간격 30
+// 이 거리(px) 이상 끌고 놓으면 옆 카드로 넘어간다.
+const SWIPE_THRESHOLD = 50;
+const Track = styled.div({
   display: 'flex',
   gap: 30,
-  transform: `translateX(${-332.972 * $index}px)`,
+  cursor: 'grab',
   transition: 'transform .5s ease-in-out',
+  '&[data-dragging="true"]': { transition: 'none', cursor: 'grabbing' },
   '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-}));
+});
+// 3개 점(Figma 1764:11214: 8px 원, 중심 간격 20px). 현재 카드의 점만 브랜드 색으로 채운다.
+const Dots = styled.div({ display: 'flex', gap: 12, height: 8 });
+const Dot = styled.button({
+  width: 8,
+  height: 8,
+  padding: 0,
+  border: 0,
+  borderRadius: '50%',
+  background: c.gray200,
+  cursor: 'pointer',
+  transition: 'background .3s ease',
+  '&[aria-current="true"]': { background: c.primary },
+});
 const Card = styled.div<{ $variant: 0 | 1 | 2 }>(({ $variant }) => ({
   position: 'relative',
   flexShrink: 0,
@@ -239,22 +259,45 @@ const TeamArt = styled.div({
 
 function IntroSlides({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0);
-  const touchStart = useRef<number | null>(null);
+  // 드래그 중 손가락/마우스를 따라 움직인 거리(px). null이면 드래그 중이 아니다.
+  const [dragX, setDragX] = useState<number | null>(null);
+  const dragStart = useRef<{ id: number; x: number } | null>(null);
+  const last = SLIDES.length - 1;
   const go = (next: number) => {
     if (next < 0) return;
-    if (next >= SLIDES.length) onDone();
+    if (next > last) onDone();
     else setIndex(next);
   };
-  const onTouchStart = (e: TouchEvent) => {
-    touchStart.current = e.touches[0]?.clientX ?? null;
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragStart.current = { id: e.pointerId, x: e.clientX };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragX(0);
   };
-  const onTouchEnd = (e: TouchEvent) => {
-    const start = touchStart.current;
-    const end = e.changedTouches[0]?.clientX;
-    touchStart.current = null;
-    if (start === null || end === undefined || Math.abs(end - start) < 40) return;
-    if (end < start) go(index + 1);
-    else go(index - 1);
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start || start.id !== e.pointerId) return;
+    let dx = e.clientX - start.x;
+    // 첫/마지막 카드 바깥으로는 덜 끌려가게(고무줄 효과) 한다.
+    if ((index === 0 && dx > 0) || (index === last && dx < 0)) dx /= 3;
+    setDragX(dx);
+  };
+  const endDrag = (e: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start || start.id !== e.pointerId) return;
+    const dx = e.clientX - start.x;
+    dragStart.current = null;
+    setDragX(null);
+    if (dx <= -SWIPE_THRESHOLD && index < last) setIndex(index + 1);
+    else if (dx >= SWIPE_THRESHOLD && index > 0) setIndex(index - 1);
+  };
+  const cancelDrag = () => {
+    dragStart.current = null;
+    setDragX(null);
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowRight' && index < last) setIndex(index + 1);
+    else if (e.key === 'ArrowLeft' && index > 0) setIndex(index - 1);
   };
   const slide = SLIDES[index] ?? SLIDES[0];
   return (
@@ -278,15 +321,24 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
             role="region"
             aria-roledescription="carousel"
             aria-label="세모챌 소개"
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
+            tabIndex={0}
+            onKeyDown={onKeyDown}
           >
-            <Viewport>
-              <Track $index={index}>
+            <Viewport
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={cancelDrag}
+            >
+              <Track
+                data-dragging={dragX !== null}
+                style={{ transform: `translateX(${-SLIDE_PITCH * index + (dragX ?? 0)}px)` }}
+              >
                 <Card $variant={0} aria-hidden={index !== 0}>
                   <Image
                     src={`${ASSET}/slide-challenge.svg`}
                     alt=""
+                    draggable={false}
                     width={249}
                     height={166}
                     unoptimized
@@ -297,6 +349,7 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
                     <Image
                       src={`${ASSET}/people-asterisk.webp`}
                       alt=""
+                      draggable={false}
                       width={640}
                       height={256}
                       unoptimized
@@ -307,6 +360,7 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
                   <Image
                     src={`${ASSET}/paper-writing.webp`}
                     alt=""
+                    draggable={false}
                     width={268}
                     height={268}
                     unoptimized
@@ -315,7 +369,17 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
                 </Card>
               </Track>
             </Viewport>
-            <Image src={`${ASSET}/dots.svg`} alt="" width={48} height={8} unoptimized />
+            <Dots>
+              {SLIDES.map((_, i) => (
+                <Dot
+                  key={i}
+                  type="button"
+                  aria-label={`${i + 1}번째 소개`}
+                  aria-current={i === index}
+                  onClick={() => setIndex(i)}
+                />
+              ))}
+            </Dots>
           </Carousel>
           <NextButton type="button" onClick={() => go(index + 1)}>
             다음
