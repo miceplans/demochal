@@ -99,11 +99,10 @@ const WHEEL_HEIGHT = 276.166;
 const WHEEL_SELECTED_TOP = 98;
 
 const Screen = styled.div<{ $scroll?: boolean }>(({ $scroll }) => ({
+  // 배경은 화면 전체 폭으로 깔고, 콘텐츠만 Figma 모바일 폭(402) 열로 가운데 둔다.
   position: 'relative',
   width: '100%',
-  maxWidth: 402,
-  margin: '0 auto',
-  minHeight: $scroll ? 0 : 'calc(100dvh - 80px)',
+  minHeight: $scroll ? 0 : 'calc(100dvh - 56px)',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'space-between',
@@ -111,6 +110,16 @@ const Screen = styled.div<{ $scroll?: boolean }>(({ $scroll }) => ({
   background: c.white,
   [mobile]: { minHeight: '100dvh' },
 }));
+// 배경 빛은 콘텐츠 열(402) 기준 좌표라, 화면 폭과 관계없이 열과 함께 가운데에 놓는다.
+const GlowLayer = styled.span({
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  left: '50%',
+  width: 402,
+  transform: 'translateX(-50%)',
+  pointerEvents: 'none',
+});
 const Glow = styled.span<{ $left: number; $bottom: number }>(({ $left, $bottom }) => ({
   position: 'absolute',
   left: $left,
@@ -131,6 +140,9 @@ const Glow = styled.span<{ $left: number; $bottom: number }>(({ $left, $bottom }
 const Content = styled.div<{ $padX: number }>(({ $padX }) => ({
   position: 'relative',
   flex: 1,
+  width: '100%',
+  maxWidth: 402,
+  margin: '0 auto',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'space-between',
@@ -177,7 +189,12 @@ const Carousel = styled.div({
   gap: 60,
   touchAction: 'pan-y',
 });
-const Viewport = styled.div({ width: 301 });
+// 뷰포트를 카드 폭과 같게 둬 현재 카드가 항상 화면 정중앙에 온다.
+const Viewport = styled.div({
+  width: 302.972,
+  // 모바일은 Figma처럼 양옆 카드가 화면 끝에 살짝 보이고, 넓은 화면에서는 현재 카드만 가운데 보인다.
+  '@media (min-width: 481px)': { overflow: 'hidden', borderRadius: 27.116 },
+});
 const Track = styled.div<{ $index: number }>(({ $index }) => ({
   display: 'flex',
   gap: 30,
@@ -241,12 +258,14 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
   const slide = SLIDES[index] ?? SLIDES[0];
   return (
     <Screen>
-      <Glow $left={199} $bottom={-107} aria-hidden>
-        <Image src={`${ASSET}/glow.svg`} alt="" width={778} height={778} unoptimized />
-      </Glow>
-      <Glow $left={-81} $bottom={-81} aria-hidden>
-        <Image src={`${ASSET}/glow.svg`} alt="" width={778} height={778} unoptimized />
-      </Glow>
+      <GlowLayer aria-hidden>
+        <Glow $left={199} $bottom={-107}>
+          <Image src={`${ASSET}/glow.svg`} alt="" width={778} height={778} unoptimized />
+        </Glow>
+        <Glow $left={-81} $bottom={-81}>
+          <Image src={`${ASSET}/glow.svg`} alt="" width={778} height={778} unoptimized />
+        </Glow>
+      </GlowLayer>
       <Content $padX={20}>
         <Title aria-live="polite">
           {slide.title.map((line) => (
