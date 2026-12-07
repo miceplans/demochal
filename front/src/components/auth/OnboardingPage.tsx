@@ -18,6 +18,8 @@ import { celebrateBadgeAcquisition } from '@/lib/confetti';
 // 화면은 모바일 402×874 프레임 기준이며, 데스크톱은 배경을 전체 폭으로 깔고 같은 폭의 열을 가운데 둔다.
 // 슬라이드 2·3과 설문 안내 배경은 애니메이션 WebP라 최적화(재인코딩) 없이 원본을 그대로 쓴다.
 const ASSET = '/assets/onboarding';
+// 데스크톱 compact 헤더 높이(UserShell: 위아래 12px + 31px + 경계선).
+const HEADER_HEIGHT = 56;
 
 const SLIDES = [
   { title: ['특별한 챌린지를', '찾아보세요'] },
@@ -103,7 +105,7 @@ const Screen = styled.div<{ $scroll?: boolean }>(({ $scroll }) => ({
   // 배경은 화면 전체 폭으로 깔고, 콘텐츠만 Figma 모바일 폭(402) 열로 가운데 둔다.
   position: 'relative',
   width: '100%',
-  minHeight: $scroll ? 0 : 'calc(100dvh - 56px)',
+  minHeight: $scroll ? 0 : `calc(100dvh - ${HEADER_HEIGHT}px)`,
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'space-between',
@@ -395,9 +397,10 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
 const NoticeBackground = styled.span({
   position: 'absolute',
   left: '50%',
-  top: 'calc(50% - 44.67px)',
-  width: 402,
-  height: 714.667,
+  // 도형 고리가 문구를 가리지 않도록 Figma(402×714.67)보다 2.1배 키우고, 고리 중심을 문구 중심에 맞춘다.
+  top: 'calc(50% - 50px)',
+  width: 844.2,
+  height: 1500.8,
   transform: 'translate(-50%, -50%)',
   pointerEvents: 'none',
   '& img': { width: '100%', height: '100%', objectFit: 'cover' },
@@ -599,15 +602,43 @@ function ActivityWheel({ value, onChange }: { value: string; onChange: (value: s
 
 // ── 관심 분야·목적·도전 선택 ───────────────────────────────────
 const Sections = styled.div({ display: 'flex', flexDirection: 'column', gap: 56 });
-// 지금 답하는 섹션만 또렷하게, 나머지는 흐리게 둔다(흐린 섹션도 누르거나 스크롤해 오면 다시 고칠 수 있다).
-const Section = styled.section({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 48,
-  opacity: 0.3,
-  transition: 'opacity .3s ease',
-  '&[data-active="true"]': { opacity: 1 },
+const Section = styled.section({ display: 'flex', flexDirection: 'column', gap: 48 });
+// 활동 휠처럼 화면 위·아래 가장자리로 갈수록 흐려지게 덮는다. 모두 답하면 걷어내 전부 또렷하게 보인다.
+const EdgeFade = styled.div<{ $edge: 'top' | 'bottom' }>(({ $edge }) => ({
+  position: 'fixed',
+  left: 0,
+  right: 0,
+  // 위쪽 흐림은 고정 헤더(데스크톱 56px) 바로 아래부터 시작한다. 모바일은 헤더가 없다.
+  [$edge]: $edge === 'top' ? HEADER_HEIGHT : 0,
+  height: $edge === 'top' ? '28dvh' : '38dvh',
+  [mobile]: { [$edge]: 0 },
+  pointerEvents: 'none',
+  zIndex: 10,
+  background: `linear-gradient(to ${$edge === 'top' ? 'bottom' : 'top'}, ${c.white} ${
+    $edge === 'top' ? '20%' : '45%'
+  }, transparent)`,
+  transition: 'opacity .4s ease',
+  '&[data-hidden="true"]': { opacity: 0 },
   '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+}));
+// 다음 버튼은 화면 하단(다른 온보딩 화면과 같은 높이, 아래 80px)에 고정해 흐림 위에 둔다.
+const BottomBar = styled.div({
+  position: 'fixed',
+  left: 0,
+  right: 0,
+  bottom: 80,
+  zIndex: 11,
+  display: 'flex',
+  justifyContent: 'center',
+  pointerEvents: 'none',
+  '& > button': { pointerEvents: 'auto' },
+});
+// 첫·마지막 섹션도 화면 가운데까지 올 수 있게 위아래 여백을 둔다.
+const SurveyScroll = styled.div({
+  width: '100%',
+  maxWidth: 402,
+  margin: '0 auto',
+  padding: 'calc(50dvh - 160px) 40px calc(50dvh + 40px)',
 });
 const Chips = styled.div<{ $column?: boolean }>(({ $column }) => ({
   display: 'flex',
@@ -661,52 +692,9 @@ function InterestsSurvey({
 }) {
   const survey = useUserStore((s) => s.survey);
   const setSurvey = useUserStore((s) => s.setSurvey);
-  const [active, setActive] = useState(0);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const advanceTimer = useRef<number | undefined>(undefined);
-  // 자동 스크롤 중에는 스크롤 위치로 현재 섹션을 다시 계산하지 않는다.
-  const autoScrolling = useRef(false);
-  const autoScrollTimer = useRef<number | undefined>(undefined);
-
-  const autoScroll = (scroll: (behavior: ScrollBehavior) => void) => {
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    autoScrolling.current = true;
-    window.clearTimeout(autoScrollTimer.current);
-    autoScrollTimer.current = window.setTimeout(() => {
-      autoScrolling.current = false;
-    }, 900);
-    scroll(reduced ? 'auto' : 'smooth');
-  };
-
-  // 사용자가 직접 스크롤하면 화면 가운데에 가장 가까운 섹션을 현재 섹션으로 삼는다.
-  useEffect(() => {
-    const onScroll = () => {
-      if (autoScrolling.current) return;
-      // 화면에 섹션 셋이 거의 다 들어가 스크롤 여유가 짧으므로, 맨 위/맨 아래는 첫/마지막 섹션으로 본다.
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      if (window.scrollY <= 4) return setActive(0);
-      if (maxScroll > 0 && window.scrollY >= maxScroll - 4) return setActive(SECTIONS.length - 1);
-      const mid = window.innerHeight / 2;
-      let best = -1;
-      let bestDist = Infinity;
-      sectionRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const dist = Math.abs(r.top + r.height / 2 - mid);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = i;
-        }
-      });
-      if (best >= 0) setActive(best);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.clearTimeout(advanceTimer.current);
-      window.clearTimeout(autoScrollTimer.current);
-    };
-  }, []);
+  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
   // 이전 버전 선택지(예: 'IT/SW')가 로컬에 남아 있어도 현재 화면의 선택지만 보여주고 저장한다.
   const picked = (key: string, options: readonly string[]) =>
@@ -719,26 +707,19 @@ function InterestsSurvey({
     const current = picked(section.key, section.options);
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     setSurvey(section.key, next);
-    setActive(index);
     window.clearTimeout(advanceTimer.current);
-    if (next.length === 0) return;
+    // 한 섹션에 답하면 잠시 뒤(복수 선택 여유) 다음 섹션을 화면 가운데로 올린다.
+    const target = sectionRefs.current[index + 1];
+    if (next.length === 0 || !target) return;
     advanceTimer.current = window.setTimeout(() => {
-      if (index < SECTIONS.length - 1) {
-        setActive(index + 1);
-        const el = sectionRefs.current[index + 1];
-        autoScroll((behavior) => el?.scrollIntoView?.({ behavior, block: 'center' }));
-      } else {
-        // 마지막 섹션까지 답하면 아래의 다음 버튼이 보이도록 끝까지 내린다.
-        autoScroll((behavior) =>
-          window.scrollTo?.({ top: document.documentElement.scrollHeight, behavior }),
-        );
-      }
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
     }, SECTION_ADVANCE_MS);
   };
   return (
     <UserShell compact navigation={false} footer={false} hideMobileHeader>
       <Screen $scroll>
-        <Content $padX={40}>
+        <SurveyScroll>
           <Sections>
             {SECTIONS.map((section, i) => (
               <Section
@@ -746,7 +727,6 @@ function InterestsSurvey({
                 ref={(el) => {
                   sectionRefs.current[i] = el;
                 }}
-                data-active={i === active}
                 aria-labelledby={`onboarding-${section.key}`}
               >
                 <Title id={`onboarding-${section.key}`} as={i === 0 ? 'h1' : 'h2'}>
@@ -773,6 +753,10 @@ function InterestsSurvey({
               </Section>
             ))}
           </Sections>
+        </SurveyScroll>
+        <EdgeFade $edge="top" data-hidden={complete} aria-hidden />
+        <EdgeFade $edge="bottom" data-hidden={complete} aria-hidden />
+        <BottomBar>
           <NextButton
             type="button"
             disabled={!complete || pending}
@@ -786,7 +770,7 @@ function InterestsSurvey({
           >
             다음
           </NextButton>
-        </Content>
+        </BottomBar>
       </Screen>
     </UserShell>
   );

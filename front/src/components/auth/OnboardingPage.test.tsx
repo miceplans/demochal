@@ -183,31 +183,41 @@ describe('OnboardingPage', () => {
     expect(useUserStore.getState().survey.activity).toEqual(['초등학생']);
   });
 
-  it('dims sections other than the current one and moves on after an answer', async () => {
+  it('fades the screen edges until every section is answered and moves on after an answer', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      await renderOnboarding('interests');
-      const sections = () =>
-        ['어떤 분야에', '참여 목적은', '어떤 도전에'].map((t) =>
-          screen.getByRole('heading', { name: new RegExp(t) }).closest('section')!,
+      const { container } = await renderOnboarding('interests');
+      const fades = () =>
+        [...container.querySelectorAll('[data-hidden]')].map((el) =>
+          el.getAttribute('data-hidden'),
         );
-      const activeFlags = () => sections().map((el) => el.getAttribute('data-active'));
-      expect(activeFlags()).toEqual(['true', 'false', 'false']);
+      const section = (t: string) =>
+        screen.getByRole('heading', { name: new RegExp(t) }).closest('section');
+      expect(fades()).toEqual(['false', 'false']);
 
       await user.click(screen.getByRole('button', { name: 'IT' }));
       await act(async () => {
         vi.advanceTimersByTime(800);
       });
-      expect(activeFlags()).toEqual(['false', 'true', 'false']);
+      expect(scrolled.at(-1)).toBe(section('참여 목적은'));
 
-      // 흐린 이전 섹션도 눌러서 바로 고칠 수 있다.
-      await user.click(screen.getByRole('button', { name: '디자인' }));
-      expect(activeFlags()).toEqual(['true', 'false', 'false']);
-      expect(screen.getByRole('button', { name: '디자인' }).getAttribute('aria-pressed')).toBe(
-        'true',
-      );
+      await user.click(screen.getByRole('button', { name: '상금이 목적이에요' }));
+      await act(async () => {
+        vi.advanceTimersByTime(800);
+      });
+      expect(scrolled.at(-1)).toBe(section('어떤 도전에'));
+
+      await user.click(screen.getByRole('button', { name: '공모전' }));
+      // 모두 답하면 가장자리 흐림을 걷어내 전부 보인다.
+      expect(fades()).toEqual(['true', 'true']);
     } finally {
+      Element.prototype.scrollIntoView = original;
       vi.useRealTimers();
     }
   });

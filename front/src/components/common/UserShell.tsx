@@ -36,7 +36,10 @@ export function Logo({ dot = false, mono = false }: { dot?: boolean; mono?: bool
   );
 }
 const HeaderBox = styled.header<{ compact: boolean }>(({ compact }) => ({
-  position: 'relative',
+  // compact 헤더(온보딩·로그인 등)는 스크롤해도 화면 상단에 붙어 있다.
+  position: compact ? 'sticky' : 'relative',
+  top: compact ? 0 : undefined,
+  zIndex: compact ? 20 : undefined,
   background: c.white,
   borderBottom: `0.5px solid ${c.gray100}`,
   padding: compact
@@ -416,7 +419,8 @@ export function UserShell({
       >
         <Row
           style={{
-            justifyContent: compact && !navigation ? 'center' : 'space-between',
+            // 로고는 항상 레이아웃(최대 1200px) 왼쪽 끝에 맞춘다.
+            justifyContent: 'space-between',
             minHeight: compact ? 31 : 56,
           }}
         >
