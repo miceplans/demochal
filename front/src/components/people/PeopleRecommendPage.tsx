@@ -20,12 +20,28 @@ const LIMIT = 20;
 
 const Header = styled.div({
   display: 'flex',
-  alignItems: 'flex-end',
+  alignItems: 'center',
   justifyContent: 'space-between',
   gap: 16,
-  '& h1': { ...textStyle.h1_2, margin: 0, color: c.gray900 },
+  '& h1': {
+    ...textStyle.h1_2,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    margin: 0,
+    color: c.gray900,
+  },
   '& a': { ...textStyle.caption, color: c.gray500, textDecoration: 'none' },
   '& a:hover': { color: c.gray700 },
+});
+// 레이더 아이콘이 제목 앞에서 계속 회전한다(모션 최소화 설정이면 멈춘다).
+const Radar = styled.img({
+  width: 44,
+  height: 44,
+  flexShrink: 0,
+  animation: 'semo-radar-spin 2.4s linear infinite',
+  '@keyframes semo-radar-spin': { to: { transform: 'rotate(360deg)' } },
+  '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
 });
 const Group = styled.fieldset({
   display: 'flex',
@@ -35,7 +51,6 @@ const Group = styled.fieldset({
   padding: 0,
   border: 0,
   '& legend': { ...textStyle.h3, padding: 0, marginBottom: 12, color: c.gray900 },
-  '& legend span': { ...textStyle.caption, marginLeft: 6, color: c.gray500 },
 });
 const Footer = styled.div({
   display: 'flex',
@@ -85,10 +100,7 @@ function ChipGroup({
 }) {
   return (
     <Group>
-      <legend>
-        {legend}
-        <span>여러 개 선택 가능</span>
-      </legend>
+      <legend>{legend}</legend>
       <Wrap>
         {options.map((option) => (
           <Chip
@@ -131,10 +143,10 @@ export function PeopleRecommendPage() {
       <Content>
         <Stack gap={28}>
           <Header>
-            <div>
-              <h1>필요한 팀원을 추천받아 보세요</h1>
-              <Muted>포지션·기술스택·지역을 고르면 가장 잘 맞는 사람부터 보여드려요.</Muted>
-            </div>
+            <h1>
+              <Radar src="/assets/people/recommend-icon.webp" alt="" />
+              필요한 팀원을 추천받아 보세요
+            </h1>
             <Link href="/people">팀원 찾기로 돌아가기</Link>
           </Header>
           <Panel>
