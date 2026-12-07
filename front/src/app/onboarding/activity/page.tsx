@@ -1,4 +1,4 @@
-import { OnboardingPage } from '@/components/auth/AuthPages';
+import { OnboardingPage } from '@/components/auth/OnboardingPage';
 export default function Page() {
   return <OnboardingPage step="activity" />;
 }

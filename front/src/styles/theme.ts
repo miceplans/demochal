@@ -6,6 +6,7 @@ declare module '@emotion/react' {
       semo: string;
       semoDark: string;
       semoHover: string;
+      semoDeep: string;
       paleBlue: string;
       surface: string;
       lightBlue: string;
@@ -55,6 +56,8 @@ export const theme = {
     semo: '#006fff',
     semoDark: '#0056c2',
     semoHover: '#005ee0',
+    // 온보딩 일러스트 카드 그라디언트 끝색(Figma 온보딩 페이지 1803:9588).
+    semoDeep: '#004399',
     paleBlue: '#eaf3ff',
     surface: '#f8f8f8',
     lightBlue: '#cfe4ff',

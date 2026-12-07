@@ -19,4 +19,8 @@
 
 export type GetInterests200 = {
   categories: string[];
+  /** 온보딩 설문의 참여 목적(없으면 빈 배열) */
+  purposes: string[];
+  /** 온보딩 설문의 도전 종류(없으면 빈 배열) */
+  challengeTypes: string[];
 };

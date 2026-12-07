@@ -202,23 +202,6 @@ export const skillCatalog = [
 ];
 // '선호 역할'/'참가 대상' 칩 그룹은 저장·활용하는 서버 기능이 없어(추천·알림이 쓰지 않음) 제거했다.
 // 관심사는 서버 users.interests(GET/PUT /interests)에 저장되는 '챌린지 분야'만 받는다.
-export const preferenceGroups = [
-  {
-    key: 'interests' as const,
-    title: '챌린지 분야',
-    options: [
-      'IT · 소프트웨어',
-      '데이터 · AI',
-      '디자인 · UX',
-      '영상 · 콘텐츠',
-      '마케팅 · 광고',
-      '건축 · 도시',
-      '환경 · ESG',
-      '문학 · 글쓰기',
-      '음악 · 공연',
-    ],
-  },
-];
 export const notificationSettings = [
   {
     title: '팀매칭 알림',

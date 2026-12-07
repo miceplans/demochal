@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
 import { users } from '../../db/schema.js';
 import { surveyInterests } from '../challenges/interest-matching.js';
@@ -12,6 +12,7 @@ export class InterestsService {
 
   // 저장한 관심분야를 먼저 유지하고, 온보딩 설문에서 선택한 관심분야 중
   // 저장 목록에 없는 값만 뒤에 붙인다. 온보딩을 완료하지 않은 사용자는 빈 배열을 유지한다.
+  // 참여 목적·도전 종류는 온보딩 설문 값을 그대로 돌려준다(마이페이지 설문 결과 화면).
   async getInterests(userId: string) {
     const [user] = await this.db
       .select({ interests: users.interests, onboardingSurvey: users.onboardingSurvey })
@@ -20,12 +21,31 @@ export class InterestsService {
       .limit(1);
     const interests = user?.interests ?? [];
     const surveyCategories = surveyInterests(user?.onboardingSurvey);
-    return { categories: [...new Set([...interests, ...surveyCategories])] };
+    return {
+      categories: [...new Set([...interests, ...surveyCategories])],
+      purposes: surveyList(user?.onboardingSurvey, 'purposes'),
+      challengeTypes: surveyList(user?.onboardingSurvey, 'challengeTypes'),
+    };
   }
 
   async saveInterests(userId: string, dto: SaveInterestsDto) {
-    await this.db.update(users).set({ interests: dto.categories }).where(eq(users.id, userId));
-    return { categories: dto.categories };
+    const surveyPatch: Record<string, string[]> = {};
+    if (dto.purposes) surveyPatch.purposes = dto.purposes;
+    if (dto.challengeTypes) surveyPatch.challengeTypes = dto.challengeTypes;
+    const patchSurvey = Object.keys(surveyPatch).length > 0;
+    await this.db
+      .update(users)
+      .set({
+        interests: dto.categories,
+        // 설문을 아직 안 한 사용자(null)는 그대로 둔다 — null이 아니게 되면 온보딩 완료로 취급된다.
+        ...(patchSurvey
+          ? {
+              onboardingSurvey: sql`case when ${users.onboardingSurvey} is null then null else ${users.onboardingSurvey} || ${JSON.stringify(surveyPatch)}::jsonb end`,
+            }
+          : {}),
+      })
+      .where(eq(users.id, userId));
+    return { categories: dto.categories, ...surveyPatch };
   }
 
   // The client contract wraps each setting as { enabled }, but the stored
@@ -57,4 +77,10 @@ export class InterestsService {
       }
     }
   }
+}
+
+function surveyList(survey: unknown, key: 'purposes' | 'challengeTypes'): string[] {
+  if (!survey || typeof survey !== 'object') return [];
+  const value = (survey as Record<string, unknown>)[key];
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }

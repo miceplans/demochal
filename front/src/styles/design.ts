@@ -3,6 +3,7 @@ export const colors = {
   primary: theme.colors.semo,
   primaryHover: theme.colors.semoHover,
   primaryDark: theme.colors.semoDark,
+  primaryDeep: theme.colors.semoDeep,
   paleBlue: theme.colors.paleBlue,
   surface: theme.colors.surface,
   white: theme.colors.background,

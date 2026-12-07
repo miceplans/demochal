@@ -1779,16 +1779,24 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [categories]
+                required: [categories, purposes, challengeTypes]
                 properties:
                   categories: { type: array, items: { type: string } }
+                  purposes:
+                    type: array
+                    items: { type: string }
+                    description: 온보딩 설문의 참여 목적(없으면 빈 배열)
+                  challengeTypes:
+                    type: array
+                    items: { type: string }
+                    description: 온보딩 설문의 도전 종류(없으면 빈 배열)
     put:
       tags: [Interests]
       summary: 관심분야 저장
       operationId: saveInterests
       x-impl-status: implemented
       description: |
-        관심분야 화면(`/my/interests`)의 Chip 그룹 토글 + 저장하기.
+        관심분야 화면(`/my/interests`)의 분야·참여 목적·도전 종류 Chip 토글 + 저장하기.
         홈의 AI 추천 챌린지 개인화와 연계.
       parameters:
         - name: x-user-id
@@ -1802,7 +1810,17 @@ paths:
               type: object
               required: [categories]
               properties:
-                categories: { type: array, items: { type: string } }
+                categories: { type: array, minItems: 1, items: { type: string } }
+                purposes:
+                  type: array
+                  minItems: 1
+                  items: { type: string }
+                  description: 보내면 온보딩 설문의 참여 목적을 바꾼다(설문 미완료 사용자는 무시)
+                challengeTypes:
+                  type: array
+                  minItems: 1
+                  items: { type: string }
+                  description: 보내면 온보딩 설문의 도전 종류를 바꾼다(설문 미완료 사용자는 무시)
       responses:
         '200':
           description: 저장된 관심분야
@@ -1812,6 +1830,8 @@ paths:
                 type: object
                 properties:
                   categories: { type: array, items: { type: string } }
+                  purposes: { type: array, items: { type: string } }
+                  challengeTypes: { type: array, items: { type: string } }
   /push/config:
     get:
       tags: [Notifications]

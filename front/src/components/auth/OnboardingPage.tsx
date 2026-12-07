@@ -1,0 +1,824 @@
+'use client';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import styled from '@emotion/styled';
+import { useQueryClient } from '@tanstack/react-query';
+import { ApiError, generated } from '@semochal/api-client';
+import { UserShell, Logo } from '@/components/common/UserShell';
+import { Button, Stack } from '@/components/common/Primitives';
+import { colors as c, mobileFontSize } from '@/styles/design';
+import { textStyle } from '@/styles/typography';
+import { useUserStore } from '@/stores/useUserStore';
+import { invalidateAuth, needsTermsAgreement, useAuth } from '@/features/auth/AuthProvider';
+import { useLoginRedirect } from '@/components/auth/RequireAuth';
+import { celebrateBadgeAcquisition } from '@/lib/confetti';
+import { SURVEY_SECTIONS, SurveyQuestions, SurveyTitle as Title } from './SurveyQuestions';
+
+// Figma 온보딩 페이지(1813:10172): 소개 슬라이드 3장 → 설문 안내 → 활동 선택 → 관심 분야·목적·도전 선택.
+// 화면은 모바일 402×874 프레임 기준이며, 데스크톱은 배경을 전체 폭으로 깔고 같은 폭의 열을 가운데 둔다.
+// 슬라이드 2·3과 설문 안내 배경은 애니메이션 WebP라 최적화(재인코딩) 없이 원본을 그대로 쓴다.
+const ASSET = '/assets/onboarding';
+
+const SLIDES = [
+  { title: ['특별한 챌린지를', '찾아보세요'] },
+  { title: ['나에게 딱 맞는 팀을', '구해보세요'] },
+  { title: ['가장 유력한 챌린지에', '지원하세요'] },
+] as const;
+
+// 아이콘 이미지는 원본에 여백이 있어 Figma와 같은 비율로 확대·이동해 45.6px 칸에 맞춘다.
+const ACTIVITIES = [
+  { label: '초등학생', icon: 'activity-elementary.png', crop: [-20, -20, 140, 140] },
+  { label: '중학생', icon: 'activity-middle.png', crop: [-14.45, -14.44, 128.94, 128.96] },
+  { label: '고등학생', icon: 'activity-high.png', crop: [-31.32, -46, 179.71, 179.71] },
+  { label: '대학생', icon: 'activity-university.png', crop: [-9.17, -9.11, 118.3, 118.3] },
+  { label: '대학원생', icon: 'activity-graduate.png', crop: [-30.66, -40.73, 172.73, 172.73] },
+  { label: '취준생', icon: 'activity-jobseeker.png', crop: [-49.23, -54.83, 208.41, 208.41] },
+  { label: '직장인', icon: 'activity-worker.png', crop: [-38.93, -44.49, 183.33, 183.33] },
+] as const;
+
+// 활동 휠 항목 → 서버 직업(users.occupation) 값. 초·중·고등학생은 '청소년'으로 저장한다.
+const OCCUPATION_BY_ACTIVITY: Record<
+  (typeof ACTIVITIES)[number]['label'],
+  NonNullable<generated.SaveOnboardingSurveyMutationBody['occupation']>
+> = {
+  초등학생: '청소년',
+  중학생: '청소년',
+  고등학생: '청소년',
+  대학생: '대학생',
+  대학원생: '대학원생',
+  취준생: '취업준비생',
+  직장인: '직장인',
+};
+
+// 설문 안내 화면이 활동 선택으로 넘어가기까지의 시간.
+const INTRO_NOTICE_MS = 1800;
+// 활동 휠: 항목 높이 45.6 + 간격 70 = 115.6px, 선택 항목 상단은 휠 위에서 98px(Figma 1808:9752).
+const WHEEL_ITEM = 45.645;
+const WHEEL_PITCH = 115.635;
+const WHEEL_HEIGHT = 276.166;
+const WHEEL_SELECTED_TOP = 98;
+
+const Screen = styled.div<{ $scroll?: boolean }>(({ $scroll }) => ({
+  // 배경은 화면 전체 폭으로 깔고, 콘텐츠만 Figma 모바일 폭(402) 열로 가운데 둔다.
+  position: 'relative',
+  width: '100%',
+  // 온보딩은 PC·모바일 모두 헤더 없이 화면 전체를 쓴다.
+  minHeight: $scroll ? 0 : '100dvh',
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'space-between',
+  overflow: 'hidden',
+  background: c.white,
+}));
+// 배경 빛은 콘텐츠 열(402) 기준 좌표라, 화면 폭과 관계없이 열과 함께 가운데에 놓는다.
+const GlowLayer = styled.span({
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  left: '50%',
+  width: 402,
+  transform: 'translateX(-50%)',
+  pointerEvents: 'none',
+});
+const Glow = styled.span<{ $left: number; $bottom: number }>(({ $left, $bottom }) => ({
+  position: 'absolute',
+  left: $left,
+  bottom: $bottom,
+  width: 291,
+  height: 291,
+  pointerEvents: 'none',
+  '& img': {
+    position: 'absolute',
+    // SVG에 블러 여백이 포함돼 있어 원 크기(291) 기준 사방 83.71%만큼 넓다(Figma 동일).
+    left: '-83.71%',
+    top: '-83.71%',
+    width: '267.42%',
+    height: '267.42%',
+    maxWidth: 'none',
+  },
+}));
+const Content = styled.div<{ $padX: number }>(({ $padX }) => ({
+  position: 'relative',
+  flex: 1,
+  width: '100%',
+  maxWidth: 402,
+  margin: '0 auto',
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'space-between',
+  alignItems: 'stretch',
+  padding: `80px ${$padX}px`,
+  gap: 56,
+}));
+// 슬라이드 카드는 제목과 다음 버튼 사이 남는 높이의 세로 가운데에 둔다(화면 높이가 달라도 가운데 유지).
+const SlideArea = styled.div({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
+});
+const NextButton = styled(Button)({
+  // 화면 좌우 여백(20/40)과 무관하게 Figma처럼 356px 폭으로 가운데 둔다.
+  width: 'min(356px, calc(100vw - 46px))',
+  flexShrink: 0,
+  alignSelf: 'center',
+  height: 53,
+  minHeight: 53,
+  border: 0,
+  borderRadius: 11.676,
+  padding: '0 24px',
+  fontSize: mobileFontSize(16),
+  fontWeight: 600,
+  lineHeight: 1.4,
+  '&:disabled': { cursor: 'not-allowed', opacity: 0.4 },
+});
+
+// ── 소개 슬라이드 ──────────────────────────────────────────────
+const Carousel = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 60,
+  // 세로 스크롤은 브라우저에 맡기고 가로 드래그만 슬라이드 이동에 쓴다.
+  touchAction: 'pan-y',
+  userSelect: 'none',
+  outline: 'none',
+});
+// 뷰포트를 카드 폭과 같게 둬 현재 카드가 항상 화면 정중앙에 온다.
+const Viewport = styled.div({
+  width: 302.972,
+  // 모바일은 Figma처럼 양옆 카드가 화면 끝에 살짝 보이고, 넓은 화면에서는 현재 카드만 가운데 보인다.
+  '@media (min-width: 481px)': { overflow: 'hidden', borderRadius: 27.116 },
+});
+const SLIDE_PITCH = 332.972; // 카드 폭 302.972 + 간격 30
+// 이 거리(px) 이상 끌고 놓으면 옆 카드로 넘어간다.
+const SWIPE_THRESHOLD = 50;
+const Track = styled.div({
+  display: 'flex',
+  gap: 30,
+  cursor: 'grab',
+  transition: 'transform .5s ease-in-out',
+  '&[data-dragging="true"]': { transition: 'none', cursor: 'grabbing' },
+  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+});
+// 3개 점(Figma 1764:11214: 8px 원, 중심 간격 20px). 현재 카드의 점만 브랜드 색으로 채운다.
+const Dots = styled.div({ display: 'flex', gap: 12, height: 8 });
+const Dot = styled.button({
+  width: 8,
+  height: 8,
+  padding: 0,
+  border: 0,
+  borderRadius: '50%',
+  background: c.gray200,
+  cursor: 'pointer',
+  transition: 'background .3s ease',
+  '&[aria-current="true"]': { background: c.primary },
+});
+const Card = styled.div<{ $variant: 0 | 1 | 2 }>(({ $variant }) => ({
+  position: 'relative',
+  flexShrink: 0,
+  width: 302.972,
+  height: 322,
+  borderRadius: 27.116,
+  padding: 27.116,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: $variant === 0 ? 'flex-end' : 'center',
+  overflow: 'hidden',
+  background:
+    $variant === 0
+      ? `linear-gradient(217.76deg, ${c.primary} 2.9%, ${c.primaryDeep} 97.1%)`
+      : $variant === 1
+        ? c.primary
+        : `linear-gradient(101.76deg, ${c.primary} 32.84%, ${c.lightBlue} 129.7%)`,
+}));
+// 첫 카드 도형 묶음(Figma Frame 559). 위 가운데 별 타일(Exclude 1803:9595)만 따로 겹쳐 움직인다.
+const ShapeGrid = styled.div({ position: 'relative', width: 248.74, height: 166.084 });
+// 별 타일: 위로 떠올랐다가 한 바퀴 돌고 제자리로 내려온다(첫 슬라이드가 보이는 동안 반복).
+const StarTile = styled.span({
+  position: 'absolute',
+  left: 84.458,
+  top: 0,
+  width: 79.823,
+  height: 80.725,
+  '& img': { display: 'block', width: '100%', height: '100%' },
+  '&[data-animate="true"]': {
+    animation: 'semo-onboarding-star 2.4s ease-in-out .4s infinite both',
+  },
+  '@keyframes semo-onboarding-star': {
+    '0%': { transform: 'translateY(0) rotate(0deg)' },
+    '20%': { transform: 'translateY(-28px) rotate(0deg)' },
+    '55%': { transform: 'translateY(-28px) rotate(360deg)' },
+    '75%, 100%': { transform: 'translateY(0) rotate(360deg)' },
+  },
+  '@media (prefers-reduced-motion: reduce)': { '&[data-animate="true"]': { animation: 'none' } },
+});
+const TeamArt = styled.div({
+  position: 'relative',
+  width: '100%',
+  aspectRatio: '163 / 100',
+  '& img': {
+    position: 'absolute',
+    top: 0,
+    left: '-26.7%',
+    width: '153.37%',
+    height: '100%',
+    maxWidth: 'none',
+    // Figma보다 1.21배 키워 사람·별표가 카드 폭(여백 제외)을 거의 채우게 한다.
+    transform: 'scale(1.21)',
+  },
+});
+
+function IntroSlides({ onDone }: { onDone: () => void }) {
+  const [index, setIndex] = useState(0);
+  // 드래그 중 손가락/마우스를 따라 움직인 거리(px). null이면 드래그 중이 아니다.
+  const [dragX, setDragX] = useState<number | null>(null);
+  const dragStart = useRef<{ id: number; x: number } | null>(null);
+  const last = SLIDES.length - 1;
+  const go = (next: number) => {
+    if (next < 0) return;
+    if (next > last) onDone();
+    else setIndex(next);
+  };
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragStart.current = { id: e.pointerId, x: e.clientX };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragX(0);
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start || start.id !== e.pointerId) return;
+    let dx = e.clientX - start.x;
+    // 첫/마지막 카드 바깥으로는 덜 끌려가게(고무줄 효과) 한다.
+    if ((index === 0 && dx > 0) || (index === last && dx < 0)) dx /= 3;
+    setDragX(dx);
+  };
+  const endDrag = (e: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start || start.id !== e.pointerId) return;
+    const dx = e.clientX - start.x;
+    dragStart.current = null;
+    setDragX(null);
+    if (dx <= -SWIPE_THRESHOLD && index < last) setIndex(index + 1);
+    else if (dx >= SWIPE_THRESHOLD && index > 0) setIndex(index - 1);
+  };
+  const cancelDrag = () => {
+    dragStart.current = null;
+    setDragX(null);
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowRight' && index < last) setIndex(index + 1);
+    else if (e.key === 'ArrowLeft' && index > 0) setIndex(index - 1);
+  };
+  const slide = SLIDES[index] ?? SLIDES[0];
+  return (
+    <Screen>
+      <GlowLayer aria-hidden>
+        <Glow $left={199} $bottom={-107}>
+          <Image src={`${ASSET}/glow.svg`} alt="" width={778} height={778} unoptimized />
+        </Glow>
+        <Glow $left={-81} $bottom={-81}>
+          <Image src={`${ASSET}/glow.svg`} alt="" width={778} height={778} unoptimized />
+        </Glow>
+      </GlowLayer>
+      <Content $padX={20}>
+        <Title aria-live="polite">
+          {slide.title.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </Title>
+        <SlideArea>
+          <Carousel
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="세모챌 소개"
+            tabIndex={0}
+            onKeyDown={onKeyDown}
+          >
+            <Viewport
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={cancelDrag}
+            >
+              <Track
+                data-dragging={dragX !== null}
+                style={{ transform: `translateX(${-SLIDE_PITCH * index + (dragX ?? 0)}px)` }}
+              >
+                <Card $variant={0} aria-hidden={index !== 0}>
+                  <ShapeGrid>
+                    <Image
+                      src={`${ASSET}/slide-challenge-shapes.svg`}
+                      alt=""
+                      draggable={false}
+                      width={249}
+                      height={166}
+                      unoptimized
+                    />
+                    <StarTile data-animate={index === 0}>
+                      <Image
+                        src={`${ASSET}/slide-challenge-star.svg`}
+                        alt=""
+                        draggable={false}
+                        width={80}
+                        height={81}
+                        unoptimized
+                      />
+                    </StarTile>
+                  </ShapeGrid>
+                </Card>
+                <Card $variant={1} aria-hidden={index !== 1}>
+                  <TeamArt>
+                    <Image
+                      src={`${ASSET}/people-asterisk.webp`}
+                      alt=""
+                      draggable={false}
+                      width={640}
+                      height={256}
+                      unoptimized
+                    />
+                  </TeamArt>
+                </Card>
+                <Card $variant={2} aria-hidden={index !== 2}>
+                  <Image
+                    src={`${ASSET}/paper-writing.webp`}
+                    alt=""
+                    draggable={false}
+                    width={268}
+                    height={268}
+                    unoptimized
+                    style={{ objectFit: 'cover' }}
+                  />
+                </Card>
+              </Track>
+            </Viewport>
+            <Dots>
+              {SLIDES.map((_, i) => (
+                <Dot
+                  key={i}
+                  type="button"
+                  aria-label={`${i + 1}번째 소개`}
+                  aria-current={i === index}
+                  onClick={() => setIndex(i)}
+                />
+              ))}
+            </Dots>
+          </Carousel>
+        </SlideArea>
+        <NextButton type="button" onClick={() => go(index + 1)}>
+          다음
+        </NextButton>
+      </Content>
+    </Screen>
+  );
+}
+
+// ── 설문 안내 ─────────────────────────────────────────────────
+const NoticeBackground = styled.span({
+  position: 'absolute',
+  left: '50%',
+  // 도형 고리가 문구를 가리지 않도록 Figma(402×714.67)보다 2.1배 키우고, 고리 중심을 문구 중심에 맞춘다.
+  top: 'calc(50% - 50px)',
+  width: 844.2,
+  height: 1500.8,
+  transform: 'translate(-50%, -50%)',
+  pointerEvents: 'none',
+  '& img': { width: '100%', height: '100%', objectFit: 'cover' },
+});
+const NoticeGlow = styled.span({
+  position: 'absolute',
+  left: 'calc(50% - 158px)',
+  top: 'calc(50% - 151px)',
+  width: 291,
+  height: 212,
+  pointerEvents: 'none',
+  '& img': {
+    position: 'absolute',
+    left: '-83.71%',
+    top: '-114.9%',
+    width: '267.42%',
+    height: '329.8%',
+    maxWidth: 'none',
+  },
+});
+// Figma 1762:10072: 266px 폭 블록이 가로 가운데, 상단이 화면 중앙보다 79px 위(874 기준 358).
+const NoticeText = styled.p({
+  position: 'absolute',
+  left: '50%',
+  top: 'calc(50% - 79px)',
+  transform: 'translateX(-50%)',
+  margin: 0,
+  whiteSpace: 'nowrap',
+  ...textStyle.mHeroHeading,
+  color: c.gray900,
+  '& span': { display: 'block' },
+});
+
+function SurveyNotice({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, INTRO_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [onDone]);
+  return (
+    <Screen>
+      <NoticeGlow aria-hidden>
+        <Image src={`${ASSET}/intro-glow.svg`} alt="" width={778} height={699} unoptimized />
+      </NoticeGlow>
+      <NoticeBackground aria-hidden>
+        <Image
+          src={`${ASSET}/survey-shapes.webp`}
+          alt=""
+          width={360}
+          height={640}
+          unoptimized
+          loading="eager"
+        />
+      </NoticeBackground>
+      <NoticeText role="status">
+        <span>간단한 설문으로 더더욱 쉽게</span>
+        <span>챌린지를 찾을 수 있어요!</span>
+      </NoticeText>
+    </Screen>
+  );
+}
+
+// ── 활동 선택 휠 ───────────────────────────────────────────────
+const Wheel = styled.div({
+  position: 'relative',
+  alignSelf: 'center',
+  width: 266,
+  height: WHEEL_HEIGHT,
+});
+const WheelList = styled.div({
+  height: '100%',
+  overflowY: 'auto',
+  scrollSnapType: 'y mandatory',
+  scrollbarWidth: 'none',
+  paddingTop: WHEEL_SELECTED_TOP,
+  paddingBottom: WHEEL_HEIGHT - WHEEL_SELECTED_TOP - WHEEL_ITEM,
+  scrollPaddingTop: WHEEL_SELECTED_TOP,
+  outline: 'none',
+  '&::-webkit-scrollbar': { display: 'none' },
+  '&:focus-visible': { boxShadow: `inset 0 0 0 2px ${c.lightBlue}`, borderRadius: 12 },
+});
+const WheelItem = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 33.473,
+  height: WHEEL_ITEM,
+  marginLeft: 35,
+  marginBottom: WHEEL_PITCH - WHEEL_ITEM,
+  scrollSnapAlign: 'start',
+  cursor: 'pointer',
+  fontFamily: textStyle.h1.fontFamily,
+  fontSize: mobileFontSize(36.516),
+  fontWeight: 600,
+  lineHeight: 'normal',
+  color: c.gray900,
+  whiteSpace: 'nowrap',
+  '&:last-of-type': { marginBottom: 0 },
+});
+const WheelIcon = styled.span({
+  position: 'relative',
+  flexShrink: 0,
+  width: WHEEL_ITEM,
+  height: WHEEL_ITEM,
+  overflow: 'hidden',
+  '& img': { position: 'absolute', maxWidth: 'none' },
+});
+const WheelFade = styled.span({
+  position: 'absolute',
+  left: 9,
+  top: -5.417,
+  width: 247.304,
+  height: 288,
+  pointerEvents: 'none',
+  background: `linear-gradient(to bottom, ${c.white} 0%, transparent 47.115%, ${c.white} 88.462%)`,
+});
+
+function ActivityWheel({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const selectedIndex = Math.max(
+    0,
+    ACTIVITIES.findIndex((a) => a.label === value),
+  );
+  const scrollTo = (index: number, behavior: ScrollBehavior = 'smooth') => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    listRef.current?.scrollTo?.({
+      top: index * WHEEL_PITCH,
+      behavior: reduced ? 'auto' : behavior,
+    });
+  };
+  const select = (index: number) => {
+    const next = ACTIVITIES[Math.min(ACTIVITIES.length - 1, Math.max(0, index))];
+    if (next && next.label !== value) onChange(next.label);
+  };
+  // 처음 그릴 때 저장된 선택 항목이 가운데 오도록 맞춘다(뒤로 가기로 돌아온 경우 포함).
+  useEffect(() => {
+    scrollTo(selectedIndex, 'auto');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onScroll = () => {
+    const el = listRef.current;
+    if (!el) return;
+    select(Math.round(el.scrollTop / WHEEL_PITCH));
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    const delta = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    const next = Math.min(ACTIVITIES.length - 1, Math.max(0, selectedIndex + delta));
+    select(next);
+    scrollTo(next);
+  };
+  return (
+    <Wheel>
+      <WheelList
+        ref={listRef}
+        role="listbox"
+        aria-label="현재 활동"
+        aria-activedescendant={`onboarding-activity-${selectedIndex}`}
+        tabIndex={0}
+        onScroll={onScroll}
+        onKeyDown={onKeyDown}
+      >
+        {ACTIVITIES.map((activity, i) => {
+          const [left, top, width, height] = activity.crop;
+          return (
+            <WheelItem
+              key={activity.label}
+              id={`onboarding-activity-${i}`}
+              role="option"
+              aria-selected={i === selectedIndex}
+              onClick={() => {
+                select(i);
+                scrollTo(i);
+              }}
+            >
+              <WheelIcon aria-hidden>
+                <Image
+                  src={`${ASSET}/${activity.icon}`}
+                  alt=""
+                  width={96}
+                  height={96}
+                  sizes="96px"
+                  style={{
+                    left: `${left}%`,
+                    top: `${top}%`,
+                    width: `${width}%`,
+                    height: `${height}%`,
+                  }}
+                />
+              </WheelIcon>
+              {activity.label}
+            </WheelItem>
+          );
+        })}
+      </WheelList>
+      <WheelFade aria-hidden />
+    </Wheel>
+  );
+}
+
+// ── 관심 분야·목적·도전 선택 ───────────────────────────────────
+// 활동 휠처럼 화면 위·아래 가장자리로 갈수록 흐려지게 덮는다. 모두 답하면 걷어내 전부 또렷하게 보인다.
+const EdgeFade = styled.div<{ $edge: 'top' | 'bottom' }>(({ $edge }) => ({
+  position: 'fixed',
+  left: 0,
+  right: 0,
+  [$edge]: 0,
+  height: $edge === 'top' ? '28dvh' : '38dvh',
+  pointerEvents: 'none',
+  zIndex: 10,
+  background: `linear-gradient(to ${$edge === 'top' ? 'bottom' : 'top'}, ${c.white} ${
+    $edge === 'top' ? '20%' : '45%'
+  }, transparent)`,
+  transition: 'opacity .4s ease',
+  '&[data-hidden="true"]': { opacity: 0 },
+  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+}));
+// 다음 버튼은 화면 하단(다른 온보딩 화면과 같은 높이, 아래 80px)에 고정해 흐림 위에 둔다.
+const BottomBar = styled.div({
+  position: 'fixed',
+  left: 0,
+  right: 0,
+  bottom: 80,
+  zIndex: 11,
+  display: 'flex',
+  justifyContent: 'center',
+  pointerEvents: 'none',
+  '& > button': { pointerEvents: 'auto' },
+});
+// 첫·마지막 섹션도 화면 가운데까지 올 수 있게 위아래 여백을 둔다.
+const SurveyScroll = styled.div({
+  width: '100%',
+  maxWidth: 402,
+  margin: '0 auto',
+  padding: 'calc(50dvh - 160px) 40px calc(50dvh + 40px)',
+});
+
+// 한 섹션에 답하고 이 시간(ms) 동안 더 고르지 않으면 다음 섹션으로 넘어간다(복수 선택 여유).
+const SECTION_ADVANCE_MS = 700;
+
+function InterestsSurvey({
+  pending,
+  onSubmit,
+}: {
+  pending: boolean;
+  onSubmit: (data: { interests: string[]; purposes: string[]; challengeTypes: string[] }) => void;
+}) {
+  const survey = useUserStore((s) => s.survey);
+  const setSurvey = useUserStore((s) => s.setSurvey);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const advanceTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
+
+  // 이전 버전 선택지(예: 'IT/SW')가 로컬에 남아 있어도 현재 화면의 선택지만 보여주고 저장한다.
+  const picked = (key: string, options: readonly string[]) =>
+    (survey[key] ?? EMPTY).filter((x) => options.includes(x));
+  const selections = SURVEY_SECTIONS.map((s) => picked(s.key, s.options));
+  const complete = selections.every((x) => x.length > 0);
+  const toggle = (index: number, value: string) => {
+    const section = SURVEY_SECTIONS[index];
+    if (!section) return;
+    const current = picked(section.key, section.options);
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    setSurvey(section.key, next);
+    window.clearTimeout(advanceTimer.current);
+    // 한 섹션에 답하면 잠시 뒤(복수 선택 여유) 다음 섹션을 화면 가운데로 올린다.
+    const target = sectionRefs.current[index + 1];
+    if (next.length === 0 || !target) return;
+    advanceTimer.current = window.setTimeout(() => {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    }, SECTION_ADVANCE_MS);
+  };
+  return (
+    <UserShell compact navigation={false} footer={false} hideMobileHeader hideHeader>
+      <Screen $scroll>
+        <SurveyScroll>
+          <SurveyQuestions
+            selections={selections}
+            onToggle={toggle}
+            sectionRef={(i, el) => {
+              sectionRefs.current[i] = el;
+            }}
+          />
+        </SurveyScroll>
+        <EdgeFade $edge="top" data-hidden={complete} aria-hidden />
+        <EdgeFade $edge="bottom" data-hidden={complete} aria-hidden />
+        <BottomBar>
+          <NextButton
+            type="button"
+            disabled={!complete || pending}
+            onClick={() =>
+              onSubmit({
+                interests: selections[0] ?? [],
+                purposes: selections[1] ?? [],
+                challengeTypes: selections[2] ?? [],
+              })
+            }
+          >
+            다음
+          </NextButton>
+        </BottomBar>
+      </Screen>
+    </UserShell>
+  );
+}
+
+const steps = ['activity', 'interests'] as const;
+const EMPTY: readonly string[] = [];
+
+export function OnboardingPage({ step }: { step: string }) {
+  const router = useRouter();
+  const survey = useUserStore((s) => s.survey);
+  const setSurvey = useUserStore((s) => s.setSurvey);
+  const queryClient = useQueryClient();
+  // 설문은 첫 가입/로그인 사용자만 진행한다. 서버의 onboardingSurvey(null = 미완료)가 유일한 기준이다.
+  // 다른 탭에서 계정이 바뀌었을 수 있으므로 캐시된 /auth/me를 믿지 않고 진입할 때 새로 조회한 결과로만 판단한다.
+  const auth = useAuth();
+  // 설문 경로는 로그인 후 돌아올 곳(next)으로 쓰지 않는다(sanitizeNextPath가 막는 경로).
+  const redirectToLogin = useLoginRedirect({ withNext: false });
+  const { refetch: refetchAuth } = auth;
+  const [refetchedOnMount, setRefetchedOnMount] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void refetchAuth().finally(() => {
+      if (active) setRefetchedOnMount(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [refetchAuth]);
+  const authChecked = refetchedOnMount && !auth.isFetching;
+  const unauthenticated = auth.status === 'unauthenticated';
+  const alreadySurveyed =
+    authChecked && auth.user !== undefined && auth.user.onboardingSurvey !== null;
+  // 필수 약관 동의가 설문보다 먼저다.
+  const needsAgreement = authChecked && needsTermsAgreement(auth.user);
+  // 실패하면 전역 MutationCache가 에러 토스트를 띄우고, 로컬 완료 처리하지 않아 다시 시도할 수 있다.
+  const saveSurvey = generated.useSaveOnboardingSurvey({
+    mutation: {
+      meta: { handledErrorStatuses: [409] },
+      onSuccess: () => {
+        void invalidateAuth(queryClient);
+        celebrateBadgeAcquisition();
+        router.replace('/');
+      },
+      onError: (error) => {
+        // 409: 다른 탭/기기에서 이미 설문을 완료했다.
+        if (error instanceof ApiError && error.status === 409) {
+          void invalidateAuth(queryClient);
+          router.replace('/');
+        }
+      },
+    },
+  });
+
+  useEffect(() => {
+    if (!authChecked) return;
+    if (unauthenticated) redirectToLogin('guard');
+    else if (needsAgreement) router.replace('/onboarding/agreements');
+    else if (alreadySurveyed) router.replace('/');
+  }, [authChecked, unauthenticated, needsAgreement, alreadySurveyed, router, redirectToLogin]);
+
+  // 이미 활동을 고른 적이 있으면(관심 분야 화면에서 뒤로 온 경우) 소개를 다시 보여주지 않는다.
+  const [phase, setPhase] = useState<'slides' | 'notice' | 'activity'>(() =>
+    survey.activity?.length ? 'activity' : 'slides',
+  );
+  const activity = survey.activity?.[0] ?? '';
+  const ready = !(!authChecked || unauthenticated || needsAgreement || alreadySurveyed);
+  // 휠은 항상 한 항목이 가운데 놓이므로 선택 전에도 첫 항목을 선택값으로 둔다.
+  useEffect(() => {
+    if (ready && step === 'activity' && phase === 'activity' && !activity) {
+      setSurvey('activity', [ACTIVITIES[0].label]);
+    }
+  }, [ready, step, phase, activity, setSurvey]);
+
+  if (!ready) return null;
+  if (auth.status === 'error') {
+    // 네트워크/서버 오류는 로그인 만료가 아니므로 설문 화면에 머물며 다시 확인할 수 있게 한다.
+    // (오류 토스트는 전역 QueryCache가 띄운다.)
+    return (
+      <UserShell compact navigation={false} footer={false} hideMobileHeader hideHeader>
+        <Screen>
+          <Content $padX={20}>
+            <Stack gap={16} style={{ alignItems: 'flex-start' }}>
+              <Logo dot />
+              <p style={{ ...textStyle.body, color: c.gray700 }}>
+                로그인 정보를 확인하지 못했어요. 잠시 후 다시 시도해주세요.
+              </p>
+              <Button onClick={() => void auth.refetch()}>다시 시도</Button>
+            </Stack>
+          </Content>
+        </Screen>
+      </UserShell>
+    );
+  }
+
+  if (step === steps[0]) {
+    return (
+      <UserShell compact navigation={false} footer={false} hideMobileHeader hideHeader>
+        {phase === 'slides' ? (
+          <IntroSlides onDone={() => setPhase('notice')} />
+        ) : phase === 'notice' ? (
+          <SurveyNotice onDone={() => setPhase('activity')} />
+        ) : (
+          <Screen>
+            <Content $padX={40}>
+              <Title>
+                <span>지금 어떤 활동을 하고</span>
+                <span>계신가요?</span>
+              </Title>
+              <ActivityWheel value={activity} onChange={(x) => setSurvey('activity', [x])} />
+              <NextButton
+                type="button"
+                disabled={!activity}
+                onClick={() => router.push(`/onboarding/${steps[1]}`)}
+              >
+                다음
+              </NextButton>
+            </Content>
+          </Screen>
+        )}
+      </UserShell>
+    );
+  }
+
+  return (
+    <InterestsSurvey
+      pending={saveSurvey.isPending}
+      onSubmit={(data) => {
+        const activity = survey.activity?.[0];
+        const occupation = ACTIVITIES.find((x) => x.label === activity)?.label;
+        saveSurvey.mutate({
+          data: { ...data, ...(occupation && { occupation: OCCUPATION_BY_ACTIVITY[occupation] }) },
+        });
+      }}
+    />
+  );
+}

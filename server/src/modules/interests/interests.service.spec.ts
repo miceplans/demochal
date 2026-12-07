@@ -8,6 +8,8 @@ function updateSpy() {
   return { db, set };
 }
 
+const EMPTY = { categories: [], purposes: [], challengeTypes: [] };
+
 describe('InterestsService', () => {
   function selectDb(rows: unknown[]) {
     const limit = vi.fn().mockResolvedValue(rows);
@@ -22,7 +24,11 @@ describe('InterestsService', () => {
     const db = selectDb([{ interests: ['디자인'], onboardingSurvey: null }]);
     const service = new InterestsService(db);
 
-    await expect(service.getInterests('user-1')).resolves.toEqual({ categories: ['디자인'] });
+    await expect(service.getInterests('user-1')).resolves.toEqual({
+      categories: ['디자인'],
+      purposes: [],
+      challengeTypes: [],
+    });
   });
 
   it('getInterests falls back to the onboarding survey picks when nothing was saved yet', async () => {
@@ -31,6 +37,8 @@ describe('InterestsService', () => {
 
     await expect(service.getInterests('user-1')).resolves.toEqual({
       categories: ['IT/SW', '취업'],
+      purposes: [],
+      challengeTypes: [],
     });
   });
 
@@ -42,20 +50,22 @@ describe('InterestsService', () => {
 
     await expect(service.getInterests('user-1')).resolves.toEqual({
       categories: ['디자인', '마케팅', 'IT/SW'],
+      purposes: [],
+      challengeTypes: [],
     });
   });
 
   it('getInterests returns an empty list when the survey is missing or has no picks', async () => {
     const service = new InterestsService(selectDb([]));
-    await expect(service.getInterests('missing')).resolves.toEqual({ categories: [] });
+    await expect(service.getInterests('missing')).resolves.toEqual(EMPTY);
 
     const noSurvey = new InterestsService(selectDb([{ interests: [], onboardingSurvey: null }]));
-    await expect(noSurvey.getInterests('user-1')).resolves.toEqual({ categories: [] });
+    await expect(noSurvey.getInterests('user-1')).resolves.toEqual(EMPTY);
 
     const emptySurvey = new InterestsService(
       selectDb([{ interests: [], onboardingSurvey: { interests: [] } }]),
     );
-    await expect(emptySurvey.getInterests('user-1')).resolves.toEqual({ categories: [] });
+    await expect(emptySurvey.getInterests('user-1')).resolves.toEqual(EMPTY);
   });
 
   it('saveInterests stores categories and echoes them back', async () => {
@@ -66,6 +76,45 @@ describe('InterestsService', () => {
 
     expect(set).toHaveBeenCalledWith({ interests: ['개발', '디자인'] });
     expect(result).toEqual({ categories: ['개발', '디자인'] });
+  });
+
+  it('getInterests returns the onboarding purposes and challenge types', async () => {
+    const db = selectDb([
+      {
+        interests: [],
+        onboardingSurvey: {
+          interests: ['IT'],
+          purposes: ['상금이 목적이에요', 3],
+          challengeTypes: ['공모전'],
+        },
+      },
+    ]);
+    await expect(new InterestsService(db).getInterests('user-1')).resolves.toEqual({
+      categories: ['IT'],
+      purposes: ['상금이 목적이에요'],
+      challengeTypes: ['공모전'],
+    });
+  });
+
+  it('saveInterests patches the onboarding survey only when purposes or challenge types are sent', async () => {
+    const { db, set } = updateSpy();
+    const service = new InterestsService(db);
+
+    const result = await service.saveInterests('user-1', {
+      categories: ['IT'],
+      purposes: ['상금이 목적이에요'],
+      challengeTypes: ['공모전', '채용'],
+    });
+
+    const patch = set.mock.calls[0]?.[0];
+    expect(patch.interests).toEqual(['IT']);
+    // 설문 jsonb는 SQL로 병합한다(설문 미완료 사용자는 null 유지).
+    expect(patch.onboardingSurvey).toBeDefined();
+    expect(result).toEqual({
+      categories: ['IT'],
+      purposes: ['상금이 목적이에요'],
+      challengeTypes: ['공모전', '채용'],
+    });
   });
 
   it('saveNotificationSettings flattens { enabled } wrappers to booleans', async () => {

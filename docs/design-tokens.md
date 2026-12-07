@@ -126,5 +126,6 @@ Figma 추출 이후 컴포넌트 구현 과정에서 필요해진 값으로, 위
 | 관리자 카드 호버 그림자                        | `--shadow-card-hover`        | `theme.shadow.cardHover`        | `0 12px 28px rgb(27 33 44 / 18%)` |
 | 브랜드 블루 눌림/어두운 변형                   | `--color-semo-dark`          | `theme.colors.semoDark`         | `#0056c2`                         |
 | 브랜드 블루 버튼 호버                          | `--color-semo-hover`         | `theme.colors.semoHover`        | `#005ee0`                         |
+| 온보딩 일러스트 카드 그라디언트 끝색           | `--color-semo-deep`          | `theme.colors.semoDeep`         | `#004399`                         |
 | 아주 옅은 파랑 배경(아바타 등)                 | `--color-pale-blue`          | `theme.colors.paleBlue`         | `#eaf3ff`                         |
 | 옅은 회색 면(업로더·입력 배경)                 | `--color-surface`            | `theme.colors.surface`          | `#f8f8f8`                         |
