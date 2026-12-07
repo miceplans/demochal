@@ -299,7 +299,7 @@ function IntroSlides({ onDone }: { onDone: () => void }) {
                 <Card $variant={0} aria-hidden={index !== 0}>
                   <ShapeGrid>
                     <Image
-                      src={`${ASSET}/slide-challenge.svg`}
+                      src={`${ASSET}/slide-challenge-shapes.svg`}
                       alt=""
                       draggable={false}
                       width={249}
