@@ -1,5 +1,5 @@
 import type { generated } from '@semochal/api-client';
-import { categories } from '@/data/user-design';
+import { categories, regionGroups, roles } from '@/data/user-design';
 
 // 탐색 목록 조회 파라미터. 서버 선조회(app/explore/page.tsx)와 ExplorePage가 같은 함수로 만들어
 // 쿼리 키가 일치해야 서버에서 채운 첫 화면을 클라이언트가 그대로 이어 쓴다('use client' 모듈 밖에 둔다).
@@ -64,4 +64,28 @@ export function initialExploreChallengeParams(initialCategory?: string) {
     includeClosed: false,
     sort: DEFAULT_EXPLORE_SORT,
   });
+}
+
+/** `/teams?role=` 진입 값 중 실제 역할만 초기 선택으로 받는다. */
+export function initialTeamRoles(initialRole?: string): string[] {
+  return initialRole && roles.includes(initialRole) ? [initialRole] : [];
+}
+
+// 팀 탐색 목록 조회 파라미터. 서버 선조회(app/teams/page.tsx)와 ExplorePage가 같은 함수로 만들어 쿼리 키를 맞춘다.
+export function exploreTeamParams(filters: {
+  challengeId: string;
+  roles: string[];
+  regionLabels: string[];
+  query: string;
+}): NonNullable<Parameters<typeof generated.listTeams>[0]> {
+  return {
+    challengeId: filters.challengeId || undefined,
+    role: filters.roles.join(',') || undefined,
+    region:
+      regionGroups
+        .filter((group) => filters.regionLabels.includes(group.label))
+        .flatMap((group) => group.members)
+        .join(',') || undefined,
+    q: filters.query || undefined,
+  };
 }

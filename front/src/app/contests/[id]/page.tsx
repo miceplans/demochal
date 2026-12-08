@@ -1,16 +1,16 @@
 import { generated } from '@semochal/api-client';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { ContestDetailPage } from '@/components/contests/ContestDetailPage';
 import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { JsonLd } from '@/lib/JsonLd';
-import { htmlToSingleLine } from '@/lib/plain-text';
 import { pageMetadata } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
-import { loadPublishedChallenge } from './load-challenge';
+import { loadChallenge } from './load-challenge';
 import { contestMetaDescription } from './meta-description';
 
-type Challenge = NonNullable<Awaited<ReturnType<typeof loadPublishedChallenge>>>;
+type Challenge = NonNullable<Awaited<ReturnType<typeof loadChallenge>>['challenge']>;
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -18,7 +18,8 @@ const ORIGIN = SITE_ORIGIN || DEFAULT_SITE_ORIGIN;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const challenge = await loadPublishedChallenge(id);
+  const { challenge, missing } = await loadChallenge(id);
+  if (missing) notFound();
   if (!challenge) return { robots: { index: false, follow: false } };
   const description = contestMetaDescription(challenge);
   const base = pageMetadata({
@@ -33,6 +34,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ...base.openGraph,
       type: 'article',
       images: challenge.posterUrl ? [{ url: challenge.posterUrl }] : base.openGraph?.images,
+    },
+    // 공유 카드 이미지가 og:image(포스터)와 어긋나지 않게 twitter:image도 포스터로 맞춘다.
+    twitter: {
+      ...base.twitter,
+      images: challenge.posterUrl ? [challenge.posterUrl] : base.twitter?.images,
     },
   };
 }
@@ -59,7 +65,9 @@ async function loadDetailQueries(id: string, challenge: Challenge | null) {
 
 export default async function Page({ params }: Props) {
   const { id } = await params;
-  const challenge = await loadPublishedChallenge(id);
+  const { challenge, missing } = await loadChallenge(id);
+  // 없는 공모전은 200 + noindex(soft 404)가 아니라 404로 응답한다.
+  if (missing) notFound();
   const { state, renderedAt } = await loadDetailQueries(id, challenge);
   return (
     <HydrationBoundary state={state}>
@@ -81,36 +89,10 @@ export default async function Page({ params }: Props) {
           }}
         />
       )}
-      {challenge?.eventStartDate && (
-        <JsonLd
-          data={{
-            '@context': 'https://schema.org',
-            '@type': 'Event',
-            name: challenge.title,
-            description: htmlToSingleLine(challenge.summary ?? challenge.description ?? '').slice(
-              0,
-              300,
-            ),
-            url: `${ORIGIN}/contests/${id}`,
-            image: challenge.posterUrl ?? undefined,
-            // 행사 일정이 없으면 접수 기간으로 대체하지 않고 Event 마크업을 생략한다. 온/오프라인 구분 필드가 없어 개최 방식·장소도 쓰지 않는다.
-            startDate: challenge.eventStartDate,
-            endDate: challenge.eventEndDate ?? undefined,
-            eventStatus: 'https://schema.org/EventScheduled',
-            organizer: challenge.organizer
-              ? { '@type': 'Organization', name: challenge.organizer }
-              : undefined,
-            offers: {
-              '@type': 'Offer',
-              url: `${ORIGIN}/contests/${id}`,
-              price: challenge.price ?? 0,
-              priceCurrency: 'KRW',
-              availability: 'https://schema.org/InStock',
-              validThrough: challenge.endDate,
-            },
-          }}
-        />
-      )}
+      {/* Event 구조화 데이터는 넣지 않는다 — Google 이벤트 리치 결과의 필수 속성 location(장소 또는 온라인 여부)을
+          담을 필드가 공고에 없어, 넣으면 Search Console에 오류로만 잡힌다.
+          TODO: 공고에 개최 방식·장소 필드가 생기면 Event 마크업을 다시 넣는다.
+          https://developers.google.com/search/docs/appearance/structured-data/event#structured-data-type-definitions */}
       <ContestDetailPage challengeId={id} renderedAt={renderedAt} />
     </HydrationBoundary>
   );

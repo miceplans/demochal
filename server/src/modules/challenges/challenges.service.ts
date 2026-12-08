@@ -738,7 +738,7 @@ export class ChallengesService {
 
     const [updated] = await this.db
       .update(challenges)
-      .set(patch)
+      .set({ ...patch, updatedAt: new Date() })
       .where(eq(challenges.id, id))
       .returning();
     return updated;
@@ -773,6 +773,7 @@ export class ChallengesService {
       .update(challenges)
       .set({
         status: dto.status,
+        updatedAt: new Date(),
         ...(dto.status === 'published' ? { publishedAt: new Date() } : {}),
       })
       .where(eq(challenges.id, id))

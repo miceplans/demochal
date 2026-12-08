@@ -193,7 +193,9 @@ describe('AdminService — publishChallenge', () => {
       id: 'c1',
       status: 'published',
     });
-    expect(setCalls[0]).toEqual([{ status: 'published', publishedAt: expect.any(Date) }]);
+    expect(setCalls[0]).toEqual([
+      { status: 'published', publishedAt: expect.any(Date), updatedAt: expect.any(Date) },
+    ]);
   });
 
   it('refuses a non-draft challenge with 409', async () => {
@@ -225,7 +227,7 @@ describe('AdminService — rejectChallenge / rejectTeam', () => {
       id: 'c1',
       status: 'rejected',
     });
-    expect(setCalls[0]).toEqual([{ status: 'rejected' }]);
+    expect(setCalls[0]).toEqual([{ status: 'rejected', updatedAt: expect.any(Date) }]);
     expect(notifications.create).toHaveBeenCalledWith(
       'u1',
       'content.rejected',

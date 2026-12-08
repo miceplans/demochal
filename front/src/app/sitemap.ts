@@ -17,7 +17,7 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 500;
 
 // 공개(published) 콘테스트만 /contests/{id}로 열거한다. draft는 목록 API가, closed는 includeClosed=false가 거른다.
-// lastModified는 API가 내려주는 createdAt(콘테스트에 updatedAt 컬럼이 없음)이며 빌드 시각을 쓰지 않는다(#354).
+// lastModified는 공고 내용·상태가 마지막으로 바뀐 updatedAt(없으면 createdAt)이며 빌드 시각을 쓰지 않는다(#354).
 async function contestEntries(limit: number): Promise<MetadataRoute.Sitemap> {
   if (!configureServerApi()) return [];
   const entries: MetadataRoute.Sitemap = [];
@@ -30,9 +30,10 @@ async function contestEntries(limit: number): Promise<MetadataRoute.Sitemap> {
     });
     for (const challenge of data.items ?? []) {
       if (challenge.status !== 'published') continue;
+      const modifiedAt = challenge.updatedAt ?? challenge.createdAt;
       entries.push({
         url: `${ORIGIN}/contests/${challenge.id}`,
-        lastModified: challenge.createdAt ? new Date(challenge.createdAt) : undefined,
+        lastModified: modifiedAt ? new Date(modifiedAt) : undefined,
         changeFrequency: 'daily',
         priority: 0.8,
       });

@@ -40,8 +40,10 @@ import {
   EXPLORE_PAGE_SIZE,
   EXPLORE_SORTS,
   exploreChallengeParams,
+  exploreTeamParams,
   initialExploreCategories,
   initialExploreSort,
+  initialTeamRoles,
   PRIZE_MAX,
   PRIZE_MIN,
 } from './explore-queries';
@@ -91,9 +93,7 @@ export function ExplorePage({
   const [organizers, setOrganizers] = useState<string[]>([]);
   const [prize, setPrize] = useState<[number, number]>([PRIZE_MIN, PRIZE_MAX]);
   const [challengeId, setChallengeId] = useState('');
-  const [teamRoles, setTeamRoles] = useState<string[]>(
-    initialRole && roles.includes(initialRole) ? [initialRole] : [],
-  );
+  const [teamRoles, setTeamRoles] = useState<string[]>(() => initialTeamRoles(initialRole));
   const [regionLabels, setRegionLabels] = useState<string[]>([]);
   const [sort, setSort] = useState(() => initialExploreSort(initialSort));
   const [pageState, setPageState] = useState({ key: '', page: 1 });
@@ -137,16 +137,7 @@ export function ExplorePage({
   );
   const challengeOptions = challengesQuery.data?.data.items ?? [];
   const teamsQuery = generated.useListTeams(
-    {
-      challengeId: challengeId || undefined,
-      role: teamRoles.join(',') || undefined,
-      region:
-        regionGroups
-          .filter((group) => regionLabels.includes(group.label))
-          .flatMap((group) => group.members)
-          .join(',') || undefined,
-      q: query || undefined,
-    },
+    exploreTeamParams({ challengeId, roles: teamRoles, regionLabels, query }),
     { query: { enabled: teamMode } },
   );
   const teamCards = (teamsQuery.data?.data ?? []).map(toTeamCard);

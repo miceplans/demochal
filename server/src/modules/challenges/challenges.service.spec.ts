@@ -701,8 +701,12 @@ describe('ChallengesService.create', () => {
     await run('draft', 'published');
     await run('published', 'closed');
 
-    expect(setCalls[0]).toEqual({ status: 'published', publishedAt: expect.any(Date) });
-    expect(setCalls[1]).toEqual({ status: 'closed' });
+    expect(setCalls[0]).toEqual({
+      status: 'published',
+      publishedAt: expect.any(Date),
+      updatedAt: expect.any(Date),
+    });
+    expect(setCalls[1]).toEqual({ status: 'closed', updatedAt: expect.any(Date) });
   });
 
   it('persists recruitUrl for external recruitMethod and clears any url provided for seMOchall', async () => {
@@ -821,7 +825,7 @@ describe('ChallengesService.update', () => {
     const { service, set } = createUpdateService([current]);
     const result = await service.update('ch-1', { title: 'new', category: null }, owner);
     expect(result).toEqual({ id: 'ch-1', title: 'new' });
-    expect(set).toHaveBeenCalledWith({ title: 'new', category: null });
+    expect(set).toHaveBeenCalledWith({ updatedAt: expect.any(Date), title: 'new', category: null });
   });
 
   it('returns 404 when the challenge is missing or owned by another business', async () => {
@@ -836,7 +840,11 @@ describe('ChallengesService.update', () => {
     const withPoster = createUpdateService([current]);
     await withPoster.service.update('ch-1', { posterFileId: 'file-1' }, owner);
     // 포스터만 교체하면 이전 포스터의 썸네일이 남지 않도록 함께 비워진다.
-    expect(withPoster.set).toHaveBeenCalledWith({ posterFileId: 'file-1', thumbnailFileId: null });
+    expect(withPoster.set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      posterFileId: 'file-1',
+      thumbnailFileId: null,
+    });
 
     const replacedWithThumbnail = createUpdateService([current]);
     await replacedWithThumbnail.service.update(
@@ -845,6 +853,7 @@ describe('ChallengesService.update', () => {
       owner,
     );
     expect(replacedWithThumbnail.set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
       posterFileId: 'file-1',
       thumbnailFileId: 'file-t',
     });
@@ -852,15 +861,25 @@ describe('ChallengesService.update', () => {
     const cleared = createUpdateService([current]);
     await cleared.service.update('ch-1', { posterFileId: null }, owner);
     // 썸네일은 포스터에서 파생되므로 포스터 제거와 함께 비워진다.
-    expect(cleared.set).toHaveBeenCalledWith({ posterFileId: null, thumbnailFileId: null });
+    expect(cleared.set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      posterFileId: null,
+      thumbnailFileId: null,
+    });
 
     const withThumbnail = createUpdateService([current]);
     await withThumbnail.service.update('ch-1', { thumbnailFileId: 'file-t' }, owner);
-    expect(withThumbnail.set).toHaveBeenCalledWith({ thumbnailFileId: 'file-t' });
+    expect(withThumbnail.set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      thumbnailFileId: 'file-t',
+    });
 
     const clearedThumbnail = createUpdateService([current]);
     await clearedThumbnail.service.update('ch-1', { thumbnailFileId: null }, owner);
-    expect(clearedThumbnail.set).toHaveBeenCalledWith({ thumbnailFileId: null });
+    expect(clearedThumbnail.set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      thumbnailFileId: null,
+    });
   });
 
   it('rejects update when thumbnailFileId is not a ready public file', async () => {
@@ -928,13 +947,16 @@ describe('ChallengesService.update', () => {
   it('applies recruitUrl when the existing challenge recruits externally', async () => {
     const { service, set } = createUpdateService([{ ...current, recruitMethod: 'external' }]);
     await service.update('ch-1', { recruitUrl: 'https://example.com/apply' }, owner);
-    expect(set).toHaveBeenCalledWith({ recruitUrl: 'https://example.com/apply' });
+    expect(set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      recruitUrl: 'https://example.com/apply',
+    });
   });
 
   it('ignores recruitUrl when the existing challenge recruits via seMOchall', async () => {
     const { service, set } = createUpdateService([{ ...current, recruitMethod: 'seMOchall' }]);
     await service.update('ch-1', { title: 'new', recruitUrl: 'https://example.com/apply' }, owner);
-    expect(set).toHaveBeenCalledWith({ title: 'new' });
+    expect(set).toHaveBeenCalledWith({ updatedAt: expect.any(Date), title: 'new' });
   });
 
   it('persists applicationForm as-is so a later get returns the same questions', async () => {
@@ -952,7 +974,7 @@ describe('ChallengesService.update', () => {
 
     await service.update('ch-1', { applicationForm }, owner);
 
-    expect(set).toHaveBeenCalledWith({ applicationForm });
+    expect(set).toHaveBeenCalledWith({ updatedAt: expect.any(Date), applicationForm });
   });
 });
 

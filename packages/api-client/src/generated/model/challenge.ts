@@ -124,6 +124,8 @@ export interface Challenge {
   /** 등록 시 draft */
   status: ChallengeStatus;
   createdAt?: string;
+  /** 공고 내용·상태가 마지막으로 바뀐 시각(사이트맵 lastmod). 조회수 증가는 반영하지 않는다 */
+  updatedAt?: string;
   /** implemented — 생성 시 저장, 유사 챌린지 추천에 사용 */
   category?: string;
   /**
