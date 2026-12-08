@@ -184,13 +184,14 @@ describe('OnboardingPage', () => {
   });
 
   it('fades the screen edges until every section is answered, without auto-scrolling on a click', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const scrolled: Element[] = [];
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this);
     };
     try {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       const { container } = await renderOnboarding('interests');
       const fades = () =>
         [...container.querySelectorAll('[data-hidden]')].map((el) =>
@@ -198,17 +199,20 @@ describe('OnboardingPage', () => {
         );
       expect(fades()).toEqual(['false', 'false']);
 
-      // 항목을 클릭해도 화면이 스스로 다음 섹션으로 넘어가지 않는다. 섹션 이동은 오직 사용자 스크롤로만.
-      await user.click(screen.getByRole('button', { name: 'IT' }));
-      await user.click(screen.getByRole('button', { name: '상금이 목적이에요' }));
-      expect(scrolled).toEqual([]);
-
-      await user.click(screen.getByRole('button', { name: '공모전' }));
-      expect(scrolled).toEqual([]);
+      // 항목을 클릭하고 충분한 시간이 흘러도 화면이 스스로 다음 섹션으로 넘어가지 않는다.
+      // 섹션 이동은 오직 사용자 스크롤로만 일어난다(지연 스크롤 재도입 방지 회귀 테스트).
+      for (const name of ['IT', '상금이 목적이에요', '공모전']) {
+        await user.click(screen.getByRole('button', { name }));
+        await act(async () => {
+          vi.advanceTimersByTime(800);
+        });
+        expect(scrolled).toEqual([]);
+      }
       // 모두 답하면 가장자리 흐림을 걷어내 전부 보인다.
       expect(fades()).toEqual(['true', 'true']);
     } finally {
       Element.prototype.scrollIntoView = original;
+      vi.useRealTimers();
     }
   });
 
