@@ -52,7 +52,7 @@ export interface User {
   position?: string;
   region?: string;
   /**
-     * 직업(현재 활동) — 청소년 | 대학생 | 대학원생 | 취업준비생 | 직장인 | 프리랜서 | 일반인
+     * 직업(현재 활동) — 초등학생 | 중학생 | 고등학생 | 대학생 | 대학원생 | 취업준비생 | 직장인 | 프리랜서 | 일반인
      * @nullable
      */
   occupation?: string | null;
