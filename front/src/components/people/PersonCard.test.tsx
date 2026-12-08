@@ -27,14 +27,15 @@ afterEach(cleanup);
 
 describe('PersonCard 스카우트 버튼', () => {
   it('저장된 뱃지를 표시하고 기존 인증 뱃지와 중복하지 않는다', () => {
-    const { getByText, getAllByText } = render(
+    const { getByAltText, getAllByText } = render(
       <PersonCard
         person={person({ hasGithub: true, badges: ['자격증', '깃허브 인증'] })}
         onSelect={vi.fn()}
       />,
     );
 
-    expect(getByText('자격증')).toBeTruthy();
+    // 자격증 뱃지는 텍스트 태그 대신 메달 이미지로 표시된다(#1287).
+    expect(getByAltText('자격증').getAttribute('src')).toBe('/assets/badges/license.webp');
     expect(getAllByText('깃허브 인증')).toHaveLength(1);
   });
 
