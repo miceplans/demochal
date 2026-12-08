@@ -65,9 +65,19 @@ const byLabel = new Map(
   AWARD_BADGE_GROUPS.flatMap(({ badges }) => badges.map((badge) => [badge.label, badge] as const)),
 );
 
+// 일반 인증 분류(`certificateBadges`: 자격증·수료증·어학성적·수상경력)의 메달 이미지.
+// 수상·활동 카탈로그(서버 AWARD_BADGE_LABELS)와는 별개지만, 승인되면 같은 메달 모양으로 보인다.
+export const CERTIFICATE_BADGE_IMAGES = new Map<string, string>([
+  ['자격증', image('license')],
+  ['수료증', image('completion-cert')],
+  ['어학성적', image('language')],
+  ['수상경력', image('award-career')],
+]);
+
 /** 메달 이미지가 있는 뱃지만 이미지로 렌더한다. */
 export function awardBadgeImage(label: string | undefined): string | undefined {
-  return findAwardBadge(label)?.image;
+  if (!label) return undefined;
+  return findAwardBadge(label)?.image ?? CERTIFICATE_BADGE_IMAGES.get(label);
 }
 
 export function findAwardBadge(label: string | undefined): AwardBadge | undefined {
