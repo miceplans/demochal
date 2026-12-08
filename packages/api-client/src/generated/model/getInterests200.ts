@@ -23,4 +23,14 @@ export type GetInterests200 = {
   purposes: string[];
   /** 온보딩 설문의 도전 종류(없으면 빈 배열) */
   challengeTypes: string[];
+  /**
+     * 온보딩 1단계 활동 원본(초등학생·고등학생 등, 나이대 표시용). 저장 전 가입자는 null
+     * @nullable
+     */
+  activity: string | null;
+  /**
+     * 직업(신분) — users.occupation
+     * @nullable
+     */
+  occupation: string | null;
 };

@@ -816,7 +816,13 @@ export function OnboardingPage({ step }: { step: string }) {
         const activity = survey.activity?.[0];
         const occupation = ACTIVITIES.find((x) => x.label === activity)?.label;
         saveSurvey.mutate({
-          data: { ...data, ...(occupation && { occupation: OCCUPATION_BY_ACTIVITY[occupation] }) },
+          data: {
+            ...data,
+            ...(occupation && {
+              activity: occupation,
+              occupation: OCCUPATION_BY_ACTIVITY[occupation],
+            }),
+          },
         });
       }}
     />

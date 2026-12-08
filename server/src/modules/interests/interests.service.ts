@@ -15,7 +15,11 @@ export class InterestsService {
   // 참여 목적·도전 종류는 온보딩 설문 값을 그대로 돌려준다(마이페이지 설문 결과 화면).
   async getInterests(userId: string) {
     const [user] = await this.db
-      .select({ interests: users.interests, onboardingSurvey: users.onboardingSurvey })
+      .select({
+        interests: users.interests,
+        onboardingSurvey: users.onboardingSurvey,
+        occupation: users.occupation,
+      })
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
@@ -25,6 +29,9 @@ export class InterestsService {
       categories: [...new Set([...interests, ...surveyCategories])],
       purposes: surveyList(user?.onboardingSurvey, 'purposes'),
       challengeTypes: surveyList(user?.onboardingSurvey, 'challengeTypes'),
+      // 온보딩 활동 원본(나이대)과 직업(신분). 활동은 이 값을 저장하기 전에 가입한 사용자에겐 없다.
+      activity: surveyString(user?.onboardingSurvey, 'activity'),
+      occupation: user?.occupation ?? null,
     };
   }
 
@@ -83,4 +90,10 @@ function surveyList(survey: unknown, key: 'purposes' | 'challengeTypes'): string
   if (!survey || typeof survey !== 'object') return [];
   const value = (survey as Record<string, unknown>)[key];
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+function surveyString(survey: unknown, key: 'activity'): string | null {
+  if (!survey || typeof survey !== 'object') return null;
+  const value = (survey as Record<string, unknown>)[key];
+  return typeof value === 'string' && value ? value : null;
 }

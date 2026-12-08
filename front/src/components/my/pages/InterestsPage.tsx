@@ -3,11 +3,21 @@ import { useMemo, useState } from 'react';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { MyShell } from '@/components/common/UserShell';
-import { Button, DesktopOnly, Stack, Title, Muted } from '@/components/common/Primitives';
-import { SURVEY_SECTIONS, SurveyQuestions } from '@/components/auth/SurveyQuestions';
+import {
+  Button,
+  Chip,
+  DesktopOnly,
+  Heading,
+  Muted,
+  Stack,
+  Title,
+  Wrap,
+} from '@/components/common/Primitives';
+import { SURVEY_SECTIONS } from '@/components/auth/SurveyQuestions';
 import { useToast } from '@/components/common/Toast';
 import { generated } from '@semochal/api-client';
-import { mobileFontSize } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
+import { textStyle } from '@/styles/typography';
 
 type Lists = [string[], string[], string[]];
 const EMPTY_LISTS: Lists = [[], [], []];
@@ -87,13 +97,39 @@ export function InterestsPage() {
           <Title>관심분야 설정</Title>
         </DesktopOnly>
         <IntroText>관심 있는 분야를 선택하면 맞춤 챌린지와 팀 모집을 추천해드려요</IntroText>
-        {/* 온보딩 설문과 같은 질문·칩 구성(SurveyQuestions)을 그대로 쓴다. */}
-        <SurveyQuestions
-          selections={selections}
-          onToggle={toggle}
-          extraOptions={seen.extras}
-          disabled={!ready}
-        />
+        {/* 온보딩에서 고른 활동(나이대)과 직업(신분). 활동은 저장을 시작하기 전 가입자에겐 없다. */}
+        <ProfileFacts>
+          <div>
+            <dt>나이대</dt>
+            <dd>{serverData?.activity ?? '-'}</dd>
+          </div>
+          <div>
+            <dt>신분</dt>
+            <dd>{serverData?.occupation ?? '-'}</dd>
+          </div>
+        </ProfileFacts>
+        {/* 온보딩 설문과 같은 질문·선택지(SURVEY_SECTIONS)를 마이페이지 기본 Chip 크기로 그린다. */}
+        {SURVEY_SECTIONS.map((section, i) => (
+          <Stack key={section.key} gap={12}>
+            <Heading>{section.title.join(' ')}</Heading>
+            <InterestOptions>
+              {[...section.options, ...(seen.extras[i] ?? [])].map((option) => {
+                const selected = selections[i]?.includes(option) ?? false;
+                return (
+                  <Chip
+                    key={option}
+                    selected={selected}
+                    aria-pressed={selected}
+                    disabled={!ready}
+                    onClick={() => toggle(i, option)}
+                  >
+                    {option}
+                  </Chip>
+                );
+              })}
+            </InterestOptions>
+          </Stack>
+        ))}
         {interestsQuery.isError && <Muted>관심분야를 불러오지 못했어요. 새로고침해주세요.</Muted>}
         <WideButton onClick={save} disabled={!ready || !complete || saveInterests.isPending}>
           저장하기
@@ -105,4 +141,13 @@ export function InterestsPage() {
 
 // Styles are kept together at the bottom so page behavior and layout definitions remain separate.
 const IntroText = styled.p({ fontSize: mobileFontSize(15) });
+const InterestOptions = styled(Wrap)({ maxWidth: 550 });
 const WideButton = styled(Button)({ width: 160 });
+const ProfileFacts = styled.dl({
+  display: 'flex',
+  gap: 24,
+  margin: 0,
+  '& > div': { display: 'flex', gap: 8 },
+  '& dt': { ...textStyle.caption, color: c.gray500 },
+  '& dd': { ...textStyle.caption, margin: 0, color: c.gray900, fontWeight: 600 },
+});

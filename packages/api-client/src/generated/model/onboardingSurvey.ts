@@ -16,6 +16,7 @@
  *
  * OpenAPI spec version: 0.0.1
  */
+import type { OnboardingSurveyActivity } from './onboardingSurveyActivity';
 import type { OnboardingSurveyOccupation } from './onboardingSurveyOccupation';
 
 /**
@@ -26,6 +27,8 @@ export interface OnboardingSurvey {
   isActive?: boolean;
   /** 1단계 현재 활동(직업). users.occupation에도 저장된다. */
   occupation?: OnboardingSurveyOccupation;
+  /** 1단계 활동 휠 원본 값(나이대 표시용). occupation은 초·중·고를 청소년으로 합친다. */
+  activity?: OnboardingSurveyActivity;
   /** 2단계 관심 분야 Chip */
   interests?: string[];
   /** 3단계 목적 Chip */

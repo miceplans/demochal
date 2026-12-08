@@ -1,5 +1,5 @@
 import { IsArray, IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
-import { OCCUPATIONS } from '../occupations.js';
+import { ONBOARDING_ACTIVITIES, OCCUPATIONS } from '../occupations.js';
 
 export class SaveOnboardingSurveyDto {
   @IsOptional()
@@ -10,6 +10,12 @@ export class SaveOnboardingSurveyDto {
   @IsOptional()
   @IsIn(OCCUPATIONS)
   occupation?: string;
+
+  // 1단계 활동 휠 원본 값(초·중·고등학생 등). occupation은 초·중·고를 '청소년'으로 합치므로
+  // 나이대 표시용으로 원본을 함께 남긴다(마이페이지 관심분야 화면).
+  @IsOptional()
+  @IsIn(ONBOARDING_ACTIVITIES)
+  activity?: string;
 
   @IsOptional()
   @IsArray()
