@@ -283,7 +283,7 @@ describe('ExplorePage pagination', () => {
   it('limits page number buttons to 5 and marks the current page', () => {
     render(<ExplorePage />);
 
-    // 총 13페이지(200/16)지만 한 번에는 5개까지만 보인다.
+    // 총 7페이지(200/30)지만 한 번에는 5개까지만 보인다.
     expect(pageButtonCount()).toHaveLength(5);
     expect(screen.queryByRole('button', { name: '6페이지' })).toBeNull();
     expect(screen.getByRole('button', { name: '1페이지' }).getAttribute('aria-current')).toBe(
@@ -336,7 +336,7 @@ describe('ExplorePage pagination', () => {
   it('disables the next button on the last page', () => {
     render(<ExplorePage />);
 
-    for (let i = 0; i < 12; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       fireEvent.click(screen.getByRole('button', { name: '다음 페이지' }));
     }
 
@@ -346,12 +346,12 @@ describe('ExplorePage pagination', () => {
     expect(
       (screen.getByRole('button', { name: '이전 페이지' }) as HTMLButtonElement).disabled,
     ).toBe(false);
-    expect(screen.getByRole('button', { name: '13페이지' }).getAttribute('aria-current')).toBe(
+    expect(screen.getByRole('button', { name: '7페이지' }).getAttribute('aria-current')).toBe(
       'page',
     );
-    // 마지막 페이지의 창은 9~13에 붙는다.
-    expect(screen.queryByRole('button', { name: '9페이지' })).not.toBeNull();
-    expect(screen.queryByRole('button', { name: '8페이지' })).toBeNull();
+    // 마지막 페이지의 창은 3~7에 붙는다.
+    expect(screen.queryByRole('button', { name: '3페이지' })).not.toBeNull();
+    expect(screen.queryByRole('button', { name: '2페이지' })).toBeNull();
   });
 
   it('resets to page 1 when a sort option changes', () => {
@@ -375,26 +375,26 @@ describe('ExplorePage pagination', () => {
     setQueries({ challengeTotal: 64 });
     render(<ExplorePage />);
 
-    // 4페이지(64/16)는 창 없이 전체가 보인다.
-    expect(pageButtonCount()).toHaveLength(4);
-    expect(screen.queryByRole('button', { name: '5페이지' })).toBeNull();
-    expect(screen.getByRole('button', { name: '4페이지' }).getAttribute('aria-current')).toBeNull();
+    // 3페이지(64/30)는 창 없이 전체가 보인다.
+    expect(pageButtonCount()).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: '4페이지' })).toBeNull();
+    expect(screen.getByRole('button', { name: '3페이지' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('button', { name: '1페이지' }).getAttribute('aria-current')).toBe(
       'page',
     );
   });
 
   it('shows exactly 5 page numbers when total is exactly divisible by page size', () => {
-    setQueries({ challengeTotal: 80 });
+    setQueries({ challengeTotal: 150 });
     render(<ExplorePage />);
 
-    // 5페이지(80/16) 딱 떨어지는 경계 — 전체 5개가 나란히 보인다.
+    // 5페이지(150/30) 딱 떨어지는 경계 — 전체 5개가 나란히 보인다.
     expect(pageButtonCount()).toHaveLength(5);
     expect(screen.queryByRole('button', { name: '5페이지' })).not.toBeNull();
   });
 
   it('hides the pagination when there is only one page', () => {
-    setQueries({ challengeTotal: 16 });
+    setQueries({ challengeTotal: 30 });
     render(<ExplorePage />);
 
     expect(screen.queryByRole('navigation', { name: '페이지 이동' })).toBeNull();
