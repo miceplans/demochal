@@ -551,7 +551,7 @@ export function ContestDetailPage({
               <MobileOnly>
                 <Related>
                   {similarContests.slice(0, 2).map((x) => (
-                    <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} />
+                    <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} simple />
                   ))}
                 </Related>
               </MobileOnly>
