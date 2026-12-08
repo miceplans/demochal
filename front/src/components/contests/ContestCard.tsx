@@ -16,7 +16,17 @@ import { splitCategories } from '@/lib/categories';
 import { contestHref, contestTeamsHref } from './contest-links';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
 
+const ellipsis = {
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+} as const;
+// 분야 태그가 카드 폭보다 길면 한 줄 말줄임으로 자른다(inline-flex에서는 text-overflow가 안 먹는다).
 const CategoryTag = styled(Tag)({
+  display: 'inline-block',
+  maxWidth: '100%',
+  ...ellipsis,
   [mobile]: { padding: '3px 6px', ...textStyle.mTagText, lineHeight: 'normal', color: c.gray700 },
 });
 const TeamTag = styled(Tag)({
@@ -83,8 +93,15 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
   '.card-body': { display: 'flex', flexDirection: 'column', gap: 12, padding: 14 },
   '.meta': { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 },
   '.dday': { color: c.primary, ...textStyle.overline, whiteSpace: 'nowrap', flexShrink: 0 },
-  '.prize': { color: c.gray900, ...textStyle.bodySmall2 },
-  h3: { ...textStyle.h3, fontSize: mobileFontSize(18), fontWeight: 700 },
+  '.prize': { color: c.gray900, ...textStyle.bodySmall2, whiteSpace: 'nowrap', flexShrink: 0 },
+  h3: {
+    ...textStyle.h3,
+    fontSize: mobileFontSize(18),
+    fontWeight: 700,
+    // 제목이 길면 한 줄 말줄임.
+    ...ellipsis,
+  },
+  '.title-link': { display: 'block', minWidth: 0, overflow: 'hidden' },
   // 탐색 목록 보기(Figma contestCard 1345:22813): 100px 썸네일 + 세로로 쌓은 본문(제목 / 태그·D-day / 북마크·팀 배지).
   ...(row
     ? {
@@ -104,7 +121,7 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
           padding: 14,
           minWidth: 0,
         },
-        h3: textStyle.mCardTitle,
+        h3: { ...textStyle.mCardTitle, ...ellipsis },
         '.meta': { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
         '.meta > div': { gap: 12, justifyContent: 'flex-start !important' },
         '.meta > div:last-of-type': { gap: 20 },
@@ -274,7 +291,7 @@ export function ContestCard({
       </Link>
       <div className="card-body">
         {(simple || row || horizontal) && (
-          <Link href={href}>
+          <Link href={href} className="title-link">
             <h3 className={simple ? 'clamp' : undefined}>{contest.title}</h3>
           </Link>
         )}
@@ -307,7 +324,7 @@ export function ContestCard({
                 {scrapActions}
               </Row>
               <Row style={{ gap: 8 }}>
-                <Link href={href}>
+                <Link href={href} className="title-link">
                   <h3>{contest.title}</h3>
                 </Link>
                 {!contest.closed && <span className="dday">D-{contest.days}</span>}
@@ -342,12 +359,6 @@ export function ContestCard({
     </Card>
   );
 }
-const ellipsis = {
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-} as const;
 const cardHover = {
   transition: 'box-shadow 0.2s ease, transform 0.2s ease',
   '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgb(0 0 0 / 8%)' },
