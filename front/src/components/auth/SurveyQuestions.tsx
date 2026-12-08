@@ -119,13 +119,11 @@ export function SurveyQuestions({
   selections,
   onToggle,
   extraOptions,
-  sectionRef,
   disabled,
 }: {
   selections: readonly (readonly string[])[];
   onToggle: (index: number, value: string) => void;
   extraOptions?: readonly (readonly string[])[];
-  sectionRef?: (index: number, el: HTMLElement | null) => void;
   disabled?: boolean;
 }) {
   return (
@@ -144,11 +142,7 @@ export function SurveyQuestions({
         );
         const extras = extraOptions?.[i] ?? [];
         return (
-          <SectionBox
-            key={section.key}
-            ref={sectionRef ? (el) => sectionRef(i, el) : undefined}
-            aria-labelledby={`survey-${section.key}`}
-          >
+          <SectionBox key={section.key} aria-labelledby={`survey-${section.key}`}>
             <SurveyTitle id={`survey-${section.key}`} as={i === 0 ? 'h1' : 'h2'}>
               {section.title.map((line) => (
                 <span key={line}>{line}</span>

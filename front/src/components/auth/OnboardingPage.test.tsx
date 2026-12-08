@@ -183,7 +183,7 @@ describe('OnboardingPage', () => {
     expect(useUserStore.getState().survey.activity).toEqual(['초등학생']);
   });
 
-  it('fades the screen edges until every section is answered and moves on after an answer', async () => {
+  it('fades the screen edges until every section is answered, without auto-scrolling on a click', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const scrolled: Element[] = [];
     const original = Element.prototype.scrollIntoView;
@@ -197,23 +197,17 @@ describe('OnboardingPage', () => {
         [...container.querySelectorAll('[data-hidden]')].map((el) =>
           el.getAttribute('data-hidden'),
         );
-      const section = (t: string) =>
-        screen.getByRole('heading', { name: new RegExp(t) }).closest('section');
       expect(fades()).toEqual(['false', 'false']);
 
-      await user.click(screen.getByRole('button', { name: 'IT' }));
-      await act(async () => {
-        vi.advanceTimersByTime(800);
-      });
-      expect(scrolled.at(-1)).toBe(section('참여 목적은'));
-
-      await user.click(screen.getByRole('button', { name: '상금이 목적이에요' }));
-      await act(async () => {
-        vi.advanceTimersByTime(800);
-      });
-      expect(scrolled.at(-1)).toBe(section('어떤 도전에'));
-
-      await user.click(screen.getByRole('button', { name: '공모전' }));
+      // 항목을 클릭하고 충분한 시간이 흘러도 화면이 스스로 다음 섹션으로 넘어가지 않는다.
+      // 섹션 이동은 오직 사용자 스크롤로만 일어난다(지연 스크롤 재도입 방지 회귀 테스트).
+      for (const name of ['IT', '상금이 목적이에요', '공모전']) {
+        await user.click(screen.getByRole('button', { name }));
+        await act(async () => {
+          vi.advanceTimersByTime(800);
+        });
+        expect(scrolled).toEqual([]);
+      }
       // 모두 답하면 가장자리 흐림을 걷어내 전부 보인다.
       expect(fades()).toEqual(['true', 'true']);
     } finally {
