@@ -620,9 +620,6 @@ const SurveyScroll = styled.div({
   padding: 'calc(50dvh - 160px) 40px calc(50dvh + 40px)',
 });
 
-// 한 섹션에 답하고 이 시간(ms) 동안 더 고르지 않으면 다음 섹션으로 넘어간다(복수 선택 여유).
-const SECTION_ADVANCE_MS = 700;
-
 function InterestsSurvey({
   pending,
   onSubmit,
@@ -632,41 +629,25 @@ function InterestsSurvey({
 }) {
   const survey = useUserStore((s) => s.survey);
   const setSurvey = useUserStore((s) => s.setSurvey);
-  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
-  const advanceTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
   // 이전 버전 선택지(예: 'IT/SW')가 로컬에 남아 있어도 현재 화면의 선택지만 보여주고 저장한다.
   const picked = (key: string, options: readonly string[]) =>
     (survey[key] ?? EMPTY).filter((x) => options.includes(x));
   const selections = SURVEY_SECTIONS.map((s) => picked(s.key, s.options));
   const complete = selections.every((x) => x.length > 0);
+  // 클릭은 선택만 바꾼다. 섹션 이동은 사용자가 직접 스크롤할 때만 일어난다.
   const toggle = (index: number, value: string) => {
     const section = SURVEY_SECTIONS[index];
     if (!section) return;
     const current = picked(section.key, section.options);
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     setSurvey(section.key, next);
-    window.clearTimeout(advanceTimer.current);
-    // 한 섹션에 답하면 잠시 뒤(복수 선택 여유) 다음 섹션을 화면 가운데로 올린다.
-    const target = sectionRefs.current[index + 1];
-    if (next.length === 0 || !target) return;
-    advanceTimer.current = window.setTimeout(() => {
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-    }, SECTION_ADVANCE_MS);
   };
   return (
     <UserShell compact navigation={false} footer={false} hideMobileHeader hideHeader>
       <Screen $scroll>
         <SurveyScroll>
-          <SurveyQuestions
-            selections={selections}
-            onToggle={toggle}
-            sectionRef={(i, el) => {
-              sectionRefs.current[i] = el;
-            }}
-          />
+          <SurveyQuestions selections={selections} onToggle={toggle} />
         </SurveyScroll>
         <EdgeFade $edge="top" data-hidden={complete} aria-hidden />
         <EdgeFade $edge="bottom" data-hidden={complete} aria-hidden />

@@ -183,42 +183,32 @@ describe('OnboardingPage', () => {
     expect(useUserStore.getState().survey.activity).toEqual(['초등학생']);
   });
 
-  it('fades the screen edges until every section is answered and moves on after an answer', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it('fades the screen edges until every section is answered, without auto-scrolling on a click', async () => {
     const scrolled: Element[] = [];
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this);
     };
     try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const user = userEvent.setup();
       const { container } = await renderOnboarding('interests');
       const fades = () =>
         [...container.querySelectorAll('[data-hidden]')].map((el) =>
           el.getAttribute('data-hidden'),
         );
-      const section = (t: string) =>
-        screen.getByRole('heading', { name: new RegExp(t) }).closest('section');
       expect(fades()).toEqual(['false', 'false']);
 
+      // 항목을 클릭해도 화면이 스스로 다음 섹션으로 넘어가지 않는다. 섹션 이동은 오직 사용자 스크롤로만.
       await user.click(screen.getByRole('button', { name: 'IT' }));
-      await act(async () => {
-        vi.advanceTimersByTime(800);
-      });
-      expect(scrolled.at(-1)).toBe(section('참여 목적은'));
-
       await user.click(screen.getByRole('button', { name: '상금이 목적이에요' }));
-      await act(async () => {
-        vi.advanceTimersByTime(800);
-      });
-      expect(scrolled.at(-1)).toBe(section('어떤 도전에'));
+      expect(scrolled).toEqual([]);
 
       await user.click(screen.getByRole('button', { name: '공모전' }));
+      expect(scrolled).toEqual([]);
       // 모두 답하면 가장자리 흐림을 걷어내 전부 보인다.
       expect(fades()).toEqual(['true', 'true']);
     } finally {
       Element.prototype.scrollIntoView = original;
-      vi.useRealTimers();
     }
   });
 
