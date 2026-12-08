@@ -1,12 +1,13 @@
 import { generated } from '@semochal/api-client';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { SITE_OPEN_GRAPH, srOnlyStyle } from '@/lib/seo';
+import { SITE_KEYWORDS, SITE_OPEN_GRAPH, srOnlyStyle } from '@/lib/seo';
 import { HomePage as UserHomePage } from '@/components/home/HomePage';
 import { HOME_CHALLENGE_LISTS } from '@/components/home/home-queries';
 import { prefetchServerQueries } from '@/lib/server-api';
 
 export const metadata: Metadata = {
+  keywords: SITE_KEYWORDS,
   alternates: { canonical: '/' },
   openGraph: { ...SITE_OPEN_GRAPH, url: '/' },
 };

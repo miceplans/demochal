@@ -10,6 +10,17 @@ describe('seo metadata helpers', () => {
     expect(meta.robots).toEqual({ index: false, follow: true });
   });
 
+  it('page keywords stay page-specific instead of repeating site keywords', () => {
+    const meta = pageMetadata({
+      title: '해커톤',
+      description: '설명',
+      path: '/contests/1',
+      keywords: ['해커톤'],
+    });
+    expect(meta.keywords).toEqual(['해커톤', '세모챌']);
+    expect(meta.keywords).not.toContain('공모전 사이트');
+  });
+
   it('page metadata carries the default share image', () => {
     const meta = pageMetadata({ title: '공모전 찾기', description: '설명', path: '/explore' });
     expect(meta.openGraph?.images).toEqual(SITE_OG_IMAGE);

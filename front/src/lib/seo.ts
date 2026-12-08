@@ -9,6 +9,7 @@ export const SITE_NAME = '세모챌';
 export const SITE_TITLE = '공모전 사이트 세모챌 - 전국 공모전·대외활동 모아보기';
 export const SITE_DESCRIPTION =
   '공모전 사이트 세모챌에서 진행 중인 공모전, 대외활동, 해커톤, 공공데이터 공모전을 한눈에 모아보고 팀원까지 구하세요. 마감임박 공모전과 상금·분야별 공모전 정보를 매일 업데이트합니다.';
+/** 메인 페이지 전용 키워드. 다른 페이지에 붙이면 모든 페이지가 같은 키워드를 내세우는 키워드 나열이 된다. */
 export const SITE_KEYWORDS = [
   '공모전',
   '공모전 사이트',
@@ -67,7 +68,8 @@ export function pageMetadata(opts: {
   return {
     title,
     description,
-    keywords: keywords ? [...keywords, ...SITE_KEYWORDS] : SITE_KEYWORDS,
+    // 페이지 고유 키워드만 싣는다(사이트 공통 키워드는 메인에만).
+    keywords: keywords ? [...keywords, SITE_NAME] : undefined,
     alternates: { canonical: path },
     openGraph: { ...SITE_OPEN_GRAPH, title, description, url: path },
     twitter: { card: 'summary_large_image', title, description, images: SITE_OG_IMAGE },
