@@ -3,6 +3,8 @@ import Link from 'next/link';
 import styled from '@emotion/styled';
 import type { PersonCardModel } from './person';
 import { Row, Tag, Wrap } from '@/components/common/Primitives';
+import { AwardBadgeImage } from '@/components/profile/ProfileCards';
+import { awardBadgeImage } from '@/data/award-badges';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
@@ -120,11 +122,16 @@ export function PersonCard({
         <Info data-card-info>
           {badges.length > 0 && (
             <Wrap style={{ gap: 4 }}>
-              {badges.map((badge) => (
-                <Tag key={badge.label} tone={badge.tone}>
-                  {badge.label}
-                </Tag>
-              ))}
+              {/* 메달 이미지가 있는 수상·활동 뱃지(최우수상 등)는 글자 대신 이미지로 보여준다. */}
+              {badges.map((badge) =>
+                awardBadgeImage(badge.label) ? (
+                  <AwardBadgeImage key={badge.label} label={badge.label} size={24} />
+                ) : (
+                  <Tag key={badge.label} tone={badge.tone}>
+                    {badge.label}
+                  </Tag>
+                ),
+              )}
             </Wrap>
           )}
           {(person.stacks ?? []).length > 0 && (

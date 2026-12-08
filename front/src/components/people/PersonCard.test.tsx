@@ -38,6 +38,15 @@ describe('PersonCard 스카우트 버튼', () => {
     expect(getAllByText('깃허브 인증')).toHaveLength(1);
   });
 
+  it('메달 이미지가 있는 수상 뱃지는 글자 대신 이미지로 표시한다', () => {
+    const { getByAltText, queryByText } = render(
+      <PersonCard person={person({ badges: ['최우수상'] })} onSelect={vi.fn()} />,
+    );
+
+    expect(getByAltText('최우수상').getAttribute('src')).toBe('/assets/badges/top-excellence.webp');
+    expect(queryByText('최우수상')).toBeNull();
+  });
+
   it('내 팀과 연결되지 않은 사람은 스카우트할 수 있다', () => {
     const onSelect = vi.fn();
     const { container } = render(
