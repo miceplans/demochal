@@ -37,14 +37,14 @@ const ACTIVITIES = [
   { label: '직장인', icon: 'activity-worker.png', crop: [-38.93, -44.49, 183.33, 183.33] },
 ] as const;
 
-// 활동 휠 항목 → 서버 직업(users.occupation) 값. 초·중·고등학생은 '청소년'으로 저장한다.
+// 활동 휠 항목 → 서버 직업(users.occupation) 값. '취준생'만 서버 표기 '취업준비생'으로 바꾼다.
 const OCCUPATION_BY_ACTIVITY: Record<
   (typeof ACTIVITIES)[number]['label'],
   NonNullable<generated.SaveOnboardingSurveyMutationBody['occupation']>
 > = {
-  초등학생: '청소년',
-  중학생: '청소년',
-  고등학생: '청소년',
+  초등학생: '초등학생',
+  중학생: '중학생',
+  고등학생: '고등학생',
   대학생: '대학생',
   대학원생: '대학원생',
   취준생: '취업준비생',

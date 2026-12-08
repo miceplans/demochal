@@ -25,7 +25,9 @@ export type UpdateMyProfileBodyOccupation = typeof UpdateMyProfileBodyOccupation
 
 
 export const UpdateMyProfileBodyOccupation = {
-  청소년: '청소년',
+  초등학생: '초등학생',
+  중학생: '중학생',
+  고등학생: '고등학생',
   대학생: '대학생',
   대학원생: '대학원생',
   취업준비생: '취업준비생',

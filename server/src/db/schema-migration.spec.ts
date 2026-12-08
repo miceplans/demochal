@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(56);
+    expect(journal.entries).toHaveLength(57);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -64,6 +64,17 @@ describe('0055_user_occupation migration', () => {
     expect(tag).toBe('0055_user_occupation');
     const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS "occupation" varchar(20)');
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
+  });
+});
+
+describe('0056_split_youth_occupation migration', () => {
+  it('clears the retired 청소년 occupation without destructive DDL', () => {
+    const tag = journal.entries[56]?.tag;
+    expect(tag).toBe('0056_split_youth_occupation');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain(`UPDATE "users" SET "occupation" = NULL WHERE "occupation" = '청소년'`);
+    expect(sql).toContain(`"onboarding_survey" - 'occupation'`);
     expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });

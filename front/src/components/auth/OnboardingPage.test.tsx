@@ -269,10 +269,11 @@ describe('OnboardingPage', () => {
     expect(mocks.replace).toHaveBeenCalledWith('/');
   });
 
-  it('maps school-age activities to the 청소년 occupation and 취준생 to 취업준비생', async () => {
+  it('saves school grades as their own occupation and 취준생 as 취업준비생', async () => {
     const user = userEvent.setup();
     for (const [activity, occupation] of [
-      ['고등학생', '청소년'],
+      ['초등학생', '초등학생'],
+      ['고등학생', '고등학생'],
       ['취준생', '취업준비생'],
     ] as const) {
       useUserStore.setState({
