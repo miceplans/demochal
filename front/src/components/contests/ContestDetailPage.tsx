@@ -232,11 +232,12 @@ export function ContestDetailPage({
     return () => observer.disconnect();
   }, [teamTab, ready]);
   const disabledCtaStyle = { background: c.gray300, borderColor: c.gray300, color: c.white };
-  // 접수 마감일을 종일 일정으로 채운 Google 캘린더 '일정 만들기' 화면을 새 탭으로 연다.
+  // 접수기간을 종일 일정으로 채운 Google 캘린더 '일정 만들기' 화면을 새 탭으로 연다.
   const addToCalendar = () => {
     if (!challenge?.endDate) return;
     const href = buildGoogleCalendarUrl({
       title: detail.title,
+      startDate: challenge.startDate,
       endDate: challenge.endDate,
       url: window.location.href,
       period: detail.period,
