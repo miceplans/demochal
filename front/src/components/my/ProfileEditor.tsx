@@ -36,7 +36,7 @@ import {
   CERTIFICATE_MAX_FILES,
 } from './Mypage';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { AWARD_BADGE_GROUPS, findAwardBadge } from '@/data/award-badges';
+import { AWARD_BADGE_GROUPS, awardBadgeImage, findAwardBadge } from '@/data/award-badges';
 import { EndRow } from './styles';
 
 type UploadContentType = Parameters<typeof generated.requestPresignedUpload>[0]['contentType'];
@@ -120,17 +120,22 @@ function CertificateModal({ open, onClose }: { open: boolean; onClose: () => voi
       <form onSubmit={submit}>
         <Stack gap={12}>
           <Wrap>
-            {certificateBadges.map((x) => (
-              <Chip
-                key={x}
-                type="button"
-                selected={badge === x}
-                aria-pressed={badge === x}
-                onClick={() => setBadge(x)}
-              >
-                {x}
-              </Chip>
-            ))}
+            {certificateBadges.map((x) => {
+              const image = awardBadgeImage(x);
+              return (
+                <AwardChip
+                  key={x}
+                  type="button"
+                  $hasImage={Boolean(image)}
+                  selected={badge === x}
+                  aria-pressed={badge === x}
+                  onClick={() => setBadge(x)}
+                >
+                  {image && <AwardChipImage src={image} alt="" width={18} height={18} />}
+                  {x}
+                </AwardChip>
+              );
+            })}
           </Wrap>
           {/* 수상·활동 뱃지: 승인되면 프로필에 메달 이미지로 표시된다. */}
           {AWARD_BADGE_GROUPS.map(({ group, badges }) => (
