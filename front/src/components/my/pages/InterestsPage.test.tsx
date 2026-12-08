@@ -41,6 +41,8 @@ vi.mock('@semochal/api-client', () => ({
           categories: mocks.interests,
           purposes: mocks.purposes,
           challengeTypes: mocks.challengeTypes,
+          activity: '고등학생',
+          occupation: '청소년',
         },
       },
       isSuccess: true,
@@ -135,6 +137,8 @@ describe('InterestsPage 온볼딩 관심분야', () => {
     expect(screen.getByRole('heading', { name: /어떤 분야에/ })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /참여 목적은 무엇인가요/ })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /어떤 도전에/ })).toBeTruthy();
+    expect(screen.getByText('고등학생')).toBeTruthy();
+    expect(screen.getByText('청소년')).toBeTruthy();
     const pressed = (name: string) =>
       screen.getByRole('button', { name }).getAttribute('aria-pressed');
     expect(pressed('IT')).toBe('true');

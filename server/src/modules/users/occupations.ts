@@ -10,3 +10,14 @@ export const OCCUPATIONS = [
   '프리랜서',
   '일반인',
 ] as const;
+
+/** 온보딩 1단계 활동 휠 항목 — 나이대가 드러나는 원본 값. onboarding_survey.activity에 그대로 저장한다. */
+export const ONBOARDING_ACTIVITIES = [
+  '초등학생',
+  '중학생',
+  '고등학생',
+  '대학생',
+  '대학원생',
+  '취준생',
+  '직장인',
+] as const;

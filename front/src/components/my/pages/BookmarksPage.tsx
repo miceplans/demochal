@@ -12,7 +12,8 @@ import {
   Title,
   Muted,
 } from '@/components/common/Primitives';
-import { ContestCard, ContestGrid } from '@/components/contests/ContestCard';
+import { ContestGrid } from '@/components/contests/ContestCard';
+import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
 import { useBookmarks } from '@/features/bookmarks/useBookmarks';
 import { daysUntil, isPastDeadline } from '@/lib/date';
 import { colors as c, mobile } from '@/styles/design';
@@ -63,7 +64,7 @@ export function BookmarksPage() {
         </BookmarkToolbar>
         <BookmarkGrid two={two}>
           {data.map((x) => (
-            <ContestCard key={x.id} contest={x} />
+            <ResponsiveContestCard key={x.id} contest={x} />
           ))}
         </BookmarkGrid>
         {isPending && <LoadingState label="북마크를 불러오는 중이에요." />}

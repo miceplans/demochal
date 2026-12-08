@@ -47,6 +47,12 @@ vi.mock('@/components/contests/ContestCard', () => ({
   ),
 }));
 
+vi.mock('@/components/contests/ResponsiveContestCard', () => ({
+  ResponsiveContestCard: ({ contest }: { contest: { id: string; title: string } }) => (
+    <a href={`/contests/${contest.id}`}>{contest.title}</a>
+  ),
+}));
+
 const BUSINESS = {
   id: 'biz-1',
   name: '주식회사 새모',

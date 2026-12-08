@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
@@ -433,5 +433,41 @@ describe('ContestDetailPage 모집 중인 팀 섹션', () => {
     render(<ContestDetailPage challengeId={CHALLENGE.id} teamTab />);
     expect(screen.getByText('주말 러너스')).not.toBeNull();
     expect(screen.queryByText('모집 중인 팀')).toBeNull();
+  });
+});
+
+describe('ContestDetailPage 캘린더에 추가', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    observers = [];
+    setChallengeQueries();
+  });
+
+  afterEach(() => cleanup());
+
+  it("'캘린더에 추가' 클릭 시 접수기간 전체를 담은 Google 캘린더 링크를 새 탭으로 연다", () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    fireEvent.click(screen.getByRole('button', { name: /캘린더에 추가/ }));
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    const opened = new URL(openSpy.mock.calls[0][0] as string);
+    expect(opened.origin + opened.pathname).toBe('https://calendar.google.com/calendar/render');
+    expect(opened.searchParams.get('action')).toBe('TEMPLATE');
+    expect(opened.searchParams.get('text')).toBe('[접수기간] 테스트 챌린지');
+    expect(opened.searchParams.get('dates')).toBe('20261001/20261101');
+    expect(opened.searchParams.get('ctz')).toBe('Asia/Seoul');
+    openSpy.mockRestore();
+  });
+
+  it('접수 시작일이 없으면 마감일 하루 일정 링크를 연다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: { status: 200, data: { ...CHALLENGE, startDate: undefined } },
+    } as never);
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    fireEvent.click(screen.getByRole('button', { name: /캘린더에 추가/ }));
+    const opened = new URL(openSpy.mock.calls[0][0] as string);
+    expect(opened.searchParams.get('dates')).toBe('20261031/20261101');
+    openSpy.mockRestore();
   });
 });

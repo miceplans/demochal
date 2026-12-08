@@ -1791,7 +1791,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [categories, purposes, challengeTypes]
+                required: [categories, purposes, challengeTypes, activity, occupation]
                 properties:
                   categories: { type: array, items: { type: string } }
                   purposes:
@@ -1802,6 +1802,14 @@ paths:
                     type: array
                     items: { type: string }
                     description: 온보딩 설문의 도전 종류(없으면 빈 배열)
+                  activity:
+                    type: string
+                    nullable: true
+                    description: 온보딩 1단계 활동 원본(초등학생·고등학생 등, 나이대 표시용). 저장 전 가입자는 null
+                  occupation:
+                    type: string
+                    nullable: true
+                    description: 직업(신분) — users.occupation
     put:
       tags: [Interests]
       summary: 관심분야 저장
@@ -4346,6 +4354,10 @@ components:
           type: string
           enum: [초등학생, 중학생, 고등학생, 대학생, 대학원생, 취업준비생, 직장인, 프리랜서, 일반인]
           description: 1단계 현재 활동(직업). users.occupation에도 저장된다.
+        activity:
+          type: string
+          enum: [초등학생, 중학생, 고등학생, 대학생, 대학원생, 취준생, 직장인]
+          description: 1단계 활동 휠 원본 값(나이대 표시용). occupation은 초·중·고를 청소년으로 합친다.
         interests: { type: array, items: { type: string }, description: 2단계 관심 분야 Chip }
         purposes: { type: array, items: { type: string }, description: 3단계 목적 Chip }
         challengeTypes: { type: array, items: { type: string }, description: 4단계 도전 유형 Chip }

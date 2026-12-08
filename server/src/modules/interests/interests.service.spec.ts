@@ -8,7 +8,13 @@ function updateSpy() {
   return { db, set };
 }
 
-const EMPTY = { categories: [], purposes: [], challengeTypes: [] };
+const EMPTY = {
+  categories: [],
+  purposes: [],
+  challengeTypes: [],
+  activity: null,
+  occupation: null,
+};
 
 describe('InterestsService', () => {
   function selectDb(rows: unknown[]) {
@@ -28,6 +34,8 @@ describe('InterestsService', () => {
       categories: ['디자인'],
       purposes: [],
       challengeTypes: [],
+      activity: null,
+      occupation: null,
     });
   });
 
@@ -39,6 +47,8 @@ describe('InterestsService', () => {
       categories: ['IT/SW', '취업'],
       purposes: [],
       challengeTypes: [],
+      activity: null,
+      occupation: null,
     });
   });
 
@@ -52,6 +62,18 @@ describe('InterestsService', () => {
       categories: ['디자인', '마케팅', 'IT/SW'],
       purposes: [],
       challengeTypes: [],
+      activity: null,
+      occupation: null,
+    });
+  });
+
+  it('getInterests returns the onboarding activity (age band) and occupation', async () => {
+    const db = selectDb([
+      { interests: ['IT'], onboardingSurvey: { activity: '고등학생' }, occupation: '청소년' },
+    ]);
+    await expect(new InterestsService(db).getInterests('user-1')).resolves.toMatchObject({
+      activity: '고등학생',
+      occupation: '청소년',
     });
   });
 
@@ -93,6 +115,8 @@ describe('InterestsService', () => {
       categories: ['IT'],
       purposes: ['상금이 목적이에요'],
       challengeTypes: ['공모전'],
+      activity: null,
+      occupation: null,
     });
   });
 
