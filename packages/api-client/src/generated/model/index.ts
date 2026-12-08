@@ -245,6 +245,7 @@ export * from './notFoundResponse';
 export * from './notification';
 export * from './notificationPayload';
 export * from './onboardingSurvey';
+export * from './onboardingSurveyActivity';
 export * from './onboardingSurveyOccupation';
 export * from './order';
 export * from './orderStatus';

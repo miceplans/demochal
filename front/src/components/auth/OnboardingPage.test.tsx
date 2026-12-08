@@ -262,6 +262,7 @@ describe('OnboardingPage', () => {
         interests: ['음악'],
         purposes: ['포트폴리오를 쌓고 싶어요'],
         challengeTypes: ['공모전'],
+        activity: '대학생',
         occupation: '대학생',
       },
     });
@@ -286,7 +287,7 @@ describe('OnboardingPage', () => {
       const view = await renderOnboarding('interests');
       await user.click(screen.getByRole('button', { name: '다음' }));
       expect(mocks.mutate).toHaveBeenLastCalledWith({
-        data: expect.objectContaining({ occupation }),
+        data: expect.objectContaining({ activity, occupation }),
       });
       view.unmount();
     }
