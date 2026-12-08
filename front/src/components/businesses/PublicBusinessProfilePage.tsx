@@ -8,9 +8,10 @@ import { LoadingState } from '@/components/common/LoadingState';
 import { NotFound } from '@/components/common/NotFound';
 import { Muted, Tag } from '@/components/common/Primitives';
 import { BizOrgProfile } from '@/components/biz/BizOrgProfile';
-import { ContestCard, ContestGrid } from '@/components/contests/ContestCard';
+import { ContestGrid } from '@/components/contests/ContestCard';
+import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
 import { pageWindow } from '@/components/contests/page-window';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { daysUntil, isPastDeadline } from '@/lib/date';
 import { PAGE_SIZE, verificationTone } from './PublicBusinessProfilePage.logic';
@@ -146,11 +147,10 @@ function ChallengeSection({
   return (
     <Intro>
       <IntroTitle>이 기관의 챌린지</IntroTitle>
-      <ContestGrid>
+      <ProfileContestGrid>
         {visible.map((item) => (
-          <ContestCard
+          <ResponsiveContestCard
             key={item.id}
-            href={`/contests/${item.id}`}
             contest={{
               id: item.id,
               title: item.title,
@@ -161,7 +161,7 @@ function ChallengeSection({
             }}
           />
         ))}
-      </ContestGrid>
+      </ProfileContestGrid>
       {totalPages > 1 ? (
         <Pager aria-label="챌린지 페이지 이동">
           <PageButton
@@ -241,4 +241,8 @@ const IntroLink = styled.a({
   color: c.primary,
   textDecoration: 'none',
   '&:hover': { textDecoration: 'underline' },
+});
+// 홈과 같은 카드: 모바일은 2열 simple 카드.
+const ProfileContestGrid = styled(ContestGrid)({
+  [mobile]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 },
 });

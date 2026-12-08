@@ -396,7 +396,7 @@ export function ExplorePage({
                           key={x.id}
                           contest={x}
                           href={contestHref(x.id)}
-                          row={view === 'list'}
+                          variant={view === 'list' ? 'list' : 'poster'}
                         />
                       ))}
                     </ExploreGridReveal>
@@ -404,7 +404,7 @@ export function ExplorePage({
                   <MobileOnly>
                     <ContestGridReveal>
                       {contestCards.map((x) => (
-                        <ContestCard key={x.id} contest={x} href={contestHref(x.id)} />
+                        <ContestCard key={x.id} contest={x} href={contestHref(x.id)} simple />
                       ))}
                     </ContestGridReveal>
                   </MobileOnly>
@@ -595,7 +595,11 @@ const staggerIn = {
 };
 const TeamGridReveal = styled(TeamGrid)(staggerIn);
 const ExploreGridReveal = styled(ExploreGrid)<{ $list: boolean }>(staggerIn);
-const ContestGridReveal = styled(ContestGrid)(staggerIn);
+// 모바일은 홈과 같은 2열 simple 카드.
+const ContestGridReveal = styled(ContestGrid)({
+  ...staggerIn,
+  [mobile]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 },
+});
 const PageNav = styled.nav({
   display: 'flex',
   flexWrap: 'wrap',
