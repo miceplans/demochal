@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import styled from '@emotion/styled';
-import { keyframes } from '@emotion/react';
 import { generated } from '@semochal/api-client';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Muted, Stack } from '@/components/common/Primitives';
@@ -18,8 +17,6 @@ const LIMIT = 20;
 // 응답이 빨라도 레이더가 깜빡이고 사라지지 않게 최소 노출 시간을 둔다.
 export const MIN_RADAR_MS = 1500;
 
-const sweep = keyframes({ to: { transform: 'rotate(360deg)' } });
-
 const Radar = styled.div({
   display: 'flex',
   flexDirection: 'column',
@@ -32,8 +29,6 @@ const RadarImage = styled.div({
   position: 'relative',
   width: 240,
   height: 240,
-  animation: `${sweep} 2.4s linear infinite`,
-  '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
   [mobile]: { width: 200, height: 200 },
 });
 const Title = styled.h1({ ...textStyle.h1_2, margin: 0, color: c.gray900 });
@@ -58,7 +53,15 @@ function RadarLoading() {
   return (
     <Radar role="status">
       <RadarImage aria-hidden>
-        <Image src="/assets/people/match-radar.webp" alt="" fill sizes="240px" priority />
+        {/* 레이더 회전은 애니메이션 webp 자체에 들어 있다 — 최적화하면 첫 프레임만 남을 수 있어 원본을 쓴다. */}
+        <Image
+          src="/assets/people/purple_radar.webp"
+          alt=""
+          fill
+          sizes="240px"
+          priority
+          unoptimized
+        />
       </RadarImage>
       <p>나와 맞는 사람을 찾는 중이에요</p>
     </Radar>
