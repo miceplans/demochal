@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       ...base.openGraph,
       type: 'article',
-      images: challenge.posterUrl ? [{ url: challenge.posterUrl }] : undefined,
+      images: challenge.posterUrl ? [{ url: challenge.posterUrl }] : base.openGraph?.images,
     },
   };
 }

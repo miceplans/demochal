@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ExplorePage } from '@/components/contests/ExplorePage';
-import { pageMetadata } from '@/lib/seo';
+import { pageMetadata, srOnlyStyle } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
   title: '공모전 팀원 모집 - 함께할 팀원 구하기',
@@ -13,5 +13,10 @@ export const metadata: Metadata = pageMetadata({
 // 팀 탐색은 비로그인도 볼 수 있다. 로그인은 모집글 상세의 "팀 신청하기"에서만 요구한다.
 export default async function Page({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role } = await searchParams;
-  return <ExplorePage key={role ?? ''} teamMode initialRole={role} />;
+  return (
+    <>
+      <h1 style={srOnlyStyle}>공모전 팀원 모집 - 함께할 팀원 구하기</h1>
+      <ExplorePage key={role ?? ''} teamMode initialRole={role} />
+    </>
+  );
 }

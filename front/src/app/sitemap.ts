@@ -48,10 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${ORIGIN}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${ORIGIN}/explore`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${ORIGIN}/teams`, changeFrequency: 'daily', priority: 0.7 },
-    { url: `${ORIGIN}/youth`, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${ORIGIN}/advertising`, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${ORIGIN}/terms`, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${ORIGIN}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
+    // 약관·정책 페이지는 noindex(legalPageMetadata)라 sitemap에 넣지 않는다.
   ];
 
   // API 장애가 sitemap 전체(정적 경로 포함)를 500으로 만들지 않게 동적 항목만 비운다.

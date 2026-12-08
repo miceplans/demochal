@@ -24,6 +24,28 @@ export const SITE_KEYWORDS = [
   '세모챌',
 ];
 
+/**
+ * 화면에는 숨기고 크롤러·스크린리더에만 노출하는 스타일. 본문이 클라이언트에서 그려지는 랜딩 페이지가
+ * 서버 HTML에 페이지 주제(h1)를 담을 때 쓴다.
+ */
+export const srOnlyStyle = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const;
+
+/** 공유 미리보기 기본 이미지(1200x630). 포스터가 있는 공모전 상세는 포스터로 덮어쓴다. */
+export const SITE_OG_IMAGE = {
+  url: '/assets/og-image.png',
+  width: 1200,
+  height: 630,
+  alt: SITE_NAME,
+};
+
 /** 루트 openGraph 기본값 — 페이지 메타데이터는 shallow merge라 openGraph를 덮어쓸 때 이 객체를 펼쳐 쓴다. */
 export const SITE_OPEN_GRAPH = {
   type: 'website',
@@ -31,6 +53,7 @@ export const SITE_OPEN_GRAPH = {
   siteName: SITE_NAME,
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  images: SITE_OG_IMAGE,
 } as const;
 
 /** 공통 OG/Twitter 필드를 채운 페이지 메타데이터. canonical은 metadataBase 기준 상대 경로. */
@@ -47,6 +70,25 @@ export function pageMetadata(opts: {
     keywords: keywords ? [...keywords, ...SITE_KEYWORDS] : SITE_KEYWORDS,
     alternates: { canonical: path },
     openGraph: { ...SITE_OPEN_GRAPH, title, description, url: path },
-    twitter: { card: 'summary_large_image', title, description },
+    twitter: { card: 'summary_large_image', title, description, images: SITE_OG_IMAGE },
+  };
+}
+
+/**
+ * 약관·정책 페이지 메타데이터. 고유 title/description을 주고 noindex로 빼서
+ * 메인과 "공모전 사이트" 키워드를 두고 경쟁하지 않게 한다(링크는 따라가도록 follow 유지).
+ */
+export function legalPageMetadata(opts: {
+  title: string;
+  description: string;
+  path: string;
+}): Metadata {
+  const { title, description, path } = opts;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { ...SITE_OPEN_GRAPH, title, description, url: path },
+    robots: { index: false, follow: true },
   };
 }
