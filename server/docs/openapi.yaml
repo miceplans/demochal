@@ -696,7 +696,19 @@ paths:
                 occupation:
                   type: string
                   nullable: true
-                  enum: [청소년, 대학생, 대학원생, 취업준비생, 직장인, 프리랜서, 일반인, null]
+                  enum:
+                    [
+                      초등학생,
+                      중학생,
+                      고등학생,
+                      대학생,
+                      대학원생,
+                      취업준비생,
+                      직장인,
+                      프리랜서,
+                      일반인,
+                      null,
+                    ]
                   description: 직업(현재 활동). null이면 미입력으로 되돌린다.
                 bio: { type: string, maxLength: 100, description: 한 줄 소개 (빈 문자열이면 삭제) }
                 stacks: { type: array, items: { type: string } }
@@ -4091,7 +4103,7 @@ components:
           {
             type: string,
             nullable: true,
-            description: '직업(현재 활동) — 청소년 | 대학생 | 대학원생 | 취업준비생 | 직장인 | 프리랜서 | 일반인',
+            description: '직업(현재 활동) — 초등학생 | 중학생 | 고등학생 | 대학생 | 대학원생 | 취업준비생 | 직장인 | 프리랜서 | 일반인',
           }
         bio: { type: string, nullable: true, maxLength: 100, description: 프로필 한 줄 소개 }
         stacks: { type: array, items: { type: string } }
@@ -4332,7 +4344,7 @@ components:
         isActive: { type: boolean, description: 1단계 활동 여부 }
         occupation:
           type: string
-          enum: [청소년, 대학생, 대학원생, 취업준비생, 직장인, 프리랜서, 일반인]
+          enum: [초등학생, 중학생, 고등학생, 대학생, 대학원생, 취업준비생, 직장인, 프리랜서, 일반인]
           description: 1단계 현재 활동(직업). users.occupation에도 저장된다.
         interests: { type: array, items: { type: string }, description: 2단계 관심 분야 Chip }
         purposes: { type: array, items: { type: string }, description: 3단계 목적 Chip }
