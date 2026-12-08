@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { JsonLd } from '@/lib/JsonLd';
-import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_OPEN_GRAPH, SITE_TITLE } from '@/lib/seo';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_OG_IMAGE, SITE_OPEN_GRAPH, SITE_TITLE } from '@/lib/seo';
 import { Providers } from './providers';
 import '../styles/tokens.css';
 import './globals.css';
@@ -16,10 +16,14 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
-  keywords: SITE_KEYWORDS,
   applicationName: SITE_NAME,
   openGraph: SITE_OPEN_GRAPH,
-  twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SITE_DESCRIPTION },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: SITE_OG_IMAGE,
+  },
   robots: {
     index: true,
     follow: true,

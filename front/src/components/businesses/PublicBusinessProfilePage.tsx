@@ -62,11 +62,18 @@ function LoadError() {
   );
 }
 
-export function PublicBusinessProfilePage({ businessId }: { businessId: string }) {
+export function PublicBusinessProfilePage({
+  businessId,
+  renderedAt,
+}: {
+  businessId: string;
+  /** 서버 렌더 시각. 서버 HTML과 하이드레이션의 D-day가 어긋나지 않게 기준 시각으로 쓴다. */
+  renderedAt?: number;
+}) {
   const businessQuery = generated.useGetPublicBusiness(businessId);
   const challengesQuery = generated.useGetPublicBusinessChallenges(businessId);
   // D-day 계산 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
-  const [now] = useState(() => Date.now());
+  const [now] = useState(() => renderedAt ?? Date.now());
   const business = businessQuery.data?.status === 200 ? businessQuery.data.data : undefined;
   const challengeItems =
     challengesQuery.data?.status === 200 ? challengesQuery.data.data : undefined;

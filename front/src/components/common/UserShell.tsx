@@ -209,7 +209,9 @@ const MobileBackLink = styled(Link)({
   transition: 'background 0.15s ease, transform 0.1s ease',
   '&:active': { transform: 'scale(0.88)' },
 });
-const MobileTitle = styled.h1({
+// 모바일 상단 바의 화면 이름. 문서 제목(h1)은 각 페이지 본문이 갖고, 여기서 h1을 쓰면
+// 상세 페이지에 "챌린지 상세"와 공모전 제목 h1이 겹치므로 일반 텍스트로 둔다.
+const MobileTitle = styled.p({
   minWidth: 0,
   margin: 0,
   overflow: 'hidden',

@@ -3,7 +3,7 @@ import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { ExplorePage } from '@/components/contests/ExplorePage';
 import { initialExploreChallengeParams } from '@/components/contests/explore-queries';
-import { pageMetadata } from '@/lib/seo';
+import { pageMetadata, srOnlyStyle } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
 
 export const metadata: Metadata = pageMetadata({
@@ -36,6 +36,7 @@ export default async function Page({
   );
   return (
     <HydrationBoundary state={state}>
+      <h1 style={srOnlyStyle}>공모전 찾기 - 진행 중인 공모전·대외활동 모음</h1>
       <ExplorePage
         key={`${category ?? ''}|${q ?? ''}|${sort ?? ''}`}
         initialCategory={category}

@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(57);
+    expect(journal.entries).toHaveLength(58);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -776,6 +776,20 @@ describe('0054_challenge_fee_payment migration', () => {
       expect(sql).toContain(`ADD COLUMN IF NOT EXISTS "${column}" varchar(50)`);
     }
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS "fee_payment_url" varchar(2048)');
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
+  });
+});
+
+describe('0057_challenge_updated_at migration', () => {
+  it('adds challenges.updated_at backfilled from created/published time without destructive DDL', () => {
+    const tag = journal.entries[57]?.tag;
+    expect(tag).toBe('0057_challenge_updated_at');
+
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "updated_at" timestamp');
+    expect(sql).toContain('GREATEST("created_at", "published_at")');
+    expect(sql).toContain('ALTER COLUMN "updated_at" SET DEFAULT now()');
+    expect(sql).toContain('ALTER COLUMN "updated_at" SET NOT NULL');
     expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });
