@@ -2,7 +2,14 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { JsonLd } from '@/lib/JsonLd';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_OG_IMAGE, SITE_OPEN_GRAPH, SITE_TITLE } from '@/lib/seo';
+import {
+  SITE_DESCRIPTION,
+  SITE_FEED_TYPES,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_OPEN_GRAPH,
+  SITE_TITLE,
+} from '@/lib/seo';
 import { Providers } from './providers';
 import '../styles/tokens.css';
 import './globals.css';
@@ -17,6 +24,8 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  // canonical을 따로 정하지 않는 페이지도 RSS 피드를 발견하게 한다.
+  alternates: { types: SITE_FEED_TYPES },
   openGraph: SITE_OPEN_GRAPH,
   twitter: {
     card: 'summary_large_image',

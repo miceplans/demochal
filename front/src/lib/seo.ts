@@ -57,6 +57,14 @@ export const SITE_OPEN_GRAPH = {
   images: SITE_OG_IMAGE,
 } as const;
 
+/**
+ * RSS 피드 자동 발견용 <link rel="alternate">. 페이지 metadata의 alternates는 layout 값을 통째로 덮어쓰므로
+ * canonical을 지정하는 곳마다 함께 넣는다. 제목은 lib/rss.ts의 RSS_TITLE과 같다.
+ */
+export const SITE_FEED_TYPES = {
+  'application/rss+xml': [{ url: '/rss.xml', title: `${SITE_NAME} 새 공모전` }],
+};
+
 /** 공통 OG/Twitter 필드를 채운 페이지 메타데이터. canonical은 metadataBase 기준 상대 경로. */
 export function pageMetadata(opts: {
   title: string;
@@ -70,7 +78,7 @@ export function pageMetadata(opts: {
     description,
     // 페이지 고유 키워드만 싣는다(사이트 공통 키워드는 메인에만).
     keywords: keywords ? [...keywords, SITE_NAME] : undefined,
-    alternates: { canonical: path },
+    alternates: { canonical: path, types: SITE_FEED_TYPES },
     openGraph: { ...SITE_OPEN_GRAPH, title, description, url: path },
     twitter: { card: 'summary_large_image', title, description, images: SITE_OG_IMAGE },
   };
