@@ -81,7 +81,7 @@ function SearchBar() {
       <Icon src="/assets/icons/search.webp" size={16} alt="검색" />
       <Input
         aria-label="챌린지, 팀, 분야 검색"
-        placeholder="챌린지, 팀, 분야를 검색하세요"
+        placeholder="세상의 모든 챌린지, 세모챌"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
