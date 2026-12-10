@@ -13,7 +13,7 @@ export function CategoryIconNav() {
       {CHALLENGE_THEMES.map(({ slug, label }) => (
         <Item key={slug} href={themeHref(slug)}>
           <span className="tile">
-            <Image src={themeIcon(slug)} alt="" width={36} height={36} />
+            <Image src={themeIcon(slug)} alt="" width={28} height={28} />
           </span>
           {label}
         </Item>
@@ -45,12 +45,12 @@ const Item = styled(Link)({
   color: c.gray700,
   whiteSpace: 'nowrap',
   '.tile': {
-    width: 64,
-    height: 64,
+    width: 52,
+    height: 52,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
+    borderRadius: 14,
     background: c.gray50,
     transition: 'background 0.15s ease, transform 0.2s ease',
   },
@@ -60,5 +60,5 @@ const Item = styled(Link)({
     '.tile': { transition: 'none' },
     '&:hover .tile': { transform: 'none' },
   },
-  [mobile]: { ...textStyle.mInfoText, flex: '0 0 76px', '.tile': { width: 56, height: 56 } },
+  [mobile]: { ...textStyle.mInfoText, flex: '0 0 76px', '.tile': { width: 48, height: 48 } },
 });
