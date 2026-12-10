@@ -1,25 +1,49 @@
 import { generated } from '@semochal/api-client';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { ChallengeListPage } from '@/components/categories/ChallengeListPage';
 import {
   initialExploreChallengeParams,
+  listPageHref,
+  parsePageParam,
   popularTopParams,
 } from '@/components/contests/explore-queries';
 import { pageMetadata, srOnlyStyle } from '@/lib/seo';
-import { prefetchServerQueries } from '@/lib/server-api';
+import { isPrefetchedListEmpty, prefetchServerQueries } from '@/lib/server-api';
 
-export const metadata: Metadata = pageMetadata({
-  title: '공모전 찾기 - 진행 중인 공모전·대외활동 모음',
-  description:
-    '진행 중인 공모전과 대외활동을 분야·상금·마감일 기준으로 찾아보세요. 마감임박 공모전, 대학생 공모전, 해커톤 정보를 세모챌에서 한 번에 확인할 수 있습니다.',
-  path: '/explore',
-  keywords: ['공모전 찾기', '공모전 검색', '진행중인 공모전'],
-});
+type SearchParams = Promise<{
+  category?: string;
+  q?: string;
+  sort?: string;
+  page?: string | string[];
+}>;
+
+// ?page=는 필터 없는 기본 목록에서만 쓴다. 필터 진입(category·q·sort)은 항상 1페이지다.
+async function resolveParams(searchParams: SearchParams) {
+  const { category, q, sort, page } = await searchParams;
+  return { category, q, sort, page: category || q || sort ? 1 : parsePageParam(page) };
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const { page } = await resolveParams(searchParams);
+  return pageMetadata({
+    title: `공모전 찾기 - 진행 중인 공모전·대외활동 모음${page > 1 ? ` (${page}페이지)` : ''}`,
+    description:
+      '진행 중인 공모전과 대외활동을 분야·상금·마감일 기준으로 찾아보세요. 마감임박 공모전, 대학생 공모전, 해커톤 정보를 세모챌에서 한 번에 확인할 수 있습니다.',
+    path: listPageHref('/explore', page),
+    keywords: ['공모전 찾기', '공모전 검색', '진행중인 공모전'],
+  });
+}
 
 // D-day가 서버 HTML과 하이드레이션 결과에서 어긋나지 않게 렌더 시각을 함께 넘긴다.
-async function loadExploreQueries(category: string | undefined, skip: boolean) {
-  const lists = [initialExploreChallengeParams(category), popularTopParams()];
+async function loadExploreQueries(category: string | undefined, page: number, skip: boolean) {
+  const listParams = initialExploreChallengeParams(category, undefined, page);
+  const lists = [listParams, popularTopParams()];
   const state = await prefetchServerQueries(
     skip
       ? []
@@ -28,19 +52,23 @@ async function loadExploreQueries(category: string | undefined, skip: boolean) {
           fetch: (signal: AbortSignal) => generated.listChallenges(params, { signal }),
         })),
   );
-  return { state, renderedAt: Date.now() };
+  // 공고가 마감돼 줄어든 뒤의 빈 페이지는 200(soft 404) 대신 404로 응답한다.
+  const outOfRange =
+    page > 1 && isPrefetchedListEmpty(state, generated.getListChallengesQueryKey(listParams));
+  return { state, renderedAt: Date.now(), outOfRange };
 }
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string; q?: string; sort?: string }>;
-}) {
-  const { category, q, sort } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: SearchParams }) {
+  const { category, q, sort, page } = await resolveParams(searchParams);
   // 첫 화면 목록(공모전 상세 링크)이 서버 HTML에 담기도록 클라이언트 쿼리 캐시를 미리 채운다(크롤러용).
   // ?q= 진입은 마운트 뒤 검색어가 들어가 목록이 바로 바뀌므로, 기본 목록이 잠깐 보이지 않게 선조회하지 않는다.
   // ?sort= 진입(예: 합격확률순)은 기본 정렬 목록과 다르고 로그인 관심사에 따라 달라지므로 역시 선조회하지 않는다.
-  const { state, renderedAt } = await loadExploreQueries(category, Boolean(q || sort));
+  const { state, renderedAt, outOfRange } = await loadExploreQueries(
+    category,
+    page,
+    Boolean(q || sort),
+  );
+  if (outOfRange) notFound();
   return (
     <HydrationBoundary state={state}>
       <h1 style={srOnlyStyle}>공모전 찾기 - 진행 중인 공모전·대외활동 모음</h1>
@@ -49,6 +77,7 @@ export default async function Page({
         initialCategory={category}
         initialQuery={q}
         initialSort={sort}
+        initialPage={page}
         renderedAt={renderedAt}
       />
     </HydrationBoundary>

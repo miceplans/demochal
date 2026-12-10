@@ -1,5 +1,11 @@
 import { configureGeneratedApi } from '@semochal/api-client';
-import { dehydrate, QueryClient, type DehydratedState, type QueryKey } from '@tanstack/react-query';
+import {
+  dehydrate,
+  hashKey,
+  QueryClient,
+  type DehydratedState,
+  type QueryKey,
+} from '@tanstack/react-query';
 
 // 서버 렌더링 전용. 서버에는 상대 경로('/api' 리라이트)가 통하지 않아 API 서버 주소로 직접 호출한다.
 // 프로덕션에서 주소가 확정되지 않았으면 null을 반환해 서버 조회를 생략한다(개발만 localhost 폴백).
@@ -58,4 +64,12 @@ export async function prefetchServerQueries(
     }),
   );
   return dehydrate(queryClient);
+}
+
+/** 선조회에 성공했는데 목록이 비어 있는지. 조회 실패(데이터 없음)는 false다. */
+export function isPrefetchedListEmpty(state: DehydratedState, queryKey: QueryKey): boolean {
+  const hash = hashKey(queryKey);
+  const envelope = state.queries.find((query) => query.queryHash === hash)?.state.data as
+    { data?: { items?: unknown[] } } | undefined;
+  return envelope?.data?.items?.length === 0;
 }

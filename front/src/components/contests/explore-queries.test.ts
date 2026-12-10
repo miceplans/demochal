@@ -4,6 +4,8 @@ import {
   EXPLORE_PAGE_SIZE,
   initialExploreChallengeParams,
   initialExploreSort,
+  listPageHref,
+  parsePageParam,
   PRIZE_MAX,
   PRIZE_MIN,
 } from './explore-queries';
@@ -57,5 +59,24 @@ describe('explore challenge page size', () => {
         sort: '마감임박',
       }).limit,
     ).toBe(32);
+  });
+});
+
+describe('page URLs', () => {
+  it.each([
+    ['2', 2],
+    [undefined, 1],
+    ['0', 1],
+    ['-1', 1],
+    ['abc', 1],
+    ['99999', 1],
+    [['2', '3'], 1],
+  ])('parses ?page=%s as %s', (value, expected) => {
+    expect(parsePageParam(value)).toBe(expected);
+  });
+
+  it('keeps page 1 on the canonical URL without a query', () => {
+    expect(listPageHref('/explore', 1)).toBe('/explore');
+    expect(listPageHref('/explore', 3)).toBe('/explore?page=3');
   });
 });

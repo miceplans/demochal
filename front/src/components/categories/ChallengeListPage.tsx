@@ -19,7 +19,9 @@ import {
   EXPLORE_SORTS,
   exploreChallengeParams,
   initialExploreCategories,
+  initialExploreChallengeParams,
   initialExploreSort,
+  listPageHref,
   popularTopParams,
   PRIZE_MAX,
   PRIZE_MIN,
@@ -48,6 +50,7 @@ export function ChallengeListPage({
   initialCategory,
   initialQuery,
   initialSort,
+  initialPage = 1,
 }: {
   theme?: ChallengeTheme;
   renderedAt: number;
@@ -56,6 +59,8 @@ export function ChallengeListPage({
   initialQuery?: string;
   /** `/explore?sort=` 진입 시 API sort 값. */
   initialSort?: string;
+  /** `?page=` 진입 시 기본(필터 없는) 목록의 페이지. */
+  initialPage?: number;
 }) {
   const storeQuery = useUserStore((s) => s.query);
   const setQuery = useUserStore((s) => s.setQuery);
@@ -94,7 +99,11 @@ export function ChallengeListPage({
   };
   // 필터·정렬·검색어가 바뀌면 1페이지로 돌아간다(키가 달라지면 저장된 페이지를 무시).
   const filterKey = JSON.stringify(filters);
-  const page = pageState.key === filterKey ? pageState.page : 1;
+  // 필터가 없는 기본 목록은 페이지마다 주소(?page=)가 있다. 크롤러가 목록 전체를 따라가게 번호를 링크로 그린다.
+  const isDefaultList =
+    JSON.stringify(exploreChallengeParams({ ...filters, page: 1, theme: theme?.slug })) ===
+    JSON.stringify(initialExploreChallengeParams(undefined, theme?.slug));
+  const page = isDefaultList ? initialPage : pageState.key === filterKey ? pageState.page : 1;
   const topQuery = generated.useListChallenges(popularTopParams(theme?.slug));
   const listQuery = generated.useListChallenges(
     exploreChallengeParams({ ...filters, page, theme: theme?.slug }),
@@ -117,9 +126,40 @@ export function ChallengeListPage({
     setPrize([PRIZE_MIN, PRIZE_MAX]);
     setIncludeClosed(false);
   };
-  const goToPage = (next: number) => {
-    setPageState({ key: filterKey, page: next });
+  const scrollToList = () =>
     listHeading.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  const pageItem = (target: number, label: string, text: string | number, disabled = false) => {
+    const current = text === page ? 'page' : undefined;
+    if (isDefaultList && !disabled) {
+      return (
+        <Link
+          key={label}
+          href={listPageHref(theme ? themeHref(theme.slug) : '/explore', target)}
+          prefetch={false}
+          scroll={false}
+          aria-label={label}
+          aria-current={current}
+          onClick={scrollToList}
+        >
+          {text}
+        </Link>
+      );
+    }
+    return (
+      <button
+        key={label}
+        type="button"
+        aria-label={label}
+        aria-current={current}
+        disabled={disabled}
+        onClick={() => {
+          setPageState({ key: filterKey, page: target });
+          scrollToList();
+        }}
+      >
+        {text}
+      </button>
+    );
   };
   const topTitle = theme ? `${theme.label} 인기 TOP 10` : '인기 TOP 10';
 
@@ -305,33 +345,9 @@ export function ChallengeListPage({
             {listQuery.isSuccess && contests.length === 0 && <EmptyState />}
             {totalPages > 1 && (
               <PageNav aria-label="페이지 이동">
-                <button
-                  type="button"
-                  aria-label="이전 페이지"
-                  disabled={page <= 1}
-                  onClick={() => goToPage(page - 1)}
-                >
-                  ‹
-                </button>
-                {pageWindow(page, totalPages).map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-label={`${n}페이지`}
-                    aria-current={n === page ? 'page' : undefined}
-                    onClick={() => goToPage(n)}
-                  >
-                    {n}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-label="다음 페이지"
-                  disabled={page >= totalPages}
-                  onClick={() => goToPage(page + 1)}
-                >
-                  ›
-                </button>
+                {pageItem(page - 1, '이전 페이지', '‹', page <= 1)}
+                {pageWindow(page, totalPages).map((n) => pageItem(n, `${n}페이지`, n))}
+                {pageItem(page + 1, '다음 페이지', '›', page >= totalPages)}
               </PageNav>
             )}
           </section>
@@ -719,8 +735,13 @@ const PageNav = styled.nav({
   justifyContent: 'center',
   gap: 4,
   marginTop: 40,
-  button: {
+  'button, a': {
     ...textStyle.caption,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxSizing: 'border-box',
+    textDecoration: 'none',
     minWidth: 32,
     height: 32,
     padding: '0 8px',
@@ -730,7 +751,7 @@ const PageNav = styled.nav({
     color: c.gray700,
     cursor: 'pointer',
   },
-  'button:hover:not(:disabled)': { background: c.gray50 },
-  'button[aria-current=page]': { background: c.primary, color: c.white },
+  'button:hover:not(:disabled), a:hover': { background: c.gray50 },
+  '[aria-current=page], a[aria-current=page]:hover': { background: c.primary, color: c.white },
   'button:disabled': { color: c.gray300, cursor: 'default' },
 });

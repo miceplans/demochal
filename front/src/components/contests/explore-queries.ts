@@ -57,13 +57,24 @@ export function exploreChallengeParams(filters: {
   };
 }
 
-/** 첫 진입(필터·검색어 없음, 1페이지, 마감임박순) 상태의 파라미터. */
+/** `?page=` 진입 값. 1~9999 정수만 받고 그 밖에는 1페이지로 본다. */
+export function parsePageParam(value?: string | string[]): number {
+  return typeof value === 'string' && /^[1-9]\d{0,3}$/.test(value) ? Number(value) : 1;
+}
+
+/** 페이지 번호 링크 주소. 1페이지는 쿼리 없는 대표 주소를 쓴다. */
+export function listPageHref(basePath: string, page: number): string {
+  return page > 1 ? `${basePath}?page=${page}` : basePath;
+}
+
+/** 첫 진입(필터·검색어 없음, 마감임박순) 상태의 파라미터. */
 export function initialExploreChallengeParams(
   initialCategory?: string,
   theme?: ListParams['theme'],
+  page = 1,
 ) {
   return exploreChallengeParams({
-    page: 1,
+    page,
     query: '',
     categories: initialExploreCategories(initialCategory),
     targets: [],

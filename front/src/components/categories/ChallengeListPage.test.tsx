@@ -108,10 +108,36 @@ describe('ChallengeListPage', () => {
         <ChallengeListPage theme={design} renderedAt={now} />
       </ThemeProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: '2페이지' }));
-    expect(lastListParams()?.page).toBe(2);
     fireEvent.click(screen.getByRole('button', { name: '미술' }));
-    expect(lastListParams()).toMatchObject({ theme: 'design', category: '미술', page: 1 });
+    fireEvent.click(screen.getByRole('button', { name: '2페이지' }));
+    expect(lastListParams()).toMatchObject({ theme: 'design', category: '미술', page: 2 });
+    fireEvent.click(screen.getByRole('button', { name: '전체' }));
+    expect(lastListParams()).toEqual(initialExploreChallengeParams(undefined, 'design'));
+  });
+
+  it('links each page of the unfiltered list to its own URL for crawlers', () => {
+    render(
+      <ThemeProvider theme={appTheme}>
+        <ChallengeListPage theme={design} renderedAt={now} initialPage={2} />
+      </ThemeProvider>,
+    );
+    expect(lastListParams()).toEqual(initialExploreChallengeParams(undefined, 'design', 2));
+    const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+    expect(href('1페이지')).toBe('/categories/design');
+    expect(href('2페이지')).toBe('/categories/design?page=2');
+    expect(href('이전 페이지')).toBe('/categories/design');
+    expect(screen.getByRole('link', { name: '2페이지' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: '다음 페이지' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('ignores the URL page while a filter is on', () => {
+    render(
+      <ThemeProvider theme={appTheme}>
+        <ChallengeListPage theme={design} renderedAt={now} initialPage={2} />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '미술' }));
+    expect(lastListParams()?.page).toBe(1);
   });
 
   it('filters every challenge on the explore page by multiple categories', () => {
