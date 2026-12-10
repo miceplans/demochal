@@ -40,7 +40,10 @@ const HeaderBox = styled.header<{ compact: boolean }>(({ compact }) => ({
   position: compact ? 'sticky' : 'relative',
   top: compact ? 0 : undefined,
   zIndex: compact ? 20 : undefined,
-  background: c.white,
+  // Figma 195:2976 — 일반 헤더는 검색창 뒤에 파란 하이라이트를 깐다(헤더 영역 안에서만 보인다).
+  background: compact
+    ? c.white
+    : `${c.white} url(/assets/header-glow.svg) 50% -451px / 1370px 1030px no-repeat`,
   borderBottom: `0.5px solid ${c.gray100}`,
   padding: compact
     ? '12px max(24px, calc((100% - 1200px) / 2))'
@@ -50,6 +53,7 @@ const HeaderBox = styled.header<{ compact: boolean }>(({ compact }) => ({
 const Search = styled.form({
   display: 'flex',
   alignItems: 'center',
+  background: c.white,
   border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   gap: 8,
