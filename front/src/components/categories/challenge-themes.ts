@@ -29,4 +29,4 @@ export const CHALLENGE_THEMES: ChallengeTheme[] = [
 
 export const findTheme = (slug: string) => CHALLENGE_THEMES.find((theme) => theme.slug === slug);
 export const themeHref = (slug: ChallengeThemeSlug) => `/categories/${slug}`;
-export const themeIcon = (slug: ChallengeThemeSlug) => `/assets/category-icons/${slug}.webp`;
+export const themeIcon = (slug: ChallengeThemeSlug) => `/assets/category-icons/light/${slug}.webp`;
