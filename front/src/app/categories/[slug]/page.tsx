@@ -10,45 +10,60 @@ import {
 } from '@/components/categories/challenge-themes';
 import {
   initialExploreChallengeParams,
+  listPageHref,
+  parsePageParam,
   popularTopParams,
 } from '@/components/contests/explore-queries';
 import { pageMetadata, srOnlyStyle } from '@/lib/seo';
-import { prefetchServerQueries } from '@/lib/server-api';
+import { isPrefetchedListEmpty, prefetchServerQueries } from '@/lib/server-api';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+};
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const theme = findTheme((await params).slug);
   if (!theme) notFound();
+  const page = parsePageParam((await searchParams).page);
   return pageMetadata({
-    title: `${theme.label} 공모전 - 인기 TOP 10과 진행 중인 공모전`,
+    title: `${theme.label} 공모전 - 인기 TOP 10과 진행 중인 공모전${page > 1 ? ` (${page}페이지)` : ''}`,
     description: `지금 인기 있는 ${theme.label} 공모전 TOP 10과 진행 중인 ${theme.label} 공모전·대외활동을 세모챌에서 한 번에 확인하세요.`,
-    path: themeHref(theme.slug),
+    path: listPageHref(themeHref(theme.slug), page),
     keywords: [`${theme.label} 공모전`],
   });
 }
 
 // 첫 화면 목록이 서버 HTML에 담기도록 선조회하고, D-day가 하이드레이션 결과와 어긋나지 않게 렌더 시각을 함께 넘긴다.
-async function loadThemeQueries(theme: ChallengeTheme) {
+async function loadThemeQueries(theme: ChallengeTheme, page: number) {
+  const listParams = initialExploreChallengeParams(undefined, theme.slug, page);
   const state = await prefetchServerQueries(
-    [popularTopParams(theme.slug), initialExploreChallengeParams(undefined, theme.slug)].map(
-      (query) => ({
-        queryKey: generated.getListChallengesQueryKey(query),
-        fetch: (signal: AbortSignal) => generated.listChallenges(query, { signal }),
-      }),
-    ),
+    [popularTopParams(theme.slug), listParams].map((query) => ({
+      queryKey: generated.getListChallengesQueryKey(query),
+      fetch: (signal: AbortSignal) => generated.listChallenges(query, { signal }),
+    })),
   );
-  return { state, renderedAt: Date.now() };
+  // 공고가 마감돼 줄어든 뒤의 빈 페이지는 200(soft 404) 대신 404로 응답한다.
+  const outOfRange =
+    page > 1 && isPrefetchedListEmpty(state, generated.getListChallengesQueryKey(listParams));
+  return { state, renderedAt: Date.now(), outOfRange };
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const theme = findTheme((await params).slug);
   if (!theme) notFound();
-  const { state, renderedAt } = await loadThemeQueries(theme);
+  const page = parsePageParam((await searchParams).page);
+  const { state, renderedAt, outOfRange } = await loadThemeQueries(theme, page);
+  if (outOfRange) notFound();
   return (
     <HydrationBoundary state={state}>
       <h1 style={srOnlyStyle}>{theme.label} 공모전</h1>
-      <ChallengeListPage key={theme.slug} theme={theme} renderedAt={renderedAt} />
+      <ChallengeListPage
+        key={theme.slug}
+        theme={theme}
+        renderedAt={renderedAt}
+        initialPage={page}
+      />
     </HydrationBoundary>
   );
 }
