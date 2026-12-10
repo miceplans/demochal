@@ -10,11 +10,7 @@ export function BizOperationsPage({ titleAs }: { titleAs?: 'h1' | 'h2' }) {
     <Wrap>
       <TopBlock>
         <Header>
-          <Brand>
-            <MiceLogo src="/assets/mice-plans-logo.webp" alt="MICE PLANS" />
-            <Cross>X</Cross>
-            <Logo size={11} />
-          </Brand>
+          <Logo size={11} />
           <Title as={titleAs}>온라인 상담 및 견적 문의</Title>
         </Header>
         <BizInquiryForm />
@@ -45,7 +41,4 @@ const Header = styled.div({
   gap: 8,
   alignItems: 'center',
 });
-const Brand = styled.div({ display: 'flex', alignItems: 'center', gap: 14 });
-const MiceLogo = styled.img({ height: 14, width: 'auto' });
-const Cross = styled.span({ ...textStyle.h3_2, color: c.gray900 });
 const Title = styled.h1({ ...textStyle.display, color: c.gray900 });
