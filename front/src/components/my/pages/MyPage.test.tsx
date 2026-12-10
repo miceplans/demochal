@@ -156,7 +156,7 @@ describe('MyPage 한 줄 소개 인라인 편집', () => {
 
     await user.dblClick(screen.getByTitle('더블클릭하여 수정'));
     await user.type(screen.getByLabelText('한 줄 소개'), '임시 소개');
-    await user.click(screen.getByText('기술 스택'));
+    await user.click(screen.getByText('스킬'));
 
     expect(screen.queryByLabelText('한 줄 소개')).toBeNull();
     expect(mocks.mutateAsync).not.toHaveBeenCalled();

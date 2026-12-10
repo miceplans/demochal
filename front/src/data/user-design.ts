@@ -182,7 +182,52 @@ export const regionGroups = [
   { label: '제주', members: ['제주'] },
 ];
 
+// 스킬 선택지 — 직무와 관계없이 고를 수 있게 일반 도구를 먼저 둔다. 여러 개를 콤마로 묶어 보내므로 이름에 콤마를 쓰지 않는다.
 export const skillCatalog = [
+  // 문서·협업
+  'PowerPoint',
+  'Excel',
+  'Word',
+  '한글(HWP)',
+  'Google Docs',
+  'Google Sheets',
+  'Notion',
+  'Slack',
+  'Miro',
+  // AI
+  'ChatGPT',
+  'Claude',
+  'Gemini',
+  'Midjourney',
+  // 디자인·영상·음악
+  'Canva',
+  '미리캔버스',
+  'Photoshop',
+  'Illustrator',
+  'InDesign',
+  'Lightroom',
+  'Figma',
+  'Premiere Pro',
+  'After Effects',
+  'Final Cut Pro',
+  'DaVinci Resolve',
+  'CapCut',
+  'Logic Pro',
+  // 마케팅·데이터 분석
+  'Google Analytics',
+  'Meta 광고 관리자',
+  'Tableau',
+  'Power BI',
+  'SPSS',
+  'R',
+  // 건축·3D·제조
+  'AutoCAD',
+  'SketchUp',
+  'Rhino',
+  'Revit',
+  'SolidWorks',
+  'Blender',
+  // 개발
   'React',
   'TypeScript',
   'JavaScript',
@@ -198,8 +243,6 @@ export const skillCatalog = [
   'Spring',
   'Express',
   'GraphQL',
-  'Figma',
-  'Photoshop',
   'AWS',
   'Docker',
   'Kubernetes',

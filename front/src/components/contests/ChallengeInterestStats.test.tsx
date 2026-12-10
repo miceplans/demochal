@@ -102,7 +102,7 @@ describe('ChallengeInterestStats', () => {
     expect(screen.getByText('관심분야')).not.toBeNull();
     expect(screen.getByText('개발')).not.toBeNull();
     expect(screen.getByText('5명')).not.toBeNull();
-    expect(screen.getByText('기술 스택')).not.toBeNull();
+    expect(screen.getByText('스킬')).not.toBeNull();
     expect(screen.getByText('React')).not.toBeNull();
     expect(screen.getByText('지역')).not.toBeNull();
     // 값이 없는 그룹(직무)은 제목도 렌더하지 않는다.

@@ -16,13 +16,16 @@ type SearchParams = Promise<{
   category?: string;
   q?: string;
   sort?: string;
+  target?: string;
+  organizer?: string;
   page?: string | string[];
 }>;
 
-// ?page=는 필터 없는 기본 목록에서만 쓴다. 필터 진입(category·q·sort)은 항상 1페이지다.
+// ?page=는 필터 없는 기본 목록에서만 쓴다. 필터 진입(category·q·sort·target·organizer)은 항상 1페이지다.
 async function resolveParams(searchParams: SearchParams) {
-  const { category, q, sort, page } = await searchParams;
-  return { category, q, sort, page: category || q || sort ? 1 : parsePageParam(page) };
+  const { category, q, sort, target, organizer, page } = await searchParams;
+  const filtered = category || q || sort || target || organizer;
+  return { category, q, sort, target, organizer, page: filtered ? 1 : parsePageParam(page) };
 }
 
 export async function generateMetadata({
@@ -59,24 +62,27 @@ async function loadExploreQueries(category: string | undefined, page: number, sk
 }
 
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
-  const { category, q, sort, page } = await resolveParams(searchParams);
+  const { category, q, sort, target, organizer, page } = await resolveParams(searchParams);
   // 첫 화면 목록(공모전 상세 링크)이 서버 HTML에 담기도록 클라이언트 쿼리 캐시를 미리 채운다(크롤러용).
   // ?q= 진입은 마운트 뒤 검색어가 들어가 목록이 바로 바뀌므로, 기본 목록이 잠깐 보이지 않게 선조회하지 않는다.
   // ?sort= 진입(예: 합격확률순)은 기본 정렬 목록과 다르고 로그인 관심사에 따라 달라지므로 역시 선조회하지 않는다.
+  // ?target=·?organizer= 진입도 기본 목록과 달라 선조회하지 않는다.
   const { state, renderedAt, outOfRange } = await loadExploreQueries(
     category,
     page,
-    Boolean(q || sort),
+    Boolean(q || sort || target || organizer),
   );
   if (outOfRange) notFound();
   return (
     <HydrationBoundary state={state}>
       <h1 style={srOnlyStyle}>공모전 찾기 - 진행 중인 공모전·대외활동 모음</h1>
       <ChallengeListPage
-        key={`${category ?? ''}|${q ?? ''}|${sort ?? ''}`}
+        key={`${category ?? ''}|${q ?? ''}|${sort ?? ''}|${target ?? ''}|${organizer ?? ''}`}
         initialCategory={category}
         initialQuery={q}
         initialSort={sort}
+        initialTarget={target}
+        initialOrganizer={organizer}
         initialPage={page}
         renderedAt={renderedAt}
       />

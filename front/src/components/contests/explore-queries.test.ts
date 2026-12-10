@@ -3,7 +3,10 @@ import {
   exploreChallengeParams,
   EXPLORE_PAGE_SIZE,
   initialExploreChallengeParams,
+  initialExploreOrganizers,
   initialExploreSort,
+  initialExploreTargets,
+  initialTeamRegions,
   listPageHref,
   parsePageParam,
   PRIZE_MAX,
@@ -78,5 +81,16 @@ describe('page URLs', () => {
   it('keeps page 1 on the canonical URL without a query', () => {
     expect(listPageHref('/explore', 1)).toBe('/explore');
     expect(listPageHref('/explore', 3)).toBe('/explore?page=3');
+  });
+});
+
+describe('메뉴 링크 진입 값', () => {
+  it('목록에 있는 값만 초기 필터로 받는다', () => {
+    expect(initialExploreTargets('대학생')).toEqual(['대학생']);
+    expect(initialExploreOrganizers('대기업')).toEqual(['대기업']);
+    expect(initialTeamRegions('경기/인천')).toEqual(['경기/인천']);
+    expect(initialExploreTargets('없음')).toEqual([]);
+    expect(initialExploreOrganizers()).toEqual([]);
+    expect(initialTeamRegions('없음')).toEqual([]);
   });
 });

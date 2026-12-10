@@ -101,7 +101,7 @@ vi.mock('@/components/common/Feedback', () => ({
 describe('내 프로필 수정 페이지', () => {
   afterEach(cleanup);
 
-  it('링크·뱃지·기술 스택 편집 UI를 보여준다', () => {
+  it('링크·뱃지·스킬 편집 UI를 보여준다', () => {
     const queryClient = new QueryClient();
     render(
       <ThemeProvider theme={theme}>
@@ -112,6 +112,6 @@ describe('내 프로필 수정 페이지', () => {
     );
     expect(screen.getByRole('button', { name: '링크 추가' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '자격증 인증하기' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '기술 스택 추가하기' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '스킬 추가하기' })).toBeTruthy();
   });
 });

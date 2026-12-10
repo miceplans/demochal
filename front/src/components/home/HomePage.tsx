@@ -182,7 +182,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
           </HeroSlot>
           <Sections>
             {recommendationContests.length > 0 ? (
-              <section>
+              <section id="ai-recommend">
                 <SectionHeader
                   title={userName ? `${userName}님에게 맞는 AI 추천` : '회원님에게 맞는 AI 추천'}
                   action={<More href="/explore">더보기 →</More>}
@@ -199,7 +199,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                 </Rail>
               </section>
             ) : recommendationPending ? (
-              <section>
+              <section id="ai-recommend">
                 <SectionHeader
                   title={userName ? `${userName}님에게 맞는 AI 추천` : '회원님에게 맞는 AI 추천'}
                   action={<More href="/explore">더보기 →</More>}

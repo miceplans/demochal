@@ -1,5 +1,11 @@
 import type { generated } from '@semochal/api-client';
-import { categories, regionGroups, roles } from '@/data/user-design';
+import {
+  categories,
+  challengeTargets,
+  organizerTypes,
+  regionGroups,
+  roles,
+} from '@/data/user-design';
 
 // 탐색 목록 조회 파라미터. 서버 선조회(app/explore·categories)와 ChallengeListPage가 같은 함수로 만들어
 // 쿼리 키가 일치해야 서버에서 채운 첫 화면을 클라이언트가 그대로 이어 쓴다('use client' 모듈 밖에 둔다).
@@ -11,6 +17,16 @@ export const PRIZE_MAX = 10_000;
 /** `/explore?category=` 진입 값 중 실제 분야만 초기 선택으로 받는다. */
 export function initialExploreCategories(initialCategory?: string): string[] {
   return initialCategory && categories.includes(initialCategory) ? [initialCategory] : [];
+}
+
+/** `/explore?target=` 진입 값 중 실제 참가 대상만 초기 선택으로 받는다. */
+export function initialExploreTargets(target?: string): string[] {
+  return challengeTargets.filter((value) => value === target);
+}
+
+/** `/explore?organizer=` 진입 값 중 실제 주최기관 유형만 초기 선택으로 받는다. */
+export function initialExploreOrganizers(organizer?: string): string[] {
+  return organizerTypes.filter((value) => value === organizer);
 }
 
 // 정렬 탭 라벨 ↔ API sort 값. `/explore?sort=passRate`처럼 URL로 들어온 값도 이 표로만 받는다.
@@ -94,6 +110,11 @@ export function popularTopParams(theme?: ListParams['theme']): ListParams {
 /** `/teams?role=` 진입 값 중 실제 역할만 초기 선택으로 받는다. */
 export function initialTeamRoles(initialRole?: string): string[] {
   return initialRole && roles.includes(initialRole) ? [initialRole] : [];
+}
+
+/** `/teams?region=` 진입 값 중 실제 지역 묶음만 초기 선택으로 받는다. */
+export function initialTeamRegions(region?: string): string[] {
+  return regionGroups.map((group) => group.label).filter((label) => label === region);
 }
 
 // 팀 탐색 목록 조회 파라미터. 서버 선조회(app/teams/page.tsx)와 TeamExplorePage가 같은 함수로 만들어 쿼리 키를 맞춘다.
