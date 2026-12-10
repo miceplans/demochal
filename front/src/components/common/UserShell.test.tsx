@@ -67,6 +67,20 @@ describe('FormContent', () => {
 describe('데스크톱 헤더 주 나브바', () => {
   afterEach(cleanup);
 
+  it('공통 검색창에 세모챌 안내 문구를 표시한다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell footer={false} navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.getByRole('textbox', { name: '챌린지, 팀, 분야 검색' }).getAttribute('placeholder'),
+    ).toBe('세상의 모든 챌린지, 세모챌');
+  });
+
   it('주 나브바 링크를 16px로 렌더링한다', () => {
     const { container } = render(
       <ThemeProvider theme={theme}>
