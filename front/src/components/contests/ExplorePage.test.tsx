@@ -283,7 +283,7 @@ describe('ExplorePage pagination', () => {
   it('limits page number buttons to 5 and marks the current page', () => {
     render(<ExplorePage />);
 
-    // 총 7페이지(200/30)지만 한 번에는 5개까지만 보인다.
+    // 총 7페이지(200/32)지만 한 번에는 5개까지만 보인다.
     expect(pageButtonCount()).toHaveLength(5);
     expect(screen.queryByRole('button', { name: '6페이지' })).toBeNull();
     expect(screen.getByRole('button', { name: '1페이지' }).getAttribute('aria-current')).toBe(
@@ -372,10 +372,10 @@ describe('ExplorePage pagination', () => {
   });
 
   it('shows every page number when total pages are within the limit', () => {
-    setQueries({ challengeTotal: 64 });
+    setQueries({ challengeTotal: 96 });
     render(<ExplorePage />);
 
-    // 3페이지(64/30)는 창 없이 전체가 보인다.
+    // 3페이지(96/32)는 창 없이 전체가 보인다.
     expect(pageButtonCount()).toHaveLength(3);
     expect(screen.queryByRole('button', { name: '4페이지' })).toBeNull();
     expect(screen.getByRole('button', { name: '3페이지' }).getAttribute('aria-current')).toBeNull();
@@ -385,16 +385,16 @@ describe('ExplorePage pagination', () => {
   });
 
   it('shows exactly 5 page numbers when total is exactly divisible by page size', () => {
-    setQueries({ challengeTotal: 150 });
+    setQueries({ challengeTotal: 160 });
     render(<ExplorePage />);
 
-    // 5페이지(150/30) 딱 떨어지는 경계 — 전체 5개가 나란히 보인다.
+    // 5페이지(160/32) 딱 떨어지는 경계 — 전체 5개가 나란히 보인다.
     expect(pageButtonCount()).toHaveLength(5);
     expect(screen.queryByRole('button', { name: '5페이지' })).not.toBeNull();
   });
 
   it('hides the pagination when there is only one page', () => {
-    setQueries({ challengeTotal: 30 });
+    setQueries({ challengeTotal: 32 });
     render(<ExplorePage />);
 
     expect(screen.queryByRole('navigation', { name: '페이지 이동' })).toBeNull();
