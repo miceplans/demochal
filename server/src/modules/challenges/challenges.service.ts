@@ -42,6 +42,7 @@ import type { UpdateChallengeDto } from './dto/update-challenge.dto.js';
 import type { UpdateChallengeStatusDto } from './dto/update-challenge-status.dto.js';
 import { AdminSettingsService } from '../admin/admin-settings.service.js';
 import { effectiveApplicationCondition } from '../applications/effective-application.js';
+import { CHALLENGE_THEMES } from './challenge-themes.js';
 import { interestsMatch, surveyInterests } from './interest-matching.js';
 import { rankByPassRate, type CompetitionCounts } from './pass-rate.js';
 import { resolveFeePayment } from './challenge-fee-payment.js';
@@ -63,8 +64,10 @@ export interface ListChallengesOptions {
   cursor?: string;
   limit: number;
   q?: string;
-  /** 콤마로 구분한 복수 값도 받는다(예: `IT/SW,디자인`) — 단일 값은 기존과 동일하게 정확 일치. */
+  /** 콤마로 구분한 복수 값(예: `IT/SW,디자인`) — 챌린지에 저장된 분야 중 하나라도 일치하면 포함. */
   category?: string;
+  /** 홈 카테고리 테마(challenge-themes.ts 키) — 분야 또는 제목 키워드가 맞는 챌린지. */
+  theme?: string;
   /** 콤마 구분 대상 목록 — 하나라도 겹치는 챌린지를 반환(배열 overlap). */
   targets?: string;
   /** 콤마 구분 주최기관 유형 목록 — 정확 일치(OR). */
@@ -85,6 +88,13 @@ const splitList = (value?: string) =>
     .split(',')
     .map((v) => v.trim())
     .filter(Boolean);
+
+// category는 '대외활동,IT/SW'처럼 여러 분야를 콤마로 담으므로 분야 단위로 나눠 겹침을 본다.
+const hasAnyCategory = (categories: string[]) =>
+  sql`regexp_split_to_array(${challenges.category}, '[[:space:]]*,[[:space:]]*') && ARRAY[${sql.join(
+    categories.map((value) => sql`${value}`),
+    sql`, `,
+  )}]::text[]`;
 
 type ParsedCursor =
   | { kind: 'latest'; createdAt: Date; id: string | null }
@@ -132,6 +142,7 @@ export class ChallengesService {
       limit,
       q,
       category,
+      theme,
       targets,
       organizerType,
       prizeMin,
@@ -152,7 +163,8 @@ export class ChallengesService {
       conditions.push(ne(challenges.status, 'closed'), gt(challenges.endDate, new Date()));
     }
     const categoryList = splitList(category);
-    if (categoryList.length) conditions.push(inArray(challenges.category, categoryList));
+    if (categoryList.length) conditions.push(hasAnyCategory(categoryList));
+    if (theme) conditions.push(this.themeCondition(theme));
     const targetList = splitList(targets);
     if (targetList.length) {
       const targetArray = sql`ARRAY[${sql.join(
@@ -332,6 +344,19 @@ export class ChallengesService {
       posterUrl: item.posterFileId ? (posterUrls.get(item.posterFileId) ?? null) : null,
       thumbnailUrl: item.thumbnailFileId ? (thumbnailUrls.get(item.thumbnailFileId) ?? null) : null,
     }));
+  }
+
+  private themeCondition(key: string): SQL {
+    const theme = Object.hasOwn(CHALLENGE_THEMES, key) ? CHALLENGE_THEMES[key] : undefined;
+    if (!theme) {
+      throw new BadRequestException(
+        `theme must be one of: ${Object.keys(CHALLENGE_THEMES).join(', ')}`,
+      );
+    }
+    return or(
+      ...(theme.categories.length ? [hasAnyCategory(theme.categories)] : []),
+      ...theme.titleKeywords.map((keyword) => ilike(challenges.title, `%${keyword}%`)),
+    )!;
   }
 
   private parseSort(sort: string): ChallengeSort {

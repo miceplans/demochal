@@ -17,6 +17,7 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { ListChallengesSort } from './listChallengesSort';
+import type { ListChallengesTheme } from './listChallengesTheme';
 
 export type ListChallengesParams = {
 /**
@@ -34,9 +35,13 @@ page?: number;
  */
 q?: string;
 /**
- * challenges.category 정확 일치 필터. 콤마로 구분해 복수 분야(OR)를 줄 수 있다(예 `IT/SW,디자인`).
+ * 챌린지 분야 필터. 콤마로 구분해 복수 분야(OR)를 줄 수 있고(예 `IT/SW,디자인`), 챌린지에 콤마로 저장된 분야 중 하나라도 일치하면 포함한다.
  */
 category?: string;
+/**
+ * 홈 카테고리 테마. 테마에 속한 분야이거나 제목에 테마 키워드가 있는 챌린지를 반환한다.
+ */
+theme?: ListChallengesTheme;
 /**
  * 콤마 구분 대상 목록(어린이, 초등학생, …, 기업). 하나라도 겹치는 챌린지를 반환한다.
  */
