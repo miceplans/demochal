@@ -60,7 +60,7 @@ export function FeaturedContestShowcase({
         </HeadingRow>
         <FeaturedPoster
           key={featured.id}
-          href={contestHref(featured.id)}
+          href={contestHref(featured.id, featured.publicNo)}
           aria-label={`${featured.title} 상세`}
         >
           {(featured.thumbnailUrl ?? featured.posterUrl) ? (

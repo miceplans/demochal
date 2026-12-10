@@ -27,6 +27,8 @@ import type { ChallengeVisibility } from './challengeVisibility';
 
 export interface Challenge {
   id: string;
+  /** 공개 상세 주소(`/contests/{publicNo}`)용 순번 */
+  publicNo?: number;
   businessId?: string;
   title: string;
   description?: string;

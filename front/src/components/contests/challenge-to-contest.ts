@@ -5,6 +5,7 @@ import { daysUntil, isPastDeadline } from '@/lib/date';
 export function challengeToContest(
   challenge: {
     id?: string;
+    publicNo?: number;
     title?: string;
     category?: string;
     endDate?: string;
@@ -19,6 +20,7 @@ export function challengeToContest(
 ): Contest {
   return {
     id: challenge.id ?? '',
+    publicNo: challenge.publicNo,
     title: challenge.title ?? '챌린지',
     category: challenge.category ?? '기타',
     days: daysUntil(challenge.endDate, now),

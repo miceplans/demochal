@@ -204,6 +204,8 @@ export const challenges = pgTable(
   'challenges',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    // 공개 상세 주소(/contests/{publicNo})용 순번. 등록 순서대로 DB가 매긴다.
+    publicNo: integer('public_no').generatedByDefaultAsIdentity().notNull(),
     businessId: uuid('business_id')
       .notNull()
       .references(() => businesses.id),
@@ -274,7 +276,10 @@ export const challenges = pgTable(
     inquiryContact: varchar('inquiry_contact', { length: 200 }),
     visibility: varchar('visibility', { length: 20 }).notNull().default('public'),
   },
-  (table) => [index('challenges_business_id_idx').on(table.businessId)],
+  (table) => [
+    index('challenges_business_id_idx').on(table.businessId),
+    uniqueIndex('challenges_public_no_unique').on(table.publicNo),
+  ],
 );
 // 챌린지 수상작(시상 결과). 기관 소유자/관리자가 등록하고, 공개 상세와 '관심분야 새 수상작' 알림에 쓴다.
 export const challengeAwards = pgTable(

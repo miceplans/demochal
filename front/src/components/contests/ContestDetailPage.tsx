@@ -18,6 +18,7 @@ import {
 } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { contestHref } from '@/components/contests/contest-links';
 import { ShareMenu } from '@/components/common/ShareMenu';
 import { useToast } from '@/components/common/Toast';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
@@ -100,6 +101,7 @@ export function ContestDetailPage({
     .filter((item) => Boolean(item.id))
     .map((item) => ({
       id: item.id ?? '',
+      publicNo: item.publicNo,
       title: item.title ?? '',
       category: item.category ?? '',
       days: daysUntil(item.endDate, now),
@@ -110,7 +112,7 @@ export function ContestDetailPage({
       viewCount: item.viewCount,
       likeCount: item.bookmarkCount,
     }));
-  const basePath = `/contests/${challengeId}`;
+  const basePath = `/contests/${challenge?.publicNo ?? challengeId}`;
   const external = challenge?.recruitMethod === 'external' && challenge.recruitUrl;
   // 자동 마감 배치 전에도 endDate가 지난 공고는 마감으로 취급한다. 상태가 먼저 closed로
   // 전환된 경우도 함께 막아 CTA와 서버의 공개 목록 기준을 일치시킨다.
@@ -543,7 +545,7 @@ export function ContestDetailPage({
                     <ContestCard
                       key={x.id}
                       contest={x}
-                      href={`/contests/${x.id}`}
+                      href={contestHref(x.id, x.publicNo)}
                       variant="poster"
                     />
                   ))}
@@ -552,7 +554,12 @@ export function ContestDetailPage({
               <MobileOnly>
                 <Related>
                   {similarContests.slice(0, 2).map((x) => (
-                    <ContestCard key={x.id} contest={x} href={`/contests/${x.id}`} simple />
+                    <ContestCard
+                      key={x.id}
+                      contest={x}
+                      href={contestHref(x.id, x.publicNo)}
+                      simple
+                    />
                   ))}
                 </Related>
               </MobileOnly>

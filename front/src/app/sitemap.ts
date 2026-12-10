@@ -2,6 +2,7 @@ import { generated } from '@semochal/api-client';
 import type { MetadataRoute } from 'next';
 
 import { CHALLENGE_THEMES, themeHref } from '@/components/categories/challenge-themes';
+import { contestHref } from '@/components/contests/contest-links';
 import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { configureServerApi } from '@/lib/server-api';
 
@@ -33,7 +34,7 @@ async function contestEntries(limit: number): Promise<MetadataRoute.Sitemap> {
       if (challenge.status !== 'published') continue;
       const modifiedAt = challenge.updatedAt ?? challenge.createdAt;
       entries.push({
-        url: `${ORIGIN}/contests/${challenge.id}`,
+        url: `${ORIGIN}${contestHref(challenge.id, challenge.publicNo)}`,
         lastModified: modifiedAt ? new Date(modifiedAt) : undefined,
         changeFrequency: 'daily',
         priority: 0.8,

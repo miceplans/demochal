@@ -179,7 +179,7 @@ export function ContestCard({
   href?: string;
 }) {
   // href를 넘기지 않으면 카드 id로 실제 상세(UUID)/데모 상세를 고른다.
-  const href = hrefProp ?? contestHref(contest.id);
+  const href = hrefProp ?? contestHref(contest.id, contest.publicNo);
   const { bookmarks, toggleBookmark, isToggling } = useBookmarks();
   const bookmarkable = isBookmarkableId(contest.id);
   const saved = bookmarks.some((challenge) => challenge.id === contest.id);
@@ -216,7 +216,7 @@ export function ContestCard({
   const artworkSrc = contest.thumbnailUrl ?? contest.posterUrl;
   // 홈 카드: 모집 중인 팀이 있을 때만 배지를 단다('팀 모집 0건'은 노출하지 않음).
   const teamBadge = contest.teams ? (
-    <Link href={contestTeamsHref(contest.id)}>
+    <Link href={contestTeamsHref(contest.id, contest.publicNo)}>
       <HomeTeamBadge>팀 모집 {contest.teams}건</HomeTeamBadge>
     </Link>
   ) : null;
@@ -346,7 +346,7 @@ export function ContestCard({
             <Row style={{ justifyContent: 'space-between' }}>
               {scrapActions}
               {contest.teams !== undefined && (
-                <Link href={contestTeamsHref(contest.id)}>
+                <Link href={contestTeamsHref(contest.id, contest.publicNo)}>
                   <TeamTag tone="blue">
                     {horizontal || simple ? `팀 ${contest.teams}건` : `팀 모집 ${contest.teams}건`}
                   </TeamTag>

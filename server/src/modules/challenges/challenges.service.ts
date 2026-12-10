@@ -533,6 +533,17 @@ export class ChallengesService {
     });
   }
 
+  /** 공개 주소의 순번으로 조회한다. 초안·비공개 공고는 findById가 404로 막는다. */
+  async findByPublicNo(publicNo: number) {
+    const [row] = await this.db
+      .select({ id: challenges.id })
+      .from(challenges)
+      .where(eq(challenges.publicNo, publicNo))
+      .limit(1);
+    if (!row) throw new NotFoundException('챌린지를 찾을 수 없습니다.');
+    return this.findById(row.id);
+  }
+
   async findById(id: string) {
     const challenge = await this.getPublicOrThrow(id);
     // 포스터 공개 URL은 서버가 함께 내린다 — 클라이언트가 파일 API를 직접 호출하면 업로더 소유권 검사에 막힌다.

@@ -8,6 +8,7 @@ const DESCRIPTION_MAX = 300;
 /** 피드에 필요한 공모전 필드(generated Challenge의 부분집합). */
 export type RssChallenge = {
   id: string;
+  publicNo?: number;
   title: string;
   summary?: string | null;
   description?: string;
@@ -42,13 +43,15 @@ export function plainSummary(challenge: Pick<RssChallenge, 'summary' | 'descript
 export function buildRss(origin: string, challenges: RssChallenge[], now = new Date()): string {
   const items = challenges
     .map((challenge) => {
-      const link = `${origin}/contests/${challenge.id}`;
+      const link = `${origin}/contests/${challenge.publicNo ?? challenge.id}`;
+      // guid는 주소가 바뀌어도 같은 글로 인식되게 처음부터 쓰던 UUID 주소를 유지한다(접속하면 새 주소로 이동).
+      const guid = `${origin}/contests/${challenge.id}`;
       const published = challenge.createdAt ?? challenge.updatedAt;
       return [
         '<item>',
         `<title>${escapeXml(challenge.title)}</title>`,
         `<link>${escapeXml(link)}</link>`,
-        `<guid isPermaLink="true">${escapeXml(link)}</guid>`,
+        `<guid isPermaLink="true">${escapeXml(guid)}</guid>`,
         `<description>${escapeXml(plainSummary(challenge))}</description>`,
         challenge.category ? `<category>${escapeXml(challenge.category)}</category>` : '',
         published ? `<pubDate>${new Date(published).toUTCString()}</pubDate>` : '',
