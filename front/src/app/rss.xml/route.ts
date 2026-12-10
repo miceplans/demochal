@@ -19,6 +19,7 @@ export async function GET() {
       const { data } = await generated.listChallenges({
         limit: FEED_SIZE,
         includeClosed: false,
+        includeDescription: true,
         sort: 'latest',
       });
       challenges = (data.items ?? []).filter((challenge) => challenge.status === 'published');
