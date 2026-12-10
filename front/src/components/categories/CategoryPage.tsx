@@ -339,9 +339,16 @@ const Sidebar = styled.aside({
   flexDirection: 'column',
   gap: 24,
   minWidth: 0,
-  [mobile]: { gap: 12 },
+  position: 'sticky',
+  top: 24,
+  // 화면이 낮으면 사이드바 안에서 스크롤한다.
+  maxHeight: 'calc(100vh - 48px)',
+  overflowY: 'auto',
+  scrollbarWidth: 'none',
+  [mobile]: { position: 'static', maxHeight: 'none', gap: 12 },
 });
 const SideBox = styled.div({
+  flexShrink: 0,
   border: `0.5px solid ${c.gray200}`,
   borderRadius: 12,
   padding: 20,

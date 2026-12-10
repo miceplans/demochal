@@ -6,6 +6,11 @@ export interface ChallengeTheme {
   categories: string[];
   /** 제목에 하나라도 들어 있으면 포함(ILIKE). */
   titleKeywords: string[];
+  /**
+   * 지정하면 분야가 일치해도 다른 분야가 섞인 공고(예: 'IT/SW,디자인')는 제목에 이 키워드가 있을 때만 포함한다.
+   * companions는 함께 있어도 다른 분야로 치지 않는 값.
+   */
+  strict?: { companions: string[]; titleKeywords: string[] };
 }
 
 export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
@@ -69,8 +74,12 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
     ],
   },
   design: {
-    categories: ['디자인', '건축', '미술', '만화/캐릭터', '미술/디자인/건축'],
+    categories: ['디자인', '미술', '만화/캐릭터', '미술/디자인/건축'],
     titleKeywords: [],
+    strict: {
+      companions: ['건축', '대외활동', '강연/강의', '해외', '대회'],
+      titleKeywords: ['디자인', 'design', '미술', '그래픽', '캐릭터', '웹툰', '일러스트', '포스터'],
+    },
   },
   'video-photo': { categories: ['영상/UCC', '사진', '사진/영상/UCC'], titleKeywords: [] },
   'planning-idea': {

@@ -377,6 +377,14 @@ describe('ChallengesService.list', () => {
     expect(whereValues(where)).toEqual(expect.arrayContaining(['기획', '%아이디어%']));
   });
 
+  it('limits the design theme to design-only categories or design titles', async () => {
+    const { service, where } = createListService([]);
+
+    await service.list({ limit: 20, theme: 'design' });
+
+    expect(whereValues(where)).toEqual(expect.arrayContaining(['디자인', '건축', '%디자인%']));
+  });
+
   it('rejects unknown themes', async () => {
     const { service } = createListService([]);
 
@@ -433,7 +441,7 @@ describe('ChallengesService.list', () => {
     expect(referencesColumn(tiebreak, challenges.id)).toBe(true);
   });
 
-  it('orders by viewCount descending for the popular sort', async () => {
+  it('orders by viewCount plus bookmark count descending for the popular sort', async () => {
     const { service, orderBy } = createListService([]);
 
     await service.list({ limit: 20, sort: 'popular' });

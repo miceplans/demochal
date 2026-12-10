@@ -63,7 +63,7 @@ prizeMax?: number;
  */
 includeClosed?: boolean;
 /**
- * latest=최신순(createdAt desc) | deadline=마감임박순(endDate asc) | popular=인기순(viewCount desc) |
+ * latest=최신순(createdAt desc) | deadline=마감임박순(endDate asc) | popular=인기순(조회수+북마크 수 desc) |
  * passRate=합격확률순(로그인 사용자 관심사 일치 + 접수 신청·북마크가 적을수록 높음, 비로그인은 경쟁률만).
  * passRate는 cursor를 지원하지 않고 page로만 넘기며, 필터를 만족하는 최신 200건 안에서 순위를 매긴다.
  */

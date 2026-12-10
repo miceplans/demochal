@@ -90,16 +90,22 @@ const splitList = (value?: string) =>
     .filter(Boolean);
 
 // category는 '대외활동,IT/SW'처럼 여러 분야를 콤마로 담으므로 분야 단위로 나눠 겹침을 본다.
-const hasAnyCategory = (categories: string[]) =>
-  sql`regexp_split_to_array(${challenges.category}, '[[:space:]]*,[[:space:]]*') && ARRAY[${sql.join(
-    categories.map((value) => sql`${value}`),
+const storedCategories = sql`regexp_split_to_array(${challenges.category}, '[[:space:]]*,[[:space:]]*')`;
+const textArray = (values: string[]) =>
+  sql`ARRAY[${sql.join(
+    values.map((value) => sql`${value}`),
     sql`, `,
   )}]::text[]`;
+const hasAnyCategory = (categories: string[]) =>
+  sql`${storedCategories} && ${textArray(categories)}`;
+
+// 인기순 점수: 조회수 + 좋아요(북마크) 수.
+const popularityScore = sql<number>`(${challenges.viewCount} + (select count(*)::int from ${bookmarks} where ${bookmarks.challengeId} = ${challenges.id}))`;
 
 type ParsedCursor =
   | { kind: 'latest'; createdAt: Date; id: string | null }
   | { kind: 'deadline'; endDate: Date; id: string | null }
-  | { kind: 'popular'; viewCount: number; id: string | null };
+  | { kind: 'popular'; score: number; id: string | null };
 
 /** 행사 기간은 시작·종료를 함께 두거나(둘 다 null이면 미정) 함께 비운다. */
 function resolveEventPeriod(start?: string | null, end?: string | null) {
@@ -214,10 +220,10 @@ export class ChallengesService {
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;
-    const items = rows.slice(0, limit);
+    const items = await this.withCardStats(rows.slice(0, limit));
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? this.encodeCursor(sort, last) : null;
-    return { items: await this.withCardStats(items), nextCursor };
+    return { items, nextCursor };
   }
 
   /**
@@ -353,10 +359,21 @@ export class ChallengesService {
         `theme must be one of: ${Object.keys(CHALLENGE_THEMES).join(', ')}`,
       );
     }
-    return or(
-      ...(theme.categories.length ? [hasAnyCategory(theme.categories)] : []),
-      ...theme.titleKeywords.map((keyword) => ilike(challenges.title, `%${keyword}%`)),
-    )!;
+    const titleHasAny = (keywords: string[]) =>
+      keywords.map((keyword) => ilike(challenges.title, `%${keyword}%`));
+    const byCategory =
+      theme.strict && theme.categories.length
+        ? and(
+            hasAnyCategory(theme.categories),
+            or(
+              sql`${storedCategories} <@ ${textArray([...theme.categories, ...theme.strict.companions])}`,
+              ...titleHasAny(theme.strict.titleKeywords),
+            ),
+          )
+        : theme.categories.length
+          ? hasAnyCategory(theme.categories)
+          : undefined;
+    return or(byCategory, ...titleHasAny(theme.titleKeywords))!;
   }
 
   private parseSort(sort: string): ChallengeSort {
@@ -367,7 +384,7 @@ export class ChallengesService {
   private orderBy(sort: ChallengeSort) {
     // id를 항상 2차 정렬키로 둬 동일 정렬값 행 사이에서도 결정적이게 한다.
     if (sort === 'deadline') return [asc(challenges.endDate), asc(challenges.id)];
-    if (sort === 'popular') return [desc(challenges.viewCount), desc(challenges.id)];
+    if (sort === 'popular') return [desc(popularityScore), desc(challenges.id)];
     return [desc(challenges.createdAt), desc(challenges.id)];
   }
 
@@ -390,11 +407,11 @@ export class ChallengesService {
     const id = cursor.slice(separator + 1);
     if (!id) throw new BadRequestException('cursor id part must not be empty');
     if (sort === 'popular') {
-      const viewCount = Number(rawValue);
-      if (!Number.isFinite(viewCount)) {
+      const score = Number(rawValue);
+      if (!Number.isFinite(score)) {
         throw new BadRequestException('popular cursor value must be a number');
       }
-      return { kind: 'popular', viewCount, id };
+      return { kind: 'popular', score, id };
     }
     const date = new Date(rawValue);
     if (Number.isNaN(date.getTime())) {
@@ -407,12 +424,13 @@ export class ChallengesService {
 
   private keysetCondition(parsed: ParsedCursor) {
     if (parsed.kind === 'popular') {
+      const score = sql.param(parsed.score);
       return parsed.id
         ? (or(
-            lt(challenges.viewCount, parsed.viewCount),
-            and(eq(challenges.viewCount, parsed.viewCount), lt(challenges.id, parsed.id)),
+            lt(popularityScore, score),
+            and(eq(popularityScore, score), lt(challenges.id, parsed.id)),
           ) as SQL)
-        : lt(challenges.viewCount, parsed.viewCount);
+        : lt(popularityScore, score);
     }
     const column = parsed.kind === 'deadline' ? challenges.endDate : challenges.createdAt;
     if (parsed.kind === 'deadline') {
@@ -434,10 +452,10 @@ export class ChallengesService {
 
   private encodeCursor(
     sort: ChallengeSort,
-    row: { id: string; createdAt: Date; endDate: Date; viewCount: number },
+    row: { id: string; createdAt: Date; endDate: Date; viewCount: number; bookmarkCount: number },
   ) {
     if (sort === 'deadline') return `${row.endDate.toISOString()}|${row.id}`;
-    if (sort === 'popular') return `${row.viewCount}|${row.id}`;
+    if (sort === 'popular') return `${row.viewCount + row.bookmarkCount}|${row.id}`;
     return `${row.createdAt.toISOString()}|${row.id}`;
   }
 
@@ -459,7 +477,7 @@ export class ChallengesService {
 
   /**
    * 상세 화면 진입 1회를 조회로 기록한다(POST /challenges/{id}/views). 조회 이력(통계용)과
-   * 카드에 노출하는 누적 조회수(view_count, 인기순 정렬 키)를 한 트랜잭션에서 함께 올린다.
+   * 카드에 노출하는 누적 조회수(view_count, 인기순 점수에 합산)를 한 트랜잭션에서 함께 올린다.
    * GET 상세는 SSR 메타데이터·캐시 재조회로도 불려 조회수가 부풀므로 여기서만 센다.
    */
   async recordView(id: string) {
