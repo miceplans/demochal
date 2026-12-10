@@ -7,25 +7,26 @@ import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { JsonLd } from '@/lib/JsonLd';
 import { pageMetadata } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
+import { redirectToCanonical, type ContestSearchParams } from './canonical-redirect';
 import { loadChallenge } from './load-challenge';
 import { contestMetaDescription } from './meta-description';
 
 type Challenge = NonNullable<Awaited<ReturnType<typeof loadChallenge>>['challenge']>;
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: ContestSearchParams };
 
 const ORIGIN = SITE_ORIGIN || DEFAULT_SITE_ORIGIN;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const { challenge, missing } = await loadChallenge(id);
+  const { challenge, ref, missing } = await loadChallenge(id);
   if (missing) notFound();
   if (!challenge) return { robots: { index: false, follow: false } };
   const description = contestMetaDescription(challenge);
   const base = pageMetadata({
     title: `${challenge.title} - 공모전 정보`,
     description,
-    path: `/contests/${id}`,
+    path: `/contests/${ref?.key ?? id}`,
     keywords: [challenge.title, ...(challenge.hashtags ?? [])],
   });
   return {
@@ -63,11 +64,13 @@ async function loadDetailQueries(id: string, challenge: Challenge | null) {
   return { state, renderedAt: Date.now() };
 }
 
-export default async function Page({ params }: Props) {
-  const { id } = await params;
-  const { challenge, missing } = await loadChallenge(id);
+export default async function Page({ params, searchParams }: Props) {
+  const { id: routeId } = await params;
+  const { challenge, ref, missing } = await loadChallenge(routeId);
   // 없는 공모전은 200 + noindex(soft 404)가 아니라 404로 응답한다.
   if (missing) notFound();
+  if (ref) await redirectToCanonical(routeId, ref.key, searchParams);
+  const id = ref?.id ?? routeId;
   const { state, renderedAt } = await loadDetailQueries(id, challenge);
   return (
     <HydrationBoundary state={state}>
@@ -83,7 +86,7 @@ export default async function Page({ params }: Props) {
                 '@type': 'ListItem',
                 position: 3,
                 name: challenge.title,
-                item: `${ORIGIN}/contests/${id}`,
+                item: `${ORIGIN}/contests/${ref?.key ?? id}`,
               },
             ],
           }}

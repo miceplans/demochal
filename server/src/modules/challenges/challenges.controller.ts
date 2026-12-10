@@ -90,7 +90,10 @@ export class ChallengesController {
   @Get(':id')
   @Public()
   findOne(@Param('id') id: string) {
-    return this.challengesService.findById(id);
+    // 공개 주소(/contests/{publicNo})의 순번도 받는다. 9자리까지만 받아 integer 범위를 넘지 않게 한다.
+    return /^[1-9]\d{0,8}$/.test(id)
+      ? this.challengesService.findByPublicNo(Number(id))
+      : this.challengesService.findById(id);
   }
 
   // 상세 화면 진입 1회 = 조회 1회. GET 상세는 SSR 메타데이터·캐시 재조회로도 불리므로 기록하지 않는다.

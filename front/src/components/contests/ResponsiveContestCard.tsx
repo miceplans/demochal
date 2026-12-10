@@ -19,7 +19,7 @@ export function ResponsiveContestCard({
   /** 데스크톱 2줄째 카드처럼 모바일에서는 그리지 않는 카드. */
   desktopOnly?: boolean;
 }) {
-  const href = contestHref(contest.id);
+  const href = contestHref(contest.id, contest.publicNo);
   return (
     <>
       <DesktopOnly>

@@ -5,6 +5,8 @@ import type { generated } from '@semochal/api-client';
 
 export type Contest = {
   id: string;
+  /** 공개 상세 주소용 순번. 응답에 없으면 id로 연결한다. */
+  publicNo?: number;
   title: string;
   category: string;
   days: number;

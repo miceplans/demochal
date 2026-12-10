@@ -134,7 +134,9 @@ export function BizPostingsPage() {
                 </div>
                 <ActionRow>
                   <EditLink href={`/postings/${latest.id}`}>공고 수정</EditLink>
-                  <ViewLink href={siteHref(`/contests/${latest.id}`)}>자세히 보기</ViewLink>
+                  <ViewLink href={siteHref(`/contests/${latest.publicNo ?? latest.id}`)}>
+                    자세히 보기
+                  </ViewLink>
                 </ActionRow>
               </HeaderInfo>
             </HeaderRow>

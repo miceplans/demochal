@@ -27,6 +27,7 @@ export function BookmarksPage() {
   const [now] = useState(() => Date.now());
   const data = bookmarks.map((challenge) => ({
     id: challenge.id ?? '',
+    publicNo: challenge.publicNo,
     title: challenge.title ?? '제목 없음',
     category: challenge.category ?? '기타',
     days: daysUntil(challenge.endDate, now),

@@ -402,7 +402,7 @@ function TopItem({ contest, rank }: { contest: Contest; rank: number }) {
   const src = contest.thumbnailUrl ?? contest.posterUrl;
   return (
     <TopCard>
-      <Link href={contestHref(contest.id)}>
+      <Link href={contestHref(contest.id, contest.publicNo)}>
         <div className="artwork">
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.

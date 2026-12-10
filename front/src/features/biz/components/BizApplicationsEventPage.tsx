@@ -124,7 +124,11 @@ export function BizApplicationsEventPage() {
             <GhostButton
               type="button"
               onClick={() =>
-                window.open(siteHref(`/contests/${challenge.id}`), '_blank', 'noopener,noreferrer')
+                window.open(
+                  siteHref(`/contests/${challenge.publicNo ?? challenge.id}`),
+                  '_blank',
+                  'noopener,noreferrer',
+                )
               }
             >
               행사 프리뷰
