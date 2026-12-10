@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
@@ -104,6 +105,13 @@ export function ChallengeListPage({
     JSON.stringify(exploreChallengeParams({ ...filters, page: 1, theme: theme?.slug })) ===
     JSON.stringify(initialExploreChallengeParams(undefined, theme?.slug));
   const page = isDefaultList ? initialPage : pageState.key === filterKey ? pageState.page : 1;
+  // 필터를 켜면 주소의 ?page=를 지워, 필터를 해제했을 때 이전 페이지가 아니라 1페이지로 돌아가게 한다.
+  const router = useRouter();
+  const basePath = theme ? themeHref(theme.slug) : '/explore';
+  const hasStalePage = !isDefaultList && initialPage > 1;
+  useEffect(() => {
+    if (hasStalePage) router.replace(basePath, { scroll: false });
+  }, [hasStalePage, basePath, router]);
   const topQuery = generated.useListChallenges(popularTopParams(theme?.slug));
   const listQuery = generated.useListChallenges(
     exploreChallengeParams({ ...filters, page, theme: theme?.slug }),
@@ -134,7 +142,7 @@ export function ChallengeListPage({
       return (
         <Link
           key={label}
-          href={listPageHref(theme ? themeHref(theme.slug) : '/explore', target)}
+          href={listPageHref(basePath, target)}
           prefetch={false}
           scroll={false}
           aria-label={label}

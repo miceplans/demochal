@@ -13,6 +13,8 @@ import {
 } from '@/components/contests/explore-queries';
 import { useUserStore } from '@/stores/useUserStore';
 
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/components/common/UserShell', () => ({
   UserShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
@@ -130,14 +132,17 @@ describe('ChallengeListPage', () => {
     expect(screen.getByRole('button', { name: '다음 페이지' }).hasAttribute('disabled')).toBe(true);
   });
 
-  it('ignores the URL page while a filter is on', () => {
+  it('drops the URL page when a filter is turned on', () => {
     render(
       <ThemeProvider theme={appTheme}>
         <ChallengeListPage theme={design} renderedAt={now} initialPage={2} />
       </ThemeProvider>,
     );
+    expect(replace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '미술' }));
     expect(lastListParams()?.page).toBe(1);
+    // 주소의 ?page=를 지워 필터 해제 후 옛 페이지로 튀지 않게 한다.
+    expect(replace).toHaveBeenCalledWith('/categories/design', { scroll: false });
   });
 
   it('filters every challenge on the explore page by multiple categories', () => {
