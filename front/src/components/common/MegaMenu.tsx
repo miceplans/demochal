@@ -207,11 +207,12 @@ const Tab = styled.button({
   '&&': { color: c.gray700 },
   '&&[aria-selected=true]': { color: c.primary, background: c.gray50 },
 });
-// Figma 1833:10308 그라데이션 선 색.
+// Figma 1842:9479 그라데이션 선 색.
 const Divider = styled.div({
   flexShrink: 0,
   width: 2,
-  background: `linear-gradient(#dbf2fe, ${c.primary} 50%, #7fd2ff)`,
+  borderRadius: 1,
+  background: 'linear-gradient(#dbf2fe 2%, #83beff 48%, #7fd2ff)',
 });
 const Groups = styled.div({
   display: 'flex',
