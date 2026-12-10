@@ -308,6 +308,42 @@ describe('ChallengesService.list', () => {
     return collectSqlValues(where.mock.calls[0]![0]);
   }
 
+  it('leaves heavy detail-only columns out of the card list', async () => {
+    const { service, db } = createListService([row('c1')]);
+    const result = await service.list({ limit: 20 });
+
+    const columns = Object.keys(db.select.mock.calls[0]![0]);
+    for (const column of ['description', 'applicationForm', 'attachments', 'feeAccountNumber']) {
+      expect(columns).not.toContain(column);
+    }
+    expect(columns).toEqual(expect.arrayContaining(['id', 'title', 'updatedAt', 'posterFileId']));
+    expect(result.items[0]).not.toHaveProperty('description');
+  });
+
+  it('adds descriptions with a separate query only when includeDescription is set', async () => {
+    const limit = vi.fn().mockResolvedValue([row('c1')]);
+    const descriptionWhere = vi.fn().mockResolvedValue([{ id: 'c1', description: '본문' }]);
+    const db = {
+      select: vi.fn((columns: Record<string, unknown>) => ({
+        from: () => ({
+          where:
+            'description' in columns
+              ? descriptionWhere
+              : () => ({
+                  orderBy: () => ({ limit }),
+                  groupBy: vi.fn().mockResolvedValue([]),
+                }),
+        }),
+      })),
+    } as any;
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
+
+    const result = await service.list({ limit: 20, includeDescription: true });
+
+    expect(result.items[0]).toMatchObject({ id: 'c1', description: '본문' });
+    expect(descriptionWhere).toHaveBeenCalledTimes(1);
+  });
+
   // drizzle의 asc()/desc() 래퍼가 StringChunk(' asc'/' desc')를 포함하므로 청크 문자열을 모아 방향을 본다.
   function directionOf(node: unknown): 'asc' | 'desc' | undefined {
     const chunks: string[] = [];

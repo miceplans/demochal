@@ -12,6 +12,7 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   gte,
   gt,
   ilike,
@@ -58,6 +59,20 @@ const CHALLENGE_SORTS = ['latest', 'deadline', 'popular', 'passRate'] as const;
 // 합격확률순은 관심사 매칭을 앱에서 계산하므로 최신 등록순 후보 창 안에서만 순위를 매긴다(추천과 같은 가정).
 const PASS_RATE_CANDIDATE_LIMIT = 200;
 const PUBLIC_CHALLENGE_STATUSES = ['published', 'closed'];
+
+// 공개 카드 목록이 조회하는 컬럼. 상세·신청 화면에서만 쓰는 무거운 본문(description은 공고당 수 KB)과
+// 신청폼·첨부·납부 계좌·문의처는 뺀다 — 목록 응답이 홈·탐색의 서버 HTML에 그대로 실린다.
+const {
+  description: _description,
+  applicationForm: _applicationForm,
+  attachments: _attachments,
+  feeBankName: _feeBankName,
+  feeAccountNumber: _feeAccountNumber,
+  feeAccountHolder: _feeAccountHolder,
+  feePaymentUrl: _feePaymentUrl,
+  inquiryContact: _inquiryContact,
+  ...cardColumns
+} = getTableColumns(challenges);
 type ChallengeSort = (typeof CHALLENGE_SORTS)[number];
 
 export interface ListChallengesOptions {
@@ -76,6 +91,8 @@ export interface ListChallengesOptions {
   prizeMin?: number;
   prizeMax?: number;
   includeClosed?: boolean;
+  /** 공고 본문(description)을 함께 내린다(RSS 피드용). 기본은 응답이 커지지 않게 뺀다. */
+  includeDescription?: boolean;
   sort?: string;
   /** 1부터 시작하는 페이지 번호 — 지정하면 커서 대신 offset 방식으로 조회하고 `total`을 함께 반환한다. */
   page?: number;
@@ -154,6 +171,7 @@ export class ChallengesService {
       prizeMin,
       prizeMax,
       includeClosed = true,
+      includeDescription = false,
       sort: requestedSort,
       page,
       userId,
@@ -190,13 +208,13 @@ export class ChallengesService {
     }
     if (sort === 'passRate') {
       if (cursor) throw new BadRequestException('sort=passRate does not support cursor; use page');
-      return this.listByPassRate(and(...conditions), limit, page ?? 1, userId);
+      return this.listByPassRate(and(...conditions), limit, page ?? 1, userId, includeDescription);
     }
     if (page !== undefined) {
       const where = and(...conditions);
       const [rows, totalRows] = await Promise.all([
         this.db
-          .select()
+          .select(cardColumns)
           .from(challenges)
           .where(where)
           .orderBy(...this.orderBy(sort))
@@ -205,7 +223,7 @@ export class ChallengesService {
         this.db.select({ value: count() }).from(challenges).where(where),
       ]);
       return {
-        items: await this.withCardStats(rows),
+        items: await this.withCardStats(rows, includeDescription),
         nextCursor: null,
         total: Number(totalRows[0]?.value ?? 0),
       };
@@ -213,14 +231,14 @@ export class ChallengesService {
     if (cursor) conditions.push(this.keysetCondition(this.parseCursor(sort, cursor)));
 
     const rows = await this.db
-      .select()
+      .select(cardColumns)
       .from(challenges)
       .where(and(...conditions))
       .orderBy(...this.orderBy(sort))
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;
-    const items = await this.withCardStats(rows.slice(0, limit));
+    const items = await this.withCardStats(rows.slice(0, limit), includeDescription);
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? this.encodeCursor(sort, last) : null;
     return { items, nextCursor };
@@ -235,10 +253,11 @@ export class ChallengesService {
     limit: number,
     page: number,
     userId?: string,
+    includeDescription = false,
   ) {
     const [candidates, interests] = await Promise.all([
       this.db
-        .select()
+        .select(cardColumns)
         .from(challenges)
         .where(where)
         .orderBy(desc(challenges.createdAt), desc(challenges.id))
@@ -275,7 +294,7 @@ export class ChallengesService {
     const ranked = rankByPassRate(candidates, interests, competition);
     const items = ranked.slice((page - 1) * limit, page * limit);
     return {
-      items: await this.withCardStats(items),
+      items: await this.withCardStats(items, includeDescription),
       nextCursor: null,
       total: ranked.length,
     };
@@ -294,8 +313,29 @@ export class ChallengesService {
   /** 공개 목록 카드 응답: 포스터 URL + 팀 모집 수 + 하트(북마크) 수. */
   private async withCardStats<
     T extends { id: string; posterFileId: string | null; thumbnailFileId: string | null },
-  >(items: T[]) {
-    return this.withBookmarkCounts(await this.withTeamCounts(await this.withPosterUrls(items)));
+  >(items: T[], includeDescription = false) {
+    const cards = await this.withBookmarkCounts(
+      await this.withTeamCounts(await this.withPosterUrls(items)),
+    );
+    return includeDescription ? this.withDescriptions(cards) : cards;
+  }
+
+  /** includeDescription 요청일 때만 공고 본문을 따로 조회해 붙인다. */
+  private async withDescriptions<T extends { id: string }>(
+    items: T[],
+  ): Promise<(T & { description?: string })[]> {
+    if (items.length === 0) return items;
+    const rows = await this.db
+      .select({ id: challenges.id, description: challenges.description })
+      .from(challenges)
+      .where(
+        inArray(
+          challenges.id,
+          items.map((item) => item.id),
+        ),
+      );
+    const descriptions = new Map(rows.map((row) => [row.id, row.description]));
+    return items.map((item) => ({ ...item, description: descriptions.get(item.id) }));
   }
 
   /** 카드·상세의 하트 수: 챌린지별 북마크 수를 한 번의 집계로 붙인다. */
@@ -836,7 +876,7 @@ export class ChallengesService {
 
     const byCategory = challenge.category
       ? await this.db
-          .select()
+          .select(cardColumns)
           .from(challenges)
           .where(
             and(
@@ -855,7 +895,7 @@ export class ChallengesService {
 
     const excludeIds = new Set([id, ...byCategory.map((c) => c.id)]);
     const fallback = await this.db
-      .select()
+      .select(cardColumns)
       .from(challenges)
       .where(
         and(
@@ -886,7 +926,7 @@ export class ChallengesService {
     // Low-volume assumption: score only the 200 newest eligible candidates. Revisit with SQL scoring
     // and an index when the published catalogue grows beyond this bounded window.
     const candidates = await this.db
-      .select()
+      .select(cardColumns)
       .from(challenges)
       .where(
         and(
