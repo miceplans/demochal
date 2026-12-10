@@ -51,10 +51,10 @@ const Item = styled(Link)({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
-    background: c.gray50,
-    transition: 'background 0.15s ease, transform 0.2s ease',
+    background: c.gray100,
+    transition: 'transform 0.2s ease',
   },
-  '&:hover .tile': { background: c.paleBlue, transform: 'translateY(-3px)' },
+  '&:hover .tile': { transform: 'scale(1.1)' },
   '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: 4, borderRadius: 8 },
   '@media (prefers-reduced-motion: reduce)': {
     '.tile': { transition: 'none' },
