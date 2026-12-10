@@ -94,6 +94,30 @@ const Inquiry = styled.section({
   '& > *': { minWidth: 0 },
   [mobile]: { padding: '80px 16px' },
 });
+const WeDid = styled.section({
+  padding: '0 80px 120px',
+  [mobile]: { padding: '0 16px 80px' },
+});
+const WeDidTitle = styled.h2({ ...textStyle.display, textAlign: 'center', marginBottom: 28 });
+// 포스터 21장이 빈칸 없이 채워지도록 데스크톱 7열 × 3행, 모바일 3열 × 7행으로 둔다.
+const PosterGrid = styled.ul({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+  gap: 16,
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+  '@media (max-width: 768px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 },
+});
+const Poster = styled.img({
+  display: 'block',
+  width: '100%',
+  height: 'auto',
+  aspectRatio: '640 / 906',
+  objectFit: 'cover',
+  borderRadius: 6,
+  border: `0.5px solid ${c.gray200}`,
+});
 const OpsTitle = styled.h2(textStyle.display);
 const OpsGrid = styled.div({
   display: 'grid',
@@ -294,6 +318,50 @@ const marketingWallItems: DriftWallItem[] = [
     title: '행사 네트워크',
   },
 ];
+const weDidPosters = [
+  { image: '/assets/we-did/b-startup-challenge.webp', title: '제8회 B-스타트업 챌린지' },
+  { image: '/assets/we-did/busan-ai-startup.webp', title: '2026 부산 AI 창업 경진대회' },
+  { image: '/assets/we-did/busan-startup-idea.webp', title: '2026 부산 창업아이디어 경진대회' },
+  { image: '/assets/we-did/ai-quiz.webp', title: '전국민 AI 퀴즈대회' },
+  { image: '/assets/we-did/foreigner-kpop.webp', title: '2026 외국인 K-POP 경연대회' },
+  {
+    image: '/assets/we-did/k-digital-training-hackathon.webp',
+    title: '제8회 K-디지털 트레이닝 해커톤',
+  },
+  { image: '/assets/we-did/ai-poster.webp', title: '내가 만든 AI 포스터 공모전' },
+  {
+    image: '/assets/we-did/urban-regeneration-operation.webp',
+    title: '2026 도시재생 운영성과 우수사례 경진대회',
+  },
+  { image: '/assets/we-did/ai-use-case-season2.webp', title: '전국민 AI 활용사례 공모전 시즌 2' },
+  { image: '/assets/we-did/ai-use-case-season1.webp', title: '전국민 AI 활용사례 공모전 시즌 1' },
+  { image: '/assets/we-did/robotics-contest.webp', title: '2026 로보틱스 작품공모전' },
+  {
+    image: '/assets/we-did/urban-regeneration-local.webp',
+    title: '2026 도시재생 지역활성화 우수사례 경진대회',
+  },
+  { image: '/assets/we-did/ai-use-case-season3.webp', title: '전국민 AI 활용사례 공모전 시즌 3' },
+  {
+    image: '/assets/we-did/ocean-idea-evaluators.webp',
+    title: '2026 국민 아이디어 제안대회 오프라인 국민 평가단 모집',
+  },
+  { image: '/assets/we-did/ocean-idea.webp', title: '2026 국민 아이디어 제안대회' },
+  { image: '/assets/we-did/youth-robotics.webp', title: '로보틱스 챌린지' },
+  { image: '/assets/we-did/ai-creation.webp', title: 'AI 창작대회' },
+  {
+    image: '/assets/we-did/ict-startup-idea.webp',
+    title: '제7회 부울경 ICT 창업 아이디어 경진대회',
+  },
+  {
+    image: '/assets/we-did/multidomain-mobility-pre.webp',
+    title: '2026 동남권 멀티도메인 모빌리티 비즈니스 해커톤 사전홍보',
+  },
+  {
+    image: '/assets/we-did/multidomain-mobility-main.webp',
+    title: '2026 동남권 멀티도메인 모빌리티 비즈니스 해커톤',
+  },
+  { image: '/assets/we-did/naeillo-hackathon.webp', title: '내일로 해커톤 2026' },
+];
 const operationIcons = [
   '/assets/landing-icons/landing-documents.webp',
   '/assets/landing-icons/landing-megaphone.webp',
@@ -384,6 +452,20 @@ export function BizLanding() {
           </div>
         </RevealOnScroll>
       </Inquiry>
+      <WeDid>
+        <RevealOnScroll>
+          <div data-reveal-item>
+            <WeDidTitle>we did</WeDidTitle>
+            <PosterGrid>
+              {weDidPosters.map((poster) => (
+                <li key={poster.image}>
+                  <Poster src={poster.image} alt={`${poster.title} 포스터`} loading="lazy" />
+                </li>
+              ))}
+            </PosterGrid>
+          </div>
+        </RevealOnScroll>
+      </WeDid>
       <BizFooter />
     </>
   );
