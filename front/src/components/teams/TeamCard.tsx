@@ -23,7 +23,13 @@ export function TeamCard({
     <>
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
-        <img className="team-artwork" src={poster} alt="" width={400} height={135} />
+        <img
+          className="team-artwork"
+          src={poster}
+          alt={team.challenge || team.name}
+          width={400}
+          height={135}
+        />
       ) : (
         <PosterPlaceholder role="img" aria-label={`${team.challenge || team.name} 대표 이미지`}>
           <PosterInitial>{(team.challenge || team.name).slice(0, 1)}</PosterInitial>
@@ -244,8 +250,10 @@ function ThumbnailTeamCard({ team }: { team: Team }) {
     <ThumbCard data-component="team-card">
       <ThumbLink href={`/teams/${team.id}`} aria-label={`${team.name} 상세 보기`}>
         <span className="thumb-art">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
-          {team.poster ? <img className="thumb-artwork" src={team.poster} alt="" /> : null}
+          {team.poster ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
+            <img className="thumb-artwork" src={team.poster} alt={team.challenge || team.name} />
+          ) : null}
         </span>
         <ThumbBody>
           <ThumbTopRow>
