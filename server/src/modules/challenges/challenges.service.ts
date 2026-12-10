@@ -42,6 +42,7 @@ import type { UpdateChallengeDto } from './dto/update-challenge.dto.js';
 import type { UpdateChallengeStatusDto } from './dto/update-challenge-status.dto.js';
 import { AdminSettingsService } from '../admin/admin-settings.service.js';
 import { effectiveApplicationCondition } from '../applications/effective-application.js';
+import { CHALLENGE_THEMES } from './challenge-themes.js';
 import { interestsMatch, surveyInterests } from './interest-matching.js';
 import { rankByPassRate, type CompetitionCounts } from './pass-rate.js';
 import { resolveFeePayment } from './challenge-fee-payment.js';
@@ -63,8 +64,10 @@ export interface ListChallengesOptions {
   cursor?: string;
   limit: number;
   q?: string;
-  /** 콤마로 구분한 복수 값도 받는다(예: `IT/SW,디자인`) — 단일 값은 기존과 동일하게 정확 일치. */
+  /** 콤마로 구분한 복수 값(예: `IT/SW,디자인`) — 챌린지에 저장된 분야 중 하나라도 일치하면 포함. */
   category?: string;
+  /** 홈 카테고리 테마(challenge-themes.ts 키) — 분야 또는 제목 키워드가 맞는 챌린지. */
+  theme?: string;
   /** 콤마 구분 대상 목록 — 하나라도 겹치는 챌린지를 반환(배열 overlap). */
   targets?: string;
   /** 콤마 구분 주최기관 유형 목록 — 정확 일치(OR). */
@@ -86,10 +89,23 @@ const splitList = (value?: string) =>
     .map((v) => v.trim())
     .filter(Boolean);
 
+// category는 '대외활동,IT/SW'처럼 여러 분야를 콤마로 담으므로 분야 단위로 나눠 겹침을 본다.
+const storedCategories = sql`regexp_split_to_array(${challenges.category}, '[[:space:]]*,[[:space:]]*')`;
+const textArray = (values: string[]) =>
+  sql`ARRAY[${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `,
+  )}]::text[]`;
+const hasAnyCategory = (categories: string[]) =>
+  sql`${storedCategories} && ${textArray(categories)}`;
+
+// 인기순 점수: 조회수 + 좋아요(북마크) 수.
+const popularityScore = sql<number>`(${challenges.viewCount} + (select count(*)::int from ${bookmarks} where ${bookmarks.challengeId} = ${challenges.id}))`;
+
 type ParsedCursor =
   | { kind: 'latest'; createdAt: Date; id: string | null }
   | { kind: 'deadline'; endDate: Date; id: string | null }
-  | { kind: 'popular'; viewCount: number; id: string | null };
+  | { kind: 'popular'; score: number; id: string | null };
 
 /** 행사 기간은 시작·종료를 함께 두거나(둘 다 null이면 미정) 함께 비운다. */
 function resolveEventPeriod(start?: string | null, end?: string | null) {
@@ -132,6 +148,7 @@ export class ChallengesService {
       limit,
       q,
       category,
+      theme,
       targets,
       organizerType,
       prizeMin,
@@ -152,7 +169,8 @@ export class ChallengesService {
       conditions.push(ne(challenges.status, 'closed'), gt(challenges.endDate, new Date()));
     }
     const categoryList = splitList(category);
-    if (categoryList.length) conditions.push(inArray(challenges.category, categoryList));
+    if (categoryList.length) conditions.push(hasAnyCategory(categoryList));
+    if (theme) conditions.push(this.themeCondition(theme));
     const targetList = splitList(targets);
     if (targetList.length) {
       const targetArray = sql`ARRAY[${sql.join(
@@ -202,10 +220,10 @@ export class ChallengesService {
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;
-    const items = rows.slice(0, limit);
+    const items = await this.withCardStats(rows.slice(0, limit));
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? this.encodeCursor(sort, last) : null;
-    return { items: await this.withCardStats(items), nextCursor };
+    return { items, nextCursor };
   }
 
   /**
@@ -334,6 +352,30 @@ export class ChallengesService {
     }));
   }
 
+  private themeCondition(key: string): SQL {
+    const theme = Object.hasOwn(CHALLENGE_THEMES, key) ? CHALLENGE_THEMES[key] : undefined;
+    if (!theme) {
+      throw new BadRequestException(
+        `theme must be one of: ${Object.keys(CHALLENGE_THEMES).join(', ')}`,
+      );
+    }
+    const titleHasAny = (keywords: string[]) =>
+      keywords.map((keyword) => ilike(challenges.title, `%${keyword}%`));
+    const byCategory =
+      theme.strict && theme.categories.length
+        ? and(
+            hasAnyCategory(theme.categories),
+            or(
+              sql`${storedCategories} <@ ${textArray([...theme.categories, ...theme.strict.companions])}`,
+              ...titleHasAny(theme.strict.titleKeywords),
+            ),
+          )
+        : theme.categories.length
+          ? hasAnyCategory(theme.categories)
+          : undefined;
+    return or(byCategory, ...titleHasAny(theme.titleKeywords))!;
+  }
+
   private parseSort(sort: string): ChallengeSort {
     if ((CHALLENGE_SORTS as readonly string[]).includes(sort)) return sort as ChallengeSort;
     throw new BadRequestException(`sort must be one of: ${CHALLENGE_SORTS.join(', ')}`);
@@ -342,7 +384,7 @@ export class ChallengesService {
   private orderBy(sort: ChallengeSort) {
     // id를 항상 2차 정렬키로 둬 동일 정렬값 행 사이에서도 결정적이게 한다.
     if (sort === 'deadline') return [asc(challenges.endDate), asc(challenges.id)];
-    if (sort === 'popular') return [desc(challenges.viewCount), desc(challenges.id)];
+    if (sort === 'popular') return [desc(popularityScore), desc(challenges.id)];
     return [desc(challenges.createdAt), desc(challenges.id)];
   }
 
@@ -365,11 +407,11 @@ export class ChallengesService {
     const id = cursor.slice(separator + 1);
     if (!id) throw new BadRequestException('cursor id part must not be empty');
     if (sort === 'popular') {
-      const viewCount = Number(rawValue);
-      if (!Number.isFinite(viewCount)) {
+      const score = Number(rawValue);
+      if (!Number.isFinite(score)) {
         throw new BadRequestException('popular cursor value must be a number');
       }
-      return { kind: 'popular', viewCount, id };
+      return { kind: 'popular', score, id };
     }
     const date = new Date(rawValue);
     if (Number.isNaN(date.getTime())) {
@@ -382,12 +424,13 @@ export class ChallengesService {
 
   private keysetCondition(parsed: ParsedCursor) {
     if (parsed.kind === 'popular') {
+      const score = sql.param(parsed.score);
       return parsed.id
         ? (or(
-            lt(challenges.viewCount, parsed.viewCount),
-            and(eq(challenges.viewCount, parsed.viewCount), lt(challenges.id, parsed.id)),
+            lt(popularityScore, score),
+            and(eq(popularityScore, score), lt(challenges.id, parsed.id)),
           ) as SQL)
-        : lt(challenges.viewCount, parsed.viewCount);
+        : lt(popularityScore, score);
     }
     const column = parsed.kind === 'deadline' ? challenges.endDate : challenges.createdAt;
     if (parsed.kind === 'deadline') {
@@ -409,10 +452,10 @@ export class ChallengesService {
 
   private encodeCursor(
     sort: ChallengeSort,
-    row: { id: string; createdAt: Date; endDate: Date; viewCount: number },
+    row: { id: string; createdAt: Date; endDate: Date; viewCount: number; bookmarkCount: number },
   ) {
     if (sort === 'deadline') return `${row.endDate.toISOString()}|${row.id}`;
-    if (sort === 'popular') return `${row.viewCount}|${row.id}`;
+    if (sort === 'popular') return `${row.viewCount + row.bookmarkCount}|${row.id}`;
     return `${row.createdAt.toISOString()}|${row.id}`;
   }
 
@@ -434,7 +477,7 @@ export class ChallengesService {
 
   /**
    * 상세 화면 진입 1회를 조회로 기록한다(POST /challenges/{id}/views). 조회 이력(통계용)과
-   * 카드에 노출하는 누적 조회수(view_count, 인기순 정렬 키)를 한 트랜잭션에서 함께 올린다.
+   * 카드에 노출하는 누적 조회수(view_count, 인기순 점수에 합산)를 한 트랜잭션에서 함께 올린다.
    * GET 상세는 SSR 메타데이터·캐시 재조회로도 불려 조회수가 부풀므로 여기서만 센다.
    */
   async recordView(id: string) {

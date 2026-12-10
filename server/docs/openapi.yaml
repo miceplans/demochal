@@ -792,8 +792,8 @@ paths:
       description: |
         공개 챌린지 목록(키셋 페이지네이션). 기본 where는 항상 status != draft이며(공개 리스트에
         draft 유출 방지), includeClosed=false면 status != closed가 추가된다. q는 title/category
-        ILIKE 검색, category는 정확 일치, sort는 latest(createdAt desc, 기본) | deadline(endDate asc)
-        | popular(viewCount desc). 정렬 컬럼이 같으면 id로 2차 정렬해 결정적으로 페이지네이션한다.
+        ILIKE 검색, category는 저장된 분야 중 하나라도 일치, sort는 latest(createdAt desc, 기본) | deadline(endDate asc)
+        | popular(조회수+북마크 수 desc). 정렬 컬럼이 같으면 id로 2차 정렬해 결정적으로 페이지네이션한다.
       parameters:
         - name: cursor
           in: query
@@ -813,7 +813,25 @@ paths:
         - name: category
           in: query
           schema: { type: string }
-          description: challenges.category 정확 일치 필터. 콤마로 구분해 복수 분야(OR)를 줄 수 있다(예 `IT/SW,디자인`).
+          description: 챌린지 분야 필터. 콤마로 구분해 복수 분야(OR)를 줄 수 있고(예 `IT/SW,디자인`), 챌린지에 콤마로 저장된 분야 중 하나라도 일치하면 포함한다.
+        - name: theme
+          in: query
+          schema:
+            type: string
+            enum:
+              - sports
+              - startup-career
+              - public-social
+              - it
+              - finance
+              - design
+              - video-photo
+              - planning-idea
+              - literature
+              - global
+              - marketing
+              - lifestyle
+          description: 홈 카테고리 테마. 테마에 속한 분야이거나 제목에 테마 키워드가 있는 챌린지를 반환한다.
         - name: targets
           in: query
           schema: { type: string }
@@ -838,7 +856,7 @@ paths:
           in: query
           schema: { type: string, enum: [latest, deadline, popular, passRate], default: latest }
           description: |
-            latest=최신순(createdAt desc) | deadline=마감임박순(endDate asc) | popular=인기순(viewCount desc) |
+            latest=최신순(createdAt desc) | deadline=마감임박순(endDate asc) | popular=인기순(조회수+북마크 수 desc) |
             passRate=합격확률순(로그인 사용자 관심사 일치 + 접수 신청·북마크가 적을수록 높음, 비로그인은 경쟁률만).
             passRate는 cursor를 지원하지 않고 page로만 넘기며, 필터를 만족하는 최신 200건 안에서 순위를 매긴다.
       responses:

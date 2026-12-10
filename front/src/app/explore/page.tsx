@@ -1,8 +1,11 @@
 import { generated } from '@semochal/api-client';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { ExplorePage } from '@/components/contests/ExplorePage';
-import { initialExploreChallengeParams } from '@/components/contests/explore-queries';
+import { ChallengeListPage } from '@/components/categories/ChallengeListPage';
+import {
+  initialExploreChallengeParams,
+  popularTopParams,
+} from '@/components/contests/explore-queries';
 import { pageMetadata, srOnlyStyle } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
 
@@ -14,6 +17,20 @@ export const metadata: Metadata = pageMetadata({
   keywords: ['공모전 찾기', '공모전 검색', '진행중인 공모전'],
 });
 
+// D-day가 서버 HTML과 하이드레이션 결과에서 어긋나지 않게 렌더 시각을 함께 넘긴다.
+async function loadExploreQueries(category: string | undefined, skip: boolean) {
+  const lists = [initialExploreChallengeParams(category), popularTopParams()];
+  const state = await prefetchServerQueries(
+    skip
+      ? []
+      : lists.map((params) => ({
+          queryKey: generated.getListChallengesQueryKey(params),
+          fetch: (signal: AbortSignal) => generated.listChallenges(params, { signal }),
+        })),
+  );
+  return { state, renderedAt: Date.now() };
+}
+
 export default async function Page({
   searchParams,
 }: {
@@ -23,25 +40,16 @@ export default async function Page({
   // 첫 화면 목록(공모전 상세 링크)이 서버 HTML에 담기도록 클라이언트 쿼리 캐시를 미리 채운다(크롤러용).
   // ?q= 진입은 마운트 뒤 검색어가 들어가 목록이 바로 바뀌므로, 기본 목록이 잠깐 보이지 않게 선조회하지 않는다.
   // ?sort= 진입(예: 합격확률순)은 기본 정렬 목록과 다르고 로그인 관심사에 따라 달라지므로 역시 선조회하지 않는다.
-  const params = initialExploreChallengeParams(category);
-  const state = await prefetchServerQueries(
-    q || sort
-      ? []
-      : [
-          {
-            queryKey: generated.getListChallengesQueryKey(params),
-            fetch: (signal) => generated.listChallenges(params, { signal }),
-          },
-        ],
-  );
+  const { state, renderedAt } = await loadExploreQueries(category, Boolean(q || sort));
   return (
     <HydrationBoundary state={state}>
       <h1 style={srOnlyStyle}>공모전 찾기 - 진행 중인 공모전·대외활동 모음</h1>
-      <ExplorePage
+      <ChallengeListPage
         key={`${category ?? ''}|${q ?? ''}|${sort ?? ''}`}
         initialCategory={category}
         initialQuery={q}
         initialSort={sort}
+        renderedAt={renderedAt}
       />
     </HydrationBoundary>
   );

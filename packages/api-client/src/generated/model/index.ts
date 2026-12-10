@@ -203,6 +203,7 @@ export * from './listAdminUsersStatus';
 export * from './listChallenges200';
 export * from './listChallengesParams';
 export * from './listChallengesSort';
+export * from './listChallengesTheme';
 export * from './listManagedApplicationsParams';
 export * from './listManagedApplicationsStatus';
 export * from './listMyAdsParams';

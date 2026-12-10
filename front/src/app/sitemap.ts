@@ -1,6 +1,7 @@
 import { generated } from '@semochal/api-client';
 import type { MetadataRoute } from 'next';
 
+import { CHALLENGE_THEMES, themeHref } from '@/components/categories/challenge-themes';
 import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { configureServerApi } from '@/lib/server-api';
 
@@ -49,6 +50,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${ORIGIN}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${ORIGIN}/explore`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${ORIGIN}/teams`, changeFrequency: 'daily', priority: 0.7 },
+    ...CHALLENGE_THEMES.map(({ slug }) => ({
+      url: `${ORIGIN}${themeHref(slug)}`,
+      changeFrequency: 'daily' as const,
+      priority: 0.8,
+    })),
     // 약관·정책 페이지는 noindex(legalPageMetadata)라 sitemap에 넣지 않는다.
   ];
 

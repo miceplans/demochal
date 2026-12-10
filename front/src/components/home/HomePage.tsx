@@ -13,6 +13,7 @@ import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCa
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { TeamCard } from '@/components/teams/TeamCard';
 import { AdCarousel, type AdCarouselItem } from '@/components/ads/AdCarousel';
+import { CategoryIconNav } from '@/components/categories/CategoryIconNav';
 import { fallbackAds, fillWithFallback } from '@/components/ads/fallback-ads';
 import { toTeamCard } from '@/components/teams/team-model';
 import { mobile, colors as c } from '@/styles/design';
@@ -175,6 +176,9 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                   : undefined
               }
             />
+            <CategorySlot>
+              <CategoryIconNav />
+            </CategorySlot>
           </HeroSlot>
           <Sections>
             {recommendationContests.length > 0 ? (
@@ -431,6 +435,8 @@ const Home = styled.div({
 });
 // Figma Frame 534: 상단 광고 줄 높이 250(광고 193) — 광고 아래 57px을 더 비운 뒤 섹션 간격 60이 이어진다.
 const HeroSlot = styled.div({ paddingBottom: 250 - 193, [mobile]: { paddingBottom: 0 } });
+// 광고 바로 아래 카테고리 아이콘 줄.
+const CategorySlot = styled.div({ marginTop: 40, [mobile]: { margin: '20px 0 28px' } });
 const PreviewLock = styled('div', { shouldForwardProp: (prop) => prop !== 'locked' })<{
   locked: boolean;
 }>(({ locked }) => (locked ? { pointerEvents: 'none' } : undefined));

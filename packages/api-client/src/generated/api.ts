@@ -3043,8 +3043,8 @@ export const getListChallengesUrl = (params?: ListChallengesParams,) => {
 /**
  * 공개 챌린지 목록(키셋 페이지네이션). 기본 where는 항상 status != draft이며(공개 리스트에
  * draft 유출 방지), includeClosed=false면 status != closed가 추가된다. q는 title/category
- * ILIKE 검색, category는 정확 일치, sort는 latest(createdAt desc, 기본) | deadline(endDate asc)
- * | popular(viewCount desc). 정렬 컬럼이 같으면 id로 2차 정렬해 결정적으로 페이지네이션한다.
+ * ILIKE 검색, category는 저장된 분야 중 하나라도 일치, sort는 latest(createdAt desc, 기본) | deadline(endDate asc)
+ * | popular(조회수+북마크 수 desc). 정렬 컬럼이 같으면 id로 2차 정렬해 결정적으로 페이지네이션한다.
  * @summary 챌린지 목록 조회 (커서 페이지네이션)
  */
 export const listChallenges = async (params?: ListChallengesParams, options?: Parameters<typeof apiFetch>[1]): Promise<listChallengesResponse> => {
