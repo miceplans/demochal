@@ -51,7 +51,7 @@ const Item = styled(Link)({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
-    background: c.gray100,
+    background: c.surface,
     transition: 'transform 0.2s ease',
   },
   '&:hover .tile': { transform: 'scale(1.1)' },
