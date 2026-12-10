@@ -1,7 +1,7 @@
 import { generated } from '@semochal/api-client';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { ExplorePage } from '@/components/contests/ExplorePage';
+import { TeamExplorePage } from '@/components/teams/TeamExplorePage';
 import { exploreTeamParams, initialTeamRoles } from '@/components/contests/explore-queries';
 import { pageMetadata, srOnlyStyle } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   return (
     <HydrationBoundary state={state}>
       <h1 style={srOnlyStyle}>공모전 팀원 모집 - 함께할 팀원 구하기</h1>
-      <ExplorePage key={role ?? ''} teamMode initialRole={role} />
+      <TeamExplorePage key={role ?? ''} initialRole={role} />
     </HydrationBoundary>
   );
 }

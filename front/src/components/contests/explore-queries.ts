@@ -1,7 +1,7 @@
 import type { generated } from '@semochal/api-client';
 import { categories, regionGroups, roles } from '@/data/user-design';
 
-// 탐색 목록 조회 파라미터. 서버 선조회(app/explore/page.tsx)와 ExplorePage가 같은 함수로 만들어
+// 탐색 목록 조회 파라미터. 서버 선조회(app/explore·categories)와 ChallengeListPage가 같은 함수로 만들어
 // 쿼리 키가 일치해야 서버에서 채운 첫 화면을 클라이언트가 그대로 이어 쓴다('use client' 모듈 밖에 둔다).
 
 export const EXPLORE_PAGE_SIZE = 32;
@@ -27,6 +27,8 @@ export function initialExploreSort(sort?: string): string {
   return EXPLORE_SORTS.find((option) => option.value === sort)?.label ?? DEFAULT_EXPLORE_SORT;
 }
 
+type ListParams = NonNullable<Parameters<typeof generated.listChallenges>[0]>;
+
 export function exploreChallengeParams(filters: {
   page: number;
   query: string;
@@ -36,9 +38,12 @@ export function exploreChallengeParams(filters: {
   prize: [number, number];
   includeClosed: boolean;
   sort: string;
-}): NonNullable<Parameters<typeof generated.listChallenges>[0]> {
+  /** 홈 카테고리(카테고리 페이지). */
+  theme?: ListParams['theme'];
+}): ListParams {
   const { prize } = filters;
   return {
+    theme: filters.theme,
     limit: EXPLORE_PAGE_SIZE,
     page: filters.page,
     q: filters.query || undefined,
@@ -53,7 +58,10 @@ export function exploreChallengeParams(filters: {
 }
 
 /** 첫 진입(필터·검색어 없음, 1페이지, 마감임박순) 상태의 파라미터. */
-export function initialExploreChallengeParams(initialCategory?: string) {
+export function initialExploreChallengeParams(
+  initialCategory?: string,
+  theme?: ListParams['theme'],
+) {
   return exploreChallengeParams({
     page: 1,
     query: '',
@@ -63,7 +71,13 @@ export function initialExploreChallengeParams(initialCategory?: string) {
     prize: [PRIZE_MIN, PRIZE_MAX],
     includeClosed: false,
     sort: DEFAULT_EXPLORE_SORT,
+    theme,
   });
+}
+
+/** 인기 TOP 10. 카테고리가 없으면 전체 공모전에서 뽑는다. */
+export function popularTopParams(theme?: ListParams['theme']): ListParams {
+  return { theme, sort: 'popular', includeClosed: false, limit: 10 };
 }
 
 /** `/teams?role=` 진입 값 중 실제 역할만 초기 선택으로 받는다. */
@@ -71,7 +85,7 @@ export function initialTeamRoles(initialRole?: string): string[] {
   return initialRole && roles.includes(initialRole) ? [initialRole] : [];
 }
 
-// 팀 탐색 목록 조회 파라미터. 서버 선조회(app/teams/page.tsx)와 ExplorePage가 같은 함수로 만들어 쿼리 키를 맞춘다.
+// 팀 탐색 목록 조회 파라미터. 서버 선조회(app/teams/page.tsx)와 TeamExplorePage가 같은 함수로 만들어 쿼리 키를 맞춘다.
 export function exploreTeamParams(filters: {
   challengeId: string;
   roles: string[];

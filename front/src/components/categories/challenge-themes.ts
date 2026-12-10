@@ -30,31 +30,3 @@ export const CHALLENGE_THEMES: ChallengeTheme[] = [
 export const findTheme = (slug: string) => CHALLENGE_THEMES.find((theme) => theme.slug === slug);
 export const themeHref = (slug: ChallengeThemeSlug) => `/categories/${slug}`;
 export const themeIcon = (slug: ChallengeThemeSlug) => `/assets/category-icons/${slug}.webp`;
-
-export const THEME_PAGE_SIZE = 16;
-export const THEME_SORTS = [
-  { label: '마감임박순', value: 'deadline' },
-  { label: '최신순', value: 'latest' },
-  { label: '인기순', value: 'popular' },
-] as const;
-export type ThemeSort = (typeof THEME_SORTS)[number]['value'];
-
-// 서버 선조회(app/categories/[slug]/page.tsx)와 CategoryPage가 같은 함수를 써야 쿼리 키가 일치한다.
-export function themeTopParams(theme: ChallengeThemeSlug): ListParams {
-  return { theme, sort: 'popular', includeClosed: false, limit: 10 };
-}
-
-export function themeListParams(
-  theme: ChallengeThemeSlug,
-  filters: { category?: string; targets?: string[]; sort?: ThemeSort; page?: number } = {},
-): ListParams {
-  return {
-    theme,
-    category: filters.category || undefined,
-    targets: filters.targets?.join(',') || undefined,
-    sort: filters.sort ?? 'deadline',
-    includeClosed: false,
-    page: filters.page ?? 1,
-    limit: THEME_PAGE_SIZE,
-  };
-}

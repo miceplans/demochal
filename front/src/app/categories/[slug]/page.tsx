@@ -2,14 +2,16 @@ import { generated } from '@semochal/api-client';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CategoryPage } from '@/components/categories/CategoryPage';
+import { ChallengeListPage } from '@/components/categories/ChallengeListPage';
 import {
   findTheme,
   themeHref,
-  themeListParams,
-  themeTopParams,
   type ChallengeTheme,
 } from '@/components/categories/challenge-themes';
+import {
+  initialExploreChallengeParams,
+  popularTopParams,
+} from '@/components/contests/explore-queries';
 import { pageMetadata, srOnlyStyle } from '@/lib/seo';
 import { prefetchServerQueries } from '@/lib/server-api';
 
@@ -29,10 +31,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // 첫 화면 목록이 서버 HTML에 담기도록 선조회하고, D-day가 하이드레이션 결과와 어긋나지 않게 렌더 시각을 함께 넘긴다.
 async function loadThemeQueries(theme: ChallengeTheme) {
   const state = await prefetchServerQueries(
-    [themeTopParams(theme.slug), themeListParams(theme.slug)].map((query) => ({
-      queryKey: generated.getListChallengesQueryKey(query),
-      fetch: (signal: AbortSignal) => generated.listChallenges(query, { signal }),
-    })),
+    [popularTopParams(theme.slug), initialExploreChallengeParams(undefined, theme.slug)].map(
+      (query) => ({
+        queryKey: generated.getListChallengesQueryKey(query),
+        fetch: (signal: AbortSignal) => generated.listChallenges(query, { signal }),
+      }),
+    ),
   );
   return { state, renderedAt: Date.now() };
 }
@@ -44,7 +48,7 @@ export default async function Page({ params }: Props) {
   return (
     <HydrationBoundary state={state}>
       <h1 style={srOnlyStyle}>{theme.label} 공모전</h1>
-      <CategoryPage key={theme.slug} theme={theme} renderedAt={renderedAt} />
+      <ChallengeListPage key={theme.slug} theme={theme} renderedAt={renderedAt} />
     </HydrationBoundary>
   );
 }

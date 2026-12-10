@@ -360,6 +360,7 @@ export function UserShell({
   hideMobileTitle = false,
   back = '/my',
   backToPrevious = false,
+  headerLine = true,
 }: {
   children: ReactNode;
   title?: string;
@@ -373,6 +374,8 @@ export function UserShell({
   back?: string;
   /** true면 앱 안에서 들어온 경우 뒤로가기가 직전 화면으로 돌아가고, 직접 진입이면 `back`으로 이동한다. */
   backToPrevious?: boolean;
+  /** false면 헤더 아래 구분선을 그리지 않는다(카테고리 탭이 바로 이어지는 화면). */
+  headerLine?: boolean;
 }) {
   const router = useRouter();
   const path = usePathname();
@@ -418,6 +421,7 @@ export function UserShell({
       {!hideHeader && (
         <HeaderBox
           compact={compact}
+          style={headerLine ? undefined : { borderBottom: 0 }}
           onMouseLeave={() => setSubNav(null)}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget)) setSubNav(null);
@@ -513,7 +517,7 @@ export function UserShell({
         </HeaderBox>
       )}
       {!hideMobileHeader && (
-        <MobileHeader>
+        <MobileHeader style={headerLine ? undefined : { borderBottom: 0 }}>
           {title || hideMobileTitle ? (
             <MobileTitleBar>
               <MobileBackLink

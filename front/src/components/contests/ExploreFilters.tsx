@@ -1,5 +1,4 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
 import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -110,48 +109,6 @@ export function CheckFilter({
   );
 }
 
-/** 칩 모양 트리거 + 아래로 열리는 팝오버. 선택이 있으면 칩이 강조되고 개수를 보여준다. */
-export function FilterPopover({
-  label,
-  count,
-  children,
-}: {
-  label: string;
-  count: number;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-  return (
-    <PopoverWrap ref={ref}>
-      <TriggerButton
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="true"
-        onClick={() => setOpen((v) => !v)}
-      >
-        {label}
-        {count > 0 && <Count>{count}</Count>}
-        <Caret aria-hidden $open={open} />
-      </TriggerButton>
-      {open && <PopoverPanel>{children}</PopoverPanel>}
-    </PopoverWrap>
-  );
-}
-
 export const toggleValue = (list: string[], value: string) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
@@ -224,42 +181,4 @@ const CheckInput = styled.input({
     borderColor: c.primary,
   },
   '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: 2 },
-});
-const PopoverWrap = styled.div({ position: 'relative' });
-const TriggerButton = styled.button({
-  ...textStyle.caption,
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  height: 36,
-  padding: '0 14px',
-  borderRadius: 20,
-  border: `0.5px solid ${c.gray100}`,
-  background: c.gray100,
-  color: c.gray700,
-  cursor: 'pointer',
-  transition: 'background 0.15s ease',
-  '&:hover': { background: c.gray200 },
-});
-// 선택 개수는 색 없이 숫자로만 보여준다.
-const Count = styled.span({ ...textStyle.caption2, color: c.gray900 });
-const Caret = styled.span<{ $open: boolean }>(({ $open }) => ({
-  width: 6,
-  height: 6,
-  borderRight: '1.5px solid currentColor',
-  borderBottom: '1.5px solid currentColor',
-  transform: $open ? 'translateY(1px) rotate(225deg)' : 'translateY(-2px) rotate(45deg)',
-  transition: 'transform 0.15s ease',
-}));
-const PopoverPanel = styled.div({
-  position: 'absolute',
-  top: 'calc(100% + 8px)',
-  left: 0,
-  zIndex: 20,
-  minWidth: 320,
-  padding: 16,
-  borderRadius: 12,
-  border: `0.5px solid ${c.gray200}`,
-  background: c.white,
-  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
 });

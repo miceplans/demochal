@@ -8,35 +8,74 @@ import { UserShell } from '@/components/common/UserShell';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import { EmptyState, HeartIcon, SectionHeading } from '@/components/common/Primitives';
 import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
-import { ChipFilter, toggleValue } from '@/components/contests/ExploreFilters';
+import {
+  Checkbox,
+  ChipFilter,
+  FilterGroup,
+  toggleValue,
+} from '@/components/contests/ExploreFilters';
+import {
+  EXPLORE_PAGE_SIZE,
+  EXPLORE_SORTS,
+  exploreChallengeParams,
+  initialExploreCategories,
+  initialExploreSort,
+  popularTopParams,
+  PRIZE_MAX,
+  PRIZE_MIN,
+} from '@/components/contests/explore-queries';
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { contestHref } from '@/components/contests/contest-links';
 import { pageWindow } from '@/components/contests/page-window';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { RangeSlider } from '@/components/ui/RangeSlider';
 import { ScrollRail } from '@/components/ui/ScrollRail';
-import { challengeTargets, type Contest } from '@/data/user-design';
+import { categories, challengeTargets, organizerTypes, type Contest } from '@/data/user-design';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
 import { splitCategories } from '@/lib/categories';
+import { useUserStore } from '@/stores/useUserStore';
 import { mobile, colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import {
-  CHALLENGE_THEMES,
-  THEME_PAGE_SIZE,
-  THEME_SORTS,
-  themeHref,
-  themeIcon,
-  themeListParams,
-  themeTopParams,
-  type ChallengeTheme,
-  type ThemeSort,
-} from './challenge-themes';
+import { CHALLENGE_THEMES, themeHref, themeIcon, type ChallengeTheme } from './challenge-themes';
 
-/** 카테고리 페이지: 상단 카테고리 탭 + 왼쪽 세부 분야·필터 + 인기 TOP 10 + 전체 목록. */
-export function CategoryPage({ theme, renderedAt }: { theme: ChallengeTheme; renderedAt: number }) {
-  const [category, setCategory] = useState('');
+/**
+ * 공모전 목록 화면. theme가 있으면 카테고리 페이지(/categories/[slug]), 없으면 공모전 전체(/explore).
+ * 상단 카테고리 탭 + 왼쪽 필터 + 인기 TOP 10 + 목록.
+ */
+export function ChallengeListPage({
+  theme,
+  renderedAt,
+  initialCategory,
+  initialQuery,
+  initialSort,
+}: {
+  theme?: ChallengeTheme;
+  renderedAt: number;
+  initialCategory?: string;
+  /** `/explore?q=` 진입 시 헤더 검색어로 채울 값(예: 홈 부트캠프 섹션 더보기). */
+  initialQuery?: string;
+  /** `/explore?sort=` 진입 시 API sort 값. */
+  initialSort?: string;
+}) {
+  const storeQuery = useUserStore((s) => s.query);
+  const setQuery = useUserStore((s) => s.setQuery);
+  // URL 검색어는 헤더 검색창과 같은 스토어 검색어로 넣어, 사용자가 이어서 고치거나 지울 수 있게 한다.
+  useEffect(() => {
+    if (initialQuery) setQuery(initialQuery);
+  }, [initialQuery, setQuery]);
+  // 헤더 검색은 공모전 전체에만 적용한다(카테고리 페이지는 검색하면 전체로 이동).
+  const query = theme ? '' : storeQuery;
+  const [categoryFilter, setCategoryFilter] = useState<string[]>(() =>
+    initialExploreCategories(initialCategory),
+  );
   const [targets, setTargets] = useState<string[]>([]);
-  const [sort, setSort] = useState<ThemeSort>('deadline');
-  const [page, setPage] = useState(1);
+  const [organizers, setOrganizers] = useState<string[]>([]);
+  const [prize, setPrize] = useState<[number, number]>([PRIZE_MIN, PRIZE_MAX]);
+  const [includeClosed, setIncludeClosed] = useState(false);
+  const [sort, setSort] = useState(() => initialExploreSort(initialSort));
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [pageState, setPageState] = useState({ key: '', page: 1 });
   const listHeading = useRef<HTMLDivElement>(null);
   // 모바일 탭은 가로로 넘치므로 현재 카테고리 탭이 보이게 맞춘다.
   const activeTab = useRef<HTMLAnchorElement>(null);
@@ -44,34 +83,63 @@ export function CategoryPage({ theme, renderedAt }: { theme: ChallengeTheme; ren
     activeTab.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   }, []);
 
-  const topQuery = generated.useListChallenges(themeTopParams(theme.slug));
+  const filters = {
+    query,
+    categories: categoryFilter,
+    targets,
+    organizers,
+    prize,
+    includeClosed,
+    sort,
+  };
+  // 필터·정렬·검색어가 바뀌면 1페이지로 돌아간다(키가 달라지면 저장된 페이지를 무시).
+  const filterKey = JSON.stringify(filters);
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const topQuery = generated.useListChallenges(popularTopParams(theme?.slug));
   const listQuery = generated.useListChallenges(
-    themeListParams(theme.slug, { category, targets, sort, page }),
+    exploreChallengeParams({ ...filters, page, theme: theme?.slug }),
   );
   const top = (topQuery.data?.data.items ?? []).map((x) => challengeToContest(x, renderedAt));
   const contests = (listQuery.data?.data.items ?? []).map((x) => challengeToContest(x, renderedAt));
   const total = listQuery.data?.data.total;
-  const totalPages = Math.ceil((total ?? 0) / THEME_PAGE_SIZE);
-
-  const selectCategory = (value: string) => {
-    setCategory(value);
-    setPage(1);
+  const totalPages = Math.ceil((total ?? 0) / EXPLORE_PAGE_SIZE);
+  const prizeActive = prize[0] > PRIZE_MIN || prize[1] < PRIZE_MAX;
+  const activeFilters =
+    targets.length +
+    organizers.length +
+    (prizeActive ? 1 : 0) +
+    (includeClosed ? 1 : 0) +
+    (theme ? 0 : categoryFilter.length);
+  const resetFilters = () => {
+    if (!theme) setCategoryFilter([]);
+    setTargets([]);
+    setOrganizers([]);
+    setPrize([PRIZE_MIN, PRIZE_MAX]);
+    setIncludeClosed(false);
   };
   const goToPage = (next: number) => {
-    setPage(next);
+    setPageState({ key: filterKey, page: next });
     listHeading.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
+  const topTitle = theme ? `${theme.label} 인기 TOP 10` : '인기 TOP 10';
 
   return (
-    <UserShell>
+    <UserShell headerLine={false}>
       <Tabs aria-label="카테고리">
         <ScrollRail as={TabRail}>
+          <Tab
+            href="/explore"
+            ref={theme ? undefined : activeTab}
+            aria-current={theme ? undefined : 'page'}
+          >
+            전체
+          </Tab>
           {CHALLENGE_THEMES.map(({ slug, label }) => (
             <Tab
               key={slug}
-              ref={slug === theme.slug ? activeTab : undefined}
+              ref={slug === theme?.slug ? activeTab : undefined}
               href={themeHref(slug)}
-              aria-current={slug === theme.slug ? 'page' : undefined}
+              aria-current={slug === theme?.slug ? 'page' : undefined}
             >
               <Image src={themeIcon(slug)} alt="" width={20} height={20} />
               {label}
@@ -81,39 +149,91 @@ export function CategoryPage({ theme, renderedAt }: { theme: ChallengeTheme; ren
       </Tabs>
       <Layout>
         <Sidebar>
-          <SideBox>
-            <h2>{theme.label}</h2>
-            <SubList role="group" aria-label="세부 분야">
-              {['', ...theme.categories].map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={category === value}
-                  onClick={() => selectCategory(value)}
-                >
-                  {value || '전체'}
+          {theme && (
+            <SideBox>
+              <h2>{theme.label}</h2>
+              <SubList role="group" aria-label="세부 분야">
+                {['', ...theme.categories].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={(categoryFilter[0] ?? '') === value}
+                    onClick={() => setCategoryFilter(value ? [value] : [])}
+                  >
+                    {value || '전체'}
+                  </button>
+                ))}
+              </SubList>
+            </SideBox>
+          )}
+          <FilterToggle
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            필터{activeFilters > 0 ? ` ${activeFilters}` : ''}
+          </FilterToggle>
+          <FilterBox $open={filtersOpen}>
+            <FilterHead>
+              <h3>필터</h3>
+              {activeFilters > 0 && (
+                <button type="button" onClick={resetFilters}>
+                  초기화
                 </button>
-              ))}
-            </SubList>
-          </SideBox>
-          <TargetBox>
-            <h3>참가 대상</h3>
-            <ChipFilter
-              pill
-              ariaLabel="참가 대상"
-              options={challengeTargets}
-              selected={targets}
-              onToggle={(value) => {
-                setTargets((list) => toggleValue(list, value));
-                setPage(1);
-              }}
+              )}
+            </FilterHead>
+            {!theme && (
+              <FilterGroup title="분야">
+                <ChipFilter
+                  ariaLabel="분야"
+                  options={categories}
+                  selected={categoryFilter}
+                  onToggle={(value) => setCategoryFilter((list) => toggleValue(list, value))}
+                />
+              </FilterGroup>
+            )}
+            <FilterGroup title="참가 대상">
+              <ChipFilter
+                ariaLabel="참가 대상"
+                options={challengeTargets}
+                selected={targets}
+                onToggle={(value) => setTargets((list) => toggleValue(list, value))}
+              />
+            </FilterGroup>
+            <FilterGroup title="주최기관">
+              <ChipFilter
+                ariaLabel="주최기관"
+                options={organizerTypes}
+                selected={organizers}
+                onToggle={(value) => setOrganizers((list) => toggleValue(list, value))}
+              />
+            </FilterGroup>
+            <FilterGroup title="상금">
+              <PrizeLabel>
+                {prize[0].toLocaleString()}~{prize[1].toLocaleString()}만원
+              </PrizeLabel>
+              <RangeSlider
+                min={PRIZE_MIN}
+                max={PRIZE_MAX}
+                step={500}
+                value={prize}
+                onChange={setPrize}
+                minAriaLabel="상금 최솟값"
+                maxAriaLabel="상금 최댓값"
+              />
+            </FilterGroup>
+            <Checkbox
+              label="마감된 챌린지 포함"
+              checked={includeClosed}
+              onChange={setIncludeClosed}
             />
-          </TargetBox>
+          </FilterBox>
         </Sidebar>
         <Main>
-          {topQuery.isPending ? (
+          {/* 검색 중에는 검색 결과가 바로 보이도록 인기 순위를 숨긴다. */}
+          {query ? null : topQuery.isPending ? (
             <section>
-              <SectionHeading>{theme.label} 인기 TOP 10</SectionHeading>
+              <SectionHeading>{topTitle}</SectionHeading>
               <SkeletonStatus role="status" aria-label="인기 공모전을 불러오는 중입니다">
                 <TopRail aria-hidden="true">
                   {Array.from({ length: 3 }, (_, index) => (
@@ -125,7 +245,7 @@ export function CategoryPage({ theme, renderedAt }: { theme: ChallengeTheme; ren
               </SkeletonStatus>
             </section>
           ) : (
-            top.length > 0 && <TopTen title={`${theme.label} 인기 TOP 10`} contests={top} />
+            top.length > 0 && <TopTen title={topTitle} contests={top} />
           )}
           <section>
             <ListHeader ref={listHeading}>
@@ -137,12 +257,30 @@ export function CategoryPage({ theme, renderedAt }: { theme: ChallengeTheme; ren
                   size="S"
                   width="auto"
                   value={sort}
-                  onChange={(value) => {
-                    setSort(value as ThemeSort);
-                    setPage(1);
-                  }}
-                  options={THEME_SORTS.map(({ label, value }) => ({ label, value }))}
+                  onChange={setSort}
+                  options={EXPLORE_SORTS.map(({ label }) => ({
+                    value: label,
+                    label: `${label}순`,
+                  }))}
                 />
+                <ViewToggle role="group" aria-label="보기 방식">
+                  <button
+                    type="button"
+                    aria-label="그리드로 보기"
+                    aria-pressed={view === 'grid'}
+                    onClick={() => setView('grid')}
+                  >
+                    <GridIcon />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="목록으로 보기"
+                    aria-pressed={view === 'list'}
+                    onClick={() => setView('list')}
+                  >
+                    <ListIcon />
+                  </button>
+                </ViewToggle>
               </div>
             </ListHeader>
             {listQuery.isPending ? (
@@ -154,9 +292,13 @@ export function CategoryPage({ theme, renderedAt }: { theme: ChallengeTheme; ren
                 </Grid>
               </SkeletonStatus>
             ) : (
-              <Grid>
+              <Grid $list={view === 'list'}>
                 {contests.map((contest) => (
-                  <ResponsiveContestCard key={contest.id} contest={contest} />
+                  <ResponsiveContestCard
+                    key={contest.id}
+                    contest={contest}
+                    desktop={view === 'list' ? 'row' : 'card'}
+                  />
                 ))}
               </Grid>
             )}
@@ -304,7 +446,7 @@ const Tabs = styled.nav({
 const TabRail = styled.div({
   display: 'flex',
   justifyContent: 'space-between',
-  gap: 20,
+  gap: 16,
   maxWidth: 1200,
   margin: '0 auto',
   overflowX: 'auto',
@@ -344,8 +486,8 @@ const Sidebar = styled.aside({
   // 화면이 낮으면 사이드바 안에서 스크롤한다.
   maxHeight: 'calc(100vh - 48px)',
   overflowY: 'auto',
-  scrollbarWidth: 'none',
-  [mobile]: { position: 'static', maxHeight: 'none', gap: 12 },
+  scrollbarWidth: 'thin',
+  [mobile]: { position: 'static', maxHeight: 'none', overflowY: 'visible', gap: 12 },
 });
 const SideBox = styled.div({
   flexShrink: 0,
@@ -359,8 +501,37 @@ const SideBox = styled.div({
   h3: { ...textStyle.h3, margin: 0 },
   [mobile]: { padding: 14, gap: 10 },
 });
-// 모바일은 목록이 먼저 보이도록 세부 분야만 남긴다.
-const TargetBox = styled(SideBox)({ [mobile]: { display: 'none' } });
+// 모바일은 목록이 먼저 보이도록 '필터' 버튼으로 접어 둔다.
+const FilterToggle = styled.button({
+  ...textStyle.buttonLabel,
+  display: 'none',
+  height: 40,
+  flexShrink: 0,
+  borderRadius: 8,
+  border: `0.5px solid ${c.gray200}`,
+  background: c.white,
+  color: c.gray700,
+  cursor: 'pointer',
+  [mobile]: { display: 'block' },
+});
+const FilterBox = styled(SideBox, { shouldForwardProp: (prop) => prop !== '$open' })<{
+  $open: boolean;
+}>(({ $open }) => ({ gap: 20, [mobile]: { display: $open ? 'flex' : 'none', gap: 20 } }));
+const FilterHead = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  button: {
+    ...textStyle.caption,
+    padding: 0,
+    border: 0,
+    background: 'transparent',
+    color: c.gray500,
+    textDecoration: 'underline',
+    cursor: 'pointer',
+  },
+});
+const PrizeLabel = styled.p({ ...textStyle.caption, color: c.gray700, margin: 0 });
 const SubList = styled.div({
   display: 'flex',
   flexDirection: 'column',
@@ -450,8 +621,7 @@ const TopCard = styled.li({
     display: 'flex',
     padding: 7,
     border: 0,
-    borderRadius: '50%',
-    background: c.white,
+    background: 'transparent',
     cursor: 'pointer',
   },
   '.info': { display: 'flex', gap: 10, marginTop: 12 },
@@ -489,12 +659,55 @@ const ListHeader = styled.div({
   '.end': { display: 'flex', alignItems: 'center', gap: 12 },
   '.end > span': { ...textStyle.caption, color: c.gray500, whiteSpace: 'nowrap' },
 });
-const Grid = styled.div({
+const Grid = styled('div', { shouldForwardProp: (prop) => prop !== '$list' })<{
+  $list?: boolean;
+}>(({ $list }) => ({
   display: 'grid',
-  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-  gap: 16,
+  gridTemplateColumns: $list ? 'minmax(0, 1fr)' : 'repeat(4, minmax(0, 1fr))',
+  gap: $list ? 12 : 16,
   [mobile]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 },
+}));
+const ViewToggle = styled.div({
+  display: 'flex',
+  gap: 2,
+  padding: 2,
+  borderRadius: 8,
+  border: `0.5px solid ${c.gray200}`,
+  button: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 28,
+    height: 28,
+    padding: 0,
+    border: 0,
+    borderRadius: 6,
+    background: 'transparent',
+    color: c.gray500,
+    cursor: 'pointer',
+  },
+  'button[aria-pressed=true]': { background: c.gray100, color: c.gray900 },
+  [mobile]: { display: 'none' },
 });
+function GridIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" />
+      <rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" />
+      <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" />
+      <rect x="9" y="9" width="5.5" height="5.5" rx="1.2" />
+    </svg>
+  );
+}
+function ListIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <rect x="1.5" y="2" width="13" height="3" rx="1" />
+      <rect x="1.5" y="6.5" width="13" height="3" rx="1" />
+      <rect x="1.5" y="11" width="13" height="3" rx="1" />
+    </svg>
+  );
+}
 const CardSkeleton = styled(Shimmer)({
   height: 'auto',
   aspectRatio: '298 / 416',

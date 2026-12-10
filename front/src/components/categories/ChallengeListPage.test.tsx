@@ -1,12 +1,17 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@emotion/react';
 import { generated } from '@semochal/api-client';
 import { theme as appTheme } from '@/styles/theme';
 import { CategoryIconNav } from './CategoryIconNav';
-import { CategoryPage } from './CategoryPage';
-import { CHALLENGE_THEMES, findTheme, themeListParams, themeTopParams } from './challenge-themes';
+import { ChallengeListPage } from './ChallengeListPage';
+import { CHALLENGE_THEMES, findTheme } from './challenge-themes';
+import {
+  initialExploreChallengeParams,
+  popularTopParams,
+} from '@/components/contests/explore-queries';
+import { useUserStore } from '@/stores/useUserStore';
 
 vi.mock('@/components/common/UserShell', () => ({
   UserShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -78,33 +83,61 @@ describe('CategoryIconNav', () => {
   });
 });
 
-describe('CategoryPage', () => {
+describe('ChallengeListPage', () => {
   const design = findTheme('design')!;
 
   it('shows the ranked top 10 and the full list, using the server prefetch params', () => {
     render(
       <ThemeProvider theme={appTheme}>
-        <CategoryPage theme={design} renderedAt={now} />
+        <ChallengeListPage theme={design} renderedAt={now} />
       </ThemeProvider>,
     );
     expect(screen.getByRole('heading', { name: '디자인 인기 TOP 10' })).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(10);
     expect(screen.getAllByTestId('contest-card')).toHaveLength(16);
     expect(screen.getByText('전체 40개')).toBeTruthy();
-    expect(generated.useListChallenges).toHaveBeenCalledWith(themeTopParams('design'));
-    expect(generated.useListChallenges).toHaveBeenCalledWith(themeListParams('design'));
+    expect(generated.useListChallenges).toHaveBeenCalledWith(popularTopParams('design'));
+    expect(generated.useListChallenges).toHaveBeenCalledWith(
+      initialExploreChallengeParams(undefined, 'design'),
+    );
   });
 
   it('narrows the list by subcategory and returns to the first page', () => {
     render(
       <ThemeProvider theme={appTheme}>
-        <CategoryPage theme={design} renderedAt={now} />
+        <ChallengeListPage theme={design} renderedAt={now} />
       </ThemeProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: '2페이지' }));
     expect(lastListParams()?.page).toBe(2);
     fireEvent.click(screen.getByRole('button', { name: '미술' }));
     expect(lastListParams()).toMatchObject({ theme: 'design', category: '미술', page: 1 });
+  });
+
+  it('filters every challenge on the explore page by multiple categories', () => {
+    render(
+      <ThemeProvider theme={appTheme}>
+        <ChallengeListPage renderedAt={now} initialCategory="디자인" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('heading', { name: '인기 TOP 10' })).toBeTruthy();
+    expect(lastListParams()).toEqual(initialExploreChallengeParams('디자인'));
+    fireEvent.click(screen.getByRole('button', { name: '홍보' }));
+    fireEvent.click(screen.getByRole('button', { name: '대기업' }));
+    expect(lastListParams()).toMatchObject({ category: '디자인,홍보', organizerType: '대기업' });
+    fireEvent.click(screen.getByRole('button', { name: '초기화' }));
+    expect(lastListParams()).toEqual(initialExploreChallengeParams());
+  });
+
+  it('searches with the URL query and hides the ranking', () => {
+    render(
+      <ThemeProvider theme={appTheme}>
+        <ChallengeListPage renderedAt={now} initialQuery="부트캠프" />
+      </ThemeProvider>,
+    );
+    expect(lastListParams()?.q).toBe('부트캠프');
+    expect(screen.queryByRole('heading', { name: '인기 TOP 10' })).toBeNull();
+    act(() => useUserStore.getState().setQuery(''));
   });
 
   it('defines unique slugs', () => {
