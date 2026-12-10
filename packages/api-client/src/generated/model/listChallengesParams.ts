@@ -63,6 +63,11 @@ prizeMax?: number;
  */
 includeClosed?: boolean;
 /**
+ * true면 공고 본문(description)을 함께 내린다(RSS 피드용). 목록 응답은 기본적으로 본문·신청폼·첨부·
+ * 납부 계좌·문의처를 빼며, 이 값들은 상세(`GET /challenges/{id}`)에서 조회한다.
+ */
+includeDescription?: boolean;
+/**
  * latest=최신순(createdAt desc) | deadline=마감임박순(endDate asc) | popular=인기순(조회수+북마크 수 desc) |
  * passRate=합격확률순(로그인 사용자 관심사 일치 + 접수 신청·북마크가 적을수록 높음, 비로그인은 경쟁률만).
  * passRate는 cursor를 지원하지 않고 page로만 넘기며, 필터를 만족하는 최신 200건 안에서 순위를 매긴다.

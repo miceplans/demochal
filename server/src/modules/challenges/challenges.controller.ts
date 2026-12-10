@@ -58,6 +58,7 @@ export class ChallengesController {
     @Query('sort') sort?: string,
     @Query('page') page?: string,
     @Query('theme') theme?: string,
+    @Query('includeDescription') includeDescription?: string,
   ) {
     const pageNumber = parseOptionalInt(page, 'page');
     if (pageNumber !== undefined && pageNumber < 1) {
@@ -75,6 +76,7 @@ export class ChallengesController {
       prizeMin: parseOptionalInt(prizeMin, 'prizeMin'),
       prizeMax: parseOptionalInt(prizeMax, 'prizeMax'),
       includeClosed: includeClosed !== 'false',
+      includeDescription: includeDescription === 'true',
       sort,
       userId: user?.id,
     });
