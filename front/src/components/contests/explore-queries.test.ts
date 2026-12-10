@@ -42,9 +42,9 @@ describe('exploreChallengeParams sort', () => {
 });
 
 describe('explore challenge page size', () => {
-  it('uses 30 items for both initial server prefetch and client pagination queries', () => {
-    expect(EXPLORE_PAGE_SIZE).toBe(30);
-    expect(initialExploreChallengeParams().limit).toBe(30);
+  it('uses 32 items for both initial server prefetch and client pagination queries', () => {
+    expect(EXPLORE_PAGE_SIZE).toBe(32);
+    expect(initialExploreChallengeParams().limit).toBe(32);
     expect(
       exploreChallengeParams({
         page: 2,
@@ -56,6 +56,6 @@ describe('explore challenge page size', () => {
         includeClosed: false,
         sort: '마감임박',
       }).limit,
-    ).toBe(30);
+    ).toBe(32);
   });
 });

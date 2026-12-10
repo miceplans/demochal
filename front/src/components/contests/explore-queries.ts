@@ -4,7 +4,7 @@ import { categories, regionGroups, roles } from '@/data/user-design';
 // 탐색 목록 조회 파라미터. 서버 선조회(app/explore/page.tsx)와 ExplorePage가 같은 함수로 만들어
 // 쿼리 키가 일치해야 서버에서 채운 첫 화면을 클라이언트가 그대로 이어 쓴다('use client' 모듈 밖에 둔다).
 
-export const EXPLORE_PAGE_SIZE = 30;
+export const EXPLORE_PAGE_SIZE = 32;
 export const PRIZE_MIN = 0;
 export const PRIZE_MAX = 10_000;
 
