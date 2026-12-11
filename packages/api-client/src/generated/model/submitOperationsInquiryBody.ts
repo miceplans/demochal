@@ -29,6 +29,8 @@ export type SubmitOperationsInquiryBody = {
      * @maxLength 200
      */
   contact: string;
+  /** @maxLength 254 */
+  email?: string;
   /**
      * @minLength 1
      * @maxLength 4000

@@ -10,7 +10,7 @@ export class OperationsService {
   async createInquiry(dto: SubmitOperationsInquiryDto) {
     const [inquiry] = await this.db
       .insert(inquiries)
-      .values({ name: dto.name, contact: dto.contact, content: dto.content })
+      .values({ name: dto.name, contact: dto.contact, email: dto.email, content: dto.content })
       .returning({ id: inquiries.id });
     return { id: inquiry!.id, received: true };
   }

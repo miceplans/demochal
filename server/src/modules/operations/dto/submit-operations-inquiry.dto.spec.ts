@@ -8,13 +8,14 @@ describe('SubmitOperationsInquiryDto', () => {
     const dto = Object.assign(new SubmitOperationsInquiryDto(), {
       name: '가'.repeat(101),
       contact: '1'.repeat(201),
+      email: 'not-an-email',
       content: '문'.repeat(4001),
     });
 
     const errors = await validate(dto);
 
     expect(errors.map((error) => error.property)).toEqual(
-      expect.arrayContaining(['name', 'contact', 'content']),
+      expect.arrayContaining(['name', 'contact', 'email', 'content']),
     );
   });
 });

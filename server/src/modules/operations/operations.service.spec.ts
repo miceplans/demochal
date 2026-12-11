@@ -18,12 +18,14 @@ describe('OperationsService', () => {
     const result = await service.createInquiry({
       name: '홍길동',
       contact: '010-1234-5678',
+      email: 'hong@example.com',
       content: '행사 운영대행 견적 문의',
     });
 
     expect(values).toHaveBeenCalledWith({
       name: '홍길동',
       contact: '010-1234-5678',
+      email: 'hong@example.com',
       content: '행사 운영대행 견적 문의',
     });
     expect(result).toEqual({ id: 'inq-1', received: true });

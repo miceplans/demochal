@@ -49,6 +49,7 @@ export const inquiries = pgTable('inquiries', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   contact: varchar('contact', { length: 200 }).notNull(),
+  email: varchar('email', { length: 254 }), // 이메일 항목 추가(0059) 이전 문의는 null
   content: text('content').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
