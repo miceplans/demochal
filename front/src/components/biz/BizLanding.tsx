@@ -12,8 +12,8 @@ import {
 } from '@/components/biz/BizShell';
 import { BizOperationsPage } from '@/features/biz/components/BizOperationsPage';
 import { DriftWall, type DriftWallItem } from '@/components/biz/DriftWall';
+import { WeDidGrid, WeDidTitle } from '@/components/biz/WeDidPosters';
 import { operationSteps, serviceCards } from '@/data/biz-design';
-import { weDidPosters } from '@/data/we-did-posters';
 
 const Hero = styled.section({
   background:
@@ -98,32 +98,6 @@ const Inquiry = styled.section({
 const WeDid = styled.section({
   padding: '0 80px 120px',
   [mobile]: { padding: '0 16px 80px' },
-});
-const WeDidTitle = styled.h2({ ...textStyle.display, textAlign: 'center', marginBottom: 28 });
-// 장수가 열 수로 나누어떨어지지 않아도 마지막 줄이 가운데 오도록 flex로 배치한다.
-const PosterGrid = styled.ul({
-  '--columns': 6,
-  '--gap': '16px',
-  display: 'flex',
-  flexWrap: 'wrap',
-  justifyContent: 'center',
-  gap: 'var(--gap)',
-  margin: 0,
-  padding: 0,
-  listStyle: 'none',
-  '& > li': {
-    width: 'calc((100% - var(--gap) * (var(--columns) - 1)) / var(--columns) - 0.01px)',
-  },
-  '@media (max-width: 768px)': { '--columns': 3, '--gap': '8px' },
-});
-const Poster = styled.img({
-  display: 'block',
-  width: '100%',
-  height: 'auto',
-  aspectRatio: '640 / 906',
-  objectFit: 'cover',
-  borderRadius: 6,
-  border: `0.5px solid ${c.gray200}`,
 });
 const OpsTitle = styled.h2(textStyle.display);
 const OpsGrid = styled.div({
@@ -422,13 +396,7 @@ export function BizLanding() {
           </div>
         </RevealOnScroll>
         {/* 그리드가 화면보다 훨씬 길어 노출 비율 임계값을 못 넘길 수 있으므로 등장 효과 밖에 둔다. */}
-        <PosterGrid>
-          {weDidPosters.map((poster) => (
-            <li key={poster.image}>
-              <Poster src={poster.image} alt={`${poster.title} 포스터`} loading="lazy" />
-            </li>
-          ))}
-        </PosterGrid>
+        <WeDidGrid />
       </WeDid>
       <BizFooter />
     </>
