@@ -405,6 +405,8 @@ locals {
     { name = "NODE_ENV", value = "production" }, { name = "AWS_REGION", value = var.aws_region },
     { name = "DATABASE_SSL_CA_PATH", value = "/app/certs/global-bundle.pem" },
     { name = "KCP_PRODUCTION", value = "false" },
+    # 새 결제 시작 스위치(payments-enabled.ts). 토스 테스트 키 상태에서는 운영 승인이 usesLiveTossKey로 막혀 청구가 없다.
+    { name = "PAYMENTS_ENABLED", value = var.payments_enabled },
     { name = "S3_PUBLIC_BUCKET", value = aws_s3_bucket.public.id }, { name = "S3_PRIVATE_BUCKET", value = aws_s3_bucket.private.id },
     { name = "SQS_EMAILS_QUEUE_URL", value = aws_sqs_queue.emails.url }, { name = "SES_FROM_EMAIL", value = var.ses_from_email }, { name = "FRONTEND_ORIGIN", value = var.frontend_origin },
     { name = "SQS_INBOUND_EMAILS_QUEUE_URL", value = aws_sqs_queue.inbound_emails.url },
