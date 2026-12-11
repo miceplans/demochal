@@ -18,6 +18,13 @@ import {
   isPushConfigured,
   type NotificationPushPayload,
 } from './push/web-push-config.js';
+import {
+  NOTIFICATION_ALIMTALK_EVENT,
+  alimtalkKindFor,
+  alimtalkTemplateId,
+  isAlimtalkConfigured,
+  type NotificationAlimtalkPayload,
+} from './alimtalk/alimtalk-config.js';
 
 @Injectable()
 export class NotificationsService {
@@ -77,6 +84,16 @@ export class NotificationsService {
       if (notification && isPushConfigured()) {
         const pushPayload: NotificationPushPayload = { notificationId: notification.id };
         await this.outboxService.enqueue(tx, NOTIFICATION_PUSH_EVENT, pushPayload);
+      }
+      const alimtalkKind = alimtalkKindFor(type, payload);
+      if (
+        notification &&
+        alimtalkKind &&
+        isAlimtalkConfigured() &&
+        alimtalkTemplateId(alimtalkKind)
+      ) {
+        const alimtalkPayload: NotificationAlimtalkPayload = { notificationId: notification.id };
+        await this.outboxService.enqueue(tx, NOTIFICATION_ALIMTALK_EVENT, alimtalkPayload);
       }
       return notification;
     });

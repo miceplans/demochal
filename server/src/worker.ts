@@ -26,6 +26,12 @@ import {
   isPushConfigured,
   parseNotificationPushPayload,
 } from './modules/notifications/push/web-push-config.js';
+import { AlimtalkDeliveryService } from './modules/notifications/alimtalk/alimtalk-delivery.service.js';
+import {
+  NOTIFICATION_ALIMTALK_EVENT,
+  isAlimtalkConfigured,
+  parseNotificationAlimtalkPayload,
+} from './modules/notifications/alimtalk/alimtalk-config.js';
 import { BusinessMetricsService } from './modules/metrics/business-metrics.service.js';
 
 const CHALLENGE_SCAN_INTERVAL_MS = 60 * 60 * 1000;
@@ -163,6 +169,17 @@ async function bootstrap() {
         // 형식이 깨진 행은 재시도해도 성공할 수 없어 예외로 failed까지 보낸다.
         if (!payload) throw new Error('Malformed push outbox payload');
         await pushDelivery.deliver(payload);
+      }),
+    );
+  }
+
+  if (isAlimtalkConfigured()) {
+    const alimtalkDelivery = app.get(AlimtalkDeliveryService);
+    relays.push(() =>
+      outboxRelayService.dispatch(NOTIFICATION_ALIMTALK_EVENT, async (raw) => {
+        const payload = parseNotificationAlimtalkPayload(raw);
+        if (!payload) throw new Error('Malformed alimtalk outbox payload');
+        await alimtalkDelivery.deliver(payload);
       }),
     );
   }
