@@ -21,7 +21,9 @@ import {
   exploreChallengeParams,
   initialExploreCategories,
   initialExploreChallengeParams,
+  initialExploreOrganizers,
   initialExploreSort,
+  initialExploreTargets,
   listPageHref,
   popularTopParams,
   PRIZE_MAX,
@@ -51,6 +53,8 @@ export function ChallengeListPage({
   initialCategory,
   initialQuery,
   initialSort,
+  initialTarget,
+  initialOrganizer,
   initialPage = 1,
 }: {
   theme?: ChallengeTheme;
@@ -60,6 +64,10 @@ export function ChallengeListPage({
   initialQuery?: string;
   /** `/explore?sort=` 진입 시 API sort 값. */
   initialSort?: string;
+  /** `/explore?target=` 진입 시 참가 대상. */
+  initialTarget?: string;
+  /** `/explore?organizer=` 진입 시 주최기관 유형. */
+  initialOrganizer?: string;
   /** `?page=` 진입 시 기본(필터 없는) 목록의 페이지. */
   initialPage?: number;
 }) {
@@ -74,8 +82,10 @@ export function ChallengeListPage({
   const [categoryFilter, setCategoryFilter] = useState<string[]>(() =>
     initialExploreCategories(initialCategory),
   );
-  const [targets, setTargets] = useState<string[]>([]);
-  const [organizers, setOrganizers] = useState<string[]>([]);
+  const [targets, setTargets] = useState<string[]>(() => initialExploreTargets(initialTarget));
+  const [organizers, setOrganizers] = useState<string[]>(() =>
+    initialExploreOrganizers(initialOrganizer),
+  );
   const [prize, setPrize] = useState<[number, number]>([PRIZE_MIN, PRIZE_MAX]);
   const [includeClosed, setIncludeClosed] = useState(false);
   const [sort, setSort] = useState(() => initialExploreSort(initialSort));

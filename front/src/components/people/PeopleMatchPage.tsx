@@ -90,7 +90,7 @@ export function PeopleMatchPage() {
           {!loading && query.isSuccess && people.length === 0 && (
             <Empty>
               <strong>나와 맞는 분을 찾지 못했어요</strong>
-              <Muted>프로필에 기술스택·지역을 채우면 더 잘 맞는 분을 찾아드려요.</Muted>
+              <Muted>프로필에 스킬·지역을 채우면 더 잘 맞는 분을 찾아드려요.</Muted>
             </Empty>
           )}
           {!loading && people.length > 0 && (

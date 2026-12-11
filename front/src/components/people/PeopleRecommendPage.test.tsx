@@ -31,7 +31,7 @@ describe('PeopleRecommendPage', () => {
     expect(screen.getByText(/내 프로필 기준 추천 팀원/)).toBeTruthy();
   });
 
-  it('선택한 포지션·기술스택·지역 묶음을 콤마 목록으로 보낸다', async () => {
+  it('선택한 포지션·스킬·지역 묶음을 콤마 목록으로 보낸다', async () => {
     const user = userEvent.setup();
     render(<PeopleRecommendPage />);
     await user.click(screen.getByRole('button', { name: '디자이너' }));

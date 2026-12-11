@@ -15,7 +15,7 @@ type BookmarkStats = NonNullable<
 
 const GROUPS = [
   { key: 'interests', title: '관심분야' },
-  { key: 'stacks', title: '기술 스택' },
+  { key: 'stacks', title: '스킬' },
   { key: 'positions', title: '직무' },
   { key: 'regions', title: '지역' },
 ] as const;
@@ -24,7 +24,7 @@ function hasAnyEntry(stats: BookmarkStats) {
   return GROUPS.some(({ key }) => stats[key].length > 0);
 }
 
-// 공고 상세 "실시간 관심 현황" — 스크랩한 사용자들의 관심분야·기술 스택·직무·지역 분포.
+// 공고 상세 "실시간 관심 현황" — 스크랩한 사용자들의 관심분야·스킬·직무·지역 분포.
 // 통계는 서버가 잠금 여부(unlocked)를 판정해 낮춰주고, 잠금이면 블러 미리보기 + 입력 CTA를 보여준다.
 export function ChallengeInterestStats({ challengeId }: { challengeId: string }) {
   const { status } = useAuth();
@@ -120,7 +120,7 @@ function LockedPreview({ cta }: { cta: ReactNode }) {
         <OverlayBody>
           내 정보를 입력하면 스크랩한 사용자들의
           <br />
-          관심분야, 기술 스택 현황을 확인할 수 있어요!
+          관심분야, 스킬 현황을 확인할 수 있어요!
         </OverlayBody>
         {cta}
       </Overlay>

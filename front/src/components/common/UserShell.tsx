@@ -10,7 +10,7 @@ import { textStyle } from '@/styles/typography';
 import { Icon, Row, MobileOnly, Input, Button } from './Primitives';
 import { useUserStore } from '@/stores/useUserStore';
 import { useNotificationStream } from '@/lib/useNotificationStream';
-import { categories, roles } from '@/data/user-design';
+import { MegaMenu, type MegaMenuTab } from './MegaMenu';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { hasInAppHistory } from '@/lib/navigation-history';
 
@@ -106,40 +106,6 @@ const Nav = styled.nav({
   },
   '& a:hover': { background: c.gray50 },
   '& a[aria-current=page]': { color: c.primary, background: c.gray50 },
-});
-// 링커리어 스타일: nav 항목에 호버하면 헤더 아래에 전체 너비 가로 바가 펼쳐져 하위 항목을 한 줄로 보여준다.
-const SubNavBar = styled.div({
-  position: 'absolute',
-  // 헤더 하단 선을 덮어 nav와 단차 없이 이어 붙인다.
-  top: 'calc(100% - 0.5px)',
-  left: 0,
-  right: 0,
-  zIndex: 30,
-  padding: '0 max(24px, calc((100% - 1200px) / 2))',
-  background: c.white,
-  // 그림자는 아래쪽으로만 보이게 자른다.
-  boxShadow: s.toast,
-  clipPath: 'inset(0 0 -24px 0)',
-  '& ul': {
-    display: 'grid',
-    gridTemplateRows: 'repeat(4, auto)',
-    gridAutoFlow: 'column',
-    gridAutoColumns: 'max-content',
-    gap: '0 48px',
-    margin: 0,
-    padding: '4px 0 12px',
-    listStyle: 'none',
-  },
-  '& a': {
-    display: 'block',
-    padding: '8px 10px',
-    ...textStyle.metaText,
-    color: c.gray500,
-    whiteSpace: 'nowrap',
-    borderRadius: 6,
-    transition: 'background 0.15s ease, color 0.15s ease',
-  },
-  '& a:hover': { color: c.gray900, background: c.gray50 },
 });
 // /biz/*는 proxy가 biz 서브도메인으로 리다이렉트하는 교차 출처 경로다. next/link를 쓰면 prefetch·RSC
 // 요청이 리다이렉트를 따라가다 CSP connect-src에 막히므로 일반 <a>로 문서 이동시킨다.
@@ -383,7 +349,7 @@ export function UserShell({
 }) {
   const router = useRouter();
   const path = usePathname();
-  const [subNav, setSubNav] = useState<{ key: 'explore' | 'teams'; left: number } | null>(null);
+  const [menuTab, setMenuTab] = useState<MegaMenuTab | null>(null);
   useEffect(() => {
     void useUserStore.persist.rehydrate();
   }, []);
@@ -426,9 +392,12 @@ export function UserShell({
         <HeaderBox
           compact={compact}
           style={headerLine ? undefined : { borderBottom: 0 }}
-          onMouseLeave={() => setSubNav(null)}
+          onMouseLeave={() => setMenuTab(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMenuTab(null);
+          }}
           onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setSubNav(null);
+            if (!e.currentTarget.contains(e.relatedTarget)) setMenuTab(null);
           }}
         >
           <Row
@@ -474,49 +443,34 @@ export function UserShell({
               <Link
                 href="/explore"
                 aria-current={path.startsWith('/explore') ? 'page' : undefined}
-                onMouseEnter={(e) =>
-                  setSubNav({ key: 'explore', left: e.currentTarget.offsetLeft })
-                }
-                onFocus={(e) => setSubNav({ key: 'explore', left: e.currentTarget.offsetLeft })}
+                onMouseEnter={() => setMenuTab('explore')}
+                onFocus={() => setMenuTab('explore')}
+                onClick={() => setMenuTab(null)}
               >
                 챌린지 탐색
               </Link>
               <Link
                 href="/teams"
                 aria-current={path.startsWith('/teams') ? 'page' : undefined}
-                onMouseEnter={(e) => setSubNav({ key: 'teams', left: e.currentTarget.offsetLeft })}
-                onFocus={(e) => setSubNav({ key: 'teams', left: e.currentTarget.offsetLeft })}
+                onMouseEnter={() => setMenuTab('teams')}
+                onFocus={() => setMenuTab('teams')}
+                onClick={() => setMenuTab(null)}
               >
                 팀 탐색
               </Link>
               <Link
                 href="/people"
                 aria-current={path.startsWith('/people') ? 'page' : undefined}
-                onMouseEnter={() => setSubNav(null)}
-                onFocus={() => setSubNav(null)}
+                onMouseEnter={() => setMenuTab('people')}
+                onFocus={() => setMenuTab('people')}
+                onClick={() => setMenuTab(null)}
               >
                 팀원 찾기
               </Link>
             </Nav>
           )}
-          {!compact && subNav && (
-            <SubNavBar
-              style={{ paddingLeft: subNav.left }}
-              aria-label={subNav.key === 'explore' ? '챌린지 종목' : '팀 모집 역할'}
-            >
-              <ul>
-                {(subNav.key === 'explore' ? categories : roles).map((item) => (
-                  <li key={item}>
-                    <Link
-                      onClick={() => setSubNav(null)}
-                      href={`/${subNav.key === 'explore' ? 'explore?category' : 'teams?role'}=${encodeURIComponent(item)}`}
-                    >
-                      {item}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </SubNavBar>
+          {!compact && menuTab && (
+            <MegaMenu tab={menuTab} onTabChange={setMenuTab} onNavigate={() => setMenuTab(null)} />
           )}
         </HeaderBox>
       )}
