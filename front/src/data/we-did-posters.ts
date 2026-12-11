@@ -1,6 +1,39 @@
 // host는 포스터에 적힌 대표 주최 기관이며, 포스터에 없으면 비운다.
-// BIZ 랜딩 진행한 공모전 섹션의 운영 행사 포스터 — 최신 연도(2026)부터 2022년까지.
+// BIZ 랜딩 진행한 공모전 섹션의 운영 행사 포스터 — AI 창작대회와 전국민 AI 경진대회 포스터를 맨 앞에 두고,
+// 나머지는 최신 연도(2026)부터 2022년까지.
 export const weDidPosters: { image: string; title: string; host?: string }[] = [
+  { image: '/assets/we-did/ai-creation.webp', title: 'AI 창작대회', host: '과학기술정보통신부' },
+  { image: '/assets/we-did/ai-quiz.webp', title: '전국민 AI 퀴즈대회', host: '과학기술정보통신부' },
+  {
+    image: '/assets/we-did/ai-use-case-season1.webp',
+    title: '전국민 AI 활용사례 공모전 시즌 1',
+    host: '과학기술정보통신부',
+  },
+  {
+    image: '/assets/we-did/ai-use-case-season2.webp',
+    title: '전국민 AI 활용사례 공모전 시즌 2',
+    host: '과학기술정보통신부',
+  },
+  {
+    image: '/assets/we-did/ai-use-case-season3.webp',
+    title: '전국민 AI 활용사례 공모전 시즌 3',
+    host: '과학기술정보통신부',
+  },
+  {
+    image: '/assets/we-did/ai-poster.webp',
+    title: '내가 만든 AI 포스터 공모전',
+    host: '과학기술정보통신부',
+  },
+  {
+    image: '/assets/we-did/robotics-contest.webp',
+    title: '2026 로보틱스 작품공모전',
+    host: '과학기술정보통신부',
+  },
+  {
+    image: '/assets/we-did/youth-robotics.webp',
+    title: '로보틱스 챌린지',
+    host: '과학기술정보통신부',
+  },
   {
     image: '/assets/we-did/b-startup-challenge.webp',
     title: '제8회 B-스타트업 챌린지',
@@ -12,7 +45,6 @@ export const weDidPosters: { image: string; title: string; host?: string }[] = [
     host: '부산광역시',
   },
   { image: '/assets/we-did/busan-startup-idea.webp', title: '2026 부산 창업아이디어 경진대회' },
-  { image: '/assets/we-did/ai-quiz.webp', title: '전국민 AI 퀴즈대회', host: '과학기술정보통신부' },
   {
     image: '/assets/we-did/foreigner-kpop.webp',
     title: '2026 외국인 K-POP 경연대회',
@@ -24,39 +56,14 @@ export const weDidPosters: { image: string; title: string; host?: string }[] = [
     host: '고용노동부',
   },
   {
-    image: '/assets/we-did/ai-poster.webp',
-    title: '내가 만든 AI 포스터 공모전',
-    host: '과학기술정보통신부',
-  },
-  {
     image: '/assets/we-did/urban-regeneration-operation.webp',
     title: '2026 도시재생 운영성과 우수사례 경진대회',
     host: '국토교통부',
   },
   {
-    image: '/assets/we-did/ai-use-case-season2.webp',
-    title: '전국민 AI 활용사례 공모전 시즌 2',
-    host: '과학기술정보통신부',
-  },
-  {
-    image: '/assets/we-did/ai-use-case-season1.webp',
-    title: '전국민 AI 활용사례 공모전 시즌 1',
-    host: '과학기술정보통신부',
-  },
-  {
-    image: '/assets/we-did/robotics-contest.webp',
-    title: '2026 로보틱스 작품공모전',
-    host: '과학기술정보통신부',
-  },
-  {
     image: '/assets/we-did/urban-regeneration-local.webp',
     title: '2026 도시재생 지역활성화 우수사례 경진대회',
     host: '국토교통부',
-  },
-  {
-    image: '/assets/we-did/ai-use-case-season3.webp',
-    title: '전국민 AI 활용사례 공모전 시즌 3',
-    host: '과학기술정보통신부',
   },
   {
     image: '/assets/we-did/ocean-idea-evaluators.webp',
@@ -68,12 +75,6 @@ export const weDidPosters: { image: string; title: string; host?: string }[] = [
     title: '2026 국민 아이디어 제안대회',
     host: '한국해양수산개발원',
   },
-  {
-    image: '/assets/we-did/youth-robotics.webp',
-    title: '로보틱스 챌린지',
-    host: '과학기술정보통신부',
-  },
-  { image: '/assets/we-did/ai-creation.webp', title: 'AI 창작대회', host: '과학기술정보통신부' },
   {
     image: '/assets/we-did/ict-startup-idea.webp',
     title: '제7회 부울경 ICT 창업 아이디어 경진대회',
