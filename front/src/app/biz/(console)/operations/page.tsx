@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { WeDidSection } from '@/components/biz/WeDidPosters';
 import { BizOperationsPage } from '@/features/biz/components/BizOperationsPage';
 
 export const metadata: Metadata = {
@@ -6,5 +7,10 @@ export const metadata: Metadata = {
 };
 
 export default function BizOperationsRoute() {
-  return <BizOperationsPage />;
+  return (
+    <>
+      <BizOperationsPage />
+      <WeDidSection />
+    </>
+  );
 }
