@@ -15,7 +15,11 @@ import {
   FilterGroup,
   toggleValue,
 } from '@/components/contests/ExploreFilters';
-import { exploreTeamParams, initialTeamRoles } from '@/components/contests/explore-queries';
+import {
+  exploreTeamParams,
+  initialTeamRegions,
+  initialTeamRoles,
+} from '@/components/contests/explore-queries';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { regionGroups, roles } from '@/data/user-design';
 import { useUserStore } from '@/stores/useUserStore';
@@ -26,11 +30,19 @@ import { toTeamCard } from './team-model';
 
 const MOBILE_FILTER_MAX_WIDTH = 110;
 
-export function TeamExplorePage({ initialRole }: { initialRole?: string }) {
+export function TeamExplorePage({
+  initialRole,
+  initialRegion,
+}: {
+  initialRole?: string;
+  initialRegion?: string;
+}) {
   const query = useUserStore((s) => s.query);
   const [challengeId, setChallengeId] = useState('');
   const [teamRoles, setTeamRoles] = useState<string[]>(() => initialTeamRoles(initialRole));
-  const [regionLabels, setRegionLabels] = useState<string[]>([]);
+  const [regionLabels, setRegionLabels] = useState<string[]>(() =>
+    initialTeamRegions(initialRegion),
+  );
   const teamsQuery = generated.useListTeams(
     exploreTeamParams({ challengeId, roles: teamRoles, regionLabels, query }),
   );

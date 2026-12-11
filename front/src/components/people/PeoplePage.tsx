@@ -60,7 +60,7 @@ const Empty = styled.div({
   '& strong': { ...textStyle.h3, color: c.gray900 },
 });
 
-// 옵션은 서비스 공통 목록(포지션·지역 묶음·기술스택) 기준이다. 목록에 없는 값으로 저장된 사용자도
+// 옵션은 서비스 공통 목록(포지션·지역 묶음·스킬) 기준이다. 목록에 없는 값으로 저장된 사용자도
 // 거를 수 있게, 필터가 걸리지 않은 전체 목록의 값 중 공통 목록에 없는 것은 뒤에 덧붙인다.
 const extras = (catalog: string[], values: (string | null | undefined)[]) => {
   const known = new Set(catalog.map((v) => v.toLowerCase()));
@@ -74,12 +74,23 @@ const withAll = (label: string, values: string[]) => [
 ];
 const regionMembers = new Set(regionGroups.flatMap((group) => group.members));
 
-export function PeoplePage() {
+/** `/people?position=·region=·stack=` 진입 값 중 공통 목록에 있는 것만 초기 필터로 받는다. */
+export function PeoplePage({
+  initialPosition,
+  initialRegion,
+  initialStack,
+}: {
+  initialPosition?: string;
+  initialRegion?: string;
+  initialStack?: string;
+}) {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'recent' | 'name'>('recent');
-  const [position, setPosition] = useState(ALL);
-  const [region, setRegion] = useState(ALL);
-  const [stack, setStack] = useState(ALL);
+  const [position, setPosition] = useState(() => roles.find((x) => x === initialPosition) ?? ALL);
+  const [region, setRegion] = useState(
+    () => regionGroups.find((x) => x.label === initialRegion)?.members.join(',') ?? ALL,
+  );
+  const [stack, setStack] = useState(() => skillCatalog.find((x) => x === initialStack) ?? ALL);
   const [scoutTarget, setScoutTarget] = useState<PersonCardModel | null>(null);
   const deferredQ = useDeferredValue(q);
 
@@ -114,7 +125,7 @@ export function PeoplePage() {
           label: value,
         })),
       ],
-      stack: withAll('기술스택', [
+      stack: withAll('스킬', [
         ...skillCatalog,
         ...extras(
           skillCatalog,
@@ -164,9 +175,9 @@ export function PeoplePage() {
                 options={options.region}
               />
               <Dropdown
-                aria-label="기술스택"
+                aria-label="스킬"
                 width={171}
-                placeholder="기술스택"
+                placeholder="스킬"
                 value={stack}
                 onChange={setStack}
                 options={options.stack}

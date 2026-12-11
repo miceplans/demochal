@@ -22,6 +22,8 @@ export interface DesignProduct {
   code: DesignProductCode;
   name: string;
   description: string;
-  /** 가격 (원) */
+  /** 가격 (원, 부가세 포함 결제 금액) */
   price: number;
+  /** 제작 기간 (예: 자료 수령 후 7영업일) */
+  leadTime: string;
 }

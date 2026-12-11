@@ -130,9 +130,9 @@ function ProfilePageContent() {
           </ProfileCard>
           <Stack gap={28}>
             <Section>
-              <SectionTitle>기술 스택</SectionTitle>
+              <SectionTitle>스킬</SectionTitle>
               {stacks.length === 0 ? (
-                <Muted>등록된 기술 스택이 없어요.</Muted>
+                <Muted>등록된 스킬이 없어요.</Muted>
               ) : (
                 <Wrap style={{ gap: 8 }}>
                   {stacks.map((stack) => (

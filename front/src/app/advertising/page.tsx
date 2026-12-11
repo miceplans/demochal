@@ -1,12 +1,7 @@
-import type { Metadata } from 'next';
-import { LegalPage } from '@/components/my/pages/LegalPage';
-import { legalPageMetadata } from '@/lib/seo';
+import { notFound } from 'next/navigation';
 
-export const metadata: Metadata = legalPageMetadata({
-  title: '광고 운영 정책',
-  description: '세모챌에 게재되는 광고의 운영 기준과 심사 정책 안내입니다.',
-  path: '/advertising',
-});
+// 세모챌(일반 회원) 사이트는 광고·노출 상품을 운영하지 않는다. 광고 운영정책은 bz 호스트의
+// /advertising(app/biz/(legal)/advertising)에만 있다.
 export default function Page() {
-  return <LegalPage kind="advertising-policy" />;
+  notFound();
 }

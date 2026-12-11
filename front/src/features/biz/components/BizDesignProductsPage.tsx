@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { BizContent, PrimaryButton, SectionTitle, useBizHref } from '@/components/biz/BizShell';
@@ -64,6 +65,10 @@ export function BizDesignProductsPage() {
   return (
     <BizContent>
       <SectionTitle>디자인 상품</SectionTitle>
+      <Notice>
+        표시 금액은 부가세 포함 최종 결제 금액이며, 가격 산정 기준과 상품별 제작 기간은{' '}
+        <Link href={hrefOf('/pricing')}>요금 안내</Link>에서 확인할 수 있습니다.
+      </Notice>
       {productsQuery.isPending && <LoadingState label="디자인 상품을 불러오는 중" />}
       {products.length > 0 && (
         <PaymentConsentCheck
@@ -77,6 +82,7 @@ export function BizDesignProductsPage() {
           <Card key={p.code}>
             <Name>{p.name}</Name>
             <Desc>{p.description}</Desc>
+            <Lead>제작 기간: {p.leadTime} · 결제일로부터 최대 2개월 내 납품</Lead>
             <Price>{p.price.toLocaleString()}원</Price>
             <PrimaryButton
               type="button"
@@ -105,4 +111,11 @@ const Card = styled.div({
 });
 const Name = styled.p({ ...textStyle.h3_2, color: c.gray900 });
 const Desc = styled.p({ ...textStyle.body, color: c.gray700, flex: 1 });
+const Lead = styled.p({ ...textStyle.caption, color: c.gray500 });
+const Notice = styled.p({
+  ...textStyle.body,
+  color: c.gray700,
+  marginBottom: 24,
+  a: { color: c.primary, textDecoration: 'underline' },
+});
 const Price = styled.p({ ...textStyle.h2_2, color: c.primary });

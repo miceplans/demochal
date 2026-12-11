@@ -7,9 +7,12 @@ const LEGAL_KEYS = [
   'advertisingPolicy',
   'youthProtection',
   'refundPolicy',
+  'termsBz',
+  'refundPolicyBz',
 ] as const;
 
-const refundPolicyText = () => (legalCopy as Record<string, string[]>).refundPolicy.join('\n');
+const copyText = (key: string) => (legalCopy as Record<string, string[]>)[key]!.join('\n');
+const refundPolicyText = () => copyText('refundPolicy');
 
 const PLACEHOLDER_PATTERN = /20XX|OOO|\[[^\]]*\]/;
 
@@ -28,12 +31,13 @@ describe('design-copy legal sections', () => {
     expect(policy).toContain('법정 권리');
   });
 
-  it('refundPolicy covers intangible goods, mismatch periods, continuous contracts and delay damages', () => {
+  it('refundPolicy (세모챌·biz) covers intangible goods without ad products', () => {
     const policy = refundPolicyText();
     expect(policy).toContain('무형상품');
-    for (const scope of ['광고·노출', '디지털 콘텐츠', '용역형 서비스']) {
+    for (const scope of ['디지털 콘텐츠', '용역형 서비스', '디자인 제작']) {
       expect(policy).toContain(scope);
     }
+    expect(policy).toContain('광고·노출 상품을 운영하지 않습니다');
     expect(policy).toContain('제공이 개시된 경우');
     expect(policy).toContain('30일 이내');
     expect(policy).toContain('계속적 이용계약');
@@ -42,8 +46,23 @@ describe('design-copy legal sections', () => {
     expect(policy).toContain('미제공 부분과 회사의 귀책 여부');
     expect(policy).toContain('mice@miceplans.com');
     expect(policy).toContain('청약철회 또는 계약 해제');
+    expect(policy).toContain('제작 착수 전');
+  });
+
+  it('refundPolicyBz (bz) keeps ad product refund rules and KCP payment', () => {
+    const policy = copyText('refundPolicyBz');
+    for (const scope of ['광고·노출', '디지털 콘텐츠', '용역형 서비스']) {
+      expect(policy).toContain(scope);
+    }
     expect(policy).toContain('일할 계산');
     expect(policy).toContain('제작물이 포함된 상품');
+    expect(policy).toContain('NHN KCP');
+  });
+
+  it('terms (세모챌·biz) have no ad product clause; termsBz does', () => {
+    expect(copyText('terms')).toContain('광고·노출 상품을 운영하지 않습니다');
+    expect(copyText('terms')).not.toContain('유료 광고·노출 상품');
+    expect(copyText('termsBz')).toContain('유료 광고·노출 상품');
   });
 
   it('refundPolicy does not use blanket no-refund wording', () => {

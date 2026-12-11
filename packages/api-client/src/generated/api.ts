@@ -10490,7 +10490,7 @@ export const getListDesignProductsUrl = () => {
 }
 
 /**
- * 포스터 시안 제작·오프닝 영상 등 기업(BIZ) 디자인 상품과 서버 기준 가격(원).
+ * 포스터 시안 제작·오프닝 영상 등 기업(BIZ) 디자인 상품과 서버 기준 가격(원)·제작 기간. 요금 안내 페이지에서 비로그인으로도 조회한다.
  * @summary 디자인 상품 목록 조회
  */
 export const listDesignProducts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listDesignProductsResponse> => {

@@ -1,0 +1,17 @@
+<svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#c)">
+<rect width="15" height="15" rx="7.5" fill="#9EC8FF"/>
+<g filter="url(#f0)"><ellipse cx="15.7896" cy="12.1052" rx="9.73684" ry="10.5263" fill="url(#g0)"/></g>
+<g filter="url(#f1)"><circle cx="-5.00062" cy="9.73669" r="6.31579" fill="url(#g1)"/></g>
+<g filter="url(#f2)"><circle cx="4.73766" cy="-2.10535" r="6.31579" fill="url(#g2)"/></g>
+</g>
+<defs>
+<filter id="f0" x="2.28958" y="-2.1843" width="27.0009" height="28.5791" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.88158"/></filter>
+<filter id="f1" x="-15.0796" y="-0.34226" width="20.1572" height="20.1579" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.88158"/></filter>
+<filter id="f2" x="-5.34128" y="-12.1843" width="20.1572" height="20.1579" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.88158"/></filter>
+<radialGradient id="g0" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(15.7896 12.1052) rotate(90) scale(10.5263 9.73684)"><stop stop-color="#0022FF"/><stop offset="1" stop-color="#5CBEFF"/></radialGradient>
+<radialGradient id="g1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-5.00062 9.73669) rotate(90) scale(6.31579)"><stop stop-color="#0022FF"/><stop offset="1" stop-color="#5CBEFF"/></radialGradient>
+<radialGradient id="g2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(4.73766 -2.10535) rotate(90) scale(6.31579)"><stop stop-color="#0022FF"/><stop offset="1" stop-color="#5CBEFF"/></radialGradient>
+<clipPath id="c"><rect width="15" height="15" rx="7.5" fill="white"/></clipPath>
+</defs>
+</svg>

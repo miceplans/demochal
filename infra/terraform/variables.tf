@@ -241,3 +241,13 @@ variable "business_document_max_retention_days" {
     error_message = "business_document_max_retention_days must be at least 1."
   }
 }
+
+variable "payments_enabled" {
+  description = "새 결제 시작 스위치(PAYMENTS_ENABLED). 프론트 NEXT_PUBLIC_PAYMENTS_ENABLED(Vercel)와 함께 맞춘다."
+  type        = string
+  default     = "true"
+  validation {
+    condition     = contains(["true", "false"], var.payments_enabled)
+    error_message = "payments_enabled must be \"true\" or \"false\"."
+  }
+}

@@ -313,7 +313,7 @@ function SkillAddModal({
   const togglePick = (skill: string) =>
     setPicked((s) => (s.includes(skill) ? s.filter((x) => x !== skill) : [...s, skill]));
   return (
-    <Modal open={open} onClose={close} title="기술 스택 추가" width={420}>
+    <Modal open={open} onClose={close} title="스킬 추가" width={420}>
       <Input
         aria-label="기술 검색"
         placeholder="기술 이름으로 검색하세요"
@@ -496,7 +496,7 @@ export function useCertificateLabels(): CertificateBadge[] {
 
 const OccupationField = styled.div({ maxWidth: 320 });
 
-// 한 줄 소개·직업·뱃지·기술 스택·링크 편집. 데스크톱은 MY에, 모바일은 /my/profile-edit에서 쓴다.
+// 한 줄 소개·직업·뱃지·스킬·링크 편집. 데스크톱은 MY에, 모바일은 /my/profile-edit에서 쓴다.
 export function ProfileEditor() {
   const toast = useToast();
   const [certOpen, setCertOpen] = useState(false);
@@ -597,13 +597,13 @@ export function ProfileEditor() {
           }
         />
       </div>
-      <Heading>기술 스택</Heading>
+      <Heading>스킬</Heading>
       <SkillStack
         skills={mySkills}
         trailing={
           <AddButton
-            aria-label="기술 스택 추가하기"
-            // 서버 기술 스택을 받기 전에 열면 저장 시 기존 값을 덮어쓸 수 있어 막는다.
+            aria-label="스킬 추가하기"
+            // 서버 스킬을 받기 전에 열면 저장 시 기존 값을 덮어쓸 수 있어 막는다.
             disabled={!meInfo}
             onClick={() => setSkillOpen(true)}
           >
