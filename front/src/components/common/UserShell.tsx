@@ -235,7 +235,46 @@ const FooterBox = styled.footer({
   gap: 23,
   ...textStyle.body,
   lineHeight: 'normal',
-  [mobile]: { display: 'none' },
+  [mobile]: {
+    padding: '32px 16px',
+    gap: 24,
+    ...textStyle.caption,
+    borderTop: `0.5px solid ${c.gray100}`,
+  },
+});
+// 모바일에서는 좌우 배치를 풀어 로고 → 정책 링크 → 회사 정보 → SNS 순으로 쌓는다.
+const FooterRow = styled(Row)({
+  justifyContent: 'space-between',
+  [mobile]: { flexDirection: 'column', alignItems: 'flex-start', gap: 24 },
+});
+const FooterBottomRow = styled(FooterRow)({
+  alignItems: 'flex-end',
+  [mobile]: { alignItems: 'flex-start' },
+});
+const FooterLinks = styled(Row)({
+  color: c.gray900,
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end',
+  [mobile]: {
+    justifyContent: 'flex-start',
+    gap: '4px 16px',
+    '& a': { padding: '6px 0' },
+  },
+});
+const FooterCompany = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+  width: 329,
+  color: c.gray900,
+  [mobile]: { width: '100%', color: c.gray700 },
+});
+const FooterSocial = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-end',
+  gap: 8,
+  [mobile]: { alignItems: 'flex-start', gap: 12 },
 });
 const SocialCircle = styled.span({
   width: 24,
@@ -249,9 +288,9 @@ const SocialCircle = styled.span({
 export function Footer() {
   return (
     <FooterBox>
-      <Row style={{ justifyContent: 'space-between' }}>
+      <FooterRow>
         <Logo dot mono />
-        <Row style={{ color: c.gray900, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <FooterLinks>
           <Link href="/privacy">개인정보처리방침</Link>
           <Link href="/terms">이용약관</Link>
           <Link href="/youth">청소년 보호 정책</Link>
@@ -259,19 +298,17 @@ export function Footer() {
           <Link href="/privacy-consent">개인정보 수집·이용 동의</Link>
           <Link href="/marketing-consent">마케팅 정보 수신 동의</Link>
           <Link href="/application-consent">개인정보 제3자 제공 동의</Link>
-        </Row>
-      </Row>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div
-          style={{ display: 'flex', flexDirection: 'column', gap: 6, width: 329, color: c.gray900 }}
-        >
+        </FooterLinks>
+      </FooterRow>
+      <FooterBottomRow>
+        <FooterCompany>
           <span>(주)마이스플랜즈 | 대표 유철한</span>
           <span>사업자등록번호 617-81-98126</span>
           <span>부산광역시 해운대구 센텀북대로 60, 18층 1807호</span>
           <span>051-783-1170 / mice@miceplans.com</span>
           <span>호스팅 제공자 Amazon Web Services</span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+        </FooterCompany>
+        <FooterSocial>
           <Row style={{ gap: 4 }}>
             <a
               href="https://www.miceplans.com/"
@@ -314,8 +351,8 @@ export function Footer() {
             </a>
           </Row>
           <span style={{ color: c.gray500 }}>© MICEPLANS. ALL Rights Reserved.</span>
-        </div>
-      </Row>
+        </FooterSocial>
+      </FooterBottomRow>
     </FooterBox>
   );
 }
