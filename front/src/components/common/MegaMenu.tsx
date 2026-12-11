@@ -164,13 +164,12 @@ const TABS: { key: MegaMenuTab; label: string; groups: MenuGroup[] }[] = [
   },
 ];
 
-// 위쪽 8px 여백도 헤더 안이라, 메뉴에서 패널로 마우스를 옮기는 동안 닫히지 않는다.
+// 헤더 콘텐츠와 같은 너비로, 헤더 하단 선에 바로 붙인다.
 const Positioner = styled.div({
   position: 'absolute',
   top: '100%',
   left: 'max(24px, calc((100% - 1200px) / 2))',
-  width: 'min(1150px, calc(100% - 48px))',
-  paddingTop: 8,
+  width: 'min(1200px, calc(100% - 48px))',
   zIndex: 30,
 });
 const Panel = styled.div({
