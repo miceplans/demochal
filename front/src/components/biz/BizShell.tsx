@@ -374,6 +374,7 @@ export function BizFooter({ logoSize = 31 }: { logoSize?: number }) {
           <Link href={hrefOf('/terms')}>이용약관</Link>
           <Link href={hrefOf('/advertising')}>광고 운영정책</Link>
           <Link href={hrefOf('/advertising/products')}>상품 설명</Link>
+          <Link href={hrefOf('/pricing')}>요금 안내</Link>
           <Link href={hrefOf('/refund-policy')}>환불 정책</Link>
           <Link href={hrefOf('/business-info-consent')}>기관회원 정보 수집·이용 동의</Link>
         </nav>
@@ -384,7 +385,7 @@ export function BizFooter({ logoSize = 31 }: { logoSize?: number }) {
         >
           <span>(주)마이스플랜즈 | 대표 유철한</span>
           <span>사업자등록번호 617-81-98126</span>
-          <span>부산광역시 해운대구 센텀북대로 60 센텀IS타워 1807호</span>
+          <span>부산광역시 해운대구 센텀북대로 60, 18층 1807호</span>
           <span>051-783-1170 / mice@miceplans.com</span>
           <span>호스팅 제공자 Amazon Web Services</span>
         </div>

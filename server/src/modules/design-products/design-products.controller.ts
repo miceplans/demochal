@@ -1,6 +1,7 @@
 import { Body, Controller, ForbiddenException, Get, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { Public } from '../auth/public.decorator.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
 import { DESIGN_ORDER_THROTTLE } from '../../common/throttling/throttling.js';
@@ -14,6 +15,8 @@ export class DesignProductsController {
     private readonly businessesService: BusinessesService,
   ) {}
 
+  // 카탈로그(이름·가격·제작 기간)는 공개 정보다 — 비로그인 요금 안내 페이지(/pricing)가 조회한다.
+  @Public()
   @Get()
   list() {
     return this.designProductsService.list();
