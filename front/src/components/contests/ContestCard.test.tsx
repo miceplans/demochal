@@ -95,6 +95,36 @@ describe('ContestCard poster link', () => {
     expect(screen.getAllByText('IT/SW')).toHaveLength(1);
     expect(screen.getAllByText('디자인')).toHaveLength(1);
   });
+
+  it('모바일 카드는 태그 줄과 조회수·하트 줄을 나누고 태그를 한 줄 높이로 고정한다', () => {
+    render(
+      <ContestCard
+        contest={{
+          id: 'contest-1',
+          title: '태그 높이 테스트',
+          category: 'IT/SW, 디자인, 마케팅/광고, 영상/콘텐츠',
+          days: 3,
+          viewCount: 10,
+        }}
+        href="/contests/contest-1"
+        simple
+      />,
+    );
+
+    const tags = screen.getByLabelText('분야');
+    const stats = screen.getByLabelText('조회수 10회').parentElement;
+    expect(tags.parentElement?.className).toBe('meta');
+    expect(stats?.parentElement).toBe(tags.parentElement);
+    const mobileRules = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule)
+      .filter((rule) => rule.conditionText.includes('max-width: 480px'))
+      .flatMap((rule) => Array.from(rule.cssRules) as CSSStyleRule[])
+      .filter((rule) =>
+        Array.from(tags.classList).some((name) => rule.selectorText === `.${name}`),
+      );
+    expect(mobileRules.some((rule) => rule.style.height === '21px')).toBe(true);
+  });
 });
 
 describe('ContestCard 기본 상세 링크', () => {
