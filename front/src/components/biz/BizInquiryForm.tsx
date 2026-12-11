@@ -13,15 +13,21 @@ import { clearFormDraft, readFormDraft, useFormDraftSaver } from '@/lib/form-dra
 import { bizInquirySchema, type BizInquiryFormValues } from '@/features/biz/schema';
 
 const INQUIRY_DRAFT_KEY = 'biz-inquiry';
-const EMPTY_INQUIRY: BizInquiryFormValues = { name: '', contact: '', content: '' };
+const EMPTY_INQUIRY: BizInquiryFormValues = { name: '', contact: '', email: '', content: '' };
 // 에러 메시지를 status/toast에 합치는 순서 — 기존 수동 폼의 Object.values 순서와 같다.
-const INQUIRY_FIELDS = ['name', 'contact', 'content'] as const;
+const INQUIRY_FIELDS = ['name', 'contact', 'email', 'content'] as const;
 
-const isInquiryDraft = (value: unknown): value is BizInquiryFormValues => {
+// 이메일 항목이 생기기 전에 저장된 초안에는 email이 없을 수 있다.
+type InquiryDraft = Omit<BizInquiryFormValues, 'email'> & { email?: string };
+
+const isInquiryDraft = (value: unknown): value is InquiryDraft => {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;
   return (
-    typeof v.name === 'string' && typeof v.contact === 'string' && typeof v.content === 'string'
+    typeof v.name === 'string' &&
+    typeof v.contact === 'string' &&
+    (v.email === undefined || typeof v.email === 'string') &&
+    typeof v.content === 'string'
   );
 };
 
@@ -53,18 +59,21 @@ export function BizInquiryForm() {
 
   // 마운트 시 한 번만 초안을 읽어 복원한다 — hydration 일치를 위해 렌더가 아니라 effect에서 적용한다.
   useEffect(() => {
-    const draft = readFormDraft<BizInquiryFormValues>(INQUIRY_DRAFT_KEY, isInquiryDraft);
-    if (draft) reset(draft);
+    const draft = readFormDraft<InquiryDraft>(INQUIRY_DRAFT_KEY, isInquiryDraft);
+    if (draft) reset({ ...EMPTY_INQUIRY, ...draft });
     // localStorage(외부 시스템)에서 읽은 초안의 복원 완료를 hydration 이후 한 번만 반영한다.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRestored(true);
   }, [reset]);
 
   // 초안 저장용 구독 — React Compiler와 호환되는 useWatch를 쓴다(watch()는 lint 경고).
-  const [name, contact, content] = useWatch({ control, name: ['name', 'contact', 'content'] });
+  const [name, contact, email, content] = useWatch({
+    control,
+    name: ['name', 'contact', 'email', 'content'],
+  });
   const draftValue = useMemo<BizInquiryFormValues>(
-    () => ({ name, contact, content }),
-    [name, contact, content],
+    () => ({ name, contact, email, content }),
+    [name, contact, email, content],
   );
 
   const submitInquiry = async (values: BizInquiryFormValues) => {
@@ -105,7 +114,7 @@ export function BizInquiryForm() {
         noValidate
       >
         <FieldGroup>
-          <FieldLabel htmlFor="op-name">성함</FieldLabel>
+          <FieldLabel htmlFor="op-name">소속 및 성함</FieldLabel>
           <TextInput
             id="op-name"
             autoComplete="name"
@@ -129,7 +138,20 @@ export function BizInquiryForm() {
           />
         </FieldGroup>
         <FieldGroup>
-          <FieldLabel htmlFor="op-message">문의내용</FieldLabel>
+          <FieldLabel htmlFor="op-email">이메일</FieldLabel>
+          <TextInput
+            id="op-email"
+            type="email"
+            autoComplete="email"
+            aria-invalid={Boolean(errors.email)}
+            disabled={isSubmitting}
+            maxLength={254}
+            required
+            {...register('email', { onChange: () => clearErrors('email') })}
+          />
+        </FieldGroup>
+        <FieldGroup>
+          <FieldLabel htmlFor="op-message">문의사항</FieldLabel>
           <TextArea
             id="op-message"
             aria-invalid={Boolean(errors.content)}
