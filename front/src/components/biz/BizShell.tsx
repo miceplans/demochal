@@ -259,13 +259,13 @@ const LogoutIcon = styled.button({
 // bz 호스트는 광고형 상품을 판매하므로 디자인 상품 대신 광고 관리를 노출한다(빌드 플래그와 무관).
 export function bizMenu(isBz: boolean): [string, string][] {
   return [
+    ['/operations', '챌린지 대행 문의'],
     ['/dashboard', '대시보드'],
     ['/postings', '공고 관리'],
     ['/applications', '신청자 응답'],
     ...(isBz || AD_SALES_ENABLED ? ([['/ads', '광고 관리']] as [string, string][]) : []),
     ...(isBz ? [] : ([['/design-products', '디자인 상품']] as [string, string][])),
     ['/billing', '결제 내역 관리'],
-    ['/operations', '챌린지 대행 문의'],
   ];
 }
 
