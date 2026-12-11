@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { resolveMigrationEnv } from './config/migration-env.js';
+import { ensureAppRole } from './db/app-role.js';
 import { createPoolOptions } from './db/pool-options.js';
 
 // One-off migration entry point — `node dist/migrate.js`. Run by the local
@@ -28,6 +29,10 @@ async function run() {
     logger.log(`Applying pending migrations from ${migrationsFolder}...`);
     await migrate(db, { migrationsFolder });
     logger.log('Migrations applied successfully.');
+    if (migrationEnv.appRole) {
+      await ensureAppRole(pool, migrationEnv.appRole.username, migrationEnv.appRole.password);
+      logger.log('Application database role is up to date.');
+    }
   } finally {
     await pool.end();
   }

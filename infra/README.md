@@ -121,6 +121,13 @@ DMARC는 `p=none`으로 시작합니다. 전달 상태를 확인한 뒤 `ses_dma
 staging은 API 태스크가 1개라 별도 Redis 없이 서버의 인메모리 `@nestjs/throttler` 저장소를 씁니다(`REDIS_URL` 미주입).
 API 태스크를 2개 이상으로 늘리면 IP당 한도가 태스크 수만큼 늘어나므로(issue #569), 그 전에 공유 저장소(ElastiCache Redis 등)를 추가하고 API task definition에 `REDIS_URL`을 주입합니다.
 
+## DB 계정과 비밀번호 로테이션
+
+RDS 마스터 비밀번호는 AWS가 7일마다 자동 교체합니다. API/worker는 마스터가 아니라 로테이션되지 않는 앱 전용 계정 `semochal_app`(DML 권한만)으로 접속하므로 교체의 영향을 받지 않습니다. 마스터 계정은 migrate 태스크만 씁니다.
+
+- 비밀번호는 application secret의 `APP_DATABASE_PASSWORD` 키에 있습니다. **이 키가 없으면 API/worker/migrate 태스크가 기동하지 못하므로 apply 전에 먼저 넣습니다.**
+- 계정 생성·권한 부여·비밀번호 동기화는 migrate 태스크가 매 배포마다 수행합니다(`server/src/db/app-role.ts`). 비밀번호를 바꾸려면 secret을 갱신한 직후 `main` 배포를 실행합니다(secret 갱신 시 태스크가 자동 재시작되므로 반드시 이어서 배포).
+
 ## RDS TLS 서버 인증서 검증
 
 ECS의 API, worker, 그리고 one-off migrate 태스크는 이미지 안의 AWS RDS commercial-region
