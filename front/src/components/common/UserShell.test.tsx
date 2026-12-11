@@ -123,6 +123,27 @@ describe('모바일 헤더', () => {
 describe('공개 푸터 정책 링크', () => {
   afterEach(cleanup);
 
+  it('모바일에서도 푸터를 숨기지 않는다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    const footerClass = screen.getByRole('contentinfo').classList;
+    const mobileRules = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule)
+      .filter((rule) => rule.conditionText.includes('max-width: 480px'))
+      .flatMap((rule) => Array.from(rule.cssRules) as CSSStyleRule[])
+      .filter((rule) => Array.from(footerClass).some((name) => rule.selectorText === `.${name}`));
+
+    expect(mobileRules.length).toBeGreaterThan(0);
+    expect(mobileRules.some((rule) => rule.style.display === 'none')).toBe(false);
+  });
+
   it('환불 정책 페이지 링크를 포함한다', () => {
     render(
       <ThemeProvider theme={theme}>
