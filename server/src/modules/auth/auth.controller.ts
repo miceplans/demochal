@@ -24,6 +24,10 @@ import {
 } from './auth.cookie.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import {
+  isAlimtalkConfigured,
+  normalizeKoreanMobile,
+} from '../notifications/alimtalk/alimtalk-config.js';
 import { fetchJson } from '../../common/http/fetch-json.js';
 import { SkipInputSecurity } from '../../common/security/skip-input-security.decorator.js';
 import { env } from '../../config/env.js';
@@ -72,6 +76,19 @@ const KAKAO_STATE_COOKIE_OPTIONS = {
 const KAKAO_AUTHORIZATION_URL = 'https://kauth.kakao.com/oauth/authorize';
 const KAKAO_TOKEN_URL = 'https://kauth.kakao.com/oauth/token';
 const KAKAO_USERINFO_URL = 'https://kapi.kakao.com/v2/user/me';
+
+/**
+ * 알림톡 수신 번호. undefined면 저장값을 그대로 두고, null이면 지운다(동의 철회).
+ * 알림톡이 꺼져 있으면 번호를 저장하지 않는다(개인정보 최소 수집).
+ */
+function kakaoPhone(account: {
+  phone_number?: string;
+  phone_number_needs_agreement?: boolean;
+}): string | null | undefined {
+  if (!isAlimtalkConfigured()) return undefined;
+  if (account.phone_number) return normalizeKoreanMobile(account.phone_number) ?? undefined;
+  return account.phone_number_needs_agreement ? null : undefined;
+}
 
 @Public()
 @Controller('auth')
@@ -279,14 +296,15 @@ export class AuthController {
     response.cookie(KAKAO_STATE_COOKIE_NAME, nonce, KAKAO_STATE_COOKIE_OPTIONS);
     this.rememberLoginNext(response, next);
 
-    // Consent items (nickname, account email) are configured in Kakao Developers,
-    // so no `scope` is requested here.
+    // Consent items (nickname, account email, phone) are configured in Kakao Developers;
+    // `scope` is only sent when KAKAO_LOGIN_SCOPE asks connected users for a new item.
     const authorizationUrl = new URL(KAKAO_AUTHORIZATION_URL);
     authorizationUrl.search = new URLSearchParams({
       response_type: 'code',
       client_id: env.kakaoClientId,
       redirect_uri: env.kakaoRedirectUri,
       state,
+      ...(env.kakaoLoginScope ? { scope: env.kakaoLoginScope } : {}),
     }).toString();
     response.redirect(authorizationUrl.toString());
   }
@@ -335,6 +353,8 @@ export class AuthController {
           is_email_valid?: boolean;
           is_email_verified?: boolean;
           profile?: { nickname?: string };
+          phone_number?: string;
+          phone_number_needs_agreement?: boolean;
         };
       };
       const account = profile.kakao_account;
@@ -354,6 +374,7 @@ export class AuthController {
         subject: String(profile.id),
         email: account.email.toLowerCase(),
         name: account.profile?.nickname ?? '',
+        phone: kakaoPhone(account),
       });
       response.cookie(AUTH_COOKIE_NAME, accessToken, authCookieOptions);
       response.redirect(this.postLoginUrl(user, request, response));

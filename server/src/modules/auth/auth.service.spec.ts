@@ -393,6 +393,36 @@ describe('AuthService 소셜 로그인 — privileged 계정 현 동작', () => 
     expect(payload.mfa).toBeUndefined();
   });
 
+  it.each([
+    ['새 번호를 저장한다', { phone: null }, '01012345678', 1],
+    ['동의 철회 시 번호를 지운다', { phone: '01012345678' }, null, 1],
+    ['번호 정보가 없으면 그대로 둔다', { phone: '01012345678' }, undefined, 0],
+    ['같은 번호면 다시 쓰지 않는다', { phone: '01012345678' }, '01012345678', 0],
+    ['탈퇴 계정에는 쓰지 않는다', { phone: null, withdrawnAt: new Date() }, '01012345678', 0],
+  ])('Kakao 로그인: %s', async (_, row, phone, writes) => {
+    const limit = vi.fn().mockResolvedValue([{ id: 'u1', role: 'user', ...row }]);
+    const set = vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) }));
+    const db = {
+      select: () => ({ from: () => ({ where: () => ({ limit }) }) }),
+      update: () => ({ set }),
+    };
+    const service = new AuthService(
+      db as never,
+      { signAsync: vi.fn().mockResolvedValue('t') } as never,
+      { findById: vi.fn().mockResolvedValue({}) } as never,
+    );
+
+    await service.loginWithKakao({ subject: 's', email: 'a@b.c', name: 'n', phone });
+
+    expect(set).toHaveBeenCalledTimes(writes);
+    if (writes) {
+      expect(set).toHaveBeenCalledWith({
+        phone,
+        phoneVerifiedAt: phone ? expect.any(Date) : null,
+      });
+    }
+  });
+
   it('일반 user의 Google 로그인은 기존처럼 세션을 발급하고 mfa 클레임을 붙이지 않는다(회귀)', async () => {
     const userRow = {
       id: 'u1',

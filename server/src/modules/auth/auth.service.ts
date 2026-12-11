@@ -427,7 +427,13 @@ export class AuthService {
   }
 
   /** Finds or creates the local account for a Kakao identity with a verified email. */
-  async loginWithKakao(profile: { subject: string; email: string; name: string }) {
+  async loginWithKakao(profile: {
+    subject: string;
+    email: string;
+    name: string;
+    /** undefined: 유지, null: 삭제(동의 철회) */
+    phone?: string | null;
+  }) {
     const [byKakaoSubject] = await this.db
       .select()
       .from(users)
@@ -477,6 +483,13 @@ export class AuthService {
     }
     if (!user) throw new Error('Failed to create or link Kakao user');
     if (user.suspended) throw new ForbiddenException(user.suspendedReason ?? '정지된 계정입니다.');
+    // 탈퇴 계정에는 지운 개인정보를 다시 쓰지 않는다.
+    if (profile.phone !== undefined && profile.phone !== user.phone && !user.withdrawnAt) {
+      await this.db
+        .update(users)
+        .set({ phone: profile.phone, phoneVerifiedAt: profile.phone ? new Date() : null })
+        .where(eq(users.id, user.id));
+    }
 
     const [accessToken, publicUser] = await Promise.all([
       this.issueToken(user),

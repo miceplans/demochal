@@ -60,6 +60,25 @@ const envSchema = z
     VAPID_PRIVATE_KEY: z.string().default(''),
     VAPID_SUBJECT: z.string().default(''),
 
+    // 카카오 알림톡(솔라피). 셋 다 있어야 켜진다 — 비우면 발송 outbox도, 카카오 전화번호 저장도 하지 않는다.
+    // https://solapi.com/developers/api/messages-ata
+    SOLAPI_API_KEY: z.string().default(''),
+    SOLAPI_API_SECRET: z.string().default(''),
+    KAKAO_CHANNEL_PF_ID: z.string().default(''),
+    // 심사를 통과한 템플릿 ID(JSON). 키는 server/docs/alimtalk-templates.md 참고.
+    // 예: {"team_accepted":"KA01..."}. 잘못된 JSON이면 기동이 실패한다.
+    ALIMTALK_TEMPLATE_IDS: z
+      .string()
+      .default('')
+      .transform((value, ctx): Record<string, string> => {
+        try {
+          return z.record(z.string(), z.string()).parse(JSON.parse(value || '{}'));
+        } catch {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'must be a JSON string map' });
+          return z.NEVER;
+        }
+      }),
+
     TOSS_SECRET_KEY: z.string().default(''),
     // Toss 웹훅 출발 IP 허용목록 (쉼표 구분, 정확 IP + 선택적 IPv4 CIDR).
     // 운영에서는 반드시 설정한다. 개발/테스트 환경만 빈 값으로 둘 수 있다.
@@ -122,6 +141,9 @@ const envSchema = z
       .string()
       .url()
       .default('http://localhost:3001/auth/social/kakao/callback'),
+    // 비우면 카카오 콘솔에 설정한 동의항목을 쓴다(권장 기본값). 기존 회원에게 새 동의항목(phone_number)을
+    // 추가로 받을 때만 쉼표로 나열한다. https://developers.kakao.com/docs/ko/kakaologin/utilize
+    KAKAO_LOGIN_SCOPE: z.string().default(''),
 
     // WebAuthn(패스키) RP 설정. RP ID는 패스키가 유효한 도메인 — production에서는
     // 서비스 도메인(예: semochall.com)으로 반드시 바꿔야 한다.
@@ -221,6 +243,10 @@ export const env = {
   vapidPublicKey: raw.VAPID_PUBLIC_KEY,
   vapidPrivateKey: raw.VAPID_PRIVATE_KEY,
   vapidSubject: raw.VAPID_SUBJECT,
+  solapiApiKey: raw.SOLAPI_API_KEY,
+  solapiApiSecret: raw.SOLAPI_API_SECRET,
+  kakaoChannelPfId: raw.KAKAO_CHANNEL_PF_ID,
+  alimtalkTemplateIds: raw.ALIMTALK_TEMPLATE_IDS,
 
   paymentsEnabled: raw.PAYMENTS_ENABLED === 'true',
   tossSecretKey: raw.TOSS_SECRET_KEY,
@@ -264,6 +290,7 @@ export const env = {
   kakaoClientId: raw.KAKAO_CLIENT_ID,
   kakaoClientSecret: raw.KAKAO_CLIENT_SECRET,
   kakaoRedirectUri: raw.KAKAO_REDIRECT_URI,
+  kakaoLoginScope: raw.KAKAO_LOGIN_SCOPE,
 
   webauthnRpId: raw.WEBAUTHN_RP_ID,
   webauthnRpOrigin: raw.WEBAUTHN_RP_ORIGIN,

@@ -9,6 +9,8 @@ import { NotificationsStreamController } from './notifications-stream.controller
 import { NotificationsStreamService } from './notifications-stream.service.js';
 import { SesEmailClient } from './email/ses-email.client.js';
 import { SupportEmailProcessorService } from './email/support-email.processor.js';
+import { AlimtalkDeliveryService } from './alimtalk/alimtalk-delivery.service.js';
+import { SolapiClient } from './alimtalk/solapi.client.js';
 import { PushController } from './push/push.controller.js';
 import { PushDeliveryService } from './push/push-delivery.service.js';
 import { PushSubscriptionsService } from './push/push-subscriptions.service.js';
@@ -26,6 +28,8 @@ import { PushSubscriptionsService } from './push/push-subscriptions.service.js';
     SupportEmailProcessorService,
     PushSubscriptionsService,
     PushDeliveryService,
+    AlimtalkDeliveryService,
+    SolapiClient,
   ],
   exports: [NotificationsService],
 })

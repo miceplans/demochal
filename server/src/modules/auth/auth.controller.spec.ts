@@ -430,6 +430,46 @@ describe('AuthController Kakao callback', () => {
     expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/onboarding/activity');
   });
 
+  it.each([
+    ['+82 10-1234-5678', undefined, '01012345678'],
+    ['+1 415-555-0100', undefined, undefined],
+    [undefined, true, null],
+    [undefined, undefined, undefined],
+  ])(
+    'passes phone %s (needs_agreement=%s) as %s when alimtalk is on',
+    async (phone_number, phone_number_needs_agreement, expected) => {
+      vi.stubEnv('SOLAPI_API_KEY', 'k');
+      vi.stubEnv('SOLAPI_API_SECRET', 's');
+      vi.stubEnv('KAKAO_CHANNEL_PF_ID', 'p');
+      const { controller, service, mockedFetchJson, request, state } = await setup();
+      mockKakaoResponses(mockedFetchJson, {
+        email: 'member@kakao.com',
+        is_email_valid: true,
+        is_email_verified: true,
+        phone_number,
+        phone_number_needs_agreement,
+      });
+
+      await controller.kakaoCallback('kakao--code', state, undefined, request, response());
+
+      expect(service.loginWithKakao.mock.calls[0]?.[0].phone).toBe(expected);
+    },
+  );
+
+  it('ignores the phone number while alimtalk is off', async () => {
+    const { controller, service, mockedFetchJson, request, state } = await setup();
+    mockKakaoResponses(mockedFetchJson, {
+      email: 'member@kakao.com',
+      is_email_valid: true,
+      is_email_verified: true,
+      phone_number: '+82 10-1234-5678',
+    });
+
+    await controller.kakaoCallback('kakao--code', state, undefined, request, response());
+
+    expect(service.loginWithKakao.mock.calls[0]?.[0].phone).toBeUndefined();
+  });
+
   it('sends a member who has not agreed to the required terms to the agreements step', async () => {
     const { controller, service, mockedFetchJson, request, state } = await setup();
     service.loginWithKakao.mockResolvedValue({
