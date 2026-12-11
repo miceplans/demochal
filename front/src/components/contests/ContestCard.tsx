@@ -27,7 +27,7 @@ const CategoryTag = styled(Tag)({
   display: 'inline-block',
   maxWidth: '100%',
   ...ellipsis,
-  [mobile]: { padding: '3px 6px', ...textStyle.mTagText, lineHeight: 'normal', color: c.gray700 },
+  [mobile]: { padding: '3px 6px', ...textStyle.mTagText, lineHeight: '15px', color: c.gray700 },
 });
 const TeamTag = styled(Tag)({
   ...textStyle.mBadgeText,
@@ -39,6 +39,8 @@ const CategoryTags = styled.div({
   flexWrap: 'wrap',
   gap: 6,
   minWidth: 0,
+  // 모바일은 태그 한 줄(21px) 고정 — 넘친 태그는 다음 줄로 밀려 숨는다(잘린 태그 없이 카드 높이가 같아진다).
+  [mobile]: { height: 21, overflow: 'hidden' },
 });
 // 북마크 저장 순간 팝 + 저장 상태 배경 강조로 토글 피드백을 준다(저장 해제는 틴트만 사라지게).
 const ScrapButton = styled(IconButton, {
@@ -152,7 +154,8 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
     },
     '.card-body': { padding: horizontal ? 0 : 12, gap: horizontal ? 0 : 8, minWidth: 0 },
     '.card-body > a': horizontal ? { marginBottom: 30 } : undefined,
-    h3: horizontal ? textStyle.mFeatureTitle : textStyle.mCardTitle,
+    // line-height가 normal이면 이모지 제목만 줄이 높아져 카드 높이가 어긋나므로 고정한다.
+    h3: horizontal ? textStyle.mFeatureTitle : { ...textStyle.mCardTitle, lineHeight: '18px' },
     'h3.clamp': { maxWidth: 124 },
     '.dday': { ...textStyle.mCounterText, color: c.primary },
     img: { width: 14, height: 14 },
@@ -296,14 +299,15 @@ export function ContestCard({
           </Link>
         )}
         {simple ? (
-          <Row style={{ justifyContent: 'space-between' }}>
+          // 2열 카드는 폭이 좁아 태그와 조회수·하트가 한 줄에 못 들어가므로 줄을 나눈다.
+          <div className="meta">
             <CategoryTags aria-label="분야">
               {categoryLabels.map((category) => (
                 <CategoryTag key={category}>{category}</CategoryTag>
               ))}
             </CategoryTags>
             {scrapActions}
-          </Row>
+          </div>
         ) : !row && !horizontal ? (
           // Figma contestCard 1521:8662: 금액·태그·북마크 / 제목·D-day.
           <>
