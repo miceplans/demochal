@@ -265,7 +265,7 @@ export function bizMenu(isBz: boolean): [string, string][] {
     ...(isBz || AD_SALES_ENABLED ? ([['/ads', '광고 관리']] as [string, string][]) : []),
     ...(isBz ? [] : ([['/design-products', '디자인 상품']] as [string, string][])),
     ['/billing', '결제 내역 관리'],
-    ['/operations', '운영대행'],
+    ['/operations', '챌린지 대행 문의'],
   ];
 }
 
