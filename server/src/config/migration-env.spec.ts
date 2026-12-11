@@ -44,4 +44,18 @@ describe('resolveMigrationEnv', () => {
       );
     },
   );
+
+  it('resolves the application role and rejects a half-configured one', () => {
+    const base = { DATABASE_URL: 'postgres://app@db.example.amazonaws.com:5432/semochal' };
+    expect(
+      resolveMigrationEnv({
+        ...base,
+        APP_DATABASE_USERNAME: 'semochal_app',
+        APP_DATABASE_PASSWORD: 'secret',
+      }).appRole,
+    ).toEqual({ username: 'semochal_app', password: 'secret' });
+    expect(() => resolveMigrationEnv({ ...base, APP_DATABASE_USERNAME: 'semochal_app' })).toThrow(
+      'must be set together',
+    );
+  });
 });

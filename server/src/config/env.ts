@@ -21,7 +21,7 @@ const envSchema = z
 
     DATABASE_URL: z.string().default('postgres://localhost:5432/semochal'),
     DATABASE_SSL_CA_PATH: z.string().min(1).optional(),
-    // 설정하면 DATABASE_URL의 계정 정보를 덮어쓴다(배포 환경: RDS 관리 시크릿 주입, 로테이션 대응).
+    // 설정하면 DATABASE_URL의 계정 정보를 덮어쓴다(배포 환경: 로테이션되지 않는 앱 전용 계정 주입).
     DATABASE_USERNAME: z.string().optional(),
     DATABASE_PASSWORD: z.string().optional(),
 

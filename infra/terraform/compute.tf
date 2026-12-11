@@ -386,22 +386,22 @@ resource "aws_lb_listener" "https" {
 
 locals {
   secret_keys = ["DATABASE_URL", "JWT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET", "NAVER_REDIRECT_URI", "KAKAO_CLIENT_ID", "KAKAO_CLIENT_SECRET", "KAKAO_REDIRECT_URI", "TOSS_SECRET_KEY", "TOSS_WEBHOOK_ALLOWED_IPS", "NAVERPAY_CLIENT_ID", "NAVERPAY_CLIENT_SECRET", "NAVERPAY_CHAIN_ID", "KCP_SITE_CD", "KCP_CERT_INFO", "KCP_PRIVATE_KEY", "KCP_PRIVATE_KEY_PASSWORD", "KCP_MOBILE_RETURN_URL", "NTS_API_KEY", "SOLAPI_API_KEY", "SOLAPI_API_SECRET", "KAKAO_CHANNEL_PF_ID", "ALIMTALK_TEMPLATE_IDS", "KAKAO_LOGIN_SCOPE"]
-  # RDS rotates its managed master password (manage_master_user_password) on a
-  # schedule. A password baked into DATABASE_URL goes stale at every rotation and
-  # takes the API down, so DATABASE_URL only supplies host/db and the credentials
-  # come from the RDS-managed secret; the server overrides the URL's userinfo
-  # with them (server/src/config/database-url.ts). secret-redeploy restarts the
-  # services when this secret rotates so new tasks pick up the new password.
+  # RDS rotates its managed master password weekly and cannot be told not to. The
+  # password changes about a minute before the secret event fires, so even
+  # restarting tasks on that event leaves an outage. API and worker therefore log
+  # in as app_db_user, whose password lives in the app secret and never rotates;
+  # the migrate task (master credentials, read fresh at start-up) creates the role
+  # and syncs its password on every deploy (server/src/db/app-role.ts).
+  # DATABASE_URL only supplies host/db (server/src/config/database-url.ts).
+  app_db_user          = "semochal_app"
+  app_db_password_from = "${aws_secretsmanager_secret.app.arn}:APP_DATABASE_PASSWORD::"
   db_master_secret_arn = aws_db_instance.postgres.master_user_secret[0].secret_arn
-  db_credential_secrets = [
-    { name = "DATABASE_USERNAME", valueFrom = "${local.db_master_secret_arn}:username::" },
-    { name = "DATABASE_PASSWORD", valueFrom = "${local.db_master_secret_arn}:password::" },
-  ]
   app_secrets = concat(
     [for key in local.secret_keys : { name = key, valueFrom = "${aws_secretsmanager_secret.app.arn}:${key}::" }],
-    local.db_credential_secrets,
+    [{ name = "DATABASE_PASSWORD", valueFrom = local.app_db_password_from }],
   )
   common_environment = [
+    { name = "DATABASE_USERNAME", value = local.app_db_user },
     { name = "NODE_ENV", value = "production" }, { name = "AWS_REGION", value = var.aws_region },
     { name = "DATABASE_SSL_CA_PATH", value = "/app/certs/global-bundle.pem" },
     { name = "KCP_PRODUCTION", value = "false" },
@@ -425,7 +425,12 @@ locals {
   ])
   # The migration task only needs DB credentials, not the full application
   # secret set (Toss/NTS/OAuth keys are irrelevant to `drizzle-orm` migrate).
-  migrate_secrets = [for s in local.app_secrets : s if contains(["DATABASE_URL", "DATABASE_USERNAME", "DATABASE_PASSWORD"], s.name)]
+  migrate_secrets = [
+    { name = "DATABASE_URL", valueFrom = "${aws_secretsmanager_secret.app.arn}:DATABASE_URL::" },
+    { name = "DATABASE_USERNAME", valueFrom = "${local.db_master_secret_arn}:username::" },
+    { name = "DATABASE_PASSWORD", valueFrom = "${local.db_master_secret_arn}:password::" },
+    { name = "APP_DATABASE_PASSWORD", valueFrom = local.app_db_password_from },
+  ]
 }
 
 resource "aws_ecs_task_definition" "api" {
@@ -469,7 +474,7 @@ resource "aws_ecs_task_definition" "migrate" {
     image       = var.api_image != "" ? var.api_image : "public.ecr.aws/docker/library/busybox:latest"
     essential   = true
     command     = ["node", "dist/migrate.js"]
-    environment = [{ name = "NODE_ENV", value = "production" }, { name = "DATABASE_SSL_CA_PATH", value = "/app/certs/global-bundle.pem" }]
+    environment = [{ name = "NODE_ENV", value = "production" }, { name = "DATABASE_SSL_CA_PATH", value = "/app/certs/global-bundle.pem" }, { name = "APP_DATABASE_USERNAME", value = local.app_db_user }]
     secrets     = local.migrate_secrets
     logConfiguration = {
       logDriver = "awslogs"

@@ -8,6 +8,8 @@ loadDotenv({ quiet: true });
 export interface MigrationEnv {
   databaseUrl: string;
   databaseSslCaPath?: string;
+  /** API/워커 전용 DB 계정(배포 환경 전용, db/app-role.ts). */
+  appRole?: { username: string; password: string };
 }
 
 // The migration entry point is intentionally restricted to DATABASE_URL (plus the
@@ -20,6 +22,11 @@ export function resolveMigrationEnv(source: NodeJS.ProcessEnv = process.env): Mi
   if (!databaseUrl) {
     throw new Error('DATABASE_URL must be set to run migrations');
   }
+  const username = source.APP_DATABASE_USERNAME;
+  const password = source.APP_DATABASE_PASSWORD;
+  if (Boolean(username) !== Boolean(password)) {
+    throw new Error('APP_DATABASE_USERNAME and APP_DATABASE_PASSWORD must be set together');
+  }
   return {
     databaseUrl: resolveDatabaseUrl(
       databaseUrl,
@@ -27,5 +34,6 @@ export function resolveMigrationEnv(source: NodeJS.ProcessEnv = process.env): Mi
       source.DATABASE_PASSWORD,
     ),
     databaseSslCaPath: source.DATABASE_SSL_CA_PATH || undefined,
+    ...(username && password ? { appRole: { username, password } } : {}),
   };
 }
