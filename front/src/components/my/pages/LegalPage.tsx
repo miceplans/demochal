@@ -10,9 +10,11 @@ import { buildLegalSections } from '../Mypage';
 type LegalCopyKey =
   | 'privacy'
   | 'terms'
+  | 'termsBz'
   | 'youthProtection'
   | 'advertisingPolicy'
   | 'refundPolicy'
+  | 'refundPolicyBz'
   | 'privacyConsent'
   | 'businessInfoConsent'
   | 'marketingConsent'
@@ -21,9 +23,12 @@ type LegalCopyKey =
 const LEGAL_DOCS = {
   privacy: { copyKey: 'privacy', title: '개인정보처리방침' },
   terms: { copyKey: 'terms', title: '이용약관' },
+  // bz(광고 상품·KCP 네이버페이) 호스트 전용 문서. 그 외(세모챌·biz)는 광고 상품이 없는 기본 문서를 쓴다.
+  'terms-bz': { copyKey: 'termsBz', title: '이용약관' },
   'youth-protection': { copyKey: 'youthProtection', title: '청소년 보호 정책' },
   'advertising-policy': { copyKey: 'advertisingPolicy', title: '광고 운영 정책' },
   'refund-policy': { copyKey: 'refundPolicy', title: '환불 정책' },
+  'refund-policy-bz': { copyKey: 'refundPolicyBz', title: '환불 정책' },
   'privacy-consent': { copyKey: 'privacyConsent', title: '개인정보 수집·이용 동의' },
   'business-info-consent': {
     copyKey: 'businessInfoConsent',

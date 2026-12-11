@@ -126,43 +126,51 @@ describe('BizSidebar 프로필 아바타', () => {
 describe('BizFooter 정책 링크', () => {
   afterEach(cleanup);
 
-  function renderFooter() {
+  function renderFooter(isBz = false) {
     return render(
-      <BizNavProvider base="/biz">
+      <BizNavProvider base="/biz" isBz={isBz}>
         <BizFooter />
       </BizNavProvider>,
     );
   }
 
-  it('기존 법적 고지 링크를 유지한다', () => {
+  it('공통 법적 고지 링크를 제공한다', () => {
     renderFooter();
 
     expect(screen.getByRole('link', { name: '개인정보처리방침' }).getAttribute('href')).toBe(
       '/biz/privacy',
     );
     expect(screen.getByRole('link', { name: '이용약관' }).getAttribute('href')).toBe('/biz/terms');
-    expect(screen.getByRole('link', { name: '광고 운영정책' }).getAttribute('href')).toBe(
-      '/biz/advertising',
-    );
-  });
-
-  it('상품 설명과 환불 정책 페이지 링크를 제공한다', () => {
-    renderFooter();
-
-    expect(screen.getByRole('link', { name: '상품 설명' }).getAttribute('href')).toBe(
-      '/biz/advertising/products',
-    );
     expect(screen.getByRole('link', { name: '환불 정책' }).getAttribute('href')).toBe(
       '/biz/refund-policy',
-    );
-    expect(screen.getByRole('link', { name: '요금 안내' }).getAttribute('href')).toBe(
-      '/biz/pricing',
     );
     expect(
       screen.getByRole('link', { name: '기관회원 정보 수집·이용 동의' }).getAttribute('href'),
     ).toBe('/biz/business-info-consent');
     expect(screen.getByText('(주)마이스플랜즈 | 대표 유철한')).not.toBeNull();
     expect(screen.getByText('호스팅 제공자 Amazon Web Services')).not.toBeNull();
+  });
+
+  it('biz 호스트는 요금 안내만 보여 주고 광고 문서 링크는 숨긴다', () => {
+    renderFooter(false);
+
+    expect(screen.getByRole('link', { name: '요금 안내' }).getAttribute('href')).toBe(
+      '/biz/pricing',
+    );
+    expect(screen.queryByRole('link', { name: '광고 운영정책' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '상품 설명' })).toBeNull();
+  });
+
+  it('bz 호스트는 광고 운영정책·상품 설명을 보여 준다', () => {
+    renderFooter(true);
+
+    expect(screen.getByRole('link', { name: '광고 운영정책' }).getAttribute('href')).toBe(
+      '/biz/advertising',
+    );
+    expect(screen.getByRole('link', { name: '상품 설명' }).getAttribute('href')).toBe(
+      '/biz/advertising/products',
+    );
+    expect(screen.queryByRole('link', { name: '요금 안내' })).toBeNull();
   });
 });
 

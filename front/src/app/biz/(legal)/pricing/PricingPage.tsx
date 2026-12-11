@@ -148,13 +148,10 @@ export function PricingPage() {
           </Body>
         </Section>
 
-        <Section heading="광고·노출 상품 (토스페이먼츠 PG서비스를 경유하지 않음)">
+        <Section heading="광고·노출 상품">
           <Body>
-            추천 노출 등 광고·노출 상품은 토스페이먼츠 PG서비스를 경유하지 않으며, 세부 기준은{' '}
-            <BizLink href="/advertising" style={{ color: c.primary }}>
-              광고 운영정책
-            </BizLink>
-            을 따릅니다.
+            SEMO.BIZ는 광고·노출 상품을 운영하지 않습니다. 토스페이먼츠로 결제하는 상품은 위 디자인
+            제작 상품뿐입니다.
           </Body>
         </Section>
 
