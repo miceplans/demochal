@@ -12,7 +12,7 @@ import {
 } from '@/components/biz/BizShell';
 import { BizOperationsPage } from '@/features/biz/components/BizOperationsPage';
 import { DriftWall, type DriftWallItem } from '@/components/biz/DriftWall';
-import { WeDidGrid, WeDidTitle } from '@/components/biz/WeDidPosters';
+import { WeDidGrid, WeDidHeading } from '@/components/biz/WeDidPosters';
 import { operationSteps, serviceCards } from '@/data/biz-design';
 
 const Hero = styled.section({
@@ -392,7 +392,7 @@ export function BizLanding() {
       <WeDid>
         <RevealOnScroll>
           <div data-reveal-item>
-            <WeDidTitle>we did</WeDidTitle>
+            <WeDidHeading />
           </div>
         </RevealOnScroll>
         {/* 그리드가 화면보다 훨씬 길어 노출 비율 임계값을 못 넘길 수 있으므로 등장 효과 밖에 둔다. */}
