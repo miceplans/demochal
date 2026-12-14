@@ -937,6 +937,45 @@ export class ChallengesService {
     return this.withBookmarkCounts(await this.withPosterUrls([...byCategory, ...backfill]));
   }
 
+  /**
+   * 최근 본 공모전: 로그인 상태로 상세에 들어갈 때 남긴 조회 이력(challenge_views.user_id)을
+   * 공모전별 마지막 조회 시각 내림차순으로 돌려준다. 비공개·삭제된 공고는 빼고, 마감된 공고는 그대로 둔다.
+   */
+  async listRecentlyViewed(userId: string, requestedLimit?: number) {
+    const limit = Math.max(1, Math.min(40, Number.isFinite(requestedLimit) ? requestedLimit! : 20));
+    const lastViewedAt = sql<Date>`max(${challengeViews.createdAt})`;
+    const viewed = await this.db
+      .select({ challengeId: challengeViews.challengeId, lastViewedAt })
+      .from(challengeViews)
+      .innerJoin(challenges, eq(challenges.id, challengeViews.challengeId))
+      .where(
+        and(
+          eq(challengeViews.userId, userId),
+          inArray(challenges.status, PUBLIC_CHALLENGE_STATUSES),
+          eq(challenges.visibility, 'public'),
+        ),
+      )
+      .groupBy(challengeViews.challengeId)
+      .orderBy(desc(lastViewedAt))
+      .limit(limit);
+    if (viewed.length === 0) return { items: [] };
+    const rows = await this.db
+      .select(cardColumns)
+      .from(challenges)
+      .where(
+        inArray(
+          challenges.id,
+          viewed.map((row) => row.challengeId),
+        ),
+      );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const ordered = viewed.flatMap((row) => {
+      const challenge = byId.get(row.challengeId);
+      return challenge ? [challenge] : [];
+    });
+    return { items: await this.withBookmarkCounts(await this.withPosterUrls(ordered)) };
+  }
+
   async listRecommended(userId: string, requestedLimit?: number) {
     const limit = Math.max(1, Math.min(20, Number.isFinite(requestedLimit) ? requestedLimit! : 6));
     const [user] = await this.db

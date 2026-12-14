@@ -142,6 +142,8 @@ import type {
   ListPaymentHistoryParams,
   ListPeopleParams,
   ListPublicAdsParams,
+  ListRecentlyViewedChallenges200,
+  ListRecentlyViewedChallengesParams,
   ListRecommendedChallenges200,
   ListRecommendedChallengesParams,
   ListRecommendedPeopleParams,
@@ -3311,6 +3313,135 @@ export const useCreateChallenge = <TError = unknown,
       > => {
       return useMutation(getCreateChallengeMutationOptions(options), queryClient);
     }
+
+export type listRecentlyViewedChallengesResponse200 = {
+  data: ListRecentlyViewedChallenges200
+  status: 200
+}
+
+export type listRecentlyViewedChallengesResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listRecentlyViewedChallengesResponseSuccess = (listRecentlyViewedChallengesResponse200) & {
+  headers: Headers;
+};
+export type listRecentlyViewedChallengesResponseError = (listRecentlyViewedChallengesResponse401) & {
+  headers: Headers;
+};
+
+export type listRecentlyViewedChallengesResponse = (listRecentlyViewedChallengesResponseSuccess | listRecentlyViewedChallengesResponseError)
+
+export const getListRecentlyViewedChallengesUrl = (params?: ListRecentlyViewedChallengesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/challenges/recently-viewed?${stringifiedParams}` : `/challenges/recently-viewed`
+}
+
+/**
+ * 로그인 상태로 상세에 진입해 남긴 조회 이력(`POST /challenges/{id}/views`)을 챌린지별 마지막
+ * 조회 시각 내림차순으로 돌려준다. 비공개·미게시 공고는 제외하고 마감된 공고는 포함한다. 로그인 필요.
+ * @summary 최근 본 챌린지 조회
+ */
+export const listRecentlyViewedChallenges = async (params?: ListRecentlyViewedChallengesParams, options?: Parameters<typeof apiFetch>[1]): Promise<listRecentlyViewedChallengesResponse> => {
+
+  return apiFetch<listRecentlyViewedChallengesResponse>(getListRecentlyViewedChallengesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecentlyViewedChallengesQueryKey = (params?: ListRecentlyViewedChallengesParams,) => {
+    return [
+    `/challenges/recently-viewed`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRecentlyViewedChallengesQueryOptions = <TData = Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError = UnauthorizedResponse>(params?: ListRecentlyViewedChallengesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecentlyViewedChallengesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>> = ({ signal }) => listRecentlyViewedChallenges(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRecentlyViewedChallengesQueryResult = NonNullable<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>>
+export type ListRecentlyViewedChallengesQueryError = UnauthorizedResponse
+
+
+export function useListRecentlyViewedChallenges<TData = Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError = UnauthorizedResponse>(
+ params: undefined |  ListRecentlyViewedChallengesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecentlyViewedChallenges>>,
+          TError,
+          Awaited<ReturnType<typeof listRecentlyViewedChallenges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecentlyViewedChallenges<TData = Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError = UnauthorizedResponse>(
+ params?: ListRecentlyViewedChallengesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecentlyViewedChallenges>>,
+          TError,
+          Awaited<ReturnType<typeof listRecentlyViewedChallenges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecentlyViewedChallenges<TData = Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError = UnauthorizedResponse>(
+ params?: ListRecentlyViewedChallengesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 최근 본 챌린지 조회
+ */
+
+export function useListRecentlyViewedChallenges<TData = Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError = UnauthorizedResponse>(
+ params?: ListRecentlyViewedChallengesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentlyViewedChallenges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRecentlyViewedChallengesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type listRecommendedChallengesResponse200 = {
   data: ListRecommendedChallenges200

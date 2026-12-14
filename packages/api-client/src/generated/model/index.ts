@@ -219,6 +219,8 @@ export * from './listPeopleParams';
 export * from './listPeopleSort';
 export * from './listPublicAdsParams';
 export * from './listPublicAdsPlacement';
+export * from './listRecentlyViewedChallenges200';
+export * from './listRecentlyViewedChallengesParams';
 export * from './listRecommendedChallenges200';
 export * from './listRecommendedChallengesParams';
 export * from './listRecommendedPeopleParams';
