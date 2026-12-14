@@ -3,6 +3,7 @@ vi.mock('../files/public-file-url.js', () => ({
   buildPublicFileUrl: vi.fn((file: { key: string }) => `https://cdn.test/${file.key}`),
 }));
 
+import { users } from '../../db/schema.js';
 import { PeopleService } from './people.service.js';
 
 function createDbStub(
@@ -248,5 +249,45 @@ describe('PeopleService.recommended', () => {
 
     expect(result.map((p) => p.id)).toEqual(['awarded']);
     expect(result[0]?.occupation).toBe('대학생');
+  });
+});
+
+// where 조건(drizzle SQL 트리)이 특정 컬럼을 참조하는지 확인한다.
+function referencesColumn(node: any, column: unknown, seen = new Set<unknown>()): boolean {
+  if (node === column) return true;
+  if (!node || typeof node !== 'object' || seen.has(node)) return false;
+  seen.add(node);
+  if (Array.isArray(node)) return node.some((chunk) => referencesColumn(chunk, column, seen));
+  return Array.isArray(node.queryChunks) && referencesColumn(node.queryChunks, column, seen);
+}
+
+describe('PeopleService 프로필 비공개', () => {
+  it('팀원 찾기 목록에서 프로필 비공개 사용자를 제외한다', async () => {
+    const { db, where } = createDbStub([]);
+    const service = new PeopleService(db as any);
+
+    await service.list({}, 'viewer');
+
+    expect(referencesColumn(where.mock.calls[0]![0], users.profilePrivate)).toBe(true);
+  });
+
+  it('팀원 추천 후보에서도 프로필 비공개 사용자를 제외한다', async () => {
+    const viewerWhere = vi.fn().mockReturnValue({
+      limit: vi.fn().mockResolvedValue([{ stacks: [], region: null }]),
+    });
+    const candidateLimit = vi.fn().mockResolvedValue([]);
+    const candidateWhere = vi.fn().mockReturnValue({
+      orderBy: vi.fn().mockReturnValue({ limit: candidateLimit }),
+    });
+    const select = vi
+      .fn()
+      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: viewerWhere }) })
+      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: candidateWhere }) })
+      .mockReturnValue({ from: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue([]) }) });
+    const service = new PeopleService({ select } as any);
+
+    await service.recommended('viewer');
+
+    expect(referencesColumn(candidateWhere.mock.calls[0]![0], users.profilePrivate)).toBe(true);
   });
 });
