@@ -340,34 +340,12 @@ const SocialCircle = styled.span({
   justifyContent: 'center',
 });
 const MiceplansAd = styled.a({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 16,
-  padding: '18px 24px',
+  display: 'block',
   borderRadius: 12,
-  background: c.paleBlue,
-  color: c.gray900,
-  textDecoration: 'none',
-  transition: 'background 0.15s ease',
-  '&:hover': { background: c.lightBlue },
-  '.ad-label': {
-    ...textStyle.caption2,
-    color: c.primary,
-  },
-  '.ad-title': {
-    margin: '4px 0 0',
-    ...textStyle.h3_2,
-    color: c.gray900,
-  },
-  '.ad-cta': {
-    flexShrink: 0,
-    ...textStyle.bodySmall,
-    fontWeight: 600,
-    color: c.primary,
-    whiteSpace: 'nowrap',
-  },
-  [mobile]: { alignItems: 'flex-start', flexDirection: 'column', gap: 10 },
+  overflow: 'hidden',
+  transition: 'opacity 0.15s ease',
+  '&:hover': { opacity: 0.9 },
+  img: { display: 'block', width: '100%', height: 'auto' },
 });
 export function Footer() {
   return (
@@ -378,11 +356,13 @@ export function Footer() {
         rel="noopener noreferrer"
         aria-label="마이스플랜즈 홈페이지 새 탭에서 열기"
       >
-        <div>
-          <span className="ad-label">공모전·해커톤 기획부터 운영까지, 마이스플랜즈</span>
-          <p className="ad-title">우리 기관의 챌린지도 마이스플랜즈와 함께 만들어보세요</p>
-        </div>
-        <span className="ad-cta">마이스플랜즈 바로가기 →</span>
+        <Image
+          src="/assets/ads/miceplans-footer.webp"
+          alt="MICE PLANS 행사, 해커톤 대행 문의"
+          width={1600}
+          height={300}
+          sizes="(max-width: 1200px) 100vw, 1200px"
+        />
       </MiceplansAd>
       <FooterRow>
         <Logo dot mono />

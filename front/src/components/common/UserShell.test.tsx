@@ -225,7 +225,7 @@ describe('공개 푸터 정책 링크', () => {
     expect(ad.getAttribute('href')).toBe('https://www.miceplans.com/');
     expect(ad.getAttribute('target')).toBe('_blank');
     expect(ad.getAttribute('rel')).toContain('noopener');
-    expect(ad.textContent).toContain('마이스플랜즈');
+    expect(ad.querySelector('img')?.getAttribute('alt')).toBe('MICE PLANS 행사, 해커톤 대행 문의');
   });
 });
 
