@@ -522,10 +522,12 @@ const PosterBody = styled.div({
   background: c.white,
   minWidth: 0,
 });
+// 2줄 제목(약 38px) + 태그(21px) + 하단 행(21px) + 간격·패딩이 들어가는 높이.
 const ListCard = styled.article({
   display: 'flex',
   alignItems: 'stretch',
-  height: 105,
+  boxSizing: 'border-box',
+  height: 124,
   padding: 14,
   borderRadius: 12,
   background: c.white,
