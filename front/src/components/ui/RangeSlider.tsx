@@ -1,6 +1,7 @@
 'use client';
 
 import styled from '@emotion/styled';
+import { useState } from 'react';
 import { colors as c } from '@/styles/design';
 
 export interface RangeSliderProps {
@@ -31,6 +32,11 @@ export function RangeSlider({
   const offset = (p: number) => THUMB_SIZE / 2 - (p / 100) * THUMB_SIZE;
   const fromPos = pos(from);
   const toPos = pos(to);
+  // 두 썸은 같은 트랙 위에 겹쳐 있어 위에 있는 썸만 잡힌다. 값이 같아 겹치면
+  // 움직일 수 있는 쪽(끝에 붙었으면 반대쪽, 아니면 마지막으로 잡은 쪽)을 위로 올려야
+  // 최댓값 끝에서 두 썸이 만났을 때 꼼짝 못 하는 문제가 생기지 않는다.
+  const [active, setActive] = useState<'from' | 'to'>('to');
+  const fromOnTop = from === to ? to >= max || (from > min && active === 'from') : false;
   return (
     <Track>
       <Rail />
@@ -45,7 +51,10 @@ export function RangeSlider({
         max={max}
         step={step}
         value={from}
+        onPointerDown={() => setActive('from')}
+        onFocus={() => setActive('from')}
         onChange={(e) => onChange([Math.min(snap(Number(e.target.value)), to), to])}
+        style={{ zIndex: fromOnTop ? 3 : 1 }}
       />
       <ThumbInput
         type="range"
@@ -54,6 +63,8 @@ export function RangeSlider({
         max={max}
         step={step}
         value={to}
+        onPointerDown={() => setActive('to')}
+        onFocus={() => setActive('to')}
         onChange={(e) => onChange([from, Math.max(snap(Number(e.target.value)), from)])}
         style={{ zIndex: 2 }}
       />
