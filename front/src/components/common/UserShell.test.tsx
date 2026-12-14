@@ -105,7 +105,7 @@ describe('데스크톱 헤더 주 나브바', () => {
   });
 
   it('nav 호버는 파란 배경·흰 글자이고 검색창 포커스는 파란 강조를 가진다', () => {
-    render(
+    const { container } = render(
       <ThemeProvider theme={theme}>
         <UserShell footer={false} navigation={false}>
           <div />
@@ -113,9 +113,19 @@ describe('데스크톱 헤더 주 나브바', () => {
       </ThemeProvider>,
     );
 
+    const nav = container.querySelector('header nav')!;
+    const navRules = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
+      .filter((rule) =>
+        Array.from(nav.classList).some((name) => rule.selectorText.includes(`.${name}`)),
+      );
+    const hoverRule = navRules.find((rule) => rule.selectorText.includes(':hover'));
+    expect(hoverRule).toBeTruthy();
+    expect(['#006fff', 'rgb(0, 111, 255)']).toContain(hoverRule!.style.background);
+    expect(['#fff', '#ffffff', 'rgb(255, 255, 255)']).toContain(hoverRule!.style.color);
+
     const css = emotionCss();
-    expect(css).toContain('background:#006fff');
-    expect(css).toContain('color:#fff');
     expect(css).toContain(':focus-within');
     expect(css).toContain('border-color:#006fff');
   });
@@ -221,6 +231,7 @@ describe('공개 푸터 정책 링크', () => {
 
 describe('로그인 사용자 프로필 아바타', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     mocks.auth = { status: 200, data: { name: '홍길동', profileImageUrl: null } };
   });
 
@@ -285,6 +296,34 @@ describe('로그인 사용자 프로필 아바타', () => {
 
     await waitFor(() => expect(mocks.logoutSession).toHaveBeenCalledTimes(1));
     expect(mocks.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('로그아웃 진행 중에는 버튼을 비활성화하고 실패하면 다시 활성화한다', async () => {
+    let rejectLogout!: (reason?: unknown) => void;
+    mocks.logoutSession.mockImplementation(
+      () =>
+        new Promise<void>((_, reject) => {
+          rejectLogout = reject;
+        }),
+    );
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell footer={false} navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    const pendingButton = await screen.findByRole('button', { name: '로그아웃 중…' });
+    expect(pendingButton.hasAttribute('disabled')).toBe(true);
+
+    rejectLogout(new Error('network error'));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '로그아웃' }).hasAttribute('disabled')).toBe(false),
+    );
   });
 
   it('비로그인 시에는 로그아웃 버튼을 보여주지 않는다', () => {

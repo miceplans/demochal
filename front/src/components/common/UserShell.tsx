@@ -183,6 +183,8 @@ function HeaderLogoutButton() {
     setLoggingOut(true);
     try {
       await logoutSession(() => router.replace('/'));
+    } catch {
+      // 세션 정리 예외가 새어나가도 버튼 상태는 finally에서 복구한다.
     } finally {
       setLoggingOut(false);
     }
