@@ -125,6 +125,61 @@ describe('ContestCard poster link', () => {
       );
     expect(mobileRules.some((rule) => rule.style.height === '21px')).toBe(true);
   });
+
+  it('긴 제목은 2줄 클램프와 전체 제목 title 속성을 가진다', () => {
+    const longTitle = '2026년 전국 대학생을 위한 아주 긴 제목의 공모전 챌린지';
+    render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: longTitle, category: '디자인', days: 5 }}
+        href="/contests/contest-1"
+      />,
+    );
+
+    const heading = screen.getByRole('heading', { name: longTitle });
+    expect(heading.getAttribute('title')).toBe(longTitle);
+    expect(getComputedStyle(heading).webkitLineClamp).toBe('2');
+    expect(getComputedStyle(heading).whiteSpace).not.toBe('nowrap');
+  });
+
+  it('진행 중 공모전은 호버 D-Day 배지를 렌더링하고 마감 공모전은 렌더링하지 않는다', () => {
+    const { unmount } = render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: '진행 공모전', category: '기획', days: 4 }}
+        href="/contests/contest-1"
+      />,
+    );
+    expect(screen.getByTestId('card-hover-dday').textContent).toBe('D-4');
+    unmount();
+
+    render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: '마감 공모전', category: '기획', days: 0, closed: true }}
+        href="/contests/contest-1"
+      />,
+    );
+    expect(screen.queryByTestId('card-hover-dday')).toBeNull();
+  });
+
+  it('카드 높이를 100%로 맞추고 조회수 눈 아이콘과 북마크 버튼을 함께 보여준다', () => {
+    const { container } = render(
+      <ContestCard
+        contest={{
+          id: 'contest-1',
+          title: '높이 테스트',
+          category: '기획',
+          days: 2,
+          viewCount: 42,
+        }}
+        href="/contests/contest-1"
+      />,
+    );
+    const card = container.querySelector('article')!;
+    expect(getComputedStyle(card).height).toBe('100%');
+    expect(screen.getByLabelText('조회수 42회').querySelector('svg')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: '높이 테스트 북마크' }).getAttribute('aria-pressed'),
+    ).toBe('false');
+  });
 });
 
 describe('ContestCard 기본 상세 링크', () => {
