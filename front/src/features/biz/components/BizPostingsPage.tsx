@@ -18,7 +18,7 @@ import {
   StatBox,
   useBizHref,
 } from '@/components/biz/BizShell';
-import { Icon } from '@/components/common/Primitives';
+import { HeartIcon } from '@/components/common/Primitives';
 import { apiErrorMessage } from '@/lib/api-error';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
@@ -230,7 +230,7 @@ export function BizPostingsPage() {
                                 )}
                               </CardMeta>
                               <CardBottom>
-                                <Icon src="/assets/icons/scrap.webp" size={16} alt="북마크" />
+                                <HeartIcon filled={false} size={16} />
                               </CardBottom>
                             </CardBody>
                           </CardBox>

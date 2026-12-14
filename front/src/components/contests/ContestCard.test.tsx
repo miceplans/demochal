@@ -2,13 +2,21 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ContestCard } from './ContestCard';
 
+const savedIds = vi.hoisted(() => ({ current: new Set<string>() }));
 vi.mock('@/features/bookmarks/useBookmarks', () => ({
   isBookmarkableId: () => true,
-  useBookmarks: () => ({ bookmarks: [], toggleBookmark: vi.fn(), isToggling: false }),
+  useBookmarks: () => ({
+    bookmarks: [...savedIds.current].map((id) => ({ id })),
+    toggleBookmark: vi.fn(),
+    isToggling: false,
+  }),
 }));
 
 describe('ContestCard poster link', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    savedIds.current.clear();
+    cleanup();
+  });
 
   it('uses a block detail link so the mobile poster can fill the card width', () => {
     render(
@@ -124,6 +132,130 @@ describe('ContestCard poster link', () => {
         Array.from(tags.classList).some((name) => rule.selectorText === `.${name}`),
       );
     expect(mobileRules.some((rule) => rule.style.height === '21px')).toBe(true);
+  });
+
+  it('긴 제목은 2줄 클램프와 전체 제목 title 속성을 가진다', () => {
+    const longTitle = '2026년 전국 대학생을 위한 아주 긴 제목의 공모전 챌린지';
+    render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: longTitle, category: '디자인', days: 5 }}
+        href="/contests/contest-1"
+      />,
+    );
+
+    const heading = screen.getByRole('heading', { name: longTitle });
+    expect(heading.getAttribute('title')).toBe(longTitle);
+    expect(getComputedStyle(heading).webkitLineClamp).toBe('2');
+    expect(getComputedStyle(heading).whiteSpace).not.toBe('nowrap');
+  });
+
+  it('진행 중 공모전은 호버 D-Day 배지를 렌더링하고 마감 공모전은 렌더링하지 않는다', () => {
+    const { unmount } = render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: '진행 공모전', category: '기획', days: 4 }}
+        href="/contests/contest-1"
+      />,
+    );
+    expect(screen.getByTestId('card-hover-dday').textContent).toBe('D-4');
+    unmount();
+
+    render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: '마감 공모전', category: '기획', days: 0, closed: true }}
+        href="/contests/contest-1"
+      />,
+    );
+    expect(screen.queryByTestId('card-hover-dday')).toBeNull();
+  });
+
+  it('poster 카드도 2줄 클램프와 title 속성을 가지고, list 카드는 2줄 본문이 들어가는 높이를 가진다', () => {
+    const longTitle = '아주 긴 제목의 공모전이 목록 카드에서도 넘치지 않고 표시되는지 확인';
+    const poster = render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: longTitle, category: '기획', days: 3 }}
+        variant="poster"
+      />,
+    );
+    const posterHeading = screen.getByRole('heading', { name: longTitle });
+    expect(posterHeading.getAttribute('title')).toBe(longTitle);
+    expect(getComputedStyle(posterHeading).webkitLineClamp).toBe('2');
+    poster.unmount();
+
+    const list = render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: longTitle, category: '기획', days: 3 }}
+        variant="list"
+      />,
+    );
+    const listHeading = screen.getByRole('heading', { name: longTitle });
+    expect(listHeading.getAttribute('title')).toBe(longTitle);
+    expect(getComputedStyle(listHeading).webkitLineClamp).toBe('2');
+    const listCard = list.container.querySelector('article')!;
+    expect(getComputedStyle(listCard).height).toBe('124px');
+  });
+
+  it('저장된 북마크는 aria-pressed=true와 채워진 하트를 보여준다', () => {
+    savedIds.current.add('contest-1');
+    render(
+      <ContestCard
+        contest={{ id: 'contest-1', title: '저장된 공모전', category: '기획', days: 3 }}
+      />,
+    );
+    const button = screen.getByRole('button', { name: '저장된 공모전 북마크' });
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.querySelector('svg')?.getAttribute('fill')).toBe('#ff4d00');
+  });
+
+  it('호버 D-Day는 스크린리더 중복을 막고 hover/focus-within 및 터치 기기 규칙을 가진다', () => {
+    const { container } = render(
+      <ContestCard contest={{ id: 'contest-1', title: '호버 규칙', category: '기획', days: 3 }} />,
+    );
+    const badge = screen.getByTestId('card-hover-dday');
+    expect(badge.getAttribute('aria-hidden')).toBe('true');
+
+    const cardClass = container.querySelector('article')!.classList[0];
+    const rules = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
+    expect(
+      rules.some(
+        (rule) =>
+          rule.selectorText.includes(`.${cardClass}`) && rule.selectorText.includes(':hover'),
+      ),
+    ).toBe(true);
+    expect(
+      rules.some(
+        (rule) =>
+          rule.selectorText.includes(`.${cardClass}`) &&
+          rule.selectorText.includes(':focus-within'),
+      ),
+    ).toBe(true);
+    const touchMedia = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule)
+      .find((rule) => rule.conditionText.includes('hover: none'));
+    expect(touchMedia?.cssText).toContain('display: none');
+  });
+
+  it('카드 높이를 100%로 맞추고 조회수 눈 아이콘과 북마크 버튼을 함께 보여준다', () => {
+    const { container } = render(
+      <ContestCard
+        contest={{
+          id: 'contest-1',
+          title: '높이 테스트',
+          category: '기획',
+          days: 2,
+          viewCount: 42,
+        }}
+        href="/contests/contest-1"
+      />,
+    );
+    const card = container.querySelector('article')!;
+    expect(getComputedStyle(card).height).toBe('100%');
+    expect(screen.getByLabelText('조회수 42회').querySelector('svg')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: '높이 테스트 북마크' }).getAttribute('aria-pressed'),
+    ).toBe('false');
   });
 });
 

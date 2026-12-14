@@ -22,6 +22,14 @@ const ellipsis = {
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 } as const;
+// 카드 제목은 최대 2줄까지 보여주고 넘칠 때만 말줄임한다.
+const lineClamp = {
+  minWidth: 0,
+  overflow: 'hidden',
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+} as const;
 // 분야 태그가 카드 폭보다 길면 한 줄 말줄임으로 자른다(inline-flex에서는 text-overflow가 안 먹는다).
 const CategoryTag = styled(Tag)({
   display: 'inline-block',
@@ -61,6 +69,9 @@ const ScrapButton = styled(IconButton, {
     : {}),
 }));
 const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizontal, row }) => ({
+  display: 'flex',
+  flexDirection: 'column',
+  height: '100%',
   borderRadius: 12,
   border: `0.5px solid ${c.gray200}`,
   overflow: 'hidden',
@@ -92,16 +103,35 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
     ...textStyle.h3_2,
   },
   '.artwork img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
-  '.card-body': { display: 'flex', flexDirection: 'column', gap: 12, padding: 14 },
-  '.meta': { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 },
+  '.dday-hover': {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    zIndex: 1,
+    padding: '4px 8px',
+    borderRadius: 6,
+    background: c.primary,
+    color: c.white,
+    ...textStyle.overline,
+    whiteSpace: 'nowrap',
+    opacity: 0,
+    transform: 'translateY(-4px)',
+    transition: 'opacity 0.15s ease, transform 0.15s ease',
+    pointerEvents: 'none',
+  },
+  '&:hover .dday-hover, &:focus-within .dday-hover': { opacity: 1, transform: 'translateY(0)' },
+  '@media (hover: none)': { '.dday-hover': { display: 'none' } },
+  '.card-body': { display: 'flex', flexDirection: 'column', gap: 12, padding: 14, flex: 1 },
+  '.meta': { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, flex: 1 },
   '.dday': { color: c.primary, ...textStyle.overline, whiteSpace: 'nowrap', flexShrink: 0 },
   '.prize': { color: c.gray900, ...textStyle.bodySmall2, whiteSpace: 'nowrap', flexShrink: 0 },
   h3: {
     ...textStyle.h3,
     fontSize: mobileFontSize(18),
     fontWeight: 700,
-    // 제목이 길면 한 줄 말줄임.
-    ...ellipsis,
+    lineHeight: 1.4,
+    margin: 0,
+    ...lineClamp,
   },
   '.title-link': { display: 'block', minWidth: 0, overflow: 'hidden' },
   // 탐색 목록 보기(Figma contestCard 1345:22813): 100px 썸네일 + 세로로 쌓은 본문(제목 / 태그·D-day / 북마크·팀 배지).
@@ -123,7 +153,7 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
           padding: 14,
           minWidth: 0,
         },
-        h3: { ...textStyle.mCardTitle, ...ellipsis },
+        h3: { ...textStyle.mCardTitle, lineHeight: 1.35, ...lineClamp },
         '.meta': { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
         '.meta > div': { gap: 12, justifyContent: 'flex-start !important' },
         '.meta > div:last-of-type': { gap: 20 },
@@ -155,7 +185,9 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
     '.card-body': { padding: horizontal ? 0 : 12, gap: horizontal ? 0 : 8, minWidth: 0 },
     '.card-body > a': horizontal ? { marginBottom: 30 } : undefined,
     // line-height가 normal이면 이모지 제목만 줄이 높아져 카드 높이가 어긋나므로 고정한다.
-    h3: horizontal ? textStyle.mFeatureTitle : { ...textStyle.mCardTitle, lineHeight: '18px' },
+    h3: horizontal
+      ? textStyle.mFeatureTitle
+      : { ...textStyle.mCardTitle, lineHeight: '18px', minHeight: 36 },
     'h3.clamp': { maxWidth: 124 },
     '.dday': { ...textStyle.mCounterText, color: c.primary },
     img: { width: 14, height: 14 },
@@ -231,17 +263,23 @@ export function ContestCard({
     </HomeTags>
   );
   const dday = !contest.closed ? <HomeDday>D-{contest.days}</HomeDday> : null;
+  const hoverDday = !contest.closed ? (
+    <span className="dday-hover" data-testid="card-hover-dday" aria-hidden="true">
+      D-{contest.days}
+    </span>
+  ) : null;
   if (variant === 'poster') {
     return (
       <PosterCard data-component="contest-card">
         <Link href={href} aria-label={`${contest.title} 상세`} className="poster-link">
           {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
           {artworkSrc ? <img src={artworkSrc} alt={`${contest.title} 포스터`} /> : null}
+          {hoverDday}
           {contest.closed && <div className="artwork-closed">마감된 공고입니다.</div>}
         </Link>
         <PosterBody>
           <Link href={href} className="title-link">
-            <HomeTitle>{contest.title}</HomeTitle>
+            <HomeTitle title={contest.title}>{contest.title}</HomeTitle>
           </Link>
           <HomeRow>
             {homeCategories}
@@ -265,7 +303,7 @@ export function ContestCard({
         <ListBody>
           <ListTitleRow>
             <Link href={href} className="title-link">
-              <HomeTitle>{contest.title}</HomeTitle>
+              <HomeTitle title={contest.title}>{contest.title}</HomeTitle>
             </Link>
             {dday}
           </ListTitleRow>
@@ -289,13 +327,16 @@ export function ContestCard({
               alt={`${contest.title} 포스터`}
             />
           ) : null}
+          {hoverDday}
           {contest.closed && <div className="artwork-closed">마감된 공고입니다.</div>}
         </div>
       </Link>
       <div className="card-body">
         {(simple || row || horizontal) && (
           <Link href={href} className="title-link">
-            <h3 className={simple ? 'clamp' : undefined}>{contest.title}</h3>
+            <h3 className={simple ? 'clamp' : undefined} title={contest.title}>
+              {contest.title}
+            </h3>
           </Link>
         )}
         {simple ? (
@@ -329,7 +370,7 @@ export function ContestCard({
               </Row>
               <Row style={{ gap: 8 }}>
                 <Link href={href} className="title-link">
-                  <h3>{contest.title}</h3>
+                  <h3 title={contest.title}>{contest.title}</h3>
                 </Link>
                 {!contest.closed && <span className="dday">D-{contest.days}</span>}
               </Row>
@@ -377,7 +418,14 @@ const Stats = styled.div({
   ...textStyle.mCounterText,
   '.stat': { display: 'inline-flex', alignItems: 'center', gap: 2, whiteSpace: 'nowrap' },
 });
-const HomeTitle = styled.h3({ ...textStyle.mCardTitle, color: c.gray900, margin: 0, ...ellipsis });
+const HomeTitle = styled.h3({
+  ...textStyle.mCardTitle,
+  color: c.gray900,
+  margin: 0,
+  lineHeight: 1.35,
+  minHeight: '2.7em',
+  ...lineClamp,
+});
 const HomeRow = styled.div({
   display: 'flex',
   alignItems: 'center',
@@ -385,8 +433,8 @@ const HomeRow = styled.div({
   gap: 8,
   minWidth: 0,
 });
-// 팀 모집 배지(21px)가 없어도 본문 높이가 같도록 최소 높이를 고정한다.
-const HomeActionRow = styled(HomeRow)({ minHeight: 21 });
+// 팀 모집 배지(21px)가 없어도 본문 높이가 같도록 최소 높이를 고정하고 카드 하단에 맞춘다.
+const HomeActionRow = styled(HomeRow)({ minHeight: 21, marginTop: 'auto' });
 // 분야 태그는 한 줄 고정 — 넘치면 마지막 태그부터 말줄임으로 잘린다.
 const HomeTags = styled.div({
   display: 'flex',
@@ -417,6 +465,7 @@ const HomeTeamBadge = styled.span({
 // 사진 영역(남는 높이)과 본문을 위아래로 쌓는다 — 본문을 사진 위에 겹치면 둥근 모서리에 회색 배경이 비친다.
 const PosterCard = styled.article({
   aspectRatio: '298 / 416',
+  height: '100%',
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
@@ -433,6 +482,24 @@ const PosterCard = styled.article({
     overflow: 'hidden',
   },
   '.poster-link img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  '.dday-hover': {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    zIndex: 1,
+    padding: '4px 8px',
+    borderRadius: 6,
+    background: c.primary,
+    color: c.white,
+    ...textStyle.overline,
+    whiteSpace: 'nowrap',
+    opacity: 0,
+    transform: 'translateY(-4px)',
+    transition: 'opacity 0.15s ease, transform 0.15s ease',
+    pointerEvents: 'none',
+  },
+  '&:hover .dday-hover, &:focus-within .dday-hover': { opacity: 1, transform: 'translateY(0)' },
+  '@media (hover: none)': { '.dday-hover': { display: 'none' } },
   '.artwork-closed': {
     position: 'absolute',
     inset: 0,
@@ -455,10 +522,12 @@ const PosterBody = styled.div({
   background: c.white,
   minWidth: 0,
 });
+// 2줄 제목(약 38px) + 태그(21px) + 하단 행(21px) + 간격·패딩이 들어가는 높이.
 const ListCard = styled.article({
   display: 'flex',
   alignItems: 'stretch',
-  height: 105,
+  boxSizing: 'border-box',
+  height: 124,
   padding: 14,
   borderRadius: 12,
   background: c.white,
