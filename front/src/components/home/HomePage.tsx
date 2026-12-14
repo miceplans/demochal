@@ -22,6 +22,7 @@ import { textStyle } from '@/styles/typography';
 import { generated } from '@semochal/api-client';
 import { ScrollRail } from '@/components/ui/ScrollRail';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { HomePopularEvents } from './HomePopularEvents';
 import { BOOTCAMP_QUERY, DESKTOP_GRID_COUNT, HOME_CHALLENGE_LISTS } from './home-queries';
 
 // 홈 '마감임박' 섹션 노출 기준(일).
@@ -423,6 +424,12 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                 </SkeletonStatus>
               </section>
             ) : null}
+            <HomePopularEvents
+              now={now}
+              renderSkeleton={(count) =>
+                Array.from({ length: count }, (_, index) => <ContestPosterSkeleton key={index} />)
+              }
+            />
             {bootcampContests.length > 0 ? (
               <Bootcamp aria-labelledby="home-bootcamp-title">
                 <BootcampHeader>
