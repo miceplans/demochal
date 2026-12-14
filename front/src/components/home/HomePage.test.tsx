@@ -119,7 +119,7 @@ describe('HomePage loading skeletons', () => {
       ['추천 공모전을 불러오는 중입니다', 8],
       ['모집 중인 팀을 불러오는 중입니다', 8],
       ['마감임박 공모전을 불러오는 중입니다', 12],
-      ['인기 공모전을 불러오는 중입니다', 5],
+      ['인기 공모전을 불러오는 중입니다', 10],
       ['부트캠프 공모전을 불러오는 중입니다', 5],
       ['최신 공모전을 불러오는 중입니다', 5],
     ];
@@ -317,6 +317,8 @@ describe('HomePage 섹션 배치와 인기 페이지네이션', () => {
 
     const prev = within(popularSection).getByRole('button', { name: '이전 인기 공모전' });
     const next = within(popularSection).getByRole('button', { name: '다음 인기 공모전' });
+    // 페이지 버튼은 데스크톱 전용(DesktopOnly > PopularPager)으로만 노출한다.
+    expect(prev.parentElement?.parentElement?.parentElement).toBe(popularSection.children[0]);
     expect(prev.hasAttribute('disabled')).toBe(true);
 
     await user.click(next);

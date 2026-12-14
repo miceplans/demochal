@@ -357,29 +357,31 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                   title={<span id="home-popular-title">가장 인기많은 공모전</span>}
                   action={
                     popularPageCount > 1 ? (
-                      <PopularPager>
-                        <button
-                          type="button"
-                          aria-label="이전 인기 공모전"
-                          disabled={safePopularPage === 0}
-                          onClick={() => setPopularPage((page) => Math.max(0, page - 1))}
-                        >
-                          ‹
-                        </button>
-                        <span aria-live="polite">
-                          {safePopularPage + 1} / {popularPageCount}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label="다음 인기 공모전"
-                          disabled={safePopularPage >= popularPageCount - 1}
-                          onClick={() =>
-                            setPopularPage((page) => Math.min(popularPageCount - 1, page + 1))
-                          }
-                        >
-                          ›
-                        </button>
-                      </PopularPager>
+                      <DesktopOnly>
+                        <PopularPager>
+                          <button
+                            type="button"
+                            aria-label="이전 인기 공모전"
+                            disabled={safePopularPage === 0}
+                            onClick={() => setPopularPage((page) => Math.max(0, page - 1))}
+                          >
+                            ‹
+                          </button>
+                          <span aria-live="polite">
+                            {safePopularPage + 1} / {popularPageCount}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="다음 인기 공모전"
+                            disabled={safePopularPage >= popularPageCount - 1}
+                            onClick={() =>
+                              setPopularPage((page) => Math.min(popularPageCount - 1, page + 1))
+                            }
+                          >
+                            ›
+                          </button>
+                        </PopularPager>
+                      </DesktopOnly>
                     ) : undefined
                   }
                 />
@@ -404,11 +406,20 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                 <SectionHeader title="가장 인기많은 공모전" />
                 <div style={{ height: 16 }} />
                 <SkeletonStatus role="status" aria-label="인기 공모전을 불러오는 중입니다">
-                  <PopularRail aria-hidden="true">
-                    {Array.from({ length: 5 }, (_, index) => (
-                      <ContestPosterSkeleton key={index} />
-                    ))}
-                  </PopularRail>
+                  <DesktopOnly>
+                    <PopularGrid aria-hidden="true">
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <ContestPosterSkeleton key={index} />
+                      ))}
+                    </PopularGrid>
+                  </DesktopOnly>
+                  <MobileOnly>
+                    <PopularRail aria-hidden="true">
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <ContestPosterSkeleton key={index} />
+                      ))}
+                    </PopularRail>
+                  </MobileOnly>
                 </SkeletonStatus>
               </section>
             ) : null}
