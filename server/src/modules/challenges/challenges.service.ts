@@ -22,6 +22,7 @@ import {
   ne,
   or,
   sql,
+  type AnyColumn,
   type SQL,
 } from 'drizzle-orm';
 import { normalizeApplicationForm } from './application-form.js';
@@ -56,8 +57,6 @@ const ALLOWED_TRANSITIONS: Record<string, string[]> = {
 };
 
 const CHALLENGE_SORTS = ['latest', 'deadline', 'popular', 'passRate'] as const;
-// 합격확률순은 관심사 매칭을 앱에서 계산하므로 최신 등록순 후보 창 안에서만 순위를 매긴다(추천과 같은 가정).
-const PASS_RATE_CANDIDATE_LIMIT = 200;
 const PUBLIC_CHALLENGE_STATUSES = ['published', 'closed'];
 
 // 공개 카드 목록이 조회하는 컬럼. 상세·신청 화면에서만 쓰는 무거운 본문(description은 공고당 수 KB)과
@@ -246,7 +245,9 @@ export class ChallengesService {
 
   /**
    * 합격확률순: 관심사 일치 + 낮은 경쟁률(접수된 신청 + 북마크) 점수로 정렬한다(pass-rate.ts).
-   * 필터 조건을 만족하는 최신 후보 PASS_RATE_CANDIDATE_LIMIT개 안에서 순위를 매기고 page로 자른다.
+   * 관심사 매칭을 앱에서 계산하므로 필터 조건을 만족하는 공고 전부(카드 컬럼만)를 순위 매긴 뒤 page로 자른다.
+   * 후보 수를 자르면 목록 total이 실제 공고 수보다 적게 나온다. 공고가 수천 건 이상으로 늘면
+   * TODO: 경쟁 수·점수를 SQL로 계산해 LIMIT/OFFSET을 DB로 내린다(https://orm.drizzle.team/docs/select#limit--offset).
    */
   private async listByPassRate(
     where: SQL | undefined,
@@ -260,23 +261,28 @@ export class ChallengesService {
         .select(cardColumns)
         .from(challenges)
         .where(where)
-        .orderBy(desc(challenges.createdAt), desc(challenges.id))
-        .limit(PASS_RATE_CANDIDATE_LIMIT),
+        .orderBy(desc(challenges.createdAt), desc(challenges.id)),
       userId ? this.userInterests(userId) : Promise.resolve([]),
     ]);
     if (candidates.length === 0) return { items: [], nextCursor: null, total: 0 };
 
     const candidateIds = candidates.map((challenge) => challenge.id);
+    // 경쟁 수 집계는 id 목록 대신 같은 필터의 서브쿼리로 거른다 — 후보 수가 늘어도
+    // PostgreSQL 바인드 파라미터 한도(65535)에 걸리지 않는다.
+    const inCandidates = (column: AnyColumn) =>
+      where
+        ? sql`${column} in (select ${challenges.id} from ${challenges} where ${where})`
+        : undefined;
     const [applicationRows, bookmarkRows] = await Promise.all([
       this.db
         .select({ challengeId: applications.challengeId, total: count() })
         .from(applications)
-        .where(and(inArray(applications.challengeId, candidateIds), effectiveApplicationCondition))
+        .where(and(inCandidates(applications.challengeId), effectiveApplicationCondition))
         .groupBy(applications.challengeId),
       this.db
         .select({ challengeId: bookmarks.challengeId, total: count() })
         .from(bookmarks)
-        .where(inArray(bookmarks.challengeId, candidateIds))
+        .where(inCandidates(bookmarks.challengeId))
         .groupBy(bookmarks.challengeId),
     ]);
     const competition = new Map<string, CompetitionCounts>(

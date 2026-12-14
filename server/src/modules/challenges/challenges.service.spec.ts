@@ -14,7 +14,8 @@ type ChallengeRow = {
 
 function queryChain(rows: unknown[]) {
   const limit = vi.fn().mockResolvedValue(rows);
-  const orderBy = vi.fn().mockReturnValue({ limit });
+  // 정렬 뒤 limit 없이 바로 await하는 경우(합격확률순 후보 전체 조회)도 rows로 풀리게 한다.
+  const orderBy = vi.fn().mockReturnValue(Object.assign(Promise.resolve(rows), { limit }));
   const groupBy = vi.fn().mockResolvedValue(rows);
   // 집계(count) 쿼리처럼 where()에서 바로 await하는 경우도 rows로 풀리게 한다.
   const where = vi
@@ -1265,6 +1266,18 @@ describe('ChallengesService.list sort=passRate', () => {
       .mockReturnValue(queryChain([]));
     return { service: new ChallengesService(db, {} as any, createFilesStub() as any), db };
   }
+
+  it('ranks every matching challenge so total is not capped', async () => {
+    const candidates = Array.from({ length: 250 }, (_, index) =>
+      challenge(`c-${index}`, 'AI/데이터', '2026-01-01'),
+    );
+    const { service } = createPassRateService({ candidates });
+
+    const result = await service.list({ limit: 32, page: 8, sort: 'passRate' });
+
+    expect('total' in result && result.total).toBe(250);
+    expect(result.items).toHaveLength(26);
+  });
 
   it('ranks interest-matching, less competitive challenges first and pages in memory', async () => {
     const { service } = createPassRateService({
