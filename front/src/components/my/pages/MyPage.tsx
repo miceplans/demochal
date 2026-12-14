@@ -14,8 +14,9 @@ import {
   Heading,
   Muted,
   Tag,
+  Icon,
 } from '@/components/common/Primitives';
-import { Badges, HistoryCard } from '@/components/profile/ProfileCards';
+import { AddButton, Badges, HistoryCard } from '@/components/profile/ProfileCards';
 import { useToast } from '@/components/common/Toast';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { ApiError, generated } from '@semochal/api-client';
@@ -30,7 +31,9 @@ import {
   type ParticipatingItem,
 } from '../Mypage';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { ProfileEditor, useCertificateLabels } from '../ProfileEditor';
+import { InlineTextEdit, ProfileEditor, useCertificateLabels } from '../ProfileEditor';
+
+const NAME_MAX_LENGTH = 20;
 
 // 모바일 마이페이지 '참가 이력' — 챌린지·팀 지원 내역을 실제 상세 링크와 함께 보여준다(#278).
 function ParticipationHistory() {
@@ -123,6 +126,30 @@ export function MyPage() {
       },
     },
   });
+  const [nameEditing, setNameEditing] = useState(false);
+  const [nameSaving, setNameSaving] = useState(false);
+  // 서버 프로필을 받기 전에는 편집을 시작하지 않는다.
+  const startNameEdit = () => {
+    if (!meInfo) return;
+    setNameEditing(true);
+  };
+  const saveName = async (name: string) => {
+    // 빈 닉네임은 서버가 거부하므로, 비었거나 그대로면 저장하지 않고 닫는다.
+    if (!name || name === meInfo?.name) {
+      setNameEditing(false);
+      return;
+    }
+    setNameSaving(true);
+    try {
+      await updateProfile.mutateAsync({ data: { name } });
+      toast.success('닉네임을 바꿨어요');
+      setNameEditing(false);
+    } catch {
+      toast.error('저장에 실패했어요', '잠시 후 다시 시도해주세요');
+    } finally {
+      setNameSaving(false);
+    }
+  };
   const uploadFile = useFileUpload();
   const [avatarUploading, setAvatarUploading] = useState(false);
   // 프로필 이미지는 다른 사용자에게 보이므로 public 버킷에 올린다(presign → S3 PUT → finalize → 프로필 저장).
@@ -176,12 +203,39 @@ export function MyPage() {
               disabled={avatarUploading}
             />
           </AvatarPicker>
-          <Link href="/profile">
+          {nameEditing ? (
+            <InlineTextEdit
+              key={meInfo?.name ?? ''}
+              label="닉네임"
+              placeholder="닉네임을 입력하세요"
+              maxLength={NAME_MAX_LENGTH}
+              initial={meInfo?.name ?? ''}
+              saving={nameSaving}
+              onSubmit={saveName}
+              onCancel={() => setNameEditing(false)}
+            />
+          ) : (
             <Stack gap={8}>
-              <ProfileName>{displayName}</ProfileName>
-              {profileMeta && <Muted>{profileMeta}</Muted>}
+              <Row gap={4}>
+                <Link href="/profile">
+                  <ProfileName>{displayName}</ProfileName>
+                </Link>
+                <AddButton
+                  aria-label="닉네임 수정하기"
+                  // 서버 프로필을 받기 전에 열면 빈 값으로 시작할 수 있어 막는다.
+                  disabled={!meInfo}
+                  onClick={startNameEdit}
+                >
+                  <Icon name="imgEditIc" size={18} />
+                </AddButton>
+              </Row>
+              {profileMeta && (
+                <Link href="/profile">
+                  <Muted>{profileMeta}</Muted>
+                </Link>
+              )}
             </Stack>
-          </Link>
+          )}
         </Row>
         <DesktopOnly>
           <ProfileEditor />
