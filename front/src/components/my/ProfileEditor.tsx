@@ -236,17 +236,23 @@ const PickedFileName = styled.span({
 
 const BIO_MAX_LENGTH = 100;
 
-// 더블클릭으로 여는 인라인 편집 — Enter 저장, Escape/blur 취소.
-function BioInlineEdit({
+// 더블클릭/연필 버튼으로 여는 인라인 편집 — Enter 저장, Escape/blur 취소. 닉네임·한 줄 소개가 함께 쓴다.
+export function InlineTextEdit({
   initial,
   saving,
   onSubmit,
   onCancel,
+  label,
+  placeholder,
+  maxLength,
 }: {
   initial: string;
   saving: boolean;
-  onSubmit: (bio: string) => void;
+  onSubmit: (value: string) => void;
   onCancel: () => void;
+  label: string;
+  placeholder: string;
+  maxLength: number;
 }) {
   const [value, setValue] = useState(initial);
   const cancel = () => {
@@ -261,9 +267,9 @@ function BioInlineEdit({
       <Stack gap={4}>
         <Input
           autoFocus
-          aria-label="한 줄 소개"
-          placeholder="나를 한 줄로 소개해보세요"
-          maxLength={BIO_MAX_LENGTH}
+          aria-label={label}
+          placeholder={placeholder}
+          maxLength={maxLength}
           value={value}
           disabled={saving}
           onChange={(e) => setValue(e.target.value)}
@@ -276,7 +282,7 @@ function BioInlineEdit({
           onBlur={cancel}
         />
         <InlineEditCount>
-          {value.length}/{BIO_MAX_LENGTH}
+          {value.length}/{maxLength}
         </InlineEditCount>
       </Stack>
     </InlineEditForm>
@@ -548,9 +554,12 @@ export function ProfileEditor() {
       <Stack gap={12}>
         <Heading>한 줄 소개</Heading>
         {bioEditing ? (
-          <BioInlineEdit
+          <InlineTextEdit
             // 편집 시작 시 최신 소개로 입력값을 초기화한다.
             key={meInfo?.bio ?? ''}
+            label="한 줄 소개"
+            placeholder="나를 한 줄로 소개해보세요"
+            maxLength={BIO_MAX_LENGTH}
             initial={meInfo?.bio ?? ''}
             saving={bioSaving}
             onSubmit={saveBio}
@@ -567,7 +576,7 @@ export function ProfileEditor() {
               disabled={!meInfo}
               onClick={startBioEdit}
             >
-              <Icon name="imgAddSlotIc" size={18} />
+              <Icon name="imgEditIc" size={18} />
             </AddButton>
           </Row>
         )}

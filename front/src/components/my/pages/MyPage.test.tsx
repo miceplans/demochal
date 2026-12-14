@@ -110,6 +110,47 @@ function renderMyPage() {
   );
 }
 
+describe('MyPage 닉네임 인라인 편집', () => {
+  afterEach(cleanup);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.meLoaded = true;
+    mocks.me = { name: '홍길동', bio: '안녕하세요' };
+  });
+
+  it('연필 버튼으로 입력창을 열고 Enter로 닉네임을 저장한다', async () => {
+    mocks.mutateAsync.mockResolvedValue({ status: 200 });
+    const user = userEvent.setup();
+    renderMyPage();
+
+    await user.click(screen.getByRole('button', { name: '닉네임 수정하기' }));
+    const input = screen.getByLabelText('닉네임') as HTMLInputElement;
+    expect(input.value).toBe('홍길동');
+
+    await user.clear(input);
+    await user.type(input, '새닉네임{Enter}');
+
+    await waitFor(() =>
+      expect(mocks.mutateAsync).toHaveBeenCalledWith({ data: { name: '새닉네임' } }),
+    );
+    expect(mocks.success).toHaveBeenCalledWith('닉네임을 바꿨어요');
+    expect(screen.queryByLabelText('닉네임')).toBeNull();
+  });
+
+  it('비운 채로 Enter를 누르면 저장하지 않고 닫는다', async () => {
+    const user = userEvent.setup();
+    renderMyPage();
+
+    await user.click(screen.getByRole('button', { name: '닉네임 수정하기' }));
+    const input = screen.getByLabelText('닉네임');
+    await user.clear(input);
+    await user.type(input, '{Enter}');
+
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('닉네임')).toBeNull();
+  });
+});
+
 describe('MyPage 한 줄 소개 인라인 편집', () => {
   afterEach(cleanup);
   beforeEach(() => {
