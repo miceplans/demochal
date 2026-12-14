@@ -24,8 +24,9 @@ describe('root layout metadata', () => {
       google: 'google-token',
       other: { 'naver-site-verification': 'new-naver-token-123' },
     });
-    expect(buildVerification({ NAVER_SITE_VERIFICATION: '   ' }).other).toEqual({
-      'naver-site-verification': '79e6b66b6e1e3f5cf5282ed01b9f4d153bb78e5c',
+    expect(buildVerification({ NAVER_SITE_VERIFICATION: '   ' })).toEqual({
+      google: undefined,
+      other: { 'naver-site-verification': '79e6b66b6e1e3f5cf5282ed01b9f4d153bb78e5c' },
     });
   });
 
