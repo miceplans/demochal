@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
 import { ContestDetailPage } from './ContestDetailPage';
 import { toSafeHttpUrl } from './ContestDetailPage.logic';
+import { textStyle } from '@/styles/typography';
 
 vi.mock('next/link', () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => (
@@ -359,7 +360,7 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
     expect(screen.queryByText('참가비 결제하러 가기')).toBeNull();
   });
 
-  it('헤더 자격/대상 라벨과 값을 14px로 표시한다', () => {
+  it('헤더 자격/대상 라벨과 값을 14px 이상(bodySmall)으로 표시한다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({
       data: { status: 200, data: CHALLENGE },
     } as never);
@@ -370,11 +371,13 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
 
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     const facts = container.querySelector('.facts')!;
+    const baseSize = Number(/calc\((\d+)px/.exec(textStyle.bodySmall.fontSize)?.[1]);
+    expect(baseSize).toBeGreaterThanOrEqual(14);
     expect(getComputedStyle(facts.querySelector('dt')!).fontSize).toBe(
-      'calc(14px + var(--mobile-font-bump, 0px))',
+      textStyle.bodySmall.fontSize,
     );
     expect(getComputedStyle(facts.querySelector('dd')!).fontSize).toBe(
-      'calc(14px + var(--mobile-font-bump, 0px))',
+      textStyle.bodySmall.fontSize,
     );
   });
 });
