@@ -25,10 +25,10 @@ export function Logo({ dot = false, mono = false }: { dot?: boolean; mono?: bool
   return (
     <Brand href="/" aria-label="SEMO 홈">
       <Image
-        src={mono ? '/assets/SEMO-mono.webp' : '/assets/SEMO.png'}
+        src={mono ? '/assets/SEMO-mono.webp' : '/assets/SEMO-header.png'}
         priority
         alt={dot ? 'SEMO.' : 'SEMO'}
-        width={96}
+        width={mono ? 96 : 89}
         height={28}
         style={{ display: 'block', objectFit: 'contain' }}
       />

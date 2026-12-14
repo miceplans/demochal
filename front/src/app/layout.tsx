@@ -71,7 +71,7 @@ const siteJsonLd = {
       '@id': `${ORIGIN}/#organization`,
       name: SITE_NAME,
       url: ORIGIN,
-      logo: `${ORIGIN}/assets/SEMO.png`,
+      logo: `${ORIGIN}/assets/SEMO-header.png`,
       sameAs: ['https://www.instagram.com/miceplans/'],
     },
   ],

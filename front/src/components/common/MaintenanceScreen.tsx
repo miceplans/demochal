@@ -105,7 +105,7 @@ export function MaintenanceScreen() {
       <HeaderBox>
         <HeaderRow>
           <HomeLink href="/" aria-label="SEMO 홈">
-            <Image src="/assets/SEMO.png" priority alt="SEMO" width={96} height={28} />
+            <Image src="/assets/SEMO-header.png" priority alt="SEMO" width={89} height={28} />
           </HomeLink>
           <RightIcons aria-hidden>
             <Image src="/assets/icons/bell.webp" alt="" width={20} height={20} />
