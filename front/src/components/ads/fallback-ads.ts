@@ -14,6 +14,12 @@ const HERO_SLOT_COUNT = 5;
 const GALLERY_SLOT_COUNT = 6;
 
 /**
+ * 홈 중간 광고(gallery) 섹션 노출 여부. 유저 홈(HomePage)과 BIZ 광고 위치 미리보기
+ * (AdPlacementPreview)가 함께 따른다. 다시 노출하려면 true로 바꾼다.
+ */
+export const HOME_GALLERY_AD_VISIBLE = false;
+
+/**
  * 홈에 게재 중인 광고가 없거나 조회에 실패하면 보여주는 기본 광고 세트입니다.
  * 홈(HomePage)과 BIZ 콘솔의 광고 추가 미리보기(AdPlacementPreview)가 항상 같은
  * 목록을 보여주도록 여기서 단일 소스로 관리합니다.
