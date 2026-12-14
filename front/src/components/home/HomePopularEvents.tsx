@@ -30,7 +30,7 @@ export function HomePopularEvents({
   renderSkeleton: (count: number) => ReactNode;
 }) {
   const [selected, setSelected] = useState<ChallengeThemeSlug>(HOME_CATEGORY_THEMES[0]!.slug);
-  const { data, isPending, isPlaceholderData } = generated.useListChallenges(
+  const { data, isPending, isError, isPlaceholderData } = generated.useListChallenges(
     popularEventsParams(selected),
     { query: { placeholderData: keepPreviousData } },
   );
@@ -84,9 +84,15 @@ export function HomePopularEvents({
           </Fade>
         ) : isPending ? (
           <SkeletonStatus role="status" aria-label="인기 이벤트를 불러오는 중입니다">
-            <Grid aria-hidden="true">{renderSkeleton(POPULAR_EVENTS_PER_THEME)}</Grid>
+            <DesktopOnly>
+              <Grid aria-hidden="true">{renderSkeleton(POPULAR_EVENTS_PER_THEME)}</Grid>
+            </DesktopOnly>
+            <MobileOnly>
+              <Rail aria-hidden="true">{renderSkeleton(POPULAR_EVENTS_PER_THEME)}</Rail>
+            </MobileOnly>
           </SkeletonStatus>
-        ) : (
+        ) : isError ? null : (
+          // 조회 실패는 전역 토스트로 알리고, '없다' 문구는 실제 빈 응답에만 보인다.
           <Empty>이 카테고리에 진행 중인 공모전이 없습니다.</Empty>
         )}
       </div>
@@ -102,12 +108,11 @@ const Tabs = styled.div({
   [mobile]: { flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none' },
   '& > button': { flexShrink: 0 },
 });
-// 가장 인기많은 공모전과 같은 5열(간격 16px) 그리드. 모바일은 가로 레일.
+// 가장 인기많은 공모전과 같은 5열(간격 16px) 그리드(데스크톱 전용). 모바일은 아래 Rail.
 const Grid = styled.div({
   display: 'grid',
   gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
   gap: 16,
-  [mobile]: { display: 'flex', gap: 8, '& > *': { flex: '0 0 160px' } },
 });
 const Rail = styled.div({
   display: 'flex',
