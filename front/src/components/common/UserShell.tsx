@@ -339,8 +339,12 @@ const SocialCircle = styled.span({
   alignItems: 'center',
   justifyContent: 'center',
 });
+// 본문 챌린지 목록과 같은 1200 컨테이너 폭에 맞춰 가운데 정렬한다.
 const MiceplansAd = styled.a({
   display: 'block',
+  width: '100%',
+  maxWidth: 1200,
+  margin: '0 auto',
   borderRadius: 12,
   overflow: 'hidden',
   transition: 'opacity 0.15s ease',
