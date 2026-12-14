@@ -12,9 +12,6 @@ vi.mock('@/components/ui/ScrollRail', () => ({
   ScrollRail: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/components/contests/FeaturedContestShowcase', () => ({
-  FeaturedContestShowcase: ({ contests }: { contests: { id: string }[] }) => (
-    <div data-testid="featured-showcase">{contests.length}</div>
-  ),
   SmallCardRail: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/components/contests/ResponsiveContestCard', () => ({
@@ -148,7 +145,10 @@ describe('HomePage loading skeletons', () => {
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getAllByTestId('contest-card').length).toBeGreaterThan(0);
     expect(screen.getAllByTestId('team-card').length).toBeGreaterThan(0);
-    expect(screen.getByTestId('featured-showcase')).toBeTruthy();
+    // 인기 섹션은 대표 카드 없이 같은 카드 2장(c4, c5)을 나열한다.
+    expect(screen.getByText('가장 인기많은 공모전')).toBeTruthy();
+    expect(screen.getByText('공모전 c4')).toBeTruthy();
+    expect(screen.getByText('공모전 c5')).toBeTruthy();
   });
 
   it('결과가 0건이면 섹션과 스켈레톤을 모두 숨긴다', () => {

@@ -5,10 +5,7 @@ import styled from '@emotion/styled';
 import { UserShell } from '@/components/common/UserShell';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import { SectionHeader, DesktopOnly, MobileOnly } from '@/components/common/Primitives';
-import {
-  FeaturedContestShowcase,
-  SmallCardRail,
-} from '@/components/contests/FeaturedContestShowcase';
+import { SmallCardRail } from '@/components/contests/FeaturedContestShowcase';
 import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { TeamCard } from '@/components/teams/TeamCard';
@@ -123,7 +120,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
     .filter((challenge) => Boolean(challenge.endDate))
     .slice(0, DESKTOP_GRID_COUNT)
     .map((challenge) => challengeToContest(challenge, now));
-  // 가장 인기많은 공모전: 조회수순 1위는 대표 카드, 나머지는 가로 레일.
+  // 가장 인기많은 공모전: 조회수순, 모든 카드를 같은 크기로 가로 레일에 나열.
   const { data: popularList, isPending: popularPending } = generated.useListChallenges(
     HOME_CHALLENGE_LISTS.popular,
   );
@@ -340,27 +337,29 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
               </section>
             ) : null}
             {popularContests.length > 0 ? (
-              <HomePopular
-                title="가장 인기많은 공모전"
-                titleId="home-popular-title"
-                contests={popularContests}
-              />
+              <section>
+                <SectionHeader title="가장 인기많은 공모전" />
+                <div style={{ height: 16 }} />
+                <RailSlot>
+                  <ScrollRail as={PopularRail}>
+                    {popularContests.map((contest) => (
+                      <ResponsiveContestCard key={contest.id} contest={contest} />
+                    ))}
+                  </ScrollRail>
+                </RailSlot>
+              </section>
             ) : popularPending ? (
-              <SkeletonStatus role="status" aria-label="인기 공모전을 불러오는 중입니다">
-                <PopularSkeleton aria-hidden="true">
-                  <PopularFeaturedSkeleton>
-                    <Shimmer className="heading" />
-                    <Shimmer className="featured" />
-                  </PopularFeaturedSkeleton>
-                  <RailSlot>
-                    <SmallCardRail>
-                      {Array.from({ length: 5 }, (_, index) => (
-                        <ContestPosterSkeleton key={index} />
-                      ))}
-                    </SmallCardRail>
-                  </RailSlot>
-                </PopularSkeleton>
-              </SkeletonStatus>
+              <section>
+                <SectionHeader title="가장 인기많은 공모전" />
+                <div style={{ height: 16 }} />
+                <SkeletonStatus role="status" aria-label="인기 공모전을 불러오는 중입니다">
+                  <PopularRail aria-hidden="true">
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <ContestPosterSkeleton key={index} />
+                    ))}
+                  </PopularRail>
+                </SkeletonStatus>
+              </section>
             ) : null}
             {bootcampContests.length > 0 ? (
               <Bootcamp aria-labelledby="home-bootcamp-title">
@@ -470,11 +469,14 @@ const TeamRail = styled.div({
   '& > article': { flex: '0 0 241px' },
   [mobile]: { flexDirection: 'column', gap: 12, '& > article': { flex: 'none' } },
 });
-// Figma Frame 539: 패딩 위아래 160·좌우 0, 대표 카드 열 ↔ 레일 간격 120.
-// 홈에서는 인기 섹션 위아래로 넓은 여백을 둔다(모바일은 다른 섹션과 같은 간격).
-const HomePopular = styled(FeaturedContestShowcase)({
-  padding: '160px 0',
-  [mobile]: { padding: 0 },
+// 가장 인기많은 공모전: 대표 카드 없이 마감임박과 같은 298px 카드를 같은 크기로 가로 레일에 나열한다.
+const PopularRail = styled.div({
+  display: 'flex',
+  gap: 16,
+  overflowX: 'auto',
+  scrollbarWidth: 'none',
+  '& > *': { flex: '0 0 298px', minWidth: 0 },
+  [mobile]: { gap: 8, '& > *': { flex: '0 0 160px' } },
 });
 // ScrollRail 래퍼가 flex 아이템이 되므로 남는 폭을 채우도록 감싼다.
 const RailSlot = styled.div({ flex: 1, minWidth: 0, width: '100%' });
@@ -671,25 +673,6 @@ const TeamDefaultSkeletonCard = styled.article({
   '.apply': { width: 72, height: 25, borderRadius: 8 },
 });
 
-// 인기 섹션(FeaturedContestShowcase) 스켈레톤: 대표 카드(447px, 298:366) + 소형 카드 레일.
-const PopularSkeleton = styled.div({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 120,
-  overflow: 'hidden',
-  padding: '160px 0',
-  [mobile]: { flexDirection: 'column', alignItems: 'stretch', gap: 16, padding: 0 },
-});
-const PopularFeaturedSkeleton = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-  flex: '0 0 447px',
-  minWidth: 0,
-  '.heading': { width: 180, height: 22 },
-  '.featured': { height: 'auto', aspectRatio: '298 / 366', borderRadius: 12 },
-  [mobile]: { flex: 'none' },
-});
 // 마감임박 모바일 가로형 카드 스택(DeadlineRail 모바일 간격 14와 동일).
 const SkeletonStack = styled.div({
   display: 'flex',
