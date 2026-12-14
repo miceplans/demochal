@@ -47,4 +47,16 @@ function buildGoogleCalendarUrl({
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-export { buildGoogleCalendarUrl, formatDate, formatDateTime, splitPlainItems };
+// 외부 링크는 http/https만 앵커로 연다(javascript:, data: 등 차단).
+function toSafeHttpUrl(value?: string | null): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return undefined;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export { buildGoogleCalendarUrl, formatDate, formatDateTime, splitPlainItems, toSafeHttpUrl };

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
 import { ContestDetailPage } from './ContestDetailPage';
+import { toSafeHttpUrl } from './ContestDetailPage.logic';
+import { textStyle } from '@/styles/typography';
 
 vi.mock('next/link', () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => (
@@ -106,7 +108,7 @@ const CHALLENGE = {
   startDate: '2026-10-01',
   endDate: '2026-10-31',
   posterUrl: '/poster.png',
-  recruitMethod: 'internal',
+  recruitMethod: 'seMOchall',
   price: 0,
   category: '개발',
   capacity: 4,
@@ -211,6 +213,173 @@ describe('ContestDetailPage 상세 포스터 소스', () => {
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(container.querySelector('.backdrop')).toBeNull();
   });
+
+  it('포스터를 클릭하면 확대 모달이 열리고 닫기 버튼·Escape·배경 클릭으로 닫으며 포커스를 복원한다', () => {
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    const zoomTrigger = container.querySelector<HTMLButtonElement>('.cover-zoom')!;
+    zoomTrigger.focus();
+    fireEvent.click(zoomTrigger);
+
+    expect(screen.getByRole('dialog', { name: '포스터 확대 보기' })).toBeTruthy();
+    expect(document.body.style.overflow).toBe('hidden');
+    const closeButton = screen.getByRole('button', { name: '포스터 확대 닫기' });
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeButton);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: '포스터 확대 보기' })).toBeNull();
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(zoomTrigger);
+
+    fireEvent.click(zoomTrigger);
+    fireEvent.click(screen.getByRole('button', { name: '포스터 확대 닫기' }));
+    expect(screen.queryByRole('dialog', { name: '포스터 확대 보기' })).toBeNull();
+
+    fireEvent.click(zoomTrigger);
+    fireEvent.mouseDown(screen.getByRole('dialog', { name: '포스터 확대 보기' }).parentElement!);
+    expect(screen.queryByRole('dialog', { name: '포스터 확대 보기' })).toBeNull();
+
+    fireEvent.click(zoomTrigger);
+    scrollIntro(false);
+    const sidebarPoster = screen.getByAltText(`${CHALLENGE.title} 포스터`);
+    fireEvent.click(sidebarPoster.closest('button')!);
+    expect(screen.getByRole('dialog', { name: '포스터 확대 보기' })).toBeTruthy();
+  });
+
+  it('모달이 열린 채 언마운트되면 body 스크롤 잠금을 해제한다', () => {
+    const { container, unmount } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    fireEvent.click(container.querySelector<HTMLButtonElement>('.cover-zoom')!);
+    expect(document.body.style.overflow).toBe('hidden');
+    unmount();
+    expect(document.body.style.overflow).toBe('');
+  });
+});
+
+describe('ContestDetailPage 비즈 입력 정보 표시', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    observers = [];
+  });
+
+  afterEach(() => cleanup());
+
+  it('toSafeHttpUrl은 http(s)만 허용하고 javascript:·data: URL은 차단한다', () => {
+    expect(toSafeHttpUrl('https://example.com/apply')).toBe('https://example.com/apply');
+    expect(toSafeHttpUrl('javascript:alert(1)')).toBeUndefined();
+    expect(toSafeHttpUrl('data:text/html,x')).toBeUndefined();
+    expect(toSafeHttpUrl('https://')).toBeUndefined();
+  });
+
+  it('주최·주관·협찬·후원·기관유형·상금·모집방법·링크·문의처를 대회 요약에 모두 표시한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: {
+          ...CHALLENGE,
+          host: '세모주최',
+          organizerType: '공공기관',
+          supervisor: '세모주관',
+          sponsor: '세모협찬',
+          supporter: '세모후원',
+          prizeAmount: 500,
+          price: 10000,
+          feePaymentMethod: 'external_link',
+          recruitMethod: 'external',
+          recruitUrl: 'https://example.com/apply',
+          feePaymentUrl: 'https://example.com/pay',
+          inquiryContact: '02-1234-5678',
+        },
+      },
+    } as never);
+    vi.mocked(generated.useListTeams).mockReturnValue({ data: { data: [] } } as never);
+    vi.mocked(generated.useListSimilarChallenges).mockReturnValue({
+      data: { status: 200, data: [] },
+    } as never);
+
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+
+    expect(screen.getAllByText('주최').length).toBeGreaterThan(0);
+    expect(screen.getByText('주최기관 유형')).toBeTruthy();
+    expect(screen.getByText('공공기관')).toBeTruthy();
+    expect(screen.getByText('세모주관')).toBeTruthy();
+    expect(screen.getByText('세모협찬')).toBeTruthy();
+    expect(screen.getByText('세모후원')).toBeTruthy();
+    expect(screen.getByText('500만원')).toBeTruthy();
+    expect(screen.getByText('10,000원 (자체 결제 링크)')).toBeTruthy();
+    expect(screen.getByText('모집방법')).toBeTruthy();
+    expect(screen.getByText('외부 링크 신청')).toBeTruthy();
+    expect(screen.getAllByText('문의 연락처').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('02-1234-5678').length).toBeGreaterThan(0);
+
+    const applyLink = screen.getByRole('link', { name: 'https://example.com/apply' });
+    expect(applyLink.getAttribute('target')).toBe('_blank');
+    expect(applyLink.getAttribute('rel')).toContain('noopener');
+    expect(screen.getByRole('link', { name: 'https://example.com/pay' })).toBeTruthy();
+  });
+
+  it('seMOchall 공고는 모집방법을 세모챌 내 신청으로 표시한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: { status: 200, data: CHALLENGE },
+    } as never);
+    vi.mocked(generated.useListTeams).mockReturnValue({ data: { data: [] } } as never);
+    vi.mocked(generated.useListSimilarChallenges).mockReturnValue({
+      data: { status: 200, data: [] },
+    } as never);
+
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByText('세모챌 내 신청')).toBeTruthy();
+  });
+
+  it('비-http(s) 링크는 요약·신청 CTA·참가비 안내 어디에도 앵커로 렌더링하지 않는다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: {
+          ...CHALLENGE,
+          recruitMethod: 'external',
+          recruitUrl: 'javascript:alert(1)',
+          price: 5000,
+          feePaymentMethod: 'external_link',
+          feePaymentUrl: 'javascript:alert(2)',
+        },
+      },
+    } as never);
+    vi.mocked(generated.useListTeams).mockReturnValue({ data: { data: [] } } as never);
+    vi.mocked(generated.useListSimilarChallenges).mockReturnValue({
+      data: { status: 200, data: [] },
+    } as never);
+
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+
+    expect(screen.getByText('javascript:alert(1)')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).toBeNull();
+    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+    for (const button of screen.getAllByRole('button', { name: '참가 신청하기' })) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+    }
+    expect(screen.queryByText('참가비 결제하러 가기')).toBeNull();
+  });
+
+  it('헤더 자격/대상 라벨과 값을 14px 이상(bodySmall)으로 표시한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: { status: 200, data: CHALLENGE },
+    } as never);
+    vi.mocked(generated.useListTeams).mockReturnValue({ data: { data: [] } } as never);
+    vi.mocked(generated.useListSimilarChallenges).mockReturnValue({
+      data: { status: 200, data: [] },
+    } as never);
+
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    const facts = container.querySelector('.facts')!;
+    const baseSize = Number(/calc\((\d+)px/.exec(textStyle.bodySmall.fontSize)?.[1]);
+    expect(baseSize).toBeGreaterThanOrEqual(14);
+    expect(getComputedStyle(facts.querySelector('dt')!).fontSize).toBe(
+      textStyle.bodySmall.fontSize,
+    );
+    expect(getComputedStyle(facts.querySelector('dd')!).fontSize).toBe(
+      textStyle.bodySmall.fontSize,
+    );
+  });
 });
 
 describe('ContestDetailPage 기업 프로필 진입점', () => {
@@ -258,7 +427,7 @@ describe('ContestDetailPage 기업 프로필 진입점', () => {
     } as never);
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(screen.queryByRole('link', { name: CHALLENGE.organizer })).toBeNull();
-    expect(screen.getByText(CHALLENGE.organizer)).not.toBeNull();
+    expect(screen.getAllByText(CHALLENGE.organizer).length).toBeGreaterThan(0);
   });
 });
 

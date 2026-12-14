@@ -1,6 +1,7 @@
 import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { toSafeHttpUrl } from './ContestDetailPage.logic';
 
 type FeeChallenge = {
   price?: number;
@@ -15,7 +16,8 @@ type FeeChallenge = {
 export function hasDirectFeePayment(challenge: FeeChallenge | undefined) {
   if (!challenge || (challenge.price ?? 0) <= 0) return false;
   if (challenge.feePaymentMethod === 'bank_transfer') return Boolean(challenge.feeAccountNumber);
-  if (challenge.feePaymentMethod === 'external_link') return Boolean(challenge.feePaymentUrl);
+  if (challenge.feePaymentMethod === 'external_link')
+    return Boolean(toSafeHttpUrl(challenge.feePaymentUrl));
   return false;
 }
 
@@ -33,10 +35,12 @@ export function FeePaymentNotice({ challenge }: { challenge: FeeChallenge | unde
       </Notice>
     );
   }
+  const paymentUrl = toSafeHttpUrl(challenge.feePaymentUrl);
+  if (!paymentUrl) return null;
   return (
     <Notice>
       <span>참가비 {amount}은 주최 측 결제 페이지에서 결제해 주세요.</span>
-      <a href={challenge.feePaymentUrl ?? undefined} target="_blank" rel="noopener noreferrer">
+      <a href={paymentUrl} target="_blank" rel="noopener noreferrer">
         참가비 결제하러 가기
       </a>
     </Notice>

@@ -2,6 +2,7 @@
 import { RichDescription } from '@/components/common/RichDescription';
 import { isRichHtml } from '@/lib/rich-text';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { UserShell, Content } from '@/components/common/UserShell';
@@ -39,7 +40,10 @@ import {
   formatDate,
   formatDateTime,
   splitPlainItems,
+  toSafeHttpUrl,
 } from './ContestDetailPage.logic';
+
+type SummaryRow = { label: string; value: string; href?: string };
 
 // GET /challenges/{id} 기준의 챌린지 상세. 목업 데모 상세(/contests/public-data)는 제거했다.
 export function ContestDetailPage({
@@ -58,6 +62,18 @@ export function ContestDetailPage({
   const [applyVisible, setApplyVisible] = useState(true);
   // 상단 Intro가 화면에서 사라졌는지 — 사이드바 포스터 표시 여부를 결정한다.
   const [introInView, setIntroInView] = useState(true);
+  const [posterZoomOpen, setPosterZoomOpen] = useState(false);
+  const zoomTriggerRef = useRef<HTMLElement | null>(null);
+  const zoomCloseRef = useRef<HTMLButtonElement | null>(null);
+  const openPosterZoom = () => {
+    zoomTriggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPosterZoomOpen(true);
+  };
+  const closePosterZoom = () => {
+    setPosterZoomOpen(false);
+    zoomTriggerRef.current?.focus();
+  };
   // D-day 계산 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
   const [now] = useState(() => renderedAt ?? Date.now());
   const challengeQuery = generated.useGetChallenge(challengeId);
@@ -112,7 +128,8 @@ export function ContestDetailPage({
       likeCount: item.bookmarkCount,
     }));
   const basePath = `/contests/${challenge?.publicNo ?? challengeId}`;
-  const external = challenge?.recruitMethod === 'external' && challenge.recruitUrl;
+  const isExternalRecruit = challenge?.recruitMethod === 'external';
+  const externalUrl = toSafeHttpUrl(challenge?.recruitUrl);
   // 자동 마감 배치 전에도 endDate가 지난 공고는 마감으로 취급한다. 상태가 먼저 closed로
   // 전환된 경우도 함께 막아 CTA와 서버의 공개 목록 기준을 일치시킨다.
   const isClosed = Boolean(
@@ -172,32 +189,57 @@ export function ContestDetailPage({
       }
     : // 로딩 전 자리값 — 아래 가드가 challenge 없이 본문을 렌더하지 않는다.
       { title: '', org: '', eligibility: '-', period: '', deadline: '-', sections: [] };
-  // 상단 요약 — 실제 챌린지는 가짜 상금 대신 서버 값(참가비·분야·정원)만 쓴다.
-  const summaryRows: [string, string][] = challenge
+  // 대회 요약 — 비즈가 입력한 기관·상금·모집·링크·문의 정보를 모두 보여 준다.
+  const feePaymentUrl = toSafeHttpUrl(challenge?.feePaymentUrl);
+  const summaryRows: SummaryRow[] = challenge
     ? [
-        ['마감일', detail.deadline],
+        ...(detail.org ? [{ label: '주최', value: detail.org }] : []),
+        ...(challenge.organizerType
+          ? [{ label: '주최기관 유형', value: challenge.organizerType }]
+          : []),
+        { label: '마감일', value: detail.deadline },
         ...(challenge.prizeAmount
+          ? [{ label: '총 상금', value: `${challenge.prizeAmount.toLocaleString('ko-KR')}만원` }]
+          : []),
+        {
+          label: '참가비',
+          value:
+            challenge.price === undefined
+              ? '-'
+              : challenge.price > 0
+                ? `${challenge.price.toLocaleString('ko-KR')}원${
+                    challenge.feePaymentMethod === 'bank_transfer'
+                      ? ' (계좌 입금)'
+                      : challenge.feePaymentMethod === 'external_link'
+                        ? ' (자체 결제 링크)'
+                        : ''
+                  }`
+                : '무료',
+        },
+        { label: '분야', value: challenge.category ?? '-' },
+        { label: '주제', value: (challenge.topics ?? []).join(', ') || '-' },
+        ...(eventPeriod ? [{ label: '행사 기간', value: eventPeriod }] : []),
+        ...(challenge.supervisor ? [{ label: '주관', value: challenge.supervisor }] : []),
+        ...(challenge.sponsor ? [{ label: '협찬', value: challenge.sponsor }] : []),
+        ...(challenge.supporter ? [{ label: '후원', value: challenge.supporter }] : []),
+        ...(challenge.recruitMethod
           ? [
-              ['총 상금', `${challenge.prizeAmount.toLocaleString('ko-KR')}만원`] as [
-                string,
-                string,
-              ],
+              {
+                label: '모집방법',
+                value:
+                  challenge.recruitMethod === 'seMOchall' ? '세모챌 내 신청' : '외부 링크 신청',
+              },
             ]
           : []),
-        [
-          '참가비',
-          challenge.price === undefined
-            ? '-'
-            : challenge.price > 0
-              ? `${challenge.price.toLocaleString('ko-KR')}원`
-              : '무료',
-        ],
-        ['분야', challenge.category ?? '-'],
-        ['주제', (challenge.topics ?? []).join(', ') || '-'],
-        ...(eventPeriod ? [['행사 기간', eventPeriod] as [string, string]] : []),
-        ...(challenge.supervisor ? [['주관', challenge.supervisor] as [string, string]] : []),
-        ...(challenge.sponsor ? [['협찬', challenge.sponsor] as [string, string]] : []),
-        ...(challenge.supporter ? [['후원', challenge.supporter] as [string, string]] : []),
+        ...(challenge.recruitUrl
+          ? [{ label: '신청 링크', value: challenge.recruitUrl, href: externalUrl }]
+          : []),
+        ...(challenge.feePaymentUrl
+          ? [{ label: '참가비 결제 링크', value: challenge.feePaymentUrl, href: feePaymentUrl }]
+          : []),
+        ...(challenge.inquiryContact
+          ? [{ label: '문의 연락처', value: challenge.inquiryContact }]
+          : []),
       ]
     : [];
   const toast = useToast();
@@ -232,6 +274,25 @@ export function ContestDetailPage({
     observer.observe(el);
     return () => observer.disconnect();
   }, [teamTab, ready]);
+  // 포스터 확대 모달: Escape 닫기와 배경 스크롤 잠금.
+  useEffect(() => {
+    if (!posterZoomOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closePosterZoom();
+      // 포커스 가능한 요소가 닫기 버튼 하나뿐이므로 Tab이 배경으로 빠져나가지 않게 가둔다.
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        zoomCloseRef.current?.focus();
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [posterZoomOpen]);
   const disabledCtaStyle = { background: c.gray300, borderColor: c.gray300, color: c.white };
   // 접수기간을 종일 일정으로 채운 Google 캘린더 '일정 만들기' 화면을 새 탭으로 연다.
   const addToCalendar = () => {
@@ -245,6 +306,28 @@ export function ContestDetailPage({
     });
     window.open(href, '_blank', 'noopener,noreferrer');
   };
+  const applyCta = isClosed ? (
+    <Button fullWidth disabled style={disabledCtaStyle}>
+      참가 신청하기
+    </Button>
+  ) : isExternalRecruit && !externalUrl ? (
+    // 외부 모집인데 링크가 비었거나 비-http(s)면 낶은 신청서로 볼 수 없으므로 막는다.
+    <Button fullWidth disabled style={disabledCtaStyle} title="외부 신청 링크를 확인할 수 없습니다">
+      참가 신청하기
+    </Button>
+  ) : isExternalRecruit && externalUrl ? (
+    <a href={externalUrl} target="_blank" rel="noopener noreferrer">
+      <ApplyButton as="span" fullWidth>
+        참가 신청하기
+      </ApplyButton>
+    </a>
+  ) : (
+    <Link href={applyHref}>
+      <ApplyButton as="span" fullWidth>
+        참가 신청하기
+      </ApplyButton>
+    </Link>
+  );
   const teamCta = isClosed ? (
     <Button tone="outline" fullWidth disabled style={disabledCtaStyle}>
       이 챌린지 팀 구하기
@@ -260,7 +343,7 @@ export function ContestDetailPage({
     <Summary>
       <b>대회 요약</b>
       <dl>
-        {summaryRows.map(([label, value]) => {
+        {summaryRows.map(({ label, value, href }) => {
           const categoryLabels = label === '분야' ? splitCategories(value) : [];
           return (
             <div key={label}>
@@ -276,6 +359,10 @@ export function ContestDetailPage({
                   ) : (
                     '-'
                   )
+                ) : href ? (
+                  <SummaryLink href={href} target="_blank" rel="noopener noreferrer">
+                    {value}
+                  </SummaryLink>
                 ) : (
                   value
                 )}
@@ -304,9 +391,20 @@ export function ContestDetailPage({
         {/* ContestHeader — 흰 배경 위에 포스터 전체(원본 비율)·제목·핵심 정보·버튼. */}
         <Intro ref={introRef}>
           <div className="intro-inner">
-            <div className="cover" aria-hidden="true">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
-              {posterUrl ? <img src={posterUrl} alt="" /> : <span>{detail.title.slice(0, 1)}</span>}
+            <div className="cover">
+              {posterUrl ? (
+                <button
+                  type="button"
+                  className="cover-zoom"
+                  aria-label="포스터 크게 보기"
+                  onClick={openPosterZoom}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
+                  <img src={posterUrl} alt="" />
+                </button>
+              ) : (
+                <span aria-hidden="true">{detail.title.slice(0, 1)}</span>
+              )}
             </div>
             <div className="intro-body">
               <div className="heading-row">
@@ -446,52 +544,19 @@ export function ContestDetailPage({
                   )}
                 </InfoSections>
                 {challengeId && <ChallengeAwardsSection challengeId={challengeId} />}
-                <div ref={applyRef}>
-                  {isClosed ? (
-                    <Button fullWidth disabled style={disabledCtaStyle}>
-                      참가 신청하기
-                    </Button>
-                  ) : external ? (
-                    <a href={external} target="_blank" rel="noopener noreferrer">
-                      <ApplyButton as="span" fullWidth>
-                        참가 신청하기
-                      </ApplyButton>
-                    </a>
-                  ) : (
-                    <Link href={applyHref}>
-                      <ApplyButton as="span" fullWidth>
-                        참가 신청하기
-                      </ApplyButton>
-                    </Link>
-                  )}
-                </div>
+                <div ref={applyRef}>{applyCta}</div>
                 <MobileOnly>{teamCta}</MobileOnly>
               </>
             )}
           </LeftMain>
           <Sidebar>
             {!teamTab && !introInView && sidebarPoster && (
-              <PosterFrame>
+              <PosterFrame type="button" aria-label="포스터 크게 보기" onClick={openPosterZoom}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
                 <img src={sidebarPoster} alt={`${detail.title} 포스터`} />
               </PosterFrame>
             )}
-            {!teamTab &&
-              !applyVisible &&
-              (isClosed ? (
-                <Button fullWidth disabled style={disabledCtaStyle}>
-                  참가 신청하기
-                </Button>
-              ) : (
-                <Link
-                  href={external || applyHref}
-                  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  <ApplyButton as="span" fullWidth>
-                    참가 신청하기
-                  </ApplyButton>
-                </Link>
-              ))}
+            {!teamTab && !applyVisible && applyCta}
             {teamCta}
             {summaryBox}
           </Sidebar>
@@ -560,6 +625,31 @@ export function ContestDetailPage({
           )}
         </section>
       </DetailContent>
+      {posterZoomOpen &&
+        posterUrl &&
+        createPortal(
+          <ZoomBackdrop
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.currentTarget === event.target) closePosterZoom();
+            }}
+          >
+            <ZoomDialog role="dialog" aria-modal="true" aria-label="포스터 확대 보기">
+              <ZoomCloseButton
+                ref={zoomCloseRef}
+                type="button"
+                aria-label="포스터 확대 닫기"
+                autoFocus
+                onClick={closePosterZoom}
+              >
+                ×
+              </ZoomCloseButton>
+              {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
+              <img src={posterUrl} alt={`${detail.title} 포스터 확대`} />
+            </ZoomDialog>
+          </ZoomBackdrop>,
+          document.body,
+        )}
     </UserShell>
   );
 }
@@ -586,6 +676,14 @@ const Intro = styled.div({
     flexShrink: 0,
     alignSelf: 'flex-start',
     overflow: 'hidden',
+    '.cover-zoom': {
+      display: 'block',
+      width: '100%',
+      padding: 0,
+      border: 0,
+      background: 'transparent',
+      cursor: 'zoom-in',
+    },
     img: { width: '100%', height: 'auto', display: 'block' },
     span: { fontSize: mobileFontSize(56), fontWeight: 700, color: c.white },
   },
@@ -614,16 +712,14 @@ const Intro = styled.div({
     gap: 8,
     minHeight: 44,
     margin: 0,
-    '& > div': { display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 },
-    dt: { ...textStyle.labelSmall, color: c.gray900, flexShrink: 0 },
+    '& > div': { display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0 },
+    dt: { ...textStyle.bodySmall, fontWeight: 600, color: c.gray900, flexShrink: 0 },
     dd: {
-      ...textStyle.finePrint,
+      ...textStyle.bodySmall,
       margin: 0,
       color: c.gray700,
       minWidth: 0,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
+      overflowWrap: 'anywhere',
     },
   },
   '.actions': { display: 'flex', alignItems: 'stretch', gap: 8 },
@@ -728,11 +824,58 @@ const Sidebar = styled(DesktopOnly)({
   top: 24,
 });
 // 포스터를 원래 비율 그대로 보여 줘 프레임에 회색 여백이 남지 않게 한다.
-const PosterFrame = styled.div({
+const PosterFrame = styled.button({
+  display: 'block',
   width: '100%',
+  padding: 0,
+  border: 0,
+  background: 'transparent',
   borderRadius: 19,
   overflow: 'hidden',
+  cursor: 'zoom-in',
   img: { display: 'block', width: '100%', height: 'auto' },
+});
+const ZoomBackdrop = styled.div({
+  position: 'fixed',
+  inset: 0,
+  zIndex: 1000,
+  display: 'grid',
+  placeItems: 'center',
+  padding: 24,
+  background: 'rgb(0 0 0 / 78%)',
+});
+const ZoomDialog = styled.div({
+  position: 'relative',
+  maxWidth: 'min(920px, 100%)',
+  maxHeight: 'calc(100vh - 48px)',
+  overflow: 'auto',
+  borderRadius: 12,
+  background: c.white,
+  img: {
+    display: 'block',
+    width: '100%',
+    height: 'auto',
+    maxHeight: 'calc(100vh - 48px)',
+    objectFit: 'contain',
+  },
+});
+const ZoomCloseButton = styled.button({
+  position: 'absolute',
+  top: 10,
+  right: 10,
+  zIndex: 1,
+  display: 'grid',
+  placeItems: 'center',
+  width: 36,
+  height: 36,
+  padding: 0,
+  border: 0,
+  borderRadius: '50%',
+  background: 'rgb(0 0 0 / 60%)',
+  color: c.white,
+  fontSize: mobileFontSize(24),
+  lineHeight: 1,
+  cursor: 'pointer',
 });
 // Figma 195:1173 — 활성 탭은 14px SemiBold + 2px 밑줄, 비활성 탭은 15px Regular gray500.
 const Tabs = styled.nav({
@@ -799,6 +942,12 @@ const SummaryTags = styled.div({
   flexWrap: 'wrap',
   justifyContent: 'flex-end',
   gap: 6,
+});
+const SummaryLink = styled.a({
+  color: c.primary,
+  textDecoration: 'underline',
+  textUnderlineOffset: 3,
+  overflowWrap: 'anywhere',
 });
 const SummaryTag = styled.span({
   display: 'inline-flex',
