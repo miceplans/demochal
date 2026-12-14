@@ -585,6 +585,14 @@ export function UserShell({
               >
                 팀원 찾기
               </Link>
+              <Link
+                href="/my/recent"
+                aria-current={path.startsWith('/my/recent') ? 'page' : undefined}
+                onMouseEnter={() => setMenuTab(null)}
+                onFocus={() => setMenuTab(null)}
+              >
+                최근 본 공모전
+              </Link>
             </Nav>
           )}
           {!compact && menuTab && (
@@ -667,6 +675,7 @@ export const FormContent = styled.form<{ size?: ContentSize }>(
 export const myMenu = [
   ['/my/teams', '내 팀'],
   ['/my/bookmarks', '북마크 챌린지'],
+  ['/my/recent', '최근 본 공모전'],
   ['/my/applications', '지원현황'],
   ['/my/interests', '관심분야 설정'],
   ['/my/notifications', '알림 설정'],

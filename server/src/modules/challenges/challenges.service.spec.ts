@@ -1397,3 +1397,54 @@ describe('ChallengesService.list sort=passRate', () => {
     );
   });
 });
+
+describe('ChallengesService.listRecentlyViewed', () => {
+  function recentService(
+    viewed: { challengeId: string; lastViewedAt: Date }[],
+    cards: ChallengeRow[],
+  ) {
+    const limit = vi.fn().mockResolvedValue(viewed);
+    const orderBy = vi.fn().mockReturnValue({ limit });
+    const groupBy = vi.fn().mockReturnValue({ orderBy });
+    const where = vi.fn().mockReturnValue({ groupBy });
+    const innerJoin = vi.fn().mockReturnValue({ where });
+    const db = { select: vi.fn() } as any;
+    db.select
+      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ innerJoin }) })
+      .mockReturnValueOnce(queryChain(cards))
+      .mockReturnValueOnce(queryChain([{ challengeId: 'b', total: 3 }]));
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
+    return { service, db, where, limit };
+  }
+
+  it('returns challenges in last-viewed order with bookmark counts', async () => {
+    const { service, limit } = recentService(
+      [
+        { challengeId: 'b', lastViewedAt: new Date('2026-12-02') },
+        { challengeId: 'a', lastViewedAt: new Date('2026-12-01') },
+      ],
+      [challenge('a', 'IT/SW', '2026-01-01'), challenge('b', '디자인', '2026-01-02')],
+    );
+
+    const result = await service.listRecentlyViewed('user-1');
+
+    expect(result.items.map((item) => [item.id, item.bookmarkCount])).toEqual([
+      ['b', 3],
+      ['a', 0],
+    ]);
+    expect(limit).toHaveBeenCalledWith(20);
+  });
+
+  it('filters by the viewer and public challenges only, clamping the limit', async () => {
+    const { service, db, where, limit } = recentService([], []);
+
+    const result = await service.listRecentlyViewed('user-1', 500);
+
+    expect(result.items).toEqual([]);
+    expect(limit).toHaveBeenCalledWith(40);
+    // 조회 이력이 없으면 카드·북마크 조회를 하지 않는다.
+    expect(db.select).toHaveBeenCalledTimes(1);
+    const condition = where.mock.calls[0]![0];
+    expect(collectSqlValues(condition)).toEqual(expect.arrayContaining(['user-1', 'public']));
+  });
+});
