@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   me: { name: '홍길동', bio: '안녕하세요' } as {
     name: string;
     bio: string;
+    profileImageUrl?: string | null;
     externalLinks?: { label: string; url: string }[];
   },
 }));
@@ -377,5 +378,32 @@ describe('MyPage 링크 섹션', () => {
     await waitFor(() =>
       expect(mocks.error).toHaveBeenCalledWith('저장에 실패했어요', '잠시 후 다시 시도해주세요'),
     );
+  });
+});
+
+describe('MyPage 프로필 아바타', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.meLoaded = true;
+    mocks.me = { name: '홍길동', bio: '안녕하세요' };
+  });
+
+  afterEach(cleanup);
+
+  it('프로필 사진이 없으면 기본 사람 아이콘을 보여준다', () => {
+    renderMyPage();
+
+    const picker = screen.getByLabelText('프로필 이미지 변경');
+    expect(picker.querySelector('svg')).not.toBeNull();
+    expect(picker.querySelector('img')).toBeNull();
+  });
+
+  it('프로필 사진이 있으면 기본 아이콘 대신 업로드한 사진을 보여준다', () => {
+    mocks.me = { ...mocks.me, profileImageUrl: 'https://cdn.test/me.webp' };
+    renderMyPage();
+
+    const picker = screen.getByLabelText('프로필 이미지 변경');
+    expect(picker.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/me.webp');
+    expect(picker.querySelector('svg')).toBeNull();
   });
 });

@@ -7,11 +7,12 @@ import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
 import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { Icon, Row, MobileOnly, Input, Button } from './Primitives';
+import { DefaultAvatarIcon, Icon, Row, MobileOnly, Input, Button } from './Primitives';
 import { useUserStore } from '@/stores/useUserStore';
 import { useNotificationStream } from '@/lib/useNotificationStream';
 import { MegaMenu, type MegaMenuTab } from './MegaMenu';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useLogout } from '@/features/auth/session';
 import { hasInAppHistory } from '@/lib/navigation-history';
 
 const Brand = styled(Link)({
@@ -54,20 +55,25 @@ const Search = styled.form({
   display: 'flex',
   alignItems: 'center',
   background: c.white,
-  border: `0.5px solid ${c.gray200}`,
+  border: `1px solid ${c.gray200}`,
   borderRadius: 8,
   gap: 8,
   padding: '0 16px',
   width: 'min(591px, 55vw)',
+  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
   '& input': { border: 0, padding: 0, height: 42 },
   '& input:focus': { outline: 'none', boxShadow: 'none' },
-  '&:focus-within': { boxShadow: s.focus },
+  '&:focus-within': {
+    borderColor: c.primary,
+    boxShadow: `0 0 0 3px ${c.overlaySemo}, ${s.focus}`,
+  },
   [mobile]: {
     background: '#f7f8fa',
     width: '100%',
     border: 0,
     borderRadius: 14,
     '& input': { background: 'transparent' },
+    '&:focus-within': { boxShadow: `0 0 0 2px ${c.primary}` },
   },
 });
 function SearchBar() {
@@ -104,8 +110,12 @@ const Nav = styled.nav({
     borderRadius: 6,
     transition: 'background 0.15s ease, color 0.15s ease',
   },
-  '& a:hover': { background: c.gray50 },
+  '& a:hover, & a:focus-visible': { background: c.primary, color: c.white },
   '& a[aria-current=page]': { color: c.primary, background: c.gray50 },
+  '& a[aria-current=page]:hover, & a[aria-current=page]:focus-visible': {
+    color: c.white,
+    background: c.primary,
+  },
 });
 // /biz/*는 proxy가 biz 서브도메인으로 리다이렉트하는 교차 출처 경로다. next/link를 쓰면 prefetch·RSC
 // 요청이 리다이렉트를 따라가다 CSP connect-src에 막히므로 일반 <a>로 문서 이동시킨다.
@@ -140,7 +150,51 @@ const MyProfilePlaceholder = styled.div({
   height: 40,
   borderRadius: '50%',
   background: c.gray100,
+  display: 'grid',
+  placeItems: 'center',
+  overflow: 'hidden',
+  flexShrink: 0,
 });
+const LogoutButton = styled.button({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: 36,
+  padding: '0 12px',
+  border: 0,
+  borderRadius: 6,
+  background: 'transparent',
+  color: c.gray700,
+  ...textStyle.bodySmall,
+  fontWeight: 600,
+  whiteSpace: 'nowrap',
+  cursor: 'pointer',
+  transition: 'background 0.15s ease, color 0.15s ease',
+  '&:hover:not(:disabled)': { background: c.gray100, color: c.gray900 },
+  '&:disabled': { cursor: 'default', opacity: 0.6 },
+});
+// 로그인 시에만 마운트되므로 비로그인 UserShell은 QueryClient 없이도 렌더링할 수 있다.
+function HeaderLogoutButton() {
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const logoutSession = useLogout();
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logoutSession(() => router.replace('/'));
+    } catch {
+      // 세션 정리 예외가 새어나가도 버튼 상태는 finally에서 복구한다.
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+  return (
+    <LogoutButton type="button" disabled={loggingOut} onClick={() => void handleLogout()}>
+      {loggingOut ? '로그아웃 중…' : '로그아웃'}
+    </LogoutButton>
+  );
+}
 const MobileHeader = styled.header({
   display: 'none',
   [mobile]: {
@@ -285,9 +339,51 @@ const SocialCircle = styled.span({
   alignItems: 'center',
   justifyContent: 'center',
 });
+const MiceplansAd = styled.a({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 16,
+  padding: '18px 24px',
+  borderRadius: 12,
+  background: c.paleBlue,
+  color: c.gray900,
+  textDecoration: 'none',
+  transition: 'background 0.15s ease',
+  '&:hover': { background: c.lightBlue },
+  '.ad-label': {
+    ...textStyle.caption2,
+    color: c.primary,
+  },
+  '.ad-title': {
+    margin: '4px 0 0',
+    ...textStyle.h3_2,
+    color: c.gray900,
+  },
+  '.ad-cta': {
+    flexShrink: 0,
+    ...textStyle.bodySmall,
+    fontWeight: 600,
+    color: c.primary,
+    whiteSpace: 'nowrap',
+  },
+  [mobile]: { alignItems: 'flex-start', flexDirection: 'column', gap: 10 },
+});
 export function Footer() {
   return (
     <FooterBox>
+      <MiceplansAd
+        href="https://www.miceplans.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="마이스플랜즈 홈페이지 새 탭에서 열기"
+      >
+        <div>
+          <span className="ad-label">공모전·해커톤 기획부터 운영까지, 마이스플랜즈</span>
+          <p className="ad-title">우리 기관의 챌린지도 마이스플랜즈와 함께 만들어보세요</p>
+        </div>
+        <span className="ad-cta">마이스플랜즈 바로가기 →</span>
+      </MiceplansAd>
       <FooterRow>
         <Logo dot mono />
         <FooterLinks>
@@ -463,6 +559,7 @@ export function UserShell({
                           <Icon src="/assets/icons/profile.webp" alt="프로필" />
                         )}
                       </Link>
+                      <HeaderLogoutButton />
                     </>
                   ) : (
                     <Link href="/login">
@@ -636,7 +733,9 @@ export function MyShell({
               {profileImageUrl ? (
                 <MyProfileAvatar src={profileImageUrl} alt="" />
               ) : (
-                <MyProfilePlaceholder />
+                <MyProfilePlaceholder data-testid="my-profile-placeholder">
+                  <DefaultAvatarIcon size={32} />
+                </MyProfilePlaceholder>
               )}
               {userName}
             </Row>

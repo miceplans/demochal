@@ -6,6 +6,7 @@ import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { MyShell, myMenu } from '@/components/common/UserShell';
 import {
+  DefaultAvatarIcon,
   DesktopOnly,
   MobileOnly,
   Row,
@@ -194,7 +195,11 @@ export function MyPage() {
         <Row gap={24}>
           <AvatarPicker busy={avatarUploading} aria-label="프로필 이미지 변경">
             <MyAvatar large>
-              {meInfo?.profileImageUrl ? <AvatarImage src={meInfo.profileImageUrl} alt="" /> : null}
+              {meInfo?.profileImageUrl ? (
+                <AvatarImage src={meInfo.profileImageUrl} alt="" />
+              ) : (
+                <DefaultAvatarIcon size={72} />
+              )}
             </MyAvatar>
             <HiddenInput
               type="file"
