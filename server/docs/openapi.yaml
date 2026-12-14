@@ -5248,6 +5248,11 @@ components:
         registrationNumber: { type: string, pattern: '^\d{10}$' }
         phone: { type: string, maxLength: 30, description: 문의 번호 }
         email: { type: string, format: email, maxLength: 255, description: 문의 이메일 }
+        agreements:
+          type: array
+          uniqueItems: true
+          items: { type: string, enum: [terms, privacy, business] }
+          description: 기관 가입 약관 동의. 소셜 로그인 계정은 기관 등록과 함께 보낸다(이메일 가입은 register에서 저장).
     Verification:
       type: object
       properties:

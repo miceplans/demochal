@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
@@ -9,6 +9,13 @@ import { generated } from '@semochal/api-client';
 import { colors as c, shadows as s, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useToast } from '@/components/common/Toast';
+import { Icon } from '@/components/common/Primitives';
+import {
+  SOCIAL_ICONS,
+  SOCIAL_PROVIDERS,
+  socialLoginUrl,
+  type SocialProvider,
+} from '@/features/auth/social-login';
 // import { MfaStep } from '@/features/auth/components/MfaStep';
 import { BizGlobalStyles, Logo, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
 // import type { MfaChallenge, MfaUser } from '@/features/auth/mfa-types';
@@ -23,6 +30,23 @@ export function BizLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // 소셜 로그인 실패 시 서버 콜백이 /biz/login?error=...로 돌려보낸다.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('error')) {
+      toast.error('소셜 로그인에 실패했어요.', '잠시 후 다시 시도해주세요.');
+    }
+    // 마운트 시 한 번만 안내한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 소셜 로그인 뒤에는 비즈 가입 화면으로 돌아온다 — 기관이 없으면 약관 동의·기관 정보를 받고,
+  // 이미 기관 회원이면 가입 화면이 콘솔로 보낸다.
+  const startSocialLogin = (provider: SocialProvider) => {
+    // OAuth 시작은 API 엔드포인트라 전체 페이지 이동이 맞다.
+    window.location.assign(
+      socialLoginUrl(provider, { next: hrefOf('/signup'), bizOrigin: window.location.origin }),
+    );
+  };
   // TODO(2FA): 2단계 인증 임시 비활성화 — 재활성화 시 주석 해제.
   // const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   //
@@ -111,6 +135,20 @@ export function BizLoginPage() {
           </SubmitButton>
         </Form>
         {/* )} */}
+        <SocialSection aria-label="소셜 로그인">
+          <Divider>또는</Divider>
+          {SOCIAL_PROVIDERS.map((provider) => (
+            <SocialButton
+              key={provider}
+              type="button"
+              provider={provider}
+              onClick={() => startSocialLogin(provider)}
+            >
+              <Icon {...SOCIAL_ICONS[provider]} />
+              <span>{provider}계정으로 계속하기</span>
+            </SocialButton>
+          ))}
+        </SocialSection>
         <SignupPrompt>
           아직 계정이 없나요? <SignupLink href={hrefOf('/signup')}>회원가입</SignupLink>
         </SignupPrompt>
@@ -154,6 +192,31 @@ const Input = styled.input({
   '&:focus': { outline: 'none', boxShadow: s.focus },
 });
 const SubmitButton = styled(PrimaryButton)({ height: 44, ...textStyle.mFeatureTitle });
+const SocialSection = styled.section({ display: 'flex', flexDirection: 'column', gap: 8 });
+const Divider = styled.p({
+  margin: '0 0 4px',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 12,
+  ...textStyle.mInfoText,
+  color: c.gray500,
+  '&::before, &::after': { content: '""', flex: 1, height: 1, background: c.gray200 },
+});
+// 제공자 브랜드 색은 일반 로그인(AuthPages) 버튼과 같다.
+const SocialButton = styled('button', { shouldForwardProp: (prop) => prop !== 'provider' })<{
+  provider: SocialProvider;
+}>(({ provider }) => ({
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  gap: 12,
+  height: 44,
+  borderRadius: 8,
+  ...textStyle.mListText,
+  background: provider === 'Kakao' ? '#fee500' : provider === 'Naver' ? '#06be34' : c.white,
+  color: provider === 'Naver' ? c.white : c.gray900,
+  border: provider === 'Google' ? `0.5px solid ${c.gray200}` : 0,
+}));
 const SignupPrompt = styled.p({
   margin: 0,
   textAlign: 'center',

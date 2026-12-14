@@ -281,6 +281,7 @@ export * from './register201';
 export * from './registerBody';
 export * from './registerBodyAgreementsItem';
 export * from './registerBusinessRequest';
+export * from './registerBusinessRequestAgreementsItem';
 export * from './registerBusinessRequestType';
 export * from './rejectAdminChallengeBody';
 export * from './rejectAdminTeamBody';

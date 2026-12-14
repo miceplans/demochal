@@ -6,6 +6,12 @@ import { Icon, Stack } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { needsOnboarding, useAuth } from '@/features/auth/AuthProvider';
+import {
+  SOCIAL_ICONS,
+  SOCIAL_PROVIDERS,
+  socialLoginUrl,
+  type SocialProvider,
+} from '@/features/auth/social-login';
 const Login = styled.div({
   minHeight: 610,
   display: 'flex',
@@ -34,23 +40,13 @@ const Social = styled(Link)<{ provider: string }>(({ provider }) => ({
     borderRadius: 8,
   },
 }));
-const SOCIAL_LOGIN_PATHS: Record<string, string> = {
-  Kakao: '/auth/social/kakao',
-  Google: '/auth/google',
-  Naver: '/auth/social/naver',
-};
 export function LoginPage({ next = null }: { next?: string | null }) {
   // 온보딩 완료 여부는 서버 onboardingSurvey만 기준으로 본다(로컬 플래그 없음).
   const { user } = useAuth();
   const afterLoginHref = user && !needsOnboarding(user) ? '/' : '/onboarding/activity';
-  const startSocialLogin = (provider: string) => {
-    const apiOrigin = process.env.NEXT_PUBLIC_API_URL ?? '/api';
-    const path = SOCIAL_LOGIN_PATHS[provider];
-    if (!path) return;
-    const query = next ? `?next=${encodeURIComponent(next)}` : '';
+  const startSocialLogin = (provider: SocialProvider) => {
     // 소셜 로그인은 Next 라우트가 아니라 API(프록시 /api 포함)의 OAuth 시작 엔드포인트라 전체 페이지 이동이 맞다.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`${apiOrigin.replace(/\/$/, '')}${path}${query}`);
+    window.location.assign(socialLoginUrl(provider, { next }));
   };
 
   return (
@@ -61,7 +57,7 @@ export function LoginPage({ next = null }: { next?: string | null }) {
           <p style={{ fontSize: mobileFontSize(11) }}>세상의 모든 챌린지</p>
         </Stack>
         <Stack gap={8}>
-          {['Kakao', 'Google', 'Naver'].map((provider, i) => (
+          {SOCIAL_PROVIDERS.map((provider) => (
             <Social
               key={provider}
               href={afterLoginHref}
@@ -71,11 +67,7 @@ export function LoginPage({ next = null }: { next?: string | null }) {
                 startSocialLogin(provider);
               }}
             >
-              <Icon
-                name={i === 0 ? 'imgImage2' : i === 1 ? 'imgImage1' : 'imgImage3'}
-                width={i === 0 ? 13 : i === 1 ? 12 : 18}
-                height={i === 0 ? 13 : i === 1 ? 13 : 18}
-              />
+              <Icon {...SOCIAL_ICONS[provider]} />
               <span>{provider}계정으로 계속하기</span>
             </Social>
           ))}
