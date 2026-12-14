@@ -36,7 +36,7 @@ const Nav = styled.nav({
   },
 });
 const Item = styled(Link)({
-  ...textStyle.caption,
+  ...textStyle.caption2,
   flex: '0 0 84px',
   display: 'flex',
   flexDirection: 'column',
@@ -52,13 +52,18 @@ const Item = styled(Link)({
     justifyContent: 'center',
     borderRadius: 14,
     background: c.surface,
-    transition: 'transform 0.2s ease',
+    transition: 'transform 0.2s ease, background-color 0.2s ease',
   },
-  '&:hover .tile': { transform: 'scale(1.1)' },
+  '&:hover .tile, &:focus-visible .tile': { transform: 'scale(1.1)', background: c.paleBlue },
   '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: 4, borderRadius: 8 },
   '@media (prefers-reduced-motion: reduce)': {
     '.tile': { transition: 'none' },
-    '&:hover .tile': { transform: 'none' },
+    '&:hover .tile, &:focus-visible .tile': { transform: 'none' },
   },
-  [mobile]: { ...textStyle.mInfoText, flex: '0 0 76px', '.tile': { width: 48, height: 48 } },
+  [mobile]: {
+    ...textStyle.mInfoText,
+    fontWeight: 600,
+    flex: '0 0 76px',
+    '.tile': { width: 48, height: 48 },
+  },
 });

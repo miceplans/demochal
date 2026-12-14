@@ -12,7 +12,7 @@ export const HOME_CHALLENGE_LISTS = {
   recommendationFallback: { sort: 'popular', includeClosed: false, limit: DESKTOP_GRID_COUNT },
   // 마감 임박순 — 마감일 없는 챌린지를 걸러낼 여유분까지 2배로 받는다.
   deadline: { sort: 'deadline', includeClosed: false, limit: DESKTOP_GRID_COUNT * 2 },
-  popular: { sort: 'popular', includeClosed: false, limit: 6 },
+  popular: { sort: 'popular', includeClosed: false, limit: 12 },
   bootcamp: { q: BOOTCAMP_QUERY, includeClosed: false, limit: 5 },
   latest: { sort: 'latest', includeClosed: false, limit: 5 },
 } as const;

@@ -17,7 +17,7 @@ import {
   fillWithFallback,
 } from '@/components/ads/fallback-ads';
 import { toTeamCard } from '@/components/teams/team-model';
-import { mobile, colors as c } from '@/styles/design';
+import { mobile, colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { generated } from '@semochal/api-client';
 import { ScrollRail } from '@/components/ui/ScrollRail';
@@ -28,6 +28,8 @@ import { BOOTCAMP_QUERY, DESKTOP_GRID_COUNT, HOME_CHALLENGE_LISTS } from './home
 const DEADLINE_SOON_DAYS = 7;
 // 모바일 추천·마감임박 카드 수(데스크톱 DESKTOP_GRID_COUNT 중 앞 4장).
 const MOBILE_GRID_COUNT = 4;
+// 가장 인기많은 공모전: 데스크톱에서 한 번에 5개씩 노출한다.
+const POPULAR_PAGE_SIZE = 5;
 
 const noopSubscribe = () => () => {};
 const getAdPreviewPriceSnapshot = () => new URLSearchParams(window.location.search).get('adPrice');
@@ -124,12 +126,19 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
     .filter((challenge) => Boolean(challenge.endDate))
     .slice(0, DESKTOP_GRID_COUNT)
     .map((challenge) => challengeToContest(challenge, now));
-  // 가장 인기많은 공모전: 조회수순, 모든 카드를 같은 크기로 가로 레일에 나열.
+  // 가장 인기많은 공모전: 인기순 12개를 받아 데스크톱에서는 5개씩 페이지로 나눠 보여준다.
   const { data: popularList, isPending: popularPending } = generated.useListChallenges(
     HOME_CHALLENGE_LISTS.popular,
   );
   const popularContests = (popularList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
+  );
+  const [popularPage, setPopularPage] = useState(0);
+  const popularPageCount = Math.ceil(popularContests.length / POPULAR_PAGE_SIZE);
+  const safePopularPage = Math.min(popularPage, Math.max(0, popularPageCount - 1));
+  const pagedPopularContests = popularContests.slice(
+    safePopularPage * POPULAR_PAGE_SIZE,
+    (safePopularPage + 1) * POPULAR_PAGE_SIZE,
   );
   // 부트캠프 전용 분야가 없어 제목/분야 검색(q)으로 모은다. 결과가 없으면 섹션을 숨긴다.
   const { data: bootcampList, isPending: bootcampPending } = generated.useListChallenges(
@@ -218,76 +227,6 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                 </SkeletonStatus>
               </section>
             ) : null}
-            {teams.length > 0 ? (
-              <section>
-                <MobileOnly style={{ marginBottom: 16 }}>
-                  <SectionHeader
-                    title="팀원모집중"
-                    action={
-                      <More href="/teams">
-                        더보기
-                        <MoreIcon />
-                      </More>
-                    }
-                  />
-                </MobileOnly>
-                <DesktopOnly>
-                  <ScrollRail as={TeamRail}>
-                    {teams.map((team) => (
-                      <TeamCard key={team.id} team={team} variant="thumbnail" />
-                    ))}
-                  </ScrollRail>
-                </DesktopOnly>
-                <MobileOnly>
-                  <ScrollRail as={TeamRail}>
-                    {teams.slice(0, 3).map((team) => (
-                      <TeamCard key={team.id} team={team} />
-                    ))}
-                  </ScrollRail>
-                </MobileOnly>
-              </section>
-            ) : teamsPending ? (
-              <section>
-                <MobileOnly style={{ marginBottom: 16 }}>
-                  <SectionHeader
-                    title="팀원모집중"
-                    action={
-                      <More href="/teams">
-                        더보기
-                        <MoreIcon />
-                      </More>
-                    }
-                  />
-                </MobileOnly>
-                <SkeletonStatus role="status" aria-label="모집 중인 팀을 불러오는 중입니다">
-                  <DesktopOnly>
-                    <TeamRail aria-hidden="true">
-                      {Array.from({ length: 5 }, (_, index) => (
-                        <TeamThumbSkeleton key={index} />
-                      ))}
-                    </TeamRail>
-                  </DesktopOnly>
-                  <MobileOnly>
-                    <TeamRail aria-hidden="true">
-                      {Array.from({ length: 3 }, (_, index) => (
-                        <TeamDefaultSkeleton key={index} />
-                      ))}
-                    </TeamRail>
-                  </MobileOnly>
-                </SkeletonStatus>
-              </section>
-            ) : null}
-          </Sections>
-          {HOME_GALLERY_AD_VISIBLE && (
-            <AdCarousel
-              key={liveGalleryAds ? 'gallery-live' : 'gallery-default'}
-              ariaLabel="홈 중간 광고"
-              items={fillWithFallback(liveGalleryAds, fallbackAds.gallery)}
-              variant="gallery"
-              interval={4000}
-            />
-          )}
-          <Sections last>
             {deadlineContests.length > 0 ? (
               <section>
                 {/* 데스크톱/모바일 문구만 다르므로 h2는 하나로 두고 문구만 화면별로 바꾼다(제목 중복 방지). */}
@@ -342,28 +281,145 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                 </SkeletonStatus>
               </section>
             ) : null}
-            {popularContests.length > 0 ? (
+            {teams.length > 0 ? (
               <section>
-                <SectionHeader title="가장 인기많은 공모전" />
+                <div style={{ marginBottom: 16 }}>
+                  <SectionHeader
+                    title="팀원모집중"
+                    action={
+                      <More href="/teams">
+                        더보기
+                        <MoreIcon />
+                      </More>
+                    }
+                  />
+                </div>
+                <DesktopOnly>
+                  <ScrollRail as={TeamRail}>
+                    {teams.map((team) => (
+                      <TeamCard key={team.id} team={team} variant="thumbnail" />
+                    ))}
+                  </ScrollRail>
+                </DesktopOnly>
+                <MobileOnly>
+                  <ScrollRail as={TeamRail}>
+                    {teams.slice(0, 3).map((team) => (
+                      <TeamCard key={team.id} team={team} />
+                    ))}
+                  </ScrollRail>
+                </MobileOnly>
+              </section>
+            ) : teamsPending ? (
+              <section>
+                <div style={{ marginBottom: 16 }}>
+                  <SectionHeader
+                    title="팀원모집중"
+                    action={
+                      <More href="/teams">
+                        더보기
+                        <MoreIcon />
+                      </More>
+                    }
+                  />
+                </div>
+                <SkeletonStatus role="status" aria-label="모집 중인 팀을 불러오는 중입니다">
+                  <DesktopOnly>
+                    <TeamRail aria-hidden="true">
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <TeamThumbSkeleton key={index} />
+                      ))}
+                    </TeamRail>
+                  </DesktopOnly>
+                  <MobileOnly>
+                    <TeamRail aria-hidden="true">
+                      {Array.from({ length: 3 }, (_, index) => (
+                        <TeamDefaultSkeleton key={index} />
+                      ))}
+                    </TeamRail>
+                  </MobileOnly>
+                </SkeletonStatus>
+              </section>
+            ) : null}
+          </Sections>
+          {HOME_GALLERY_AD_VISIBLE && (
+            <AdCarousel
+              key={liveGalleryAds ? 'gallery-live' : 'gallery-default'}
+              ariaLabel="홈 중간 광고"
+              items={fillWithFallback(liveGalleryAds, fallbackAds.gallery)}
+              variant="gallery"
+              interval={4000}
+            />
+          )}
+          <Sections last>
+            {popularContests.length > 0 ? (
+              <section aria-labelledby="home-popular-title">
+                <SectionHeader
+                  title={<span id="home-popular-title">가장 인기많은 공모전</span>}
+                  action={
+                    popularPageCount > 1 ? (
+                      <DesktopOnly>
+                        <PopularPager>
+                          <button
+                            type="button"
+                            aria-label="이전 인기 공모전"
+                            disabled={safePopularPage === 0}
+                            onClick={() => setPopularPage((page) => Math.max(0, page - 1))}
+                          >
+                            ‹
+                          </button>
+                          <span aria-live="polite">
+                            {safePopularPage + 1} / {popularPageCount}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="다음 인기 공모전"
+                            disabled={safePopularPage >= popularPageCount - 1}
+                            onClick={() =>
+                              setPopularPage((page) => Math.min(popularPageCount - 1, page + 1))
+                            }
+                          >
+                            ›
+                          </button>
+                        </PopularPager>
+                      </DesktopOnly>
+                    ) : undefined
+                  }
+                />
                 <div style={{ height: 16 }} />
-                <RailSlot>
+                <DesktopOnly>
+                  <PopularGrid>
+                    {pagedPopularContests.map((contest) => (
+                      <ResponsiveContestCard key={contest.id} contest={contest} />
+                    ))}
+                  </PopularGrid>
+                </DesktopOnly>
+                <MobileOnly>
                   <ScrollRail as={PopularRail}>
                     {popularContests.map((contest) => (
                       <ResponsiveContestCard key={contest.id} contest={contest} />
                     ))}
                   </ScrollRail>
-                </RailSlot>
+                </MobileOnly>
               </section>
             ) : popularPending ? (
               <section>
                 <SectionHeader title="가장 인기많은 공모전" />
                 <div style={{ height: 16 }} />
                 <SkeletonStatus role="status" aria-label="인기 공모전을 불러오는 중입니다">
-                  <PopularRail aria-hidden="true">
-                    {Array.from({ length: 5 }, (_, index) => (
-                      <ContestPosterSkeleton key={index} />
-                    ))}
-                  </PopularRail>
+                  <DesktopOnly>
+                    <PopularGrid aria-hidden="true">
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <ContestPosterSkeleton key={index} />
+                      ))}
+                    </PopularGrid>
+                  </DesktopOnly>
+                  <MobileOnly>
+                    <PopularRail aria-hidden="true">
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <ContestPosterSkeleton key={index} />
+                      ))}
+                    </PopularRail>
+                  </MobileOnly>
                 </SkeletonStatus>
               </section>
             ) : null}
@@ -475,7 +531,35 @@ const TeamRail = styled.div({
   '& > article': { flex: '0 0 241px' },
   [mobile]: { flexDirection: 'column', gap: 12, '& > article': { flex: 'none' } },
 });
-// 가장 인기많은 공모전: 대표 카드 없이 마감임박과 같은 298px 카드를 같은 크기로 가로 레일에 나열한다.
+// 가장 인기많은 공모전: 데스크톱은 1200px 컨테이너에 5열(간격 16px)로 5개씩 보여준다.
+const PopularGrid = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+  gap: 16,
+});
+const PopularPager = styled.div({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 8,
+  ...textStyle.metaText,
+  color: c.gray700,
+  button: {
+    display: 'grid',
+    placeItems: 'center',
+    width: 28,
+    height: 28,
+    padding: 0,
+    borderRadius: '50%',
+    border: `0.5px solid ${c.gray200}`,
+    background: c.white,
+    color: c.gray900,
+    fontSize: mobileFontSize(16),
+    lineHeight: 1,
+    cursor: 'pointer',
+  },
+  'button:disabled': { color: c.gray300, cursor: 'default' },
+});
+// 모바일 가장 인기많은 공모전 가로 레일.
 const PopularRail = styled.div({
   display: 'flex',
   gap: 16,
