@@ -978,7 +978,7 @@ export class ChallengesService {
     ]);
     const views = new Map(viewRows.map((row) => [row.challengeId, Number(row.total)]));
     const bookmarkCounts = new Map(bookmarkRows.map((row) => [row.challengeId, Number(row.total)]));
-    const history = await this.getRecommendationHistory(userId);
+    const history = await this.getRecommendationHistory(userId, candidateIds);
 
     const ranked = candidates
       // 이미 지원한 공모전은 다시 추천하지 않는다.
@@ -1015,7 +1015,7 @@ export class ChallengesService {
   }
 
   /** 사용자의 최근 조회·북마크·지원 공모전에서 분야·주제 선호 가중치를 만든다. */
-  private async getRecommendationHistory(userId: string) {
+  private async getRecommendationHistory(userId: string, candidateIds: string[]) {
     const [viewRows, bookmarkRows, applicationRows] = await Promise.all([
       this.db
         .select({ challengeId: challengeViews.challengeId })
@@ -1029,12 +1029,17 @@ export class ChallengesService {
         .where(eq(bookmarks.userId, userId))
         .orderBy(desc(bookmarks.createdAt))
         .limit(100),
+      // 지원 제외는 최근 100건 창에 걸리지 않도록 후보 전체를 대상으로 확인한다.
       this.db
         .select({ challengeId: applications.challengeId })
         .from(applications)
-        .where(and(eq(applications.userId, userId), effectiveApplicationCondition))
-        .orderBy(desc(applications.createdAt))
-        .limit(100),
+        .where(
+          and(
+            eq(applications.userId, userId),
+            inArray(applications.challengeId, candidateIds),
+            effectiveApplicationCondition,
+          ),
+        ),
     ]);
     const viewedIds = new Set(viewRows.map((row) => row.challengeId));
     const bookmarkedIds = new Set(bookmarkRows.map((row) => row.challengeId));
