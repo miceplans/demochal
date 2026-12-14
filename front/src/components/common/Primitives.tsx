@@ -53,6 +53,16 @@ export function EyeIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+/** 프로필 사진이 없을 때 쓰는 기본 사람 실루엣 아이콘. */
+export function DefaultAvatarIcon({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="15" r="6.5" fill={c.gray500} />
+      <path d="M6.5 37c1.6-7.2 7-10.5 13.5-10.5s11.9 3.3 13.5 10.5" fill={c.gray500} />
+    </svg>
+  );
+}
+
 const compactCount = new Intl.NumberFormat('ko-KR', {
   notation: 'compact',
   maximumFractionDigits: 1,

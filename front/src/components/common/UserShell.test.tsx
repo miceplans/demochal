@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@emotion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { theme } from '@/styles/theme';
@@ -7,12 +8,17 @@ import { Content, FormContent, MyShell, UserShell } from './UserShell';
 const mocks = vi.hoisted(() => ({
   auth: undefined as
     { status: number; data: { name?: string | null; profileImageUrl?: string | null } } | undefined,
+  logoutSession: vi.fn(),
+  replace: vi.fn(),
 }));
 
 vi.mock('@/features/auth/AuthProvider', () => import('@/test/auth-mock'));
+vi.mock('@/features/auth/session', () => ({
+  useLogout: () => mocks.logoutSession,
+}));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
 }));
 vi.mock('@semochal/api-client', () => ({
   generated: { useGetMyAuthInfo: () => ({ data: mocks.auth }) },
@@ -97,6 +103,22 @@ describe('데스크톱 헤더 주 나브바', () => {
       'calc(16px + var(--mobile-font-bump, 0px))',
     );
   });
+
+  it('nav 호버는 파란 배경·흰 글자이고 검색창 포커스는 파란 강조를 가진다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell footer={false} navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    const css = emotionCss();
+    expect(css).toContain('background:#006fff');
+    expect(css).toContain('color:#fff');
+    expect(css).toContain(':focus-within');
+    expect(css).toContain('border-color:#006fff');
+  });
 });
 
 describe('모바일 헤더', () => {
@@ -179,6 +201,22 @@ describe('공개 푸터 정책 링크', () => {
     expect(screen.getByText('(주)마이스플랜즈 | 대표 유철한')).not.toBeNull();
     expect(screen.getByText('호스팅 제공자 Amazon Web Services')).not.toBeNull();
   });
+
+  it('푸터에 마이스플랜즈 광고 배너 링크를 노출한다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    const ad = screen.getByRole('link', { name: '마이스플랜즈 홈페이지 새 탭에서 열기' });
+    expect(ad.getAttribute('href')).toBe('https://www.miceplans.com/');
+    expect(ad.getAttribute('target')).toBe('_blank');
+    expect(ad.getAttribute('rel')).toContain('noopener');
+    expect(ad.textContent).toContain('마이스플랜즈');
+  });
 });
 
 describe('로그인 사용자 프로필 아바타', () => {
@@ -213,7 +251,7 @@ describe('로그인 사용자 프로필 아바타', () => {
     expect(screen.getAllByRole('link', { name: '내 프로필' })[0]?.getAttribute('href')).toBe('/my');
   });
 
-  it('사진이 없으면 기존 헤더 아이콘과 MY 플레이스홀더를 유지한다', () => {
+  it('사진이 없으면 기존 헤더 아이콘과 MY 기본 아바타 아이콘을 보여준다', () => {
     const { container } = render(
       <>
         <UserShell footer={false} navigation={false}>
@@ -227,6 +265,39 @@ describe('로그인 사용자 프로필 아바타', () => {
 
     expect(screen.getByAltText('프로필').getAttribute('src')).toBe('/assets/icons/profile.webp');
     expect(container.querySelector('aside a[href="/my"] img')).toBeNull();
+    expect(screen.getByTestId('my-profile-placeholder').querySelector('svg')).not.toBeNull();
+  });
+
+  it('로그인 시 로그아웃 버튼을 누륩면 로그아웃 세션 정리 후 홈으로 이동한다', async () => {
+    mocks.logoutSession.mockImplementation(async (afterLogout?: () => void) => {
+      afterLogout?.();
+    });
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell footer={false} navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    await waitFor(() => expect(mocks.logoutSession).toHaveBeenCalledTimes(1));
+    expect(mocks.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('비로그인 시에는 로그아웃 버튼을 보여주지 않는다', () => {
+    mocks.auth = undefined;
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell footer={false} navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByRole('button', { name: '로그아웃' })).toBeNull();
   });
 
   it('인증 정보를 아직 받지 못했으면 로그인 진입점과 MY 플레이스홀더를 유지한다', () => {
