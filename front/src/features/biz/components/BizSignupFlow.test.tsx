@@ -260,6 +260,7 @@ describe('BizSignupFlow', () => {
     ['학교', '학교'],
     ['비영리 단체', '비영리'],
     ['협회', '협회'],
+    ['공공기관', '공공기관'],
   ])('allows %s to register without a business number', async (label, type) => {
     mocks.registerBusiness.mockResolvedValue({ data: { id: 'business-1' } });
     const user = userEvent.setup();
@@ -267,6 +268,7 @@ describe('BizSignupFlow', () => {
     await advanceToBusinessInfo(user);
     await user.click(screen.getByRole('combobox', { name: '기관 유형' }));
     await user.click(screen.getByRole('option', { name: label }));
+    expect(screen.getByText('사업자 등록 번호 (선택)')).toBeTruthy();
     await user.type(document.querySelector('input[name="orgName"]')!, '학교');
     await user.type(document.querySelector('input[name="orgPhone"]')!, '02-1234-5678');
     await user.type(document.querySelector('input[name="orgEmail"]')!, 'school@example.com');

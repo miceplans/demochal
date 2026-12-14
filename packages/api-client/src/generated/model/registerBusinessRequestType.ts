@@ -28,4 +28,5 @@ export const RegisterBusinessRequestType = {
   학교: '학교',
   비영리: '비영리',
   협회: '협회',
+  공공기관: '공공기관',
 } as const;

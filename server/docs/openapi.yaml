@@ -5177,7 +5177,7 @@ components:
           type: string
           nullable: true
           description: 사업자등록번호 (10자리, 학교/비영리 등은 null, 관리자 화면에서 마스킹 표시)
-        type: { type: string, enum: [기업, 학교, 비영리, 협회], nullable: true }
+        type: { type: string, enum: [기업, 학교, 비영리, 협회, 공공기관], nullable: true }
         verificationStatus: { type: string, enum: [pending, verified, rejected] }
         createdAt: { type: string, format: date-time }
         # planned 확장 (기업 프로필 편집 목업 기준)
@@ -5206,7 +5206,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string, nullable: true, description: 기관명 }
-        type: { type: string, enum: [기업, 학교, 비영리, 협회], nullable: true }
+        type: { type: string, enum: [기업, 학교, 비영리, 협회, 공공기관], nullable: true }
         verificationStatus: { type: string, enum: [pending, verified, rejected] }
         displayStatus: { type: string, description: 인증 상태 화면 표시(승인/반려/가승인) }
         detailStatus: { type: string, description: 인증 상태 상세 표시(승인/실패/인증 대기) }
@@ -5241,7 +5241,7 @@ components:
       type: object
       required: [type]
       properties:
-        type: { type: string, enum: [기업, 학교, 비영리, 협회], description: 기관 유형 }
+        type: { type: string, enum: [기업, 학교, 비영리, 협회, 공공기관], description: 기관 유형 }
         name: { type: string, maxLength: 200 }
         registrationNumber: { type: string, pattern: '^\d{10}$' }
         phone: { type: string, maxLength: 30, description: 문의 번호 }
