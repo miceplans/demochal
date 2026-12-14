@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
 import { HomePage } from './HomePage';
 import { HOME_CHALLENGE_LISTS } from './home-queries';
+import { HOME_CATEGORY_THEMES } from '@/components/categories/challenge-themes';
 
 vi.mock('@/components/common/UserShell', () => ({
   UserShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -56,11 +57,11 @@ const challengeItem = (id: string) => ({
   endDate: new Date(Date.now() + 5 * 86_400_000).toISOString(),
 });
 
-// HomePage는 HOME_CHALLENGE_LISTS의 객체를 그대로 넘기므로 참조 비교로 섹션을 구분한다.
+// 쿼리 키처럼 파라미터 값으로 섹션을 구분한다(인기 이벤트 탭은 매 렌더 새 객체를 넘긴다).
 function mockChallenges(states: Partial<Record<ChallengeListKey, ChallengeListState>> = {}) {
   vi.mocked(generated.useListChallenges).mockImplementation(((params: unknown) => {
     const key = (Object.keys(HOME_CHALLENGE_LISTS) as ChallengeListKey[]).find(
-      (candidate) => HOME_CHALLENGE_LISTS[candidate] === params,
+      (candidate) => JSON.stringify(HOME_CHALLENGE_LISTS[candidate]) === JSON.stringify(params),
     );
     const state = key ? states[key] : undefined;
     if (!state || state.pending) {
@@ -120,6 +121,7 @@ describe('HomePage loading skeletons', () => {
       ['모집 중인 팀을 불러오는 중입니다', 8],
       ['마감임박 공모전을 불러오는 중입니다', 12],
       ['인기 공모전을 불러오는 중입니다', 10],
+      ['인기 이벤트를 불러오는 중입니다', 10],
       ['부트캠프 공모전을 불러오는 중입니다', 5],
       ['최신 공모전을 불러오는 중입니다', 5],
     ];
@@ -137,6 +139,7 @@ describe('HomePage loading skeletons', () => {
       recommendationFallback: { items: [challengeItem('c1'), challengeItem('c2')] },
       deadline: { items: [challengeItem('c3')] },
       popular: { items: [challengeItem('c4'), challengeItem('c5')] },
+      popularEventsFirstTheme: { items: [challengeItem('c8')] },
       bootcamp: { items: [challengeItem('c6')] },
       latest: { items: [challengeItem('c7')] },
     });
@@ -158,6 +161,7 @@ describe('HomePage loading skeletons', () => {
       recommendationFallback: { items: [] },
       deadline: { items: [] },
       popular: { items: [] },
+      popularEventsFirstTheme: { items: [] },
       bootcamp: { items: [] },
       latest: { items: [] },
     });
@@ -252,6 +256,7 @@ describe('HomePage 섹션 배치와 인기 페이지네이션', () => {
       recommendationFallback: { items: [challengeItem('r1')] },
       deadline: { items: [challengeItem('d1')] },
       popular: { items: [challengeItem('p1')] },
+      popularEventsFirstTheme: { items: [challengeItem('e1')] },
       bootcamp: { items: [challengeItem('b1')] },
       latest: { items: [] },
     });
@@ -266,6 +271,7 @@ describe('HomePage 섹션 배치와 인기 페이지네이션', () => {
       '마감임박 D-7마감임박! 지금 해야하는 챌린지',
       '팀원모집중',
       '가장 인기많은 공모전',
+      '지금 가장 인기있는 이벤트',
       '취준생에게 딱 맞는 부트 캠프!',
     ]);
     expect(HOME_CHALLENGE_LISTS.popular.limit).toBe(12);
@@ -333,5 +339,60 @@ describe('HomePage 섹션 배치와 인기 페이지네이션', () => {
     await user.click(prev);
     expect(within(desktopGrid as HTMLElement).getByText('공모전 p6')).toBeTruthy();
     expect(prev.hasAttribute('disabled')).toBe(false);
+  });
+});
+
+describe('HomePage 지금 가장 인기있는 이벤트', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.authUser = undefined;
+    mockCommon();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('홈 카테고리 12개 탭과 고른 카테고리의 인기 공모전 5개를 보여준다', async () => {
+    const user = userEvent.setup();
+    mockTeams({ items: [] });
+    mockChallenges({
+      popularEventsFirstTheme: {
+        items: Array.from({ length: 5 }, (_, index) => challengeItem(`e${index + 1}`)),
+      },
+    });
+
+    render(<HomePage />);
+
+    const section = screen
+      .getByRole('heading', { name: '지금 가장 인기있는 이벤트' })
+      .closest('section')!;
+    const tabs = within(section).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(
+      HOME_CATEGORY_THEMES.map((theme) => theme.label),
+    );
+    expect(tabs).toHaveLength(12);
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(
+      within(within(section).getByRole('tabpanel')).getAllByTestId('contest-card'),
+    ).toHaveLength(10); // 데스크톱 그리드 + 모바일 레일
+    expect(
+      within(section)
+        .getByRole('link', { name: /더보기/ })
+        .getAttribute('href'),
+    ).toBe(`/categories/${HOME_CATEGORY_THEMES[0]!.slug}`);
+
+    await user.click(tabs[3]!);
+    const second = HOME_CATEGORY_THEMES[3]!.slug;
+    expect(generated.useListChallenges).toHaveBeenLastCalledWith(
+      { theme: second, sort: 'popular', includeClosed: false, limit: 5 },
+      expect.anything(),
+    );
+    expect(within(section).getAllByRole('tab')[3]!.getAttribute('aria-selected')).toBe('true');
+    expect(
+      within(section)
+        .getByRole('link', { name: /더보기/ })
+        .getAttribute('href'),
+    ).toBe(`/categories/${second}`);
   });
 });
