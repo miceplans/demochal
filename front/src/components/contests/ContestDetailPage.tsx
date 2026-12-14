@@ -88,8 +88,8 @@ export function ContestDetailPage({
     recordedViewId.current = challengeId;
     recordViewMutate({ id: challengeId });
   }, [challengeId, recordViewMutate]);
-  // 상세 포스터는 사용자가 크롭한 썸네일을 우선 쓴다 — 원본은 썸네일이 없는 레거시 공고의 폰백이다.
-  const posterUrl = challenge?.thumbnailUrl ?? challenge?.posterUrl ?? null;
+  // 상세 포스터는 잘리지 않은 원본 전체를 보여 준다 — 원본이 없으면 크롭 썸네일로 대신한다.
+  const posterUrl = challenge?.posterUrl ?? challenge?.thumbnailUrl ?? null;
   // 서버 포스터(없으면 플레이스홀더).
   const sidebarPoster = posterUrl;
   // 정보 탭 하단 팀 섹션과 팀모집 탭이 같은 쿼리를 공유한다.
@@ -302,12 +302,8 @@ export function ContestDetailPage({
   return (
     <UserShell title="챌린지 상세" back="/explore" backToPrevious>
       <DetailContent>
-        {/* Figma 195:1150 ContestHeader — 흐린 포스터 배경 위에 썸네일·제목·핵심 정보·버튼. */}
+        {/* ContestHeader — 흰 배경 위에 포스터 전체(원본 비율)·제목·핵심 정보·버튼. */}
         <Intro ref={introRef}>
-          <div className="backdrop" aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
-            {posterUrl && <img src={posterUrl} alt="" />}
-          </div>
           <div className="intro-inner">
             <div className="cover" aria-hidden="true">
               {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
@@ -577,58 +573,31 @@ const DetailContent = styled(Content)({
   paddingTop: 20,
   [mobile]: { paddingTop: 24 },
 });
-// Figma 1736:8850 — 높이 363 영역. 배경은 화면 전체 폭의 흐린 포스터(blur 8.55, 흰 막 62%)이고
-// 헤더(썸네일 315.73×221.01 + 정보)는 위에서 45.5px 아래에 놓인다.
+// 흰 배경 헤더 — 포스터를 자르지 않고 원본 비율 전체로 보여 주고, 오른쪽에 제목·정보·버튼을 둔다.
 const Intro = styled.div({
-  position: 'relative',
-  height: 363,
   marginBottom: 28,
-  '.backdrop': {
-    position: 'absolute',
-    top: -8.5,
-    left: 'calc(50% - 50vw)',
-    width: '100vw',
-    height: 356,
-    background: c.white,
-    filter: 'blur(8.55px)',
-    overflow: 'hidden',
-    pointerEvents: 'none',
-    img: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
-    '&::after': { content: '""', position: 'absolute', inset: 0, background: c.overlayWhiteHero },
-  },
   '.intro-inner': {
-    position: 'absolute',
-    top: 45.5,
-    left: 0,
-    right: 0,
-    height: 221.013,
     display: 'flex',
-    alignItems: 'flex-end',
+    alignItems: 'stretch',
     gap: 24,
   },
   '.cover': {
     width: 315.732,
-    height: '100%',
+    minHeight: 221.013,
     borderRadius: 18.944,
     background: c.gray100,
     display: 'grid',
     placeItems: 'center',
     flexShrink: 0,
+    alignSelf: 'flex-start',
     overflow: 'hidden',
-    // Figma 썸네일은 포스터 위쪽을 기준으로 슬롯을 가득 채운다(회색 여백 없음).
-    img: {
-      width: '100%',
-      height: '100%',
-      objectFit: 'cover',
-      objectPosition: 'top',
-      display: 'block',
-    },
+    img: { width: '100%', height: 'auto', display: 'block' },
     span: { fontSize: mobileFontSize(56), fontWeight: 700, color: c.white },
   },
   '.intro-body': {
     flex: 1,
     minWidth: 0,
-    height: '100%',
+    minHeight: 221.013,
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'space-between',
@@ -664,25 +633,19 @@ const Intro = styled.div({
   },
   '.actions': { display: 'flex', alignItems: 'stretch', gap: 8 },
   [mobile]: {
-    height: 'auto',
     marginBottom: 24,
-    '.backdrop': { display: 'none' },
     '.intro-inner': {
-      position: 'static',
-      height: 'auto',
       flexDirection: 'column',
-      alignItems: 'stretch',
       gap: 24,
     },
     '.cover': {
       width: 'calc(100% + 32px)',
-      height: 'auto',
-      aspectRatio: '315.732 / 221.013',
+      minHeight: 0,
       margin: '-24px -16px 0',
       borderRadius: 0,
-      span: { fontSize: mobileFontSize(44) },
+      span: { fontSize: mobileFontSize(44), padding: '48px 0' },
     },
-    '.intro-body': { height: 'auto', gap: 12 },
+    '.intro-body': { minHeight: 0, gap: 12 },
     '.facts': { display: 'none' },
   },
 });

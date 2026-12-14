@@ -182,32 +182,34 @@ describe('ContestDetailPage 상세 포스터 소스', () => {
 
   afterEach(() => cleanup());
 
-  it('thumbnailUrl이 있으면 상단 커버가 크롭 썸네일을 표시한다', () => {
+  it('thumbnailUrl이 있어도 상단 커버는 잘리지 않은 원본 posterUrl을 표시한다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({
       data: { status: 200, data: { ...CHALLENGE, thumbnailUrl: '/thumb.webp' } },
+    } as never);
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(container.querySelector('.cover img')?.getAttribute('src')).toBe('/poster.png');
+  });
+
+  it('posterUrl이 없으면 상단 커버가 thumbnailUrl로 폰백한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: { status: 200, data: { ...CHALLENGE, posterUrl: null, thumbnailUrl: '/thumb.webp' } },
     } as never);
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(container.querySelector('.cover img')?.getAttribute('src')).toBe('/thumb.webp');
   });
 
-  it('thumbnailUrl이 없으면 상단 커버가 원본 posterUrl로 폰백한다', () => {
-    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    expect(container.querySelector('.cover img')?.getAttribute('src')).toBe('/poster.png');
-  });
-
-  it('사이드바 포스터도 thumbnailUrl을 우선 표시한다', () => {
+  it('사이드바 포스터도 원본 posterUrl을 우선 표시한다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({
       data: { status: 200, data: { ...CHALLENGE, thumbnailUrl: '/thumb.webp' } },
     } as never);
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     scrollIntro(false);
-    expect(posterAlt()?.getAttribute('src')).toBe('/thumb.webp');
+    expect(posterAlt()?.getAttribute('src')).toBe('/poster.png');
   });
 
-  it('사이드바 포스터는 thumbnailUrl이 없으면 posterUrl로 폰백한다', () => {
-    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    scrollIntro(false);
-    expect(posterAlt()?.getAttribute('src')).toBe('/poster.png');
+  it('흐린 포스터 배경 없이 흰 배경으로 렌더한다', () => {
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(container.querySelector('.backdrop')).toBeNull();
   });
 });
 
