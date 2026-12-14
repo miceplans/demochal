@@ -29,8 +29,11 @@ export const CHALLENGE_THEMES: ChallengeTheme[] = [
   { slug: 'lecture', label: '강연', categories: ['강연/강의', '강연'] },
 ];
 
-// 홈 상단 아이콘 줄은 기존 12개 배치를 유지한다(대외활동·강연은 탐색 탭에서 제공).
-export const HOME_CATEGORY_THEMES = CHALLENGE_THEMES.slice(0, 12);
+// 홈 상단 아이콘 줄에서 빼는 테마(대외활동·강연은 탐색 탭에서 제공). 배열 순서를 바꿔도 홈 노출이 바뀌지 않게 slug로 고정한다.
+const HOME_EXCLUDED_THEMES = new Set<ChallengeThemeSlug>(['extracurricular', 'lecture']);
+export const HOME_CATEGORY_THEMES = CHALLENGE_THEMES.filter(
+  (theme) => !HOME_EXCLUDED_THEMES.has(theme.slug),
+);
 
 export const findTheme = (slug: string) => CHALLENGE_THEMES.find((theme) => theme.slug === slug);
 export const themeHref = (slug: ChallengeThemeSlug) => `/categories/${slug}`;
