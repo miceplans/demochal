@@ -266,6 +266,8 @@ export const challenges = pgTable(
     supervisor: varchar('supervisor', { length: 200 }),
     sponsor: varchar('sponsor', { length: 200 }),
     supporter: varchar('supporter', { length: 200 }),
+    // 주최 기관/공모전 홈페이지 링크(http/https, 선택).
+    homepageUrl: varchar('homepage_url', { length: 2048 }),
     // 대상에 '기타'를 고른 경우 직접 입력한 내용.
     targetOther: varchar('target_other', { length: 100 }),
     // 첨부파일. 개인 파일과 같이 private 버킷에만 두고 다운로드는 presigned GET으로만 연다.

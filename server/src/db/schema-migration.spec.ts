@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(61);
+    expect(journal.entries).toHaveLength(62);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -829,6 +829,17 @@ describe('0060_challenge_views_user_id migration', () => {
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS "user_id" uuid');
     expect(sql).toContain('ON DELETE SET NULL');
     expect(sql).toContain('CREATE INDEX IF NOT EXISTS "challenge_views_user_created_idx"');
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
+  });
+});
+
+describe('0061_challenge_homepage_url migration', () => {
+  it('adds a nullable homepage_url to challenges without destructive DDL', () => {
+    const tag = journal.entries[61]?.tag;
+    expect(tag).toBe('0061_challenge_homepage_url');
+
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "homepage_url" varchar(2048);');
     expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });

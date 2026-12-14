@@ -3,6 +3,9 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 const { sharpMock } = vi.hoisted(() => ({ sharpMock: vi.fn() }));
 vi.mock('sharp', () => ({ default: sharpMock }));
+vi.mock('@aws-sdk/s3-request-presigner', () => ({
+  getSignedUrl: vi.fn().mockResolvedValue('https://signed.example/upload'),
+}));
 
 // env는 모듈 임포트 시점에 파싱되므로, FilesService를 불러오기 전에 CDN 기본 URL을 고정한다.
 vi.hoisted(() => {
@@ -183,6 +186,42 @@ describe('FilesService.requestUpload', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('allows posters up to 20MB while keeping non-poster uploads at 10MB', async () => {
+    const { service } = createService([]);
+    const insertChain = {
+      values: vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ id: 'file-1', key: 'pending/file-1.png' }]),
+      }),
+    };
+    (service as any).db = { insert: vi.fn().mockReturnValue(insertChain) };
+    Object.defineProperty(service, 's3', { value: { send: vi.fn().mockResolvedValue('') } });
+
+    await expect(
+      service.requestUpload(
+        {
+          bucket: 'public',
+          contentType: 'image/png',
+          fileName: 'poster.png',
+          sizeBytes: 15 * 1024 * 1024,
+          purpose: 'poster',
+        },
+        'user-1',
+      ),
+    ).resolves.toMatchObject({ fileId: 'file-1' });
+
+    await expect(
+      service.requestUpload(
+        {
+          bucket: 'public',
+          contentType: 'image/webp',
+          fileName: 'a.webp',
+          sizeBytes: 15 * 1024 * 1024,
+        },
+        'user-1',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it.each(['image/png', 'image/jpeg'] as const)(
     'rejects %s for the public bucket',
     async (contentType) => {
@@ -326,6 +365,37 @@ describe('FilesService.finalizeUpload', () => {
     expect(order).toContain('CopyObjectCommand');
     expect(db.update().set).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'uploads/file-1.png', contentType: 'image/png' }),
+    );
+  });
+
+  it('accepts a 15MB original poster at finalize but rejects 15MB non-poster and >20MB poster', async () => {
+    const fifteenMb = 15 * 1024 * 1024;
+    const posterOk = setup([[{ ...pending, preserveOriginal: true }]], (cmd) => {
+      if (cmd.constructor.name === 'HeadObjectCommand') {
+        return { ContentType: 'image/png', ContentLength: fifteenMb };
+      }
+      return { Body: { transformToByteArray: async () => png } };
+    });
+    await expect(posterOk.service.finalizeUpload('file-1', 'user-1')).resolves.toBeTruthy();
+
+    const regularTooBig = setup([[{ ...pending, preserveOriginal: false }]], (cmd) => {
+      if (cmd.constructor.name === 'HeadObjectCommand') {
+        return { ContentType: 'image/png', ContentLength: fifteenMb };
+      }
+      return { Body: { transformToByteArray: async () => png } };
+    });
+    await expect(regularTooBig.service.finalizeUpload('file-1', 'user-1')).rejects.toThrow(
+      NotFoundException,
+    );
+
+    const posterTooBig = setup([[{ ...pending, preserveOriginal: true }]], (cmd) => {
+      if (cmd.constructor.name === 'HeadObjectCommand') {
+        return { ContentType: 'image/png', ContentLength: 21 * 1024 * 1024 };
+      }
+      return { Body: { transformToByteArray: async () => png } };
+    });
+    await expect(posterTooBig.service.finalizeUpload('file-1', 'user-1')).rejects.toThrow(
+      NotFoundException,
     );
   });
 });
