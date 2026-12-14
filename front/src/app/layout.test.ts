@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import sitemap from './sitemap';
 import robots from './robots';
 import { buildVerification, metadata } from './layout';
@@ -24,21 +24,25 @@ describe('root layout metadata', () => {
       google: 'google-token',
       other: { 'naver-site-verification': 'new-naver-token-123' },
     });
+    expect(buildVerification({ NAVER_SITE_VERIFICATION: '   ' }).other).toEqual({
+      'naver-site-verification': '79e6b66b6e1e3f5cf5282ed01b9f4d153bb78e5c',
+    });
   });
 
   it('serves sitemap and robots entries for search engine crawlers', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ items: [], nextCursor: null, total: 0 }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      ),
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ items: [], nextCursor: null, total: 0 }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
     );
-    const entries = await sitemap();
-    expect(entries.some((entry) => entry.url.endsWith('/explore'))).toBe(true);
-    expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);
-    vi.unstubAllGlobals();
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const entries = await sitemap();
+      expect(entries.some((entry) => entry.url.endsWith('/explore'))).toBe(true);
+      expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
