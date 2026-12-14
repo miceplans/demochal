@@ -99,9 +99,14 @@ export class ChallengesController {
   // 상세 화면 진입 1회 = 조회 1회. GET 상세는 SSR 메타데이터·캐시 재조회로도 불리므로 기록하지 않는다.
   @Post(':id/views')
   @Public()
+  // 로그인 사용자는 user_id를 함께 기록해 AI 추천의 조회 이력으로 쓴다.
+  @UseGuards(OptionalJwtAuthGuard)
   @HttpCode(200)
-  recordView(@Param('id', ParseUUIDPipe) id: string) {
-    return this.challengesService.recordView(id);
+  recordView(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser | undefined,
+  ) {
+    return this.challengesService.recordView(id, user?.id);
   }
 
   @Get('mine/:id')

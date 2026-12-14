@@ -144,6 +144,12 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 // match (100), but not a double interest match (200).
 const SEMO_FORM_BOOST = 150;
 
+const splitChallengeCategories = (category: string | null): string[] =>
+  (category ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+
 @Injectable()
 export class ChallengesService {
   constructor(
@@ -526,10 +532,10 @@ export class ChallengesService {
    * 카드에 노출하는 누적 조회수(view_count, 인기순 점수에 합산)를 한 트랜잭션에서 함께 올린다.
    * GET 상세는 SSR 메타데이터·캐시 재조회로도 불려 조회수가 부풀므로 여기서만 센다.
    */
-  async recordView(id: string) {
+  async recordView(id: string, userId?: string) {
     const challenge = await this.getPublicOrThrow(id);
     return this.db.transaction(async (tx) => {
-      await tx.insert(challengeViews).values({ challengeId: id });
+      await tx.insert(challengeViews).values({ challengeId: id, userId: userId ?? null });
       const [updated] = await tx
         .update(challenges)
         .set({ viewCount: sql`${challenges.viewCount} + 1` })
@@ -972,8 +978,11 @@ export class ChallengesService {
     ]);
     const views = new Map(viewRows.map((row) => [row.challengeId, Number(row.total)]));
     const bookmarkCounts = new Map(bookmarkRows.map((row) => [row.challengeId, Number(row.total)]));
+    const history = await this.getRecommendationHistory(userId);
 
     const ranked = candidates
+      // 이미 지원한 공모전은 다시 추천하지 않는다.
+      .filter((challenge) => !history.appliedIds.has(challenge.id))
       .map((challenge) => {
         const interestScore =
           interests.filter((interest) => interestsMatch(interest, challenge.category)).length * 100;
@@ -981,7 +990,11 @@ export class ChallengesService {
           Math.min(views.get(challenge.id) ?? 0, 50) +
           3 * Math.min(bookmarkCounts.get(challenge.id) ?? 0, 20);
         const semoFormBoost = challenge.recruitMethod === 'seMOchall' ? SEMO_FORM_BOOST : 0;
-        return { challenge, score: interestScore + popularityScore + semoFormBoost };
+        const historyScore = this.scoreRecommendationHistory(challenge, history);
+        return {
+          challenge,
+          score: interestScore + popularityScore + semoFormBoost + historyScore,
+        };
       })
       .sort(
         (left, right) =>
@@ -999,6 +1012,87 @@ export class ChallengesService {
         bookmarkCount: bookmarkCounts.get(item.id) ?? 0,
       })),
     };
+  }
+
+  /** 사용자의 최근 조회·북마크·지원 공모전에서 분야·주제 선호 가중치를 만든다. */
+  private async getRecommendationHistory(userId: string) {
+    const [viewRows, bookmarkRows, applicationRows] = await Promise.all([
+      this.db
+        .select({ challengeId: challengeViews.challengeId })
+        .from(challengeViews)
+        .where(eq(challengeViews.userId, userId))
+        .orderBy(desc(challengeViews.createdAt))
+        .limit(50),
+      this.db
+        .select({ challengeId: bookmarks.challengeId })
+        .from(bookmarks)
+        .where(eq(bookmarks.userId, userId))
+        .orderBy(desc(bookmarks.createdAt))
+        .limit(100),
+      this.db
+        .select({ challengeId: applications.challengeId })
+        .from(applications)
+        .where(and(eq(applications.userId, userId), effectiveApplicationCondition))
+        .orderBy(desc(applications.createdAt))
+        .limit(100),
+    ]);
+    const viewedIds = new Set(viewRows.map((row) => row.challengeId));
+    const bookmarkedIds = new Set(bookmarkRows.map((row) => row.challengeId));
+    const appliedIds = new Set(applicationRows.map((row) => row.challengeId));
+    const historyIds = [...new Set([...viewedIds, ...bookmarkedIds, ...appliedIds])];
+    const categoryWeights = new Map<string, number>();
+    const topicWeights = new Map<string, number>();
+    if (historyIds.length === 0) return { appliedIds, categoryWeights, topicWeights };
+
+    const historyChallenges = await this.db
+      .select({ id: challenges.id, category: challenges.category, topics: challenges.topics })
+      .from(challenges)
+      .where(inArray(challenges.id, historyIds));
+    for (const item of historyChallenges) {
+      // 지원·북마크는 명시적 관심 신호라 조회보다 높게 반영한다.
+      const weight =
+        (appliedIds.has(item.id) ? 40 : 0) +
+        (bookmarkedIds.has(item.id) ? 25 : 0) +
+        (viewedIds.has(item.id) ? 10 : 0);
+      for (const category of splitChallengeCategories(item.category)) {
+        categoryWeights.set(category, (categoryWeights.get(category) ?? 0) + weight);
+      }
+      for (const topic of item.topics ?? []) {
+        const normalized = topic.trim();
+        if (normalized) topicWeights.set(normalized, (topicWeights.get(normalized) ?? 0) + weight);
+      }
+    }
+    return { appliedIds, categoryWeights, topicWeights };
+  }
+
+  private scoreRecommendationHistory(
+    candidate: { category: string | null; topics: string[] | null },
+    history: {
+      categoryWeights: Map<string, number>;
+      topicWeights: Map<string, number>;
+    },
+  ) {
+    if (history.categoryWeights.size === 0 && history.topicWeights.size === 0) return 0;
+    const categoryScore = splitChallengeCategories(candidate.category).reduce((sum, category) => {
+      const direct = history.categoryWeights.get(category);
+      if (direct !== undefined) return sum + direct;
+      let best = 0;
+      for (const [historyCategory, weight] of history.categoryWeights) {
+        if (
+          interestsMatch(historyCategory, category) ||
+          interestsMatch(category, historyCategory)
+        ) {
+          best = Math.max(best, weight);
+        }
+      }
+      return sum + best;
+    }, 0);
+    const topicScore = (candidate.topics ?? []).reduce(
+      (sum, topic) => sum + (history.topicWeights.get(topic.trim()) ?? 0),
+      0,
+    );
+    // 이력 점수가 명시적 관심분야(분야당 100점)를 무제한 압도하지 않도록 후보당 150점으로 제한한다.
+    return Math.min(150, categoryScore + topicScore);
   }
 
   private async statWithDelta(
