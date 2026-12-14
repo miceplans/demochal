@@ -169,7 +169,7 @@ export const businesses = pgTable(
     // 가입 시 국세청 조회 결과: registered | unavailable(조회 장애). null = 조회 대상 아님(기업 외 유형)이거나 기존 가입.
     ntsResult: varchar('nts_result', { length: 20 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
-    // 기관 유형: 기업 | 학교 | 비영리 | 협회
+    // 기관 유형: 기업 | 학교 | 비영리 | 협회 | 공공기관
     type: varchar('type', { length: 50 }),
     bannerImageFileId: uuid('banner_image_file_id'),
     logoImageFileId: uuid('logo_image_file_id'),
@@ -301,13 +301,19 @@ export const challengeAwards = pgTable(
     index('challenge_awards_created_at_idx').on(table.createdAt),
   ],
 );
-export const challengeViews = pgTable('challenge_views', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  challengeId: uuid('challenge_id')
-    .notNull()
-    .references(() => challenges.id),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+export const challengeViews = pgTable(
+  'challenge_views',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    challengeId: uuid('challenge_id')
+      .notNull()
+      .references(() => challenges.id),
+    // 로그인 사용자의 조회 이력(AI 추천용). 비로그인 조회와 탈퇴 사용자는 null.
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('challenge_views_user_created_idx').on(table.userId, table.createdAt)],
+);
 export const teams = pgTable(
   'teams',
   {

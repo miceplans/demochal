@@ -14,7 +14,6 @@ import {
   EyeIcon,
   formatCount,
   HeartIcon,
-  Icon,
   SectionHeader,
 } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
@@ -462,11 +461,7 @@ export function ContestDetailPage({
                     }
                     onClick={() => toggleBookmark(bookmarkId)}
                   >
-                    {saved ? (
-                      <HeartIcon filled size={14} />
-                    ) : (
-                      <Icon src="/assets/icons/heart-outline.svg" size={14} alt="" />
-                    )}
+                    <HeartIcon filled={saved} size={14} />
                     북마크
                   </HeaderButton>
                   {challenge.viewCount !== undefined && (

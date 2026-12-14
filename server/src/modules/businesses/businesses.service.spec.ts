@@ -275,7 +275,7 @@ describe('BusinessesService.register', () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it.each(['학교', '비영리', '협회'] as const)(
+  it.each(['학교', '비영리', '협회', '공공기관'] as const)(
     'allows %s without a registration number',
     async (type) => {
       const service = new BusinessesService(

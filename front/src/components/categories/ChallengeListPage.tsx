@@ -13,6 +13,7 @@ import {
   Checkbox,
   ChipFilter,
   FilterGroup,
+  FilterSearch,
   toggleValue,
 } from '@/components/contests/ExploreFilters';
 import {
@@ -240,6 +241,14 @@ export function ChallengeListPage({
                 </button>
               )}
             </FilterHead>
+            <FilterSearch
+              value={storeQuery}
+              onChange={setQuery}
+              onSubmit={() => {
+                // 카테고리 페이지는 헤더 검색과 같이 Enter 시 공모전 전체(/explore)로 이동한다.
+                if (theme) router.push('/explore');
+              }}
+            />
             {!theme && (
               <FilterGroup title="분야">
                 <ChipFilter

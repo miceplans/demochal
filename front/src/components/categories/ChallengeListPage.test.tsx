@@ -13,8 +13,8 @@ import {
 } from '@/components/contests/explore-queries';
 import { useUserStore } from '@/stores/useUserStore';
 
-const replace = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const { replace, push } = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push }) }));
 vi.mock('@/components/common/UserShell', () => ({
   UserShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
@@ -171,7 +171,54 @@ describe('ChallengeListPage', () => {
     act(() => useUserStore.getState().setQuery(''));
   });
 
-  it('defines unique slugs', () => {
-    expect(new Set(CHALLENGE_THEMES.map(({ slug }) => slug)).size).toBe(12);
+  it('defines unique slugs including extracurricular and lecture', () => {
+    expect(new Set(CHALLENGE_THEMES.map(({ slug }) => slug)).size).toBe(14);
+    expect(CHALLENGE_THEMES.map(({ slug }) => slug)).toEqual(
+      expect.arrayContaining(['extracurricular', 'lecture']),
+    );
+  });
+
+  it('shows 대외활동·강연 tabs and queries the selected theme', () => {
+    render(
+      <ThemeProvider theme={appTheme}>
+        <ChallengeListPage theme={findTheme('extracurricular')!} renderedAt={now} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('link', { name: '대외활동' }).getAttribute('href')).toBe(
+      '/categories/extracurricular',
+    );
+    expect(screen.getByRole('link', { name: '강연' }).getAttribute('href')).toBe(
+      '/categories/lecture',
+    );
+    expect(lastListParams()).toMatchObject({ theme: 'extracurricular' });
+  });
+
+  it('filters the list from the search input inside the filter box and resets to page 1', () => {
+    render(
+      <ThemeProvider theme={appTheme}>
+        <ChallengeListPage renderedAt={now} initialPage={2} />
+      </ThemeProvider>,
+    );
+    expect(lastListParams()?.page).toBe(2);
+
+    const input = screen.getByRole('searchbox', { name: '필터 내 공모전 검색' });
+    fireEvent.change(input, { target: { value: '서포터즈' } });
+
+    expect(useUserStore.getState().query).toBe('서포터즈');
+    expect(lastListParams()).toMatchObject({ q: '서포터즈', page: 1 });
+    act(() => useUserStore.getState().setQuery(''));
+  });
+
+  it('navigates from a theme page to /explore when submitting the filter search', () => {
+    render(
+      <ThemeProvider theme={appTheme}>
+        <ChallengeListPage theme={design} renderedAt={now} />
+      </ThemeProvider>,
+    );
+    const input = screen.getByRole('searchbox', { name: '필터 내 공모전 검색' });
+    fireEvent.change(input, { target: { value: '특강' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(push).toHaveBeenCalledWith('/explore');
+    act(() => useUserStore.getState().setQuery(''));
   });
 });

@@ -15,6 +15,19 @@ import '../styles/tokens.css';
 import './globals.css';
 
 const ORIGIN = SITE_ORIGIN || DEFAULT_SITE_ORIGIN;
+const DEFAULT_NAVER_SITE_VERIFICATION = '79e6b66b6e1e3f5cf5282ed01b9f4d153bb78e5c';
+
+// Search Console / 네이버 서치어드바이저 소유 확인 토큰.
+// NAVER_SITE_VERIFICATION 환경 변수로 코드 수정 없이 재설정할 수 있고, 미설정 시 기존 토큰을 유지한다.
+export function buildVerification(
+  env: Record<string, string | undefined> = process.env,
+): Metadata['verification'] {
+  const naver = env.NAVER_SITE_VERIFICATION?.trim() || DEFAULT_NAVER_SITE_VERIFICATION;
+  return {
+    google: env.GOOGLE_SITE_VERIFICATION,
+    other: { 'naver-site-verification': naver },
+  };
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(ORIGIN),
@@ -38,13 +51,7 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
-  // Search Console / 네이버 서치어드바이저 소유 확인 토큰.
-  verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION,
-    other: {
-      'naver-site-verification': '79e6b66b6e1e3f5cf5282ed01b9f4d153bb78e5c',
-    },
-  },
+  verification: buildVerification(),
 };
 
 const siteJsonLd = {

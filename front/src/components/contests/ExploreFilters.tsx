@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -109,6 +110,36 @@ export function CheckFilter({
   );
 }
 
+/** 필터 사이드바 안에서 바로 공모전 키워드를 검색하는 입력칸. */
+export function FilterSearch({
+  value,
+  onChange,
+  onSubmit,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit?: () => void;
+}) {
+  return (
+    <SearchForm
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit?.();
+      }}
+    >
+      <SearchIcon src="/assets/icons/search.webp" alt="" width={14} height={14} />
+      <SearchInput
+        type="search"
+        aria-label="필터 내 공모전 검색"
+        placeholder="공모전 이름 검색"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </SearchForm>
+  );
+}
+
 export const toggleValue = (list: string[], value: string) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
@@ -165,6 +196,30 @@ const CheckRow = styled.label({
   gap: 8,
   cursor: 'pointer',
   whiteSpace: 'nowrap',
+});
+const SearchForm = styled.form({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  height: 36,
+  padding: '0 10px',
+  border: `0.5px solid ${c.gray200}`,
+  borderRadius: 8,
+  background: c.white,
+  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+  '&:focus-within': { borderColor: c.primary, boxShadow: `0 0 0 2px ${c.overlaySemo}` },
+});
+const SearchIcon = styled(Image)({ flexShrink: 0, opacity: 0.7 });
+const SearchInput = styled.input({
+  width: '100%',
+  minWidth: 0,
+  padding: 0,
+  border: 0,
+  outline: 'none',
+  background: 'transparent',
+  ...textStyle.caption,
+  color: c.gray900,
+  '&::placeholder': { color: c.gray500 },
 });
 const CheckInput = styled.input({
   appearance: 'none',
