@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { useState } from 'react';
 import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -140,6 +141,69 @@ export function FilterSearch({
   );
 }
 
+/**
+ * 상금 범위 직접 입력(만원 단위). 슬라이더와 같은 값을 공유하며, 입력 중에는 목록을 다시
+ * 불러오지 않도록 포커스를 잃거나 Enter를 누를 때 확정한다. 범위를 벗어나면 끝값으로 맞추고,
+ * 최솟값이 최댓값을 넘지 않게 한다. 비우면 해당 끝을 제한 없음(min/max)으로 되돌린다.
+ */
+export function RangeNumberInputs({
+  min,
+  max,
+  value,
+  onChange,
+  unit,
+  minAriaLabel,
+  maxAriaLabel,
+}: {
+  min: number;
+  max: number;
+  value: [number, number];
+  onChange: (value: [number, number]) => void;
+  unit: string;
+  minAriaLabel: string;
+  maxAriaLabel: string;
+}) {
+  // 편집 중인 칸의 문자열. null이면 확정된 값을 보여 준다.
+  const [draft, setDraft] = useState<{ side: 0 | 1; text: string } | null>(null);
+  const commit = () => {
+    if (!draft) return;
+    const parsed = draft.text === '' ? null : Number(draft.text);
+    const [from, to] = value;
+    const next: [number, number] =
+      draft.side === 0
+        ? [Math.min(Math.max(parsed ?? min, min), to), to]
+        : [from, Math.max(Math.min(parsed ?? max, max), from)];
+    setDraft(null);
+    if (next[0] !== from || next[1] !== to) onChange(next);
+  };
+  const field = (side: 0 | 1, ariaLabel: string) => (
+    <NumberInput
+      type="text"
+      inputMode="numeric"
+      aria-label={ariaLabel}
+      value={draft?.side === side ? draft.text : value[side].toLocaleString()}
+      onFocus={(e) => {
+        setDraft({ side, text: String(value[side]) });
+        const input = e.currentTarget;
+        requestAnimationFrame(() => input.select());
+      }}
+      onChange={(e) => setDraft({ side, text: e.target.value.replace(/[^0-9]/g, '') })}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+      }}
+    />
+  );
+  return (
+    <RangeInputs>
+      {field(0, minAriaLabel)}
+      <span aria-hidden="true">~</span>
+      {field(1, maxAriaLabel)}
+      <span>{unit}</span>
+    </RangeInputs>
+  );
+}
+
 export const toggleValue = (list: string[], value: string) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
@@ -208,6 +272,29 @@ const SearchForm = styled.form({
   background: c.white,
   transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
   '&:focus-within': { borderColor: c.primary, boxShadow: `0 0 0 2px ${c.overlaySemo}` },
+});
+const RangeInputs = styled.div({
+  ...textStyle.caption,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  color: c.gray700,
+  whiteSpace: 'nowrap',
+});
+const NumberInput = styled.input({
+  ...textStyle.caption,
+  width: '100%',
+  minWidth: 0,
+  height: 32,
+  padding: '0 8px',
+  border: `0.5px solid ${c.gray200}`,
+  borderRadius: 8,
+  background: c.white,
+  color: c.gray900,
+  textAlign: 'right',
+  outline: 'none',
+  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+  '&:focus': { borderColor: c.primary, boxShadow: `0 0 0 2px ${c.overlaySemo}` },
 });
 const SearchIcon = styled(Image)({ flexShrink: 0, opacity: 0.7 });
 const SearchInput = styled.input({
