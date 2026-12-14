@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(60);
+    expect(journal.entries).toHaveLength(61);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -816,6 +816,19 @@ describe('0059_inquiry_email migration', () => {
 
     const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS "email" varchar(254);');
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
+  });
+});
+
+describe('0060_challenge_views_user_id migration', () => {
+  it('adds a nullable user_id and history index to challenge_views without destructive DDL', () => {
+    const tag = journal.entries[60]?.tag;
+    expect(tag).toBe('0060_challenge_views_user_id');
+
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "user_id" uuid');
+    expect(sql).toContain('ON DELETE SET NULL');
+    expect(sql).toContain('CREATE INDEX IF NOT EXISTS "challenge_views_user_created_idx"');
     expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });

@@ -30,17 +30,32 @@ function createService(
   candidates: ChallengeRow[],
   views: { challengeId: string; total: number }[] = [],
   bookmarkCounts: { challengeId: string; total: number }[] = [],
+  history?: {
+    views?: { challengeId: string }[];
+    bookmarks?: { challengeId: string }[];
+    applications?: { challengeId: string }[];
+    challenges?: { id: string; category: string | null; topics: string[] }[];
+  },
 ) {
   const db = { select: vi.fn() } as any;
   const userQuery = queryChain(user ? [user] : []);
   const candidatesQuery = queryChain(candidates);
   const viewsQuery = queryChain(views);
   const bookmarksQuery = queryChain(bookmarkCounts);
+  // 이력 조회 등 그 외 select는 기본 빈 결과를 돌려준다.
+  db.select.mockReturnValue(queryChain([]));
   db.select
     .mockReturnValueOnce(userQuery)
     .mockReturnValueOnce(candidatesQuery)
     .mockReturnValueOnce(viewsQuery)
     .mockReturnValueOnce(bookmarksQuery);
+  if (history) {
+    db.select
+      .mockReturnValueOnce(queryChain(history.views ?? []))
+      .mockReturnValueOnce(queryChain(history.bookmarks ?? []))
+      .mockReturnValueOnce(queryChain(history.applications ?? []))
+      .mockReturnValueOnce(queryChain(history.challenges ?? []));
+  }
   const files = createFilesStub();
   return {
     service: new ChallengesService(db, {} as any, files as any),
@@ -262,6 +277,50 @@ describe('ChallengesService.listRecommended', () => {
       'semo-plain',
       'popular-external',
     ]);
+  });
+
+  it('boosts candidates matching the user view/bookmark history and excludes applied challenges', async () => {
+    const historySource = {
+      ...challenge('history-design', '디자인', '2029-01-01'),
+      topics: ['브랜딩'],
+    };
+    const similar = {
+      ...challenge('similar-design', '디자인', '2029-01-01'),
+      topics: ['브랜딩'],
+    };
+    const tokenSimilar = challenge('token-design', '미술/디자인/건축', '2029-01-01');
+    const unrelated = challenge('unrelated-it', 'IT/SW', '2029-03-01');
+    const { service } = createService(
+      { interests: [] },
+      [unrelated, tokenSimilar, similar, historySource],
+      [],
+      [],
+      {
+        views: [{ challengeId: 'history-design' }],
+        bookmarks: [{ challengeId: 'history-design' }],
+        applications: [{ challengeId: 'history-design' }],
+        challenges: [{ id: 'history-design', category: '디자인', topics: ['브랜딩'] }],
+      },
+    );
+
+    const result = await service.listRecommended('user-1');
+
+    // 이미 지원한 history-design은 제외하고, 분야·주제가 겹치는 similar가 unrelated보다 앞선다.
+    expect(result.items.map((item) => item.id)).toEqual([
+      'similar-design',
+      'token-design',
+      'unrelated-it',
+    ]);
+  });
+
+  it('falls back to interest and popularity ranking when the user has no history', async () => {
+    const older = challenge('older', '디자인', '2029-01-01');
+    const newer = challenge('newer', '디자인', '2029-02-01');
+    const { service } = createService({ interests: ['디자인'] }, [older, newer]);
+
+    const result = await service.listRecommended('user-1');
+
+    expect(result.items.map((item) => item.id)).toEqual(['newer', 'older']);
   });
 });
 
@@ -1227,7 +1286,10 @@ describe('ChallengesService.recordView', () => {
 
     await expect(service.recordView('ch-1')).resolves.toEqual({ viewCount: 8 });
     expect(transaction).toHaveBeenCalledTimes(1);
-    expect(values).toHaveBeenCalledWith({ challengeId: 'ch-1' });
+    expect(values).toHaveBeenCalledWith({ challengeId: 'ch-1', userId: null });
+
+    await expect(service.recordView('ch-1', 'user-1')).resolves.toEqual({ viewCount: 8 });
+    expect(values).toHaveBeenLastCalledWith({ challengeId: 'ch-1', userId: 'user-1' });
     expect(set).toHaveBeenCalledWith({ viewCount: expect.anything() });
   });
 

@@ -301,13 +301,19 @@ export const challengeAwards = pgTable(
     index('challenge_awards_created_at_idx').on(table.createdAt),
   ],
 );
-export const challengeViews = pgTable('challenge_views', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  challengeId: uuid('challenge_id')
-    .notNull()
-    .references(() => challenges.id),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+export const challengeViews = pgTable(
+  'challenge_views',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    challengeId: uuid('challenge_id')
+      .notNull()
+      .references(() => challenges.id),
+    // 로그인 사용자의 조회 이력(AI 추천용). 비로그인 조회와 탈퇴 사용자는 null.
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('challenge_views_user_created_idx').on(table.userId, table.createdAt)],
+);
 export const teams = pgTable(
   'teams',
   {
