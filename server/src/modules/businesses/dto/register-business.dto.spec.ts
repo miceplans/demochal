@@ -22,4 +22,18 @@ describe('RegisterBusinessDto', () => {
       ),
     ).toHaveLength(0);
   });
+
+  it('accepts business term agreements and rejects member-only keys', () => {
+    expect(
+      validateSync(
+        plainToInstance(RegisterBusinessDto, {
+          type: '학교',
+          agreements: ['terms', 'privacy', 'business'],
+        }),
+      ),
+    ).toHaveLength(0);
+    expect(
+      validateSync(plainToInstance(RegisterBusinessDto, { type: '학교', agreements: ['age14'] })),
+    ).not.toHaveLength(0);
+  });
 });

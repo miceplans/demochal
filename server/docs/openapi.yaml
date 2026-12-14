@@ -902,6 +902,30 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Challenge' }
+  /challenges/recently-viewed:
+    get:
+      tags: [Challenges]
+      summary: 최근 본 챌린지 조회
+      operationId: listRecentlyViewedChallenges
+      x-impl-status: implemented
+      description: |
+        로그인 상태로 상세에 진입해 남긴 조회 이력(`POST /challenges/{id}/views`)을 챌린지별 마지막
+        조회 시각 내림차순으로 돌려준다. 비공개·미게시 공고는 제외하고 마감된 공고는 포함한다. 로그인 필요.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 40 }
+      responses:
+        '200':
+          description: 최근 본 챌린지 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Challenge' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /challenges/recommended:
     get:
       tags: [Challenges]
@@ -5272,6 +5296,11 @@ components:
         registrationNumber: { type: string, pattern: '^\d{10}$' }
         phone: { type: string, maxLength: 30, description: 문의 번호 }
         email: { type: string, format: email, maxLength: 255, description: 문의 이메일 }
+        agreements:
+          type: array
+          uniqueItems: true
+          items: { type: string, enum: [terms, privacy, business] }
+          description: 기관 가입 약관 동의. 소셜 로그인 계정은 기관 등록과 함께 보낸다(이메일 가입은 register에서 저장).
     Verification:
       type: object
       properties:

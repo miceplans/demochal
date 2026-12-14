@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
 import { businesses, challenges, users } from '../../db/schema.js';
 import { AdminAlertsService } from '../admin/admin-alerts.service.js';
@@ -15,6 +15,7 @@ import type { UpdateBusinessDto } from './dto/update-business.dto.js';
 import { verificationStatusPresentation } from './business-status.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { FilesService } from '../files/files.service.js';
+import { BUSINESS_TERMS_KEYS } from '../users/terms-agreements.js';
 
 const LIST_MAX_LIMIT = 100;
 // 공개 프로필 하단 "이 기관의 챌린지" — 최근 것부터 이 개수만큼 낸다.
@@ -43,6 +44,30 @@ export class BusinessesService {
       throw new BadRequestException('사업자등록번호 10자리를 입력해주세요.');
     }
     const business = await this.db.transaction(async (tx) => {
+      // 기관 약관(이용약관·개인정보처리방침·기관회원 정보 이용) 동의를 확인한다. 이메일 가입은 register에서
+      // 이미 저장했고, 소셜 로그인 계정은 여기서 함께 보낸 동의를 같은 트랜잭션에 저장한다.
+      if (dto.agreements?.length) {
+        const now = new Date().toISOString();
+        const agreed = JSON.stringify(Object.fromEntries(dto.agreements.map((key) => [key, now])));
+        await tx
+          .update(users)
+          .set({
+            termsAgreements: sql`${agreed}::jsonb || coalesce(${users.termsAgreements}, '{}'::jsonb)`,
+          })
+          .where(eq(users.id, ownerUserId));
+      }
+      const [owner] = await tx
+        .select({ termsAgreements: users.termsAgreements })
+        .from(users)
+        .where(eq(users.id, ownerUserId))
+        .limit(1);
+      const agreements =
+        owner?.termsAgreements && typeof owner.termsAgreements === 'object'
+          ? (owner.termsAgreements as Record<string, unknown>)
+          : {};
+      if (BUSINESS_TERMS_KEYS.some((key) => typeof agreements[key] !== 'string')) {
+        throw new BadRequestException('기관 가입 필수 약관에 모두 동의해야 합니다.');
+      }
       const [created] = await tx
         .insert(businesses)
         .values({

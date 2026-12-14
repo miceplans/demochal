@@ -22,6 +22,11 @@ const mocks = vi.hoisted(() => {
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
     findMyBusiness: vi.fn(),
+    invalidateAuth: vi.fn(),
+    auth: { status: 'unauthenticated', user: undefined } as {
+      status: string;
+      user: { role: string } | undefined;
+    },
     MockApiError,
   };
 });
@@ -44,6 +49,11 @@ vi.mock('@/components/biz/BizShell', () => ({
     <button {...props}>{children}</button>
   ),
   useBizHref: () => (path: string) => `/biz${path}`,
+}));
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }));
+vi.mock('@/features/auth/AuthProvider', () => ({
+  useAuth: () => mocks.auth,
+  invalidateAuth: mocks.invalidateAuth,
 }));
 vi.mock('@/components/common/Toast', () => ({
   useToast: () => ({ error: mocks.toastError, success: mocks.toastSuccess }),
@@ -90,6 +100,7 @@ describe('BizSignupFlow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    mocks.auth = { status: 'unauthenticated', user: undefined };
     mocks.findMyBusiness.mockReturnValue({
       data: { status: 200, data: { id: 'old-business', type: '학교', name: '다른 기관' } },
     });
@@ -245,6 +256,7 @@ describe('BizSignupFlow', () => {
         registrationNumber: '6181234567',
         phone: '02-1234-5678',
         email: 'contact@semochal.kr',
+        agreements: ['terms', 'privacy', 'business'],
       }),
     );
     expect(mocks.submitVerification).not.toHaveBeenCalled();
@@ -596,5 +608,52 @@ describe('BizSignupFlow', () => {
         'biz@semochal.kr',
       );
     });
+  });
+});
+
+describe('BizSignupFlow after social login', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.findMyBusiness.mockReturnValue({ data: undefined });
+  });
+  afterEach(() => cleanup());
+
+  it('skips the account step and registers the organization on the signed-in account', async () => {
+    mocks.auth = { status: 'authenticated', user: { role: 'user' } };
+    mocks.registerBusiness.mockResolvedValue({ data: { id: 'business-1' } });
+    const user = userEvent.setup();
+    renderSignup();
+
+    await agreeAll(user);
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    // 계정 정보(이메일·비밀번호) 없이 바로 기관 정보로 간다.
+    expect(screen.queryByRole('form', { name: '계정 정보' })).toBeNull();
+    expect(screen.queryByPlaceholderText('비밀번호를 입력해주세요')).toBeNull();
+    await user.click(screen.getByRole('combobox', { name: '기관 유형' }));
+    await user.click(screen.getByRole('option', { name: '학교' }));
+    await user.type(document.querySelector('input[name="orgName"]')!, '세모대학교');
+    await user.type(document.querySelector('input[name="orgPhone"]')!, '02-1234-5678');
+    await user.type(document.querySelector('input[name="orgEmail"]')!, 'contact@semo.ac.kr');
+    await user.click(screen.getByRole('button', { name: '다음' }));
+
+    await waitFor(() =>
+      expect(mocks.registerBusiness).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: '학교',
+          name: '세모대학교',
+          agreements: ['terms', 'privacy', 'business'],
+        }),
+      ),
+    );
+    expect(mocks.register).not.toHaveBeenCalled();
+    expect(mocks.invalidateAuth).toHaveBeenCalled();
+    expect(mocks.replace).toHaveBeenCalledWith('/biz/dashboard');
+  });
+
+  it('sends an existing business member straight to the console', async () => {
+    mocks.auth = { status: 'authenticated', user: { role: 'business' } };
+    renderSignup();
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/biz/dashboard'));
   });
 });

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from '
 import { Dropdown } from '@/components/ui/Dropdown';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import styled from '@emotion/styled';
 import { ApiError, generated } from '@semochal/api-client';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -11,6 +12,7 @@ import { colors as c, shadows as s, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { StepProgressBar } from '@/components/ui/StepProgressBar';
 import { useToast } from '@/components/common/Toast';
+import { invalidateAuth, useAuth } from '@/features/auth/AuthProvider';
 import {
   BizGlobalStyles,
   Logo,
@@ -23,6 +25,8 @@ import { useConsentChecklist } from '@/components/legal/useConsentChecklist';
 import type { LegalKind } from '@/components/my/pages/LegalPage';
 
 const stepLabels = ['약관 동의', '계정 정보', '기관 인증'];
+// 소셜 로그인으로 들어온 계정은 계정 정보 단계 없이 약관 동의 후 바로 기관 정보를 입력한다.
+const socialStepLabels = ['약관 동의', '기관 인증'];
 
 type AgreementKey = 'terms' | 'privacy' | 'business';
 // 각 항목은 약관 전문을 끝까지 읽고 동의해야 체크된다(useConsentChecklist).
@@ -97,6 +101,8 @@ export function BizSignupFlow() {
   const router = useRouter();
   const hrefOf = useBizHref();
   const toast = useToast();
+  const queryClient = useQueryClient();
+  const auth = useAuth();
   // SSR 프리렌더와 클라이언트 hydration 렌더가 일치하도록 모든 state는 pristine으로 시작하고,
   // 초안은 마운트 effect에서 복원한다.
   const [step, setStep] = useState(0);
@@ -119,6 +125,18 @@ export function BizSignupFlow() {
   // 제출 도중 실패하면 다시 눌렀을 때 이미 끝난 단계(가입/기관 등록)를 건너뛴다.
   const [registered, setRegistered] = useState(false);
   const [businessId, setBusinessId] = useState<string | null>(null);
+  // 이미 로그인한(소셜 로그인 등) 계정이면 새 계정을 만들지 않고 이 계정에 기관을 등록한다.
+  // 이메일 가입 도중 생긴 세션(registered)은 기존 흐름을 그대로 따른다.
+  const signedIn = !registered && auth.status === 'authenticated' && Boolean(auth.user);
+  const isBusinessMember = signedIn && auth.user?.role === 'business';
+  const socialMode = signedIn && !isBusinessMember;
+  // 소셜 모드에서는 계정 정보 단계(1)를 건너뛴다 — 초안에서 1단계가 복원돼도 기관 단계로 본다.
+  const current = socialMode && step === 1 ? 2 : step;
+
+  // 이미 기관 회원이면 가입할 것이 없으므로 콘솔로 보낸다(소셜 로그인 뒤 복귀 포함).
+  useEffect(() => {
+    if (isBusinessMember && !completed) router.replace(hrefOf('/dashboard'));
+  }, [isBusinessMember, completed, router, hrefOf]);
 
   // 마운트 시 한 번만 초안을 읽어 복원한다 — hydration 일치를 위해 렌더가 아니라 effect에서 적용한다.
   useEffect(() => {
@@ -187,7 +205,7 @@ export function BizSignupFlow() {
 
   const submit = async () => {
     // 초안 복원으로 기관 단계에 바로 진입한 경우 비밀번호는 복원되지 않으므로 계정 정보를 다시 확인한다.
-    if (!registered) {
+    if (!registered && !socialMode) {
       const accountError = validateAccount();
       if (accountError) {
         toast.error(accountError);
@@ -204,7 +222,7 @@ export function BizSignupFlow() {
     }
     setSubmitting(true);
     try {
-      if (!registered) {
+      if (!registered && !socialMode) {
         try {
           await generated.register({
             name: account.name.trim(),
@@ -229,6 +247,8 @@ export function BizSignupFlow() {
           registrationNumber: org.registrationNumber.replace(/\D/g, '') || undefined,
           phone: org.phone.trim(),
           email: org.email.trim(),
+          // 소셜 로그인 계정은 이메일 가입에서 동의를 받지 않았으므로 기관 등록과 함께 저장한다.
+          agreements: agreed,
         });
         if (!business.id) throw new Error('business registration failed');
         setBusinessId(business.id);
@@ -237,6 +257,12 @@ export function BizSignupFlow() {
       setCompleted(true);
       clearFormDraft(SIGNUP_DRAFT_KEY);
       toast.success('가입이 완료됐어요.');
+      if (socialMode) {
+        // 이미 로그인한 세션이 기관 회원이 됐으므로 인증 정보를 다시 읽고 바로 콘솔로 들어간다.
+        await invalidateAuth(queryClient);
+        router.replace(hrefOf('/dashboard'));
+        return;
+      }
       router.replace(hrefOf('/login'));
     } catch (error) {
       toast.error(
@@ -266,11 +292,15 @@ export function BizSignupFlow() {
           <Header>
             <Logo size={31} />
             <ProgressWrap>
-              <StepProgressBar steps={stepLabels} currentStep={step} aria-label="가입 단계" />
+              <StepProgressBar
+                steps={socialMode ? socialStepLabels : stepLabels}
+                currentStep={socialMode && current === 2 ? 1 : current}
+                aria-label="가입 단계"
+              />
             </ProgressWrap>
           </Header>
-          <StepBody key={step}>
-            {step === 0 && (
+          <StepBody key={current}>
+            {current === 0 && (
               <CheckList aria-label="약관 동의">
                 {agreements.map(({ value, label }) => (
                   <CheckRow key={value}>
@@ -292,7 +322,7 @@ export function BizSignupFlow() {
                 ))}
               </CheckList>
             )}
-            {step === 1 && (
+            {current === 1 && (
               <Form aria-label="계정 정보">
                 <FormField label="성함을 입력해주세요">
                   <TextInput
@@ -333,7 +363,7 @@ export function BizSignupFlow() {
                 </FormField>
               </Form>
             )}
-            {step === 2 && (
+            {current === 2 && (
               <Form aria-label="기관 정보">
                 <FormField label="유형">
                   <Dropdown
@@ -393,27 +423,30 @@ export function BizSignupFlow() {
             )}
           </StepBody>
         </Content>
-        <Actions single={step === 0}>
-          {step > 0 && (
-            <ActionOutline type="button" onClick={() => setStep((v) => v - 1)}>
+        <Actions single={current === 0}>
+          {current > 0 && (
+            <ActionOutline
+              type="button"
+              onClick={() => setStep(socialMode && current === 2 ? 0 : current - 1)}
+            >
               이전
             </ActionOutline>
           )}
-          {step === 0 && (
+          {current === 0 && (
             <ActionPrimary
               type="button"
               disabled={agreed.length < agreements.length}
-              onClick={() => setStep(1)}
+              onClick={() => setStep(socialMode ? 2 : 1)}
             >
               다음
             </ActionPrimary>
           )}
-          {step === 1 && (
+          {current === 1 && (
             <ActionPrimary type="button" onClick={goToOrgStep}>
               다음
             </ActionPrimary>
           )}
-          {step === 2 && (
+          {current === 2 && (
             <ActionPrimary type="button" disabled={submitting} onClick={() => void submit()}>
               다음
             </ActionPrimary>
