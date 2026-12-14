@@ -422,6 +422,20 @@ describe('ChallengesService.list', () => {
     expect(whereValues(where)).toEqual(expect.arrayContaining(['디자인', '건축', '%디자인%']));
   });
 
+  it.each([
+    ['extracurricular', ['대외활동', '%대외활동%', '%서포터즈%']],
+    ['lecture', ['강연/강의', '강연', '%강연%', '%세미나%', '%특강%']],
+  ])('filters the %s theme by its categories and title keywords', async (theme, expected) => {
+    const { service, where } = createListService([]);
+
+    await service.list({ limit: 20, theme });
+
+    const condition = where.mock.calls[0]![0];
+    expect(referencesColumn(condition, challenges.category)).toBe(true);
+    expect(referencesColumn(condition, challenges.title)).toBe(true);
+    expect(whereValues(where)).toEqual(expect.arrayContaining(expected));
+  });
+
   it('rejects unknown themes', async () => {
     const { service } = createListService([]);
 

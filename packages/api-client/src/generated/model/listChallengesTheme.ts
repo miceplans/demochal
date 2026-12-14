@@ -33,4 +33,6 @@ export const ListChallengesTheme = {
   global: 'global',
   marketing: 'marketing',
   lifestyle: 'lifestyle',
+  extracurricular: 'extracurricular',
+  lecture: 'lecture',
 } as const;
