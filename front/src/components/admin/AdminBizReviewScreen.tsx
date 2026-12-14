@@ -161,7 +161,7 @@ export function AdminBizReviewScreen() {
         />
         <SelectFilter
           label="기관유형"
-          options={['전체', '비영리', '학교', '협회', '기업']}
+          options={['전체', '비영리', '학교', '협회', '공공기관', '기업']}
           value={bizType}
           onChange={setBizType}
         />

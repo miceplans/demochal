@@ -1,6 +1,6 @@
 import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
-export const BUSINESS_TYPES = ['기업', '학교', '비영리', '협회'] as const;
+export const BUSINESS_TYPES = ['기업', '학교', '비영리', '협회', '공공기관'] as const;
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
 
 export class RegisterBusinessDto {

@@ -37,6 +37,7 @@ const orgTypes = [
   { value: '학교', label: '학교' },
   { value: '비영리', label: '비영리 단체' },
   { value: '협회', label: '협회' },
+  { value: '공공기관', label: '공공기관' },
 ] as const;
 type OrgType = (typeof orgTypes)[number]['value'];
 

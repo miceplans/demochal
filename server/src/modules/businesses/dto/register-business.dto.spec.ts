@@ -11,7 +11,15 @@ describe('RegisterBusinessDto', () => {
   ])('rejects malformed input %#', (value) => {
     expect(validateSync(plainToInstance(RegisterBusinessDto, value))).not.toHaveLength(0);
   });
-  it('accepts a school without a number', () => {
-    expect(validateSync(plainToInstance(RegisterBusinessDto, { type: '학교' }))).toHaveLength(0);
+  it.each(['학교', '공공기관', '비영리', '협회'])('accepts %s without a number', (type) => {
+    expect(validateSync(plainToInstance(RegisterBusinessDto, { type }))).toHaveLength(0);
+  });
+
+  it.each(['학교', '공공기관'])('accepts %s with an optional 10-digit number', (type) => {
+    expect(
+      validateSync(
+        plainToInstance(RegisterBusinessDto, { type, registrationNumber: '1234567890' }),
+      ),
+    ).toHaveLength(0);
   });
 });
