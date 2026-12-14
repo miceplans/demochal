@@ -65,6 +65,7 @@ export class UsersService {
           ...(externalLinks !== undefined && { externalLinks }),
           ...(badges !== undefined && { badges }),
           ...(dto.awardHistory !== undefined && { awardHistory: dto.awardHistory }),
+          ...(dto.profilePrivate !== undefined && { profilePrivate: dto.profilePrivate }),
           // null은 삭제(기본 아바타로 복귀), 문자열은 위에서 검증한 파일로 교체.
           ...(dto.profileImageFileId !== undefined && {
             profileImageFileId: dto.profileImageFileId,

@@ -62,6 +62,8 @@ export const users = pgTable(
       .$type<Record<string, boolean>>()
       .notNull()
       .default({}),
+    // 프로필 비공개: true면 팀원 찾기(사람 목록·추천)에서 빠진다. 프로필 상세 주소는 그대로 열린다.
+    profilePrivate: boolean('profile_private').notNull().default(false),
     suspended: boolean('suspended').notNull().default(false),
     suspendedReason: text('suspended_reason'),
     suspendedAt: timestamp('suspended_at'),
