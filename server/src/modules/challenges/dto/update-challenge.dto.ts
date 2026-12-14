@@ -129,6 +129,12 @@ export class UpdateChallengeDto {
   @MaxLength(2048)
   recruitUrl?: string;
 
+  // 공모전/주최 기관 홈페이지 링크. null이면 비운다.
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(2048)
+  homepageUrl?: string | null;
+
   // null이면 값을 비운다.
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsArray()

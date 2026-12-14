@@ -133,6 +133,12 @@ export class CreateChallengeDto {
   @MaxLength(2048)
   recruitUrl?: string;
 
+  // 공모전/주최 기관 홈페이지 링크(선택).
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(2048)
+  homepageUrl?: string;
+
   @IsOptional()
   @IsArray()
   @ArrayUnique()

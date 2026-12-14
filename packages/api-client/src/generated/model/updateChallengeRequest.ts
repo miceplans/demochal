@@ -49,6 +49,12 @@ export interface UpdateChallengeRequest {
      * @nullable
      */
   inquiryContact?: string | null;
+  /**
+     * 공모전/주최 기관 홈페이지 링크(http/https). null이면 비운다.
+     * @maxLength 2048
+     * @nullable
+     */
+  homepageUrl?: string | null;
   visibility?: UpdateChallengeRequestVisibility;
   /** @maxLength 200 */
   title?: string;

@@ -85,6 +85,20 @@ describe('CreateChallengeDto', () => {
     expect(errors.map((error) => error.property)).toEqual(['recruitUrl']);
   });
 
+  it('accepts a valid http(s) homepageUrl or omitting it, and rejects unsafe URLs', async () => {
+    for (const homepageUrl of ['https://example.com', 'http://example.com/contest', undefined]) {
+      const dto = Object.assign(
+        new CreateChallengeDto(),
+        homepageUrl === undefined ? base : { ...base, homepageUrl },
+      );
+      expect((await validate(dto)).map((error) => error.property)).not.toContain('homepageUrl');
+    }
+    for (const homepageUrl of ['javascript:alert(1)', 'not-a-url', 'ftp://example.com']) {
+      const dto = Object.assign(new CreateChallengeDto(), { ...base, homepageUrl });
+      expect((await validate(dto)).map((error) => error.property)).toContain('homepageUrl');
+    }
+  });
+
   it('주최는 필수이고 비어 있으면 거절한다', async () => {
     for (const host of [undefined, '']) {
       const dto = Object.assign(new CreateChallengeDto(), { ...base, host });

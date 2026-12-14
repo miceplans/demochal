@@ -965,6 +965,24 @@ describe('ChallengesService.update', () => {
     expect(set).toHaveBeenCalledWith({ updatedAt: expect.any(Date), title: 'new', category: null });
   });
 
+  it('sets, clears (null), and keeps (omitted) homepageUrl on update', async () => {
+    const setLink = createUpdateService([current]);
+    await setLink.service.update('ch-1', { homepageUrl: 'https://example.com/contest' }, owner);
+    expect(setLink.set).toHaveBeenCalledWith(
+      expect.objectContaining({ homepageUrl: 'https://example.com/contest' }),
+    );
+
+    const clearLink = createUpdateService([current]);
+    await clearLink.service.update('ch-1', { homepageUrl: null }, owner);
+    expect(clearLink.set).toHaveBeenCalledWith(expect.objectContaining({ homepageUrl: null }));
+
+    const keepLink = createUpdateService([current]);
+    await keepLink.service.update('ch-1', { title: '제목만 수정' }, owner);
+    expect(keepLink.set).not.toHaveBeenCalledWith(
+      expect.objectContaining({ homepageUrl: expect.anything() }),
+    );
+  });
+
   it('returns 404 when the challenge is missing or owned by another business', async () => {
     const { service, db } = createUpdateService([]);
     await expect(service.update('ch-1', { title: 'x' }, owner)).rejects.toThrow(

@@ -1103,3 +1103,170 @@ describe('normalizeFontTags', () => {
     expect(root.innerHTML).toBe('<p>hello</p>');
   });
 });
+
+describe('BizPostingFormPage 피드백 개선 (#1379)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    Object.defineProperty(HTMLElement.prototype, 'innerText', {
+      configurable: true,
+      get() {
+        return this.textContent;
+      },
+      set(value) {
+        this.textContent = value;
+      },
+    });
+    Element.prototype.scrollIntoView = vi.fn();
+    mocks.create.mockResolvedValue({ data: { id: 'ch-1' } });
+    mocks.challenge = editChallenge();
+    vi.stubGlobal('fetch', mocks.fetchMock);
+    mocks.fetchMock.mockResolvedValue({ ok: true });
+  });
+
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('포스터 라벨과 포스터/배너 권장 사이즈를 구분해 표시한다', () => {
+    renderForm();
+    expect(screen.getByText('포스터')).toBeTruthy();
+    const hint = screen.getByText(/카드 썸네일 416×415px/);
+    expect(hint.textContent).toContain('20MB 이하');
+    expect(hint.textContent).toContain('PC 822×193px');
+    expect(hint.textContent).toContain('모바일 350×100px');
+  });
+
+  it('제목 글자 수 카운터를 보여주고 200자로 제한한다', () => {
+    renderForm();
+    const title = screen.getByLabelText('공고 제목');
+    expect(title.getAttribute('maxlength')).toBe('200');
+    expect(screen.getByText('0/200')).toBeTruthy();
+    fireEvent.change(title, { target: { value: '해커톤 공모전' } });
+    expect(document.getElementById('posting-title-count')?.textContent).toBe('7/200');
+  });
+
+  it('상세정보 에디터가 공개 설정을 포함한 다른 필드들보다 마지막에 위치한다', () => {
+    renderForm();
+    const editorLabel = screen.getByText('상세정보를 적어주세요.');
+    const visibilityLabel = screen.getByRole('radio', { name: '공개' });
+    const contactLabel = screen.getByText('문의연락처');
+    expect(
+      visibilityLabel.compareDocumentPosition(editorLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      contactLabel.compareDocumentPosition(editorLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('15MB 포스터는 크롭 모달을 열고 21MB 포스터와 11MB 첨부파일은 거절한다', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:poster');
+    URL.revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 1200;
+        naturalHeight = 900;
+        set src(_value: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+        onload?: () => void;
+        onerror?: () => void;
+      },
+    );
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage: vi.fn() })) as never;
+    HTMLCanvasElement.prototype.toBlob = vi.fn((callback) =>
+      callback(new Blob(['webp'], { type: 'image/webp' })),
+    ) as never;
+
+    const { container } = renderForm();
+    const posterInput = container.querySelector('input[accept="image/*"]') as HTMLInputElement;
+    const bigFile = (mb: number, name: string, type: string) => {
+      const file = new File(['x'], name, { type });
+      Object.defineProperty(file, 'size', { value: mb * 1024 * 1024 });
+      return file;
+    };
+
+    fireEvent.change(posterInput, {
+      target: { files: [bigFile(15, '15mb.png', 'image/png')] },
+    });
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+
+    fireEvent.change(posterInput, {
+      target: { files: [bigFile(21, '21mb.png', 'image/png')] },
+    });
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      '포스터는 20MB 이하만 올릴 수 있습니다.',
+    );
+
+    fireEvent.change(screen.getByLabelText('첨부파일 선택'), {
+      target: { files: [bigFile(11, '11mb.pdf', 'application/pdf')] },
+    });
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      '파일은 10MB 이하만 올릴 수 있습니다.',
+    );
+  });
+
+  it('homepageUrl이 없는 구버전 초안도 거부하지 않고 빈 홈페이지 링크로 복원한다', async () => {
+    const legacyDraft = {
+      title: '구버전 초안',
+      description: '<p>본문</p>',
+      startDate: '2026-12-01T00:00',
+      endDate: '2026-12-20T23:59',
+      eventStartDate: '',
+      eventEndDate: '',
+      host: '세모주최',
+      supervisor: '',
+      sponsor: '',
+      supporter: '',
+      targetOther: '',
+      attachments: [],
+      category: '대회',
+      targets: ['대학생'],
+      organizerType: null,
+      prizeAmount: '',
+      poster: null,
+      recruit: 'semo',
+      recruitUrl: '',
+      summary: '',
+      hashtags: '',
+      topics: [],
+      inquiryContact: '',
+      visibility: 'public',
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ value: legacyDraft, savedAt: Date.now() }));
+    renderForm();
+    await restoreDraft();
+    expect((screen.getByLabelText('공고 제목') as HTMLInputElement).value).toBe('구버전 초안');
+    expect((screen.getByLabelText('홈페이지 링크') as HTMLInputElement).value).toBe('');
+  });
+
+  it('홈페이지 링크는 http(s)만 저장하고 비정상 URL은 거부한다', async () => {
+    renderForm();
+    await fillRequired();
+    fireEvent.change(screen.getByLabelText('주최'), { target: { value: '세모주최' } });
+    const homepage = screen.getByLabelText('홈페이지 링크');
+
+    fireEvent.change(homepage, { target: { value: 'javascript:alert(1)' } });
+    fireEvent.click(screen.getByRole('button', { name: '게시하기' }));
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        '홈페이지 링크는 http(s)://로 시작하는 올바른 URL이어야 합니다.',
+      ),
+    );
+    expect(mocks.create).not.toHaveBeenCalled();
+
+    fireEvent.change(homepage, { target: { value: 'https://example.com/contest' } });
+    fireEvent.click(screen.getByRole('button', { name: '게시하기' }));
+    await waitFor(() =>
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ homepageUrl: 'https://example.com/contest' }),
+        }),
+      ),
+    );
+  });
+});

@@ -47,6 +47,20 @@ describe('UpdateChallengeDto', () => {
     }
   });
 
+  it('accepts null, omitted, or valid http(s) homepageUrl and rejects unsafe URLs', async () => {
+    for (const homepageUrl of [null, undefined, 'https://example.com/contest']) {
+      const dto = Object.assign(
+        new UpdateChallengeDto(),
+        homepageUrl === undefined ? {} : { homepageUrl },
+      );
+      expect((await validate(dto)).map((error) => error.property)).not.toContain('homepageUrl');
+    }
+    for (const homepageUrl of ['javascript:alert(1)', 'not-a-url', 'ftp://example.com']) {
+      const dto = Object.assign(new UpdateChallengeDto(), { homepageUrl });
+      expect((await validate(dto)).map((error) => error.property)).toContain('homepageUrl');
+    }
+  });
+
   it('rejects a recruitUrl longer than 2048 characters', async () => {
     const recruitUrl = `https://example.com/${'a'.repeat(2040)}`;
     const dto = Object.assign(new UpdateChallengeDto(), { recruitUrl });

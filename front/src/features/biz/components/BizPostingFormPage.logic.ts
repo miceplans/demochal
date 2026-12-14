@@ -40,6 +40,7 @@ type PostingInput = {
   hashtags?: string;
   topics?: string[];
   inquiryContact?: string;
+  homepageUrl?: string;
   visibility?: 'public' | 'private';
 };
 // 생성/수정 API의 본문 타입과 1:1로 맞춘다 — `as` 캐스트 없이 mutate에 그대로 넘긬다.
@@ -65,6 +66,7 @@ type PostingValues = generated.UpdateChallengeMutationBody & {
   hashtags?: string[] | null;
   topics?: string[] | null;
   inquiryContact?: string | null;
+  homepageUrl?: string | null;
   visibility?: 'public' | 'private';
 };
 
@@ -112,6 +114,9 @@ const POSTER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const POSTER_THUMBNAIL_ASPECT = 416 / 415;
 const MAX_ATTACHMENTS = 10;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+// 공고 포스터 원본은 서버 purpose='poster' 상한과 맞춰 20MB까지 허용한다.
+const MAX_POSTER_BYTES = 20 * 1024 * 1024;
+const TITLE_MAX_LENGTH = 200;
 
 function attachmentContentType(file: File) {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
@@ -225,9 +230,11 @@ export {
   isHttpUrl,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
+  MAX_POSTER_BYTES,
   normalizeLinkUrl,
   POSTER_THUMBNAIL_ASPECT,
   POSTER_TYPES,
+  TITLE_MAX_LENGTH,
   toDateInput,
   toDateTimeInput,
 };

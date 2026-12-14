@@ -40,6 +40,11 @@ export interface CreateChallengeRequest {
   topics?: string[];
   /** @maxLength 200 */
   inquiryContact?: string;
+  /**
+     * 공모전/주최 기관 홈페이지 링크(http/https)
+     * @maxLength 2048
+     */
+  homepageUrl?: string;
   visibility?: CreateChallengeRequestVisibility;
   title: string;
   description: string;
