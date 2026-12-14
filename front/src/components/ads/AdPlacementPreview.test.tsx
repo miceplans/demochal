@@ -15,7 +15,20 @@ function railOf(slotLabel: string): HTMLElement {
 const mocks = vi.hoisted(() => ({
   heroData: undefined as { status: number; data: PublicAd[] } | undefined,
   galleryData: undefined as { status: number; data: PublicAd[] } | undefined,
+  galleryVisible: true,
 }));
+
+// 홈 중간 광고는 현재 숨김(HOME_GALLERY_AD_VISIBLE=false)이지만, 다시 켤 때를 대비해
+// 기존 중간 광고 동작은 노출 상태로 검증하고 숨김 동작은 별도 케이스로 검증한다.
+vi.mock('./fallback-ads', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./fallback-ads')>();
+  return {
+    ...actual,
+    get HOME_GALLERY_AD_VISIBLE() {
+      return mocks.galleryVisible;
+    },
+  };
+});
 
 vi.mock('@semochal/api-client', () => ({
   generated: {
@@ -29,6 +42,17 @@ describe('AdPlacementPreview', () => {
   beforeEach(() => {
     mocks.heroData = { status: 200, data: [] };
     mocks.galleryData = { status: 200, data: [] };
+    mocks.galleryVisible = true;
+  });
+
+  it('홈 중간 광고 노출이 꺼져 있으면 중간 광고 섹션을 그리지 않는다', () => {
+    mocks.galleryVisible = false;
+
+    render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
+
+    expect(screen.getByLabelText('상단 광고 1 / 5')).not.toBeNull();
+    expect(screen.queryByLabelText('홈 중간 이미지 광고 선택')).toBeNull();
+    expect(screen.queryByLabelText('중간 광고 1 / 6')).toBeNull();
   });
 
   afterEach(() => {

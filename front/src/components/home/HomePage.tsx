@@ -14,7 +14,11 @@ import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { TeamCard } from '@/components/teams/TeamCard';
 import { AdCarousel, type AdCarouselItem } from '@/components/ads/AdCarousel';
 import { CategoryIconNav } from '@/components/categories/CategoryIconNav';
-import { fallbackAds, fillWithFallback } from '@/components/ads/fallback-ads';
+import {
+  HOME_GALLERY_AD_VISIBLE,
+  fallbackAds,
+  fillWithFallback,
+} from '@/components/ads/fallback-ads';
 import { toTeamCard } from '@/components/teams/team-model';
 import { mobile, colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -72,7 +76,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
   const { data: heroAdList } = generated.useListPublicAds({ placement: 'hero' }, publicAdsQuery);
   const { data: galleryAdList } = generated.useListPublicAds(
     { placement: 'gallery' },
-    publicAdsQuery,
+    { query: { ...publicAdsQuery.query, enabled: HOME_GALLERY_AD_VISIBLE } },
   );
   const liveHeroAds = toAdItems(heroAdList);
   const liveGalleryAds = toAdItems(galleryAdList);
@@ -277,13 +281,15 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
               </section>
             ) : null}
           </Sections>
-          <AdCarousel
-            key={liveGalleryAds ? 'gallery-live' : 'gallery-default'}
-            ariaLabel="홈 중간 광고"
-            items={fillWithFallback(liveGalleryAds, fallbackAds.gallery)}
-            variant="gallery"
-            interval={4000}
-          />
+          {HOME_GALLERY_AD_VISIBLE && (
+            <AdCarousel
+              key={liveGalleryAds ? 'gallery-live' : 'gallery-default'}
+              ariaLabel="홈 중간 광고"
+              items={fillWithFallback(liveGalleryAds, fallbackAds.gallery)}
+              variant="gallery"
+              interval={4000}
+            />
+          )}
           <Sections last>
             {deadlineContests.length > 0 ? (
               <section>

@@ -8,7 +8,7 @@ import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { MovingAds } from './MovingAds';
 import { AdImageUploader } from './AdImageUploader';
-import { buildPreviewAds, fallbackAds } from './fallback-ads';
+import { HOME_GALLERY_AD_VISIBLE, buildPreviewAds, fallbackAds } from './fallback-ads';
 import {
   adInfo,
   artwork,
@@ -90,7 +90,7 @@ export function AdPlacementPreview({
   const { data: heroAdList } = generated.useListPublicAds({ placement: 'hero' }, publicAdsQuery);
   const { data: galleryAdList } = generated.useListPublicAds(
     { placement: 'gallery' },
-    publicAdsQuery,
+    { query: { ...publicAdsQuery.query, enabled: HOME_GALLERY_AD_VISIBLE } },
   );
   const heroItems = useMemo(
     () =>
@@ -252,103 +252,105 @@ export function AdPlacementPreview({
         )}
       </MovingAds>
       <Background src={screen.background} alt="" aria-hidden="true" />
-      <MovingAds
-        key={`gallery-${galleryItems.length}`}
-        ariaLabel="홈 중간 이미지 광고"
-        itemCount={galleryItems.length}
-        interval={5000}
-        paused={uploadPlacement === 'gallery'}
-      >
-        {({
-          activeIndex,
-          goPrev,
-          goNext,
-          loopIndexes,
-          railIndex,
-          shouldAnimate,
-          handleTransitionEnd,
-        }) => (
-          <GalleryViewport>
-            <GalleryRail
-              active={railIndex}
-              view={view}
-              style={{ transition: shouldAnimate ? undefined : 'none' }}
-              onTransitionEnd={handleTransitionEnd}
-            >
-              {loopIndexes.map((item, position) => {
-                const ad = galleryItems[item];
-                // 무한 순환용 복제 슬롯(첫·마지막)은 장식이라 보조기술에서 숨긴다.
-                // 슬롯이 1개뿐이면 복제본이 없으므로 유일 슬롯을 숨기지 않는다.
-                const isClone =
-                  galleryItems.length > 1 &&
-                  (position === 0 || position === galleryItems.length + 1);
-                // 업로드할 칸(사용자가 선택한 슬롯, 미선택 시 첫 슬롯)만 업로더로 바꾸고 나머지는 기존 광고를 그대로 보여준다.
-                if (
-                  uploadPlacement === 'gallery' &&
-                  item === (pickedSlots.gallery ?? 0) &&
-                  !isClone
-                ) {
-                  return (
-                    <GallerySlotFrame key={`${item}-${position}`} view={view}>
-                      <AdImageUploader
-                        compact
-                        aspectRatio={GALLERY_CROP_SPEC[view].aspectRatio}
-                        previewWidth={GALLERY_CROP_SPEC[view].previewWidth}
-                        busy={processing}
-                        onFileSelected={(file) => onImagePicked?.('gallery', file)}
-                      />
-                    </GallerySlotFrame>
-                  );
-                }
-                return (
-                  <GallerySlot
-                    key={`${item}-${position}`}
-                    view={view}
-                    type="button"
-                    active={active === 'gallery'}
-                    onMouseEnter={handleSlotEnter('gallery', item)}
-                    onFocus={showTooltip('gallery', item)}
-                    onBlur={() => setTooltip(null)}
-                    onClick={() => handleSlotClick('gallery', item)}
-                    aria-label="홈 중간 이미지 광고 선택"
-                  >
-                    {ad.type === 'video' ? (
-                      <video
-                        src={ad.src}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        aria-label={isClone ? undefined : ad.alt}
-                        aria-hidden={isClone || undefined}
-                      />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
-                      <img src={ad.src} alt={isClone ? '' : ad.alt} />
-                    )}
-                  </GallerySlot>
-                );
-              })}
-            </GalleryRail>
-            <HeroPager>
-              <PagerArrow type="button" onClick={goPrev} aria-label="중간 광고 이전">
-                <ArrowIcon direction="prev" />
-              </PagerArrow>
-              <HeroDots
-                aria-label={`중간 광고 ${activeIndex + 1} / ${galleryItems.length}`}
-                aria-live="polite"
+      {HOME_GALLERY_AD_VISIBLE && (
+        <MovingAds
+          key={`gallery-${galleryItems.length}`}
+          ariaLabel="홈 중간 이미지 광고"
+          itemCount={galleryItems.length}
+          interval={5000}
+          paused={uploadPlacement === 'gallery'}
+        >
+          {({
+            activeIndex,
+            goPrev,
+            goNext,
+            loopIndexes,
+            railIndex,
+            shouldAnimate,
+            handleTransitionEnd,
+          }) => (
+            <GalleryViewport>
+              <GalleryRail
+                active={railIndex}
+                view={view}
+                style={{ transition: shouldAnimate ? undefined : 'none' }}
+                onTransitionEnd={handleTransitionEnd}
               >
-                {Array.from({ length: galleryItems.length }, (_, index) => (
-                  <HeroDot key={index} active={activeIndex === index} />
-                ))}
-              </HeroDots>
-              <PagerArrow type="button" onClick={goNext} aria-label="중간 광고 다음">
-                <ArrowIcon direction="next" />
-              </PagerArrow>
-            </HeroPager>
-          </GalleryViewport>
-        )}
-      </MovingAds>
+                {loopIndexes.map((item, position) => {
+                  const ad = galleryItems[item];
+                  // 무한 순환용 복제 슬롯(첫·마지막)은 장식이라 보조기술에서 숨긴다.
+                  // 슬롯이 1개뿐이면 복제본이 없으므로 유일 슬롯을 숨기지 않는다.
+                  const isClone =
+                    galleryItems.length > 1 &&
+                    (position === 0 || position === galleryItems.length + 1);
+                  // 업로드할 칸(사용자가 선택한 슬롯, 미선택 시 첫 슬롯)만 업로더로 바꾸고 나머지는 기존 광고를 그대로 보여준다.
+                  if (
+                    uploadPlacement === 'gallery' &&
+                    item === (pickedSlots.gallery ?? 0) &&
+                    !isClone
+                  ) {
+                    return (
+                      <GallerySlotFrame key={`${item}-${position}`} view={view}>
+                        <AdImageUploader
+                          compact
+                          aspectRatio={GALLERY_CROP_SPEC[view].aspectRatio}
+                          previewWidth={GALLERY_CROP_SPEC[view].previewWidth}
+                          busy={processing}
+                          onFileSelected={(file) => onImagePicked?.('gallery', file)}
+                        />
+                      </GallerySlotFrame>
+                    );
+                  }
+                  return (
+                    <GallerySlot
+                      key={`${item}-${position}`}
+                      view={view}
+                      type="button"
+                      active={active === 'gallery'}
+                      onMouseEnter={handleSlotEnter('gallery', item)}
+                      onFocus={showTooltip('gallery', item)}
+                      onBlur={() => setTooltip(null)}
+                      onClick={() => handleSlotClick('gallery', item)}
+                      aria-label="홈 중간 이미지 광고 선택"
+                    >
+                      {ad.type === 'video' ? (
+                        <video
+                          src={ad.src}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          aria-label={isClone ? undefined : ad.alt}
+                          aria-hidden={isClone || undefined}
+                        />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
+                        <img src={ad.src} alt={isClone ? '' : ad.alt} />
+                      )}
+                    </GallerySlot>
+                  );
+                })}
+              </GalleryRail>
+              <HeroPager>
+                <PagerArrow type="button" onClick={goPrev} aria-label="중간 광고 이전">
+                  <ArrowIcon direction="prev" />
+                </PagerArrow>
+                <HeroDots
+                  aria-label={`중간 광고 ${activeIndex + 1} / ${galleryItems.length}`}
+                  aria-live="polite"
+                >
+                  {Array.from({ length: galleryItems.length }, (_, index) => (
+                    <HeroDot key={index} active={activeIndex === index} />
+                  ))}
+                </HeroDots>
+                <PagerArrow type="button" onClick={goNext} aria-label="중간 광고 다음">
+                  <ArrowIcon direction="next" />
+                </PagerArrow>
+              </HeroPager>
+            </GalleryViewport>
+          )}
+        </MovingAds>
+      )}
       {tooltip && (
         <TooltipCard role="tooltip" top={tooltip.top} left={tooltip.left}>
           <strong style={textStyle.bodyStrong}>{adInfo[tooltip.placement].name}</strong>
