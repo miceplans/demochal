@@ -56,8 +56,6 @@ const ALLOWED_TRANSITIONS: Record<string, string[]> = {
 };
 
 const CHALLENGE_SORTS = ['latest', 'deadline', 'popular', 'passRate'] as const;
-// 합격확률순은 관심사 매칭을 앱에서 계산하므로 최신 등록순 후보 창 안에서만 순위를 매긴다(추천과 같은 가정).
-const PASS_RATE_CANDIDATE_LIMIT = 200;
 const PUBLIC_CHALLENGE_STATUSES = ['published', 'closed'];
 
 // 공개 카드 목록이 조회하는 컬럼. 상세·신청 화면에서만 쓰는 무거운 본문(description은 공고당 수 KB)과
@@ -246,7 +244,8 @@ export class ChallengesService {
 
   /**
    * 합격확률순: 관심사 일치 + 낮은 경쟁률(접수된 신청 + 북마크) 점수로 정렬한다(pass-rate.ts).
-   * 필터 조건을 만족하는 최신 후보 PASS_RATE_CANDIDATE_LIMIT개 안에서 순위를 매기고 page로 자른다.
+   * 관심사 매칭을 앱에서 계산하므로 필터 조건을 만족하는 공고 전부(카드 컬럼만)를 순위 매긴 뒤 page로 자른다.
+   * 후보 수를 자르면 목록 total이 실제 공고 수보다 적게 나온다.
    */
   private async listByPassRate(
     where: SQL | undefined,
@@ -260,8 +259,7 @@ export class ChallengesService {
         .select(cardColumns)
         .from(challenges)
         .where(where)
-        .orderBy(desc(challenges.createdAt), desc(challenges.id))
-        .limit(PASS_RATE_CANDIDATE_LIMIT),
+        .orderBy(desc(challenges.createdAt), desc(challenges.id)),
       userId ? this.userInterests(userId) : Promise.resolve([]),
     ]);
     if (candidates.length === 0) return { items: [], nextCursor: null, total: 0 };
