@@ -279,7 +279,7 @@ describe('로그인 사용자 프로필 아바타', () => {
     expect(screen.getByTestId('my-profile-placeholder').querySelector('svg')).not.toBeNull();
   });
 
-  it('로그인 시 로그아웃 버튼을 누륩면 로그아웃 세션 정리 후 홈으로 이동한다', async () => {
+  it('로그인 시 로그아웃 버튼을 누르면 로그아웃 세션 정리 후 홈으로 이동한다', async () => {
     mocks.logoutSession.mockImplementation(async (afterLogout?: () => void) => {
       afterLogout?.();
     });
