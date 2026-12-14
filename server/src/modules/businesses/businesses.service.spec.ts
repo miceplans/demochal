@@ -230,9 +230,15 @@ describe('BusinessesService.listMyChallenges pagination', () => {
 });
 
 describe('BusinessesService.register', () => {
-  function createRegisterDb(existing: unknown[]) {
+  const AGREED = { terms: '2026-12-01', privacy: '2026-12-01', business: '2026-12-01' };
+  function createRegisterDb(
+    existing: unknown[],
+    ownerAgreements: Record<string, string> | null = AGREED,
+  ) {
     const created = { id: 'biz-new', verificationStatus: 'verified', ownerUserId: 'user-1' };
     const inserted: Record<string, unknown>[] = [];
+    const updates: Record<string, unknown>[] = [];
+    let agreements = ownerAgreements;
     const tx: any = {
       insert: () => ({
         values: (values: Record<string, unknown>) => {
@@ -240,15 +246,45 @@ describe('BusinessesService.register', () => {
           return { returning: async () => [created] };
         },
       }),
-      update: () => ({ set: () => ({ where: async () => [] }) }),
+      update: () => ({
+        set: (values: Record<string, unknown>) => {
+          updates.push(values);
+          // 약관 병합(jsonb ||)은 SQL이라 여기서는 동의를 저장한 것으로 본다.
+          if ('termsAgreements' in values) agreements = AGREED;
+          return { where: async () => [] };
+        },
+      }),
+      select: () => ({
+        from: () => ({
+          where: () => ({ limit: async () => [{ termsAgreements: agreements }] }),
+        }),
+      }),
     };
     const db: any = {
       select: () => ({ from: () => ({ where: () => ({ limit: async () => existing }) }) }),
       transaction: async (callback: (tx: unknown) => unknown) => callback(tx),
       inserted,
+      updates,
     };
     return db;
   }
+
+  it('rejects an owner who has not agreed to the business terms', async () => {
+    const db = createRegisterDb([], { terms: '2026-12-01', privacy: '2026-12-01' });
+    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any);
+    await expect(service.register({ type: '학교' }, 'user-1')).rejects.toThrow(BadRequestException);
+    expect(db.inserted).toHaveLength(0);
+  });
+
+  it('stores the business terms sent with the registration (social login accounts)', async () => {
+    const db = createRegisterDb([], null);
+    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any);
+    await expect(
+      service.register({ type: '학교', agreements: ['terms', 'privacy', 'business'] }, 'user-1'),
+    ).resolves.toMatchObject({ id: 'biz-new' });
+    expect(db.updates[0]).toHaveProperty('termsAgreements');
+    expect(db.updates.at(-1)).toEqual({ role: 'business' });
+  });
 
   it('stores a company with only a format check (no NTS lookup)', async () => {
     const db = createRegisterDb([]);

@@ -297,7 +297,7 @@ describe('AuthController Naver callback', () => {
     const { controller } = await setup();
     const res = response();
 
-    controller.naverLogin('/teams/new', res);
+    controller.naverLogin('/teams/new', undefined, res);
 
     for (const name of ['semochal_naver_oauth_state', 'semochal_login_next']) {
       const call = vi.mocked(res.cookie).mock.calls.find(([cookieName]) => cookieName === name);
@@ -346,6 +346,80 @@ describe('AuthController Naver callback', () => {
     });
     expect(res.cookie).toHaveBeenCalledWith(AUTH_COOKIE_NAME, 'signed.jwt', authCookieOptions);
     expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/');
+  });
+
+  it('remembers only an allowed biz origin when the login starts from biz', async () => {
+    vi.stubEnv('FRONTEND_ORIGIN', 'http://localhost:3000,https://biz.example.com');
+    const { controller } = await setup();
+    const allowed = response();
+    controller.naverLogin('/signup', 'https://biz.example.com', allowed);
+    expect(allowed.cookie).toHaveBeenCalledWith(
+      'semochal_login_biz_origin',
+      'https://biz.example.com',
+      expect.any(Object),
+    );
+
+    const rejected = response();
+    controller.naverLogin('/signup', 'https://evil.example', rejected);
+    expect(
+      vi.mocked(rejected.cookie).mock.calls.some(([name]) => name === 'semochal_login_biz_origin'),
+    ).toBe(false);
+    expect(rejected.clearCookie).toHaveBeenCalledWith('semochal_login_biz_origin', { path: '/' });
+  });
+
+  it('returns a biz login to the biz signup without the member onboarding redirects', async () => {
+    vi.stubEnv('FRONTEND_ORIGIN', 'http://localhost:3000,https://biz.example.com');
+    const { controller, service, mockedFetchJson, state } = await setup();
+    // 일반회원 약관·설문이 비어 있어도 비즈 흐름은 비즈 가입 화면이 맡는다.
+    service.loginWithNaver.mockResolvedValue({
+      accessToken: 'signed.jwt',
+      user: { ...user, onboardingSurvey: null, termsAgreements: null },
+    });
+    mockedFetchJson
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ access_token: 'naver-access-token' }),
+      } as unknown as Awaited<ReturnType<typeof fetchJson>>)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          resultcode: '00',
+          response: { id: 'naver-id-1', email: 'member@naver.com', name: '네이버회원' },
+        }),
+      } as unknown as Awaited<ReturnType<typeof fetchJson>>);
+    const request = {
+      headers: {
+        cookie: [
+          'semochal_naver_oauth_state=naver-state-nonce-with-entropy',
+          'semochal_login_next=%2Fsignup',
+          `semochal_login_biz_origin=${encodeURIComponent('https://biz.example.com')}`,
+        ].join('; '),
+      },
+    } as Request;
+    const res = response();
+
+    await controller.naverCallback('naver-code', state, undefined, request, res);
+
+    expect(res.cookie).toHaveBeenCalledWith(AUTH_COOKIE_NAME, 'signed.jwt', authCookieOptions);
+    expect(res.redirect).toHaveBeenCalledWith('https://biz.example.com/signup');
+    expect(res.clearCookie).toHaveBeenCalledWith('semochal_login_biz_origin', { path: '/' });
+  });
+
+  it('sends a failed biz login back to the biz login page', async () => {
+    vi.stubEnv('FRONTEND_ORIGIN', 'http://localhost:3000,https://biz.example.com');
+    const { controller } = await setup();
+    const request = {
+      headers: {
+        cookie: `semochal_login_biz_origin=${encodeURIComponent('https://biz.example.com')}`,
+      },
+    } as Request;
+    const res = response();
+
+    await controller.naverCallback('naver-code', 'bad.state', undefined, request, res);
+
+    expect(res.redirect).toHaveBeenCalledWith(
+      'https://biz.example.com/biz/login?error=naver_login_failed',
+    );
   });
 });
 

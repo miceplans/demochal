@@ -37,7 +37,12 @@ import { CurrentUser } from './current-user.decorator.js';
 import { JwtAuthGuard, type AuthenticatedUser } from './jwt-auth.guard.js';
 import { WithdrawAccountDto } from './dto/withdraw-account.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
-import { LOGIN_NEXT_COOKIE_NAME, sanitizeNextPath } from './next-path.js';
+import {
+  LOGIN_BIZ_ORIGIN_COOKIE_NAME,
+  LOGIN_NEXT_COOKIE_NAME,
+  sanitizeBizOrigin,
+  sanitizeNextPath,
+} from './next-path.js';
 import { needsTermsAgreement } from '../users/terms-agreements.js';
 
 const GOOGLE_STATE_COOKIE_NAME = 'semochal_google_oauth_state';
@@ -131,14 +136,18 @@ export class AuthController {
   }
 
   @Get('google')
-  googleLogin(@Query('next') next: string | undefined, @Res() response: Response) {
+  googleLogin(
+    @Query('next') next: string | undefined,
+    @Query('bizOrigin') bizOrigin: string | undefined,
+    @Res() response: Response,
+  ) {
     this.assertGoogleConfigured();
     const nonce = randomBytes(32).toString('base64url');
     const state = `${nonce}.${this.signGoogleState(nonce)}`;
     // Login can start through the Next.js `/api` proxy while the callback is
     // served directly by the API. The root path works for either route.
     response.cookie(GOOGLE_STATE_COOKIE_NAME, nonce, GOOGLE_STATE_COOKIE_OPTIONS);
-    this.rememberLoginNext(response, next);
+    this.rememberLoginNext(response, next, bizOrigin);
 
     const authorizationUrl = new URL(GOOGLE_AUTHORIZATION_URL);
     authorizationUrl.search = new URLSearchParams({
@@ -210,17 +219,21 @@ export class AuthController {
       response.redirect(this.postLoginUrl(user, request, response));
     } catch (err) {
       console.error('[auth] google_login_failed:', err);
-      response.redirect(this.frontendUrl('/login?error=google_login_failed'));
+      response.redirect(this.loginFailureUrl('google_login_failed', request, response));
     }
   }
 
   @Get('social/naver')
-  naverLogin(@Query('next') next: string | undefined, @Res() response: Response) {
+  naverLogin(
+    @Query('next') next: string | undefined,
+    @Query('bizOrigin') bizOrigin: string | undefined,
+    @Res() response: Response,
+  ) {
     this.assertNaverConfigured();
     const nonce = randomBytes(32).toString('base64url');
     const state = `${nonce}.${this.signNaverState(nonce)}`;
     response.cookie(NAVER_STATE_COOKIE_NAME, nonce, NAVER_STATE_COOKIE_OPTIONS);
-    this.rememberLoginNext(response, next);
+    this.rememberLoginNext(response, next, bizOrigin);
 
     const authorizationUrl = new URL(NAVER_AUTHORIZATION_URL);
     authorizationUrl.search = new URLSearchParams({
@@ -284,17 +297,21 @@ export class AuthController {
       response.redirect(this.postLoginUrl(user, request, response));
     } catch (err) {
       console.error('[auth] naver_login_failed:', err);
-      response.redirect(this.frontendUrl('/login?error=naver_login_failed'));
+      response.redirect(this.loginFailureUrl('naver_login_failed', request, response));
     }
   }
 
   @Get('social/kakao')
-  kakaoLogin(@Query('next') next: string | undefined, @Res() response: Response) {
+  kakaoLogin(
+    @Query('next') next: string | undefined,
+    @Query('bizOrigin') bizOrigin: string | undefined,
+    @Res() response: Response,
+  ) {
     this.assertKakaoConfigured();
     const nonce = randomBytes(32).toString('base64url');
     const state = `${nonce}.${this.signKakaoState(nonce)}`;
     response.cookie(KAKAO_STATE_COOKIE_NAME, nonce, KAKAO_STATE_COOKIE_OPTIONS);
-    this.rememberLoginNext(response, next);
+    this.rememberLoginNext(response, next, bizOrigin);
 
     // Consent items (nickname, account email, phone) are configured in Kakao Developers;
     // `scope` is only sent when KAKAO_LOGIN_SCOPE asks connected users for a new item.
@@ -380,7 +397,7 @@ export class AuthController {
       response.redirect(this.postLoginUrl(user, request, response));
     } catch (err) {
       console.error('[auth] kakao_login_failed:', err);
-      response.redirect(this.frontendUrl('/login?error=kakao_login_failed'));
+      response.redirect(this.loginFailureUrl('kakao_login_failed', request, response));
     }
   }
 
@@ -490,13 +507,57 @@ export class AuthController {
     );
   }
 
-  private rememberLoginNext(response: Response, next: string | undefined) {
+  private rememberLoginNext(
+    response: Response,
+    next: string | undefined,
+    bizOrigin: string | undefined,
+  ) {
     const safeNext = sanitizeNextPath(next);
     if (safeNext) {
       response.cookie(LOGIN_NEXT_COOKIE_NAME, safeNext, GOOGLE_STATE_COOKIE_OPTIONS);
     } else {
       response.clearCookie(LOGIN_NEXT_COOKIE_NAME, { path: '/' });
     }
+    // 비즈 로그인에서 시작한 경우에만 돌아갈 비즈 오리진을 기억한다(FRONTEND_ORIGIN 목록에 있는 값만).
+    const safeBizOrigin = sanitizeBizOrigin(bizOrigin, env.frontendOrigins);
+    if (safeBizOrigin) {
+      response.cookie(LOGIN_BIZ_ORIGIN_COOKIE_NAME, safeBizOrigin, GOOGLE_STATE_COOKIE_OPTIONS);
+    } else {
+      response.clearCookie(LOGIN_BIZ_ORIGIN_COOKIE_NAME, { path: '/' });
+    }
+  }
+
+  private readCookie(request: Request, name: string) {
+    const raw = request.headers.cookie
+      ?.split(';')
+      .map((value) => value.trim())
+      .find((value) => value.startsWith(`${name}=`))
+      ?.slice(name.length + 1);
+    if (!raw) return undefined;
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** 비즈 로그인에서 시작한 OAuth면 그 비즈 오리진을 돌려주고 쿠키를 지운다. */
+  private takeBizOrigin(request: Request, response: Response) {
+    const origin = sanitizeBizOrigin(
+      this.readCookie(request, LOGIN_BIZ_ORIGIN_COOKIE_NAME),
+      env.frontendOrigins,
+    );
+    response.clearCookie(LOGIN_BIZ_ORIGIN_COOKIE_NAME, { path: '/' });
+    return origin;
+  }
+
+  /** 소셜 로그인 실패 — 비즈에서 시작했으면 비즈 로그인으로, 아니면 일반 로그인으로 돌려보낸다. */
+  private loginFailureUrl(code: string, request: Request, response: Response) {
+    response.clearCookie(LOGIN_NEXT_COOKIE_NAME, { path: '/' });
+    const bizOrigin = this.takeBizOrigin(request, response);
+    // /biz/login은 biz 호스트에서는 프록시가 /login으로, 메인 호스트에서는 그대로 비즈 로그인을 연다.
+    if (bizOrigin) return new URL(`/biz/login?error=${code}`, bizOrigin).toString();
+    return this.frontendUrl(`/login?error=${code}`);
   }
 
   /**
@@ -513,6 +574,18 @@ export class AuthController {
       .find((value) => value.startsWith(`${LOGIN_NEXT_COOKIE_NAME}=`))
       ?.slice(LOGIN_NEXT_COOKIE_NAME.length + 1);
     response.clearCookie(LOGIN_NEXT_COOKIE_NAME, { path: '/' });
+    const bizOrigin = this.takeBizOrigin(request, response);
+    if (bizOrigin) {
+      // 비즈 로그인은 일반회원 약관·관심분야 온보딩 대신 비즈 가입 화면(약관 동의 + 기관 정보)이 맡는다.
+      // 기관이 이미 있는 계정은 가입 화면이 콘솔로 보낸다.
+      let bizNext: string | null = null;
+      try {
+        bizNext = sanitizeNextPath(raw && decodeURIComponent(raw));
+      } catch {
+        bizNext = null;
+      }
+      return new URL(bizNext ?? '/biz/signup', bizOrigin).toString();
+    }
     if (needsTermsAgreement(user)) return this.frontendUrl('/onboarding/agreements');
     if (user.onboardingSurvey === null) return this.frontendUrl('/onboarding/activity');
     let next: string | null = null;
