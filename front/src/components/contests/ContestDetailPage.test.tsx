@@ -107,7 +107,7 @@ const CHALLENGE = {
   startDate: '2026-10-01',
   endDate: '2026-10-31',
   posterUrl: '/poster.png',
-  recruitMethod: 'internal',
+  recruitMethod: 'seMOchall',
   price: 0,
   category: '개발',
   capacity: 4,
@@ -213,22 +213,44 @@ describe('ContestDetailPage 상세 포스터 소스', () => {
     expect(container.querySelector('.backdrop')).toBeNull();
   });
 
-  it('포스터를 클릭하면 확대 모달이 열리고 닫기 버튼과 Escape로 닫을 수 있다', () => {
+  it('포스터를 클릭하면 확대 모달이 열리고 닫기 버튼·Escape·배경 클릭으로 닫으며 포커스를 복원한다', () => {
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     const zoomTrigger = container.querySelector<HTMLButtonElement>('.cover-zoom')!;
+    zoomTrigger.focus();
     fireEvent.click(zoomTrigger);
 
-    const dialog = screen.getByRole('dialog', { name: '포스터 확대 보기' });
-    expect(dialog).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: '포스터 확대 보기' })).toBeTruthy();
     expect(document.body.style.overflow).toBe('hidden');
+    const closeButton = screen.getByRole('button', { name: '포스터 확대 닫기' });
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeButton);
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: '포스터 확대 보기' })).toBeNull();
     expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(zoomTrigger);
 
     fireEvent.click(zoomTrigger);
     fireEvent.click(screen.getByRole('button', { name: '포스터 확대 닫기' }));
     expect(screen.queryByRole('dialog', { name: '포스터 확대 보기' })).toBeNull();
+
+    fireEvent.click(zoomTrigger);
+    fireEvent.mouseDown(screen.getByRole('dialog', { name: '포스터 확대 보기' }).parentElement!);
+    expect(screen.queryByRole('dialog', { name: '포스터 확대 보기' })).toBeNull();
+
+    fireEvent.click(zoomTrigger);
+    scrollIntro(false);
+    const sidebarPoster = screen.getByAltText(`${CHALLENGE.title} 포스터`);
+    fireEvent.click(sidebarPoster.closest('button')!);
+    expect(screen.getByRole('dialog', { name: '포스터 확대 보기' })).toBeTruthy();
+  });
+
+  it('모달이 열린 채 언마운트되면 body 스크롤 잠금을 해제한다', () => {
+    const { container, unmount } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    fireEvent.click(container.querySelector<HTMLButtonElement>('.cover-zoom')!);
+    expect(document.body.style.overflow).toBe('hidden');
+    unmount();
+    expect(document.body.style.overflow).toBe('');
   });
 });
 
@@ -294,12 +316,9 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
     expect(screen.getByRole('link', { name: 'https://example.com/pay' })).toBeTruthy();
   });
 
-  it('비-http(s) 링크는 앵커로 렌더링하지 않는다', () => {
+  it('seMOchall 공고는 모집방법을 세모챌 내 신청으로 표시한다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({
-      data: {
-        status: 200,
-        data: { ...CHALLENGE, recruitMethod: 'external', recruitUrl: 'javascript:alert(1)' },
-      },
+      data: { status: 200, data: CHALLENGE },
     } as never);
     vi.mocked(generated.useListTeams).mockReturnValue({ data: { data: [] } } as never);
     vi.mocked(generated.useListSimilarChallenges).mockReturnValue({
@@ -307,9 +326,37 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
     } as never);
 
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByText('세모챌 내 신청')).toBeTruthy();
+  });
+
+  it('비-http(s) 링크는 요약·신청 CTA·참가비 안내 어디에도 앵커로 렌더링하지 않는다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: {
+          ...CHALLENGE,
+          recruitMethod: 'external',
+          recruitUrl: 'javascript:alert(1)',
+          price: 5000,
+          feePaymentMethod: 'external_link',
+          feePaymentUrl: 'javascript:alert(2)',
+        },
+      },
+    } as never);
+    vi.mocked(generated.useListTeams).mockReturnValue({ data: { data: [] } } as never);
+    vi.mocked(generated.useListSimilarChallenges).mockReturnValue({
+      data: { status: 200, data: [] },
+    } as never);
+
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
 
     expect(screen.getByText('javascript:alert(1)')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).toBeNull();
+    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+    for (const button of screen.getAllByRole('button', { name: '참가 신청하기' })) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+    }
+    expect(screen.queryByText('참가비 결제하러 가기')).toBeNull();
   });
 
   it('헤더 자격/대상 라벨과 값을 14px로 표시한다', () => {

@@ -64,6 +64,17 @@ export function ContestDetailPage({
   // 상단 Intro가 화면에서 사라졌는지 — 사이드바 포스터 표시 여부를 결정한다.
   const [introInView, setIntroInView] = useState(true);
   const [posterZoomOpen, setPosterZoomOpen] = useState(false);
+  const zoomTriggerRef = useRef<HTMLElement | null>(null);
+  const zoomCloseRef = useRef<HTMLButtonElement | null>(null);
+  const openPosterZoom = () => {
+    zoomTriggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPosterZoomOpen(true);
+  };
+  const closePosterZoom = () => {
+    setPosterZoomOpen(false);
+    zoomTriggerRef.current?.focus();
+  };
   // D-day 계산 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
   const [now] = useState(() => renderedAt ?? Date.now());
   const challengeQuery = generated.useGetChallenge(challengeId);
@@ -118,7 +129,8 @@ export function ContestDetailPage({
       likeCount: item.bookmarkCount,
     }));
   const basePath = `/contests/${challenge?.publicNo ?? challengeId}`;
-  const external = challenge?.recruitMethod === 'external' && challenge.recruitUrl;
+  const isExternalRecruit = challenge?.recruitMethod === 'external';
+  const externalUrl = toSafeHttpUrl(challenge?.recruitUrl);
   // 자동 마감 배치 전에도 endDate가 지난 공고는 마감으로 취급한다. 상태가 먼저 closed로
   // 전환된 경우도 함께 막아 CTA와 서버의 공개 목록 기준을 일치시킨다.
   const isClosed = Boolean(
@@ -179,7 +191,6 @@ export function ContestDetailPage({
     : // 로딩 전 자리값 — 아래 가드가 challenge 없이 본문을 렌더하지 않는다.
       { title: '', org: '', eligibility: '-', period: '', deadline: '-', sections: [] };
   // 대회 요약 — 비즈가 입력한 기관·상금·모집·링크·문의 정보를 모두 보여 준다.
-  const recruitUrl = toSafeHttpUrl(challenge?.recruitUrl);
   const feePaymentUrl = toSafeHttpUrl(challenge?.feePaymentUrl);
   const summaryRows: SummaryRow[] = challenge
     ? [
@@ -222,7 +233,7 @@ export function ContestDetailPage({
             ]
           : []),
         ...(challenge.recruitUrl
-          ? [{ label: '신청 링크', value: challenge.recruitUrl, href: recruitUrl }]
+          ? [{ label: '신청 링크', value: challenge.recruitUrl, href: externalUrl }]
           : []),
         ...(challenge.feePaymentUrl
           ? [{ label: '참가비 결제 링크', value: challenge.feePaymentUrl, href: feePaymentUrl }]
@@ -268,7 +279,12 @@ export function ContestDetailPage({
   useEffect(() => {
     if (!posterZoomOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPosterZoomOpen(false);
+      if (event.key === 'Escape') closePosterZoom();
+      // 포커스 가능한 요소가 닫기 버튼 하나뿐이므로 Tab이 배경으로 빠져나가지 않게 가둔다.
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        zoomCloseRef.current?.focus();
+      }
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -291,6 +307,28 @@ export function ContestDetailPage({
     });
     window.open(href, '_blank', 'noopener,noreferrer');
   };
+  const applyCta = isClosed ? (
+    <Button fullWidth disabled style={disabledCtaStyle}>
+      참가 신청하기
+    </Button>
+  ) : isExternalRecruit && !externalUrl ? (
+    // 외부 모집인데 링크가 비었거나 비-http(s)면 낶은 신청서로 볼 수 없으므로 막는다.
+    <Button fullWidth disabled style={disabledCtaStyle} title="외부 신청 링크를 확인할 수 없습니다">
+      참가 신청하기
+    </Button>
+  ) : isExternalRecruit && externalUrl ? (
+    <a href={externalUrl} target="_blank" rel="noopener noreferrer">
+      <ApplyButton as="span" fullWidth>
+        참가 신청하기
+      </ApplyButton>
+    </a>
+  ) : (
+    <Link href={applyHref}>
+      <ApplyButton as="span" fullWidth>
+        참가 신청하기
+      </ApplyButton>
+    </Link>
+  );
   const teamCta = isClosed ? (
     <Button tone="outline" fullWidth disabled style={disabledCtaStyle}>
       이 챌린지 팀 구하기
@@ -360,7 +398,7 @@ export function ContestDetailPage({
                   type="button"
                   className="cover-zoom"
                   aria-label="포스터 크게 보기"
-                  onClick={() => setPosterZoomOpen(true)}
+                  onClick={openPosterZoom}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
                   <img src={posterUrl} alt="" />
@@ -511,56 +549,19 @@ export function ContestDetailPage({
                   )}
                 </InfoSections>
                 {challengeId && <ChallengeAwardsSection challengeId={challengeId} />}
-                <div ref={applyRef}>
-                  {isClosed ? (
-                    <Button fullWidth disabled style={disabledCtaStyle}>
-                      참가 신청하기
-                    </Button>
-                  ) : external ? (
-                    <a href={external} target="_blank" rel="noopener noreferrer">
-                      <ApplyButton as="span" fullWidth>
-                        참가 신청하기
-                      </ApplyButton>
-                    </a>
-                  ) : (
-                    <Link href={applyHref}>
-                      <ApplyButton as="span" fullWidth>
-                        참가 신청하기
-                      </ApplyButton>
-                    </Link>
-                  )}
-                </div>
+                <div ref={applyRef}>{applyCta}</div>
                 <MobileOnly>{teamCta}</MobileOnly>
               </>
             )}
           </LeftMain>
           <Sidebar>
             {!teamTab && !introInView && sidebarPoster && (
-              <PosterFrame
-                type="button"
-                aria-label="포스터 크게 보기"
-                onClick={() => setPosterZoomOpen(true)}
-              >
+              <PosterFrame type="button" aria-label="포스터 크게 보기" onClick={openPosterZoom}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
                 <img src={sidebarPoster} alt={`${detail.title} 포스터`} />
               </PosterFrame>
             )}
-            {!teamTab &&
-              !applyVisible &&
-              (isClosed ? (
-                <Button fullWidth disabled style={disabledCtaStyle}>
-                  참가 신청하기
-                </Button>
-              ) : (
-                <Link
-                  href={external || applyHref}
-                  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  <ApplyButton as="span" fullWidth>
-                    참가 신청하기
-                  </ApplyButton>
-                </Link>
-              ))}
+            {!teamTab && !applyVisible && applyCta}
             {teamCta}
             {summaryBox}
           </Sidebar>
@@ -635,15 +636,16 @@ export function ContestDetailPage({
           <ZoomBackdrop
             role="presentation"
             onMouseDown={(event) => {
-              if (event.currentTarget === event.target) setPosterZoomOpen(false);
+              if (event.currentTarget === event.target) closePosterZoom();
             }}
           >
             <ZoomDialog role="dialog" aria-modal="true" aria-label="포스터 확대 보기">
               <ZoomCloseButton
+                ref={zoomCloseRef}
                 type="button"
                 aria-label="포스터 확대 닫기"
                 autoFocus
-                onClick={() => setPosterZoomOpen(false)}
+                onClick={closePosterZoom}
               >
                 ×
               </ZoomCloseButton>

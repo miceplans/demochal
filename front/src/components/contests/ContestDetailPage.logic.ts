@@ -53,7 +53,7 @@ function toSafeHttpUrl(value?: string | null): string | undefined {
   if (!trimmed || !/^https?:\/\//i.test(trimmed)) return undefined;
   try {
     const url = new URL(trimmed);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
+    return url.protocol === 'http:' || url.protocol === 'https:' ? trimmed : undefined;
   } catch {
     return undefined;
   }
