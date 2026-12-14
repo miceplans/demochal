@@ -31,9 +31,9 @@ export interface PresignedUploadRequest {
      */
   fileName: string;
   /**
-     * 최대 10MB
+     * 공고 포스터(bucket=public, purpose=poster)는 최대 20MB이며 그 외 파일은 최대 10MB이다.
      * @minimum 1
-     * @maximum 10485760
+     * @maximum 20971520
      */
   sizeBytes: number;
 }

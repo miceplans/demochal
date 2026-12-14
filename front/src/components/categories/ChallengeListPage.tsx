@@ -14,6 +14,7 @@ import {
   ChipFilter,
   FilterGroup,
   FilterSearch,
+  RangeNumberInputs,
   toggleValue,
 } from '@/components/contests/ExploreFilters';
 import {
@@ -276,9 +277,15 @@ export function ChallengeListPage({
               />
             </FilterGroup>
             <FilterGroup title="상금">
-              <PrizeLabel>
-                {prize[0].toLocaleString()}~{prize[1].toLocaleString()}만원
-              </PrizeLabel>
+              <RangeNumberInputs
+                min={PRIZE_MIN}
+                max={PRIZE_MAX}
+                value={prize}
+                onChange={setPrize}
+                unit="만원"
+                minAriaLabel="상금 최솟값 입력"
+                maxAriaLabel="상금 최댓값 입력"
+              />
               <RangeSlider
                 min={PRIZE_MIN}
                 max={PRIZE_MAX}
@@ -574,7 +581,6 @@ const FilterHead = styled.div({
     cursor: 'pointer',
   },
 });
-const PrizeLabel = styled.p({ ...textStyle.caption, color: c.gray700, margin: 0 });
 const SubList = styled.div({
   display: 'flex',
   flexDirection: 'column',

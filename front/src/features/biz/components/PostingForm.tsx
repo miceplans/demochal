@@ -27,9 +27,11 @@ import {
   isHttpUrl,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
+  MAX_POSTER_BYTES,
   normalizeFontTags,
   POSTER_THUMBNAIL_ASPECT,
   POSTER_TYPES,
+  TITLE_MAX_LENGTH,
 } from './BizPostingFormPage.logic';
 import type {
   Attachment,
@@ -121,6 +123,8 @@ type PostingDraft = {
   hashtags: string;
   topics: string[];
   inquiryContact: string;
+  /** 홈페이지 링크 — 이 필드가 생기기 전 초안에는 없을 수 있다. */
+  homepageUrl?: string;
   visibility: 'public' | 'private';
 };
 
@@ -181,6 +185,7 @@ function isPostingDraft(value: unknown): value is PostingDraft {
     )
   )
     return false;
+  if (!(draft.homepageUrl === undefined || typeof draft.homepageUrl === 'string')) return false;
   if (draft.recruit !== 'semo' && draft.recruit !== 'external') return false;
   if (draft.visibility !== 'public' && draft.visibility !== 'private') return false;
   if (
@@ -240,6 +245,7 @@ function postingDraftBaseline(initial: PostingInput): PostingDraft {
     hashtags: initial.hashtags ?? '',
     topics: initial.topics ?? [],
     inquiryContact: initial.inquiryContact ?? '',
+    homepageUrl: initial.homepageUrl ?? '',
     visibility: initial.visibility ?? 'public',
   };
 }
@@ -341,6 +347,7 @@ export function PostingForm({
   const [hashtags, setHashtags] = useState(initial.hashtags ?? '');
   const [topics, setTopics] = useState<string[]>(initial.topics ?? []);
   const [inquiryContact, setInquiryContact] = useState(initial.inquiryContact ?? '');
+  const [homepageUrl, setHomepageUrl] = useState(initial.homepageUrl ?? '');
   const [visibility, setVisibility] = useState<'public' | 'private'>(
     initial.visibility ?? 'public',
   );
@@ -427,6 +434,7 @@ export function PostingForm({
     setHashtags(draft.hashtags);
     setTopics(draft.topics);
     setInquiryContact(draft.inquiryContact);
+    setHomepageUrl(draft.homepageUrl ?? initial.homepageUrl ?? '');
     setVisibility(draft.visibility);
     if (draft.poster) {
       setPoster({
@@ -596,7 +604,7 @@ export function PostingForm({
     if (uploadingPoster) return;
     if (!POSTER_TYPES.includes(file.type))
       return setError('포스터는 JPG, PNG, WebP 이미지만 올릴 수 있습니다.');
-    if (file.size > MAX_ATTACHMENT_BYTES) return setError('포스터는 10MB 이하만 올릴 수 있습니다.');
+    if (file.size > MAX_POSTER_BYTES) return setError('포스터는 20MB 이하만 올릴 수 있습니다.');
     setError('');
     try {
       const image = await readImage(file);
@@ -763,6 +771,7 @@ export function PostingForm({
     hashtags,
     topics,
     inquiryContact,
+    homepageUrl,
     visibility,
   };
 
@@ -784,6 +793,8 @@ export function PostingForm({
       !endDate && 'endDate',
     ].filter((key): key is string => Boolean(key));
     if (missing.length) return fail(missing, '제목, 상세정보, 접수 기간을 입력해 주세요.');
+    if (title.trim().length > TITLE_MAX_LENGTH)
+      return fail(['title'], `제목은 ${TITLE_MAX_LENGTH}자 이하로 입력해 주세요.`);
     if (!host.trim()) return fail(['host'], '주최를 입력해 주세요.');
     if (Boolean(eventStartDate) !== Boolean(eventEndDate))
       return fail(
@@ -843,6 +854,12 @@ export function PostingForm({
           '외부 지원 링크는 http(s)://로 시작하는 올바른 URL이어야 합니다.',
         );
     }
+    const trimmedHomepageUrl = homepageUrl.trim();
+    if (trimmedHomepageUrl && !isHttpUrl(trimmedHomepageUrl))
+      return fail(
+        ['homepageUrl'],
+        '홈페이지 링크는 http(s)://로 시작하는 올바른 URL이어야 합니다.',
+      );
     setSubmitting(true);
     try {
       await onSubmit({
@@ -879,6 +896,7 @@ export function PostingForm({
         hashtags: normalizedHashtags,
         topics,
         inquiryContact: inquiryContact.trim() || null,
+        homepageUrl: trimmedHomepageUrl || null,
         visibility,
       });
       // 성공 시 초안을 지우고 저장기를 멈춘다 — 실패하면 초안을 남겨 다시 시도할 수 있게 한다.
@@ -899,34 +917,41 @@ export function PostingForm({
       {draftKey && restored && !submitted ? (
         <DraftSaver draftKey={draftKey} value={draftValues} baseline={draftBaseline} />
       ) : null}
-      <Uploader>
-        <input
-          type="file"
-          accept="image/*"
-          style={{ display: 'none' }}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file) void choosePoster(file);
-          }}
-        />
-        {poster?.previewUrl || existingPosterUrl ? (
-          <>
-            <PosterPreview
-              src={poster?.previewUrl ?? existingPosterUrl ?? ''}
-              alt="포스터 미리보기"
-              cropped={Boolean(poster)}
-            />
-            <UploadText>선택한 썸네일 영역이 표시됩니다</UploadText>
-          </>
-        ) : (
-          <>
-            <UploadMark src={`${ICON}/fileuploader.webp`} alt="" />
-            <UploadText>파일 찾기</UploadText>
-          </>
-        )}
-        {uploadingPoster && <UploadText>포스터를 업로드하는 중입니다…</UploadText>}
-      </Uploader>
+      <UploadSection>
+        <FieldLabel>포스터</FieldLabel>
+        <UploadHint>
+          포스터: 원본 세로 이미지(JPG·PNG·WebP, 20MB 이하) · 카드 썸네일 416×415px / 배너 광고: PC
+          822×193px, 모바일 350×100px
+        </UploadHint>
+        <Uploader>
+          <input
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void choosePoster(file);
+            }}
+          />
+          {poster?.previewUrl || existingPosterUrl ? (
+            <>
+              <PosterPreview
+                src={poster?.previewUrl ?? existingPosterUrl ?? ''}
+                alt="포스터 미리보기"
+                cropped={Boolean(poster)}
+              />
+              <UploadText>선택한 썸네일 영역이 표시됩니다</UploadText>
+            </>
+          ) : (
+            <>
+              <UploadMark src={`${ICON}/fileuploader.webp`} alt="" />
+              <UploadText>파일 찾기</UploadText>
+            </>
+          )}
+          {uploadingPoster && <UploadText>포스터를 업로드하는 중입니다…</UploadText>}
+        </Uploader>
+      </UploadSection>
       {pendingPoster ? (
         <ImageCropModal
           image={pendingPoster}
@@ -946,14 +971,18 @@ export function PostingForm({
           <TitleInput
             placeholder="제목을 입력해주세요"
             aria-label="공고 제목"
+            aria-describedby="posting-title-count"
             value={title}
-            maxLength={200}
+            maxLength={TITLE_MAX_LENGTH}
             aria-invalid={isInvalid('title')}
             onChange={(e) => {
               setTitle(e.target.value);
               clearInvalid('title');
             }}
           />
+          <TitleCount id="posting-title-count">
+            {title.length}/{TITLE_MAX_LENGTH}
+          </TitleCount>
           <Roles aria-label="접수 기간과 행사 기간">
             <RoleRow>
               <RoleLabel>접수 기간</RoleLabel>
@@ -1027,6 +1056,388 @@ export function PostingForm({
                 clearInvalid('hashtags');
               }}
             />
+          </FieldBlock>
+
+          <FieldBlock wide>
+            <FieldLabel>카테고리</FieldLabel>
+            <FullWidthField>
+              <Dropdown
+                options={dropdownOptions}
+                value={category || undefined}
+                placeholder="종류를 선택하세요"
+                size="L"
+                aria-label="카테고리"
+                onChange={setCategory}
+              />
+            </FullWidthField>
+          </FieldBlock>
+          <FieldBlock wide>
+            <FieldLabel>주제</FieldLabel>
+            <TopicChips role="group" aria-label="주제">
+              {topicChips.map((topic) => (
+                <Chip
+                  key={topic}
+                  type="button"
+                  selected={topics.includes(topic)}
+                  aria-pressed={topics.includes(topic)}
+                  onClick={() => toggleTopic(topic)}
+                >
+                  {topic}
+                </Chip>
+              ))}
+            </TopicChips>
+          </FieldBlock>
+
+          <FieldBlock>
+            <FieldLabel>대상</FieldLabel>
+            <Chips role="group" aria-label="대상">
+              <ChipRow>
+                {challengeTargets.map((target) => (
+                  <Chip
+                    key={target}
+                    type="button"
+                    selected={targets.includes(target)}
+                    aria-pressed={targets.includes(target)}
+                    onClick={() => toggleTarget(target)}
+                  >
+                    {target}
+                  </Chip>
+                ))}
+              </ChipRow>
+            </Chips>
+            {targets.includes('기타') && (
+              <LineInput
+                aria-label="대상 기타 내용"
+                value={targetOther}
+                maxLength={100}
+                onChange={(e) => setTargetOther(e.target.value)}
+              />
+            )}
+          </FieldBlock>
+
+          <FieldBlock>
+            <FieldLabel>주최 (필수)</FieldLabel>
+            <LineInput
+              aria-label="주최"
+              value={host}
+              maxLength={200}
+              required
+              aria-invalid={isInvalid('host')}
+              onChange={(e) => {
+                setHost(e.target.value);
+                clearInvalid('host');
+              }}
+            />
+          </FieldBlock>
+          <FieldBlock>
+            <FieldLabel>주관</FieldLabel>
+            <LineInput
+              aria-label="주관"
+              value={supervisor}
+              maxLength={200}
+              onChange={(e) => setSupervisor(e.target.value)}
+            />
+          </FieldBlock>
+          <FieldBlock>
+            <FieldLabel>협찬</FieldLabel>
+            <LineInput
+              aria-label="협찬"
+              value={sponsor}
+              maxLength={200}
+              onChange={(e) => setSponsor(e.target.value)}
+            />
+          </FieldBlock>
+          <FieldBlock>
+            <FieldLabel>후원</FieldLabel>
+            <LineInput
+              aria-label="후원"
+              value={supporter}
+              maxLength={200}
+              onChange={(e) => setSupporter(e.target.value)}
+            />
+          </FieldBlock>
+
+          <FieldBlock wide>
+            <FieldLabel>주최기관 유형</FieldLabel>
+            <FullWidthField>
+              <Dropdown
+                options={organizerTypeOptions}
+                value={organizerType || undefined}
+                placeholder="선택 안 함"
+                size="L"
+                aria-label="주최기관 유형"
+                onChange={(value) => setOrganizerType(value as (typeof organizerTypes)[number])}
+              />
+            </FullWidthField>
+          </FieldBlock>
+          <FieldBlock wide>
+            <FieldLabel>총상금(만원)</FieldLabel>
+            <LineInput
+              type="number"
+              min={0}
+              step={1}
+              value={prizeAmount}
+              aria-invalid={isInvalid('prizeAmount')}
+              onChange={(e) => {
+                setPrizeAmount(e.target.value);
+                clearInvalid('prizeAmount');
+              }}
+              aria-label="총상금(만원)"
+            />
+          </FieldBlock>
+
+          <FieldBlock wide>
+            <FieldLabel>참가비(원)</FieldLabel>
+            <LineInput
+              type="number"
+              min={0}
+              step={1}
+              value={price}
+              placeholder="0원이면 무료"
+              aria-invalid={isInvalid('price')}
+              onChange={(e) => {
+                setPrice(e.target.value);
+                clearInvalid('price');
+              }}
+              aria-label="참가비(원)"
+            />
+          </FieldBlock>
+
+          {hasFee && (
+            <FieldBlock wide>
+              <FieldLabel>참가비 납부 방법</FieldLabel>
+              <RadioColumn>
+                <RadioOption>
+                  <RadioInput
+                    type="radio"
+                    name="feePaymentMethod"
+                    checked={feePaymentMethod === 'bank_transfer'}
+                    onChange={() => setFeePaymentMethod('bank_transfer')}
+                  />
+                  <RadioIcon src={radioIcon(feePaymentMethod === 'bank_transfer')} alt="" />
+                  계좌 입금
+                </RadioOption>
+                {feePaymentMethod === 'bank_transfer' && (
+                  <TwoCol>
+                    <FieldBlock>
+                      <LineInput
+                        aria-label="은행명"
+                        placeholder="은행명"
+                        value={feeBankName}
+                        maxLength={50}
+                        aria-invalid={isInvalid('feeBankName')}
+                        onChange={(e) => {
+                          setFeeBankName(e.target.value);
+                          clearInvalid('feeBankName');
+                        }}
+                      />
+                    </FieldBlock>
+                    <FieldBlock>
+                      <LineInput
+                        aria-label="계좌번호"
+                        placeholder="계좌번호"
+                        inputMode="numeric"
+                        value={feeAccountNumber}
+                        maxLength={50}
+                        aria-invalid={isInvalid('feeAccountNumber')}
+                        onChange={(e) => {
+                          setFeeAccountNumber(e.target.value);
+                          clearInvalid('feeAccountNumber');
+                        }}
+                      />
+                    </FieldBlock>
+                    <FieldBlock>
+                      <LineInput
+                        aria-label="예금주"
+                        placeholder="예금주"
+                        value={feeAccountHolder}
+                        maxLength={50}
+                        aria-invalid={isInvalid('feeAccountHolder')}
+                        onChange={(e) => {
+                          setFeeAccountHolder(e.target.value);
+                          clearInvalid('feeAccountHolder');
+                        }}
+                      />
+                    </FieldBlock>
+                  </TwoCol>
+                )}
+                <RoleRow>
+                  <RadioOption>
+                    <RadioInput
+                      type="radio"
+                      name="feePaymentMethod"
+                      checked={feePaymentMethod === 'external_link'}
+                      onChange={() => setFeePaymentMethod('external_link')}
+                    />
+                    <RadioIcon src={radioIcon(feePaymentMethod === 'external_link')} alt="" />
+                    자체 결제 링크
+                  </RadioOption>
+                  {feePaymentMethod === 'external_link' && (
+                    <LinkInput
+                      type="url"
+                      aria-label="참가비 결제 링크"
+                      value={feePaymentUrl}
+                      maxLength={2048}
+                      aria-invalid={isInvalid('feePaymentUrl')}
+                      onChange={(e) => {
+                        setFeePaymentUrl(e.target.value);
+                        clearInvalid('feePaymentUrl');
+                      }}
+                      placeholder="https://example.com/pay"
+                    />
+                  )}
+                </RoleRow>
+              </RadioColumn>
+            </FieldBlock>
+          )}
+
+          {showRecruitMethod && (
+            <FieldBlock wide>
+              <FieldLabel>모집방법</FieldLabel>
+              <RadioColumn>
+                <RadioOption>
+                  <RadioInput
+                    type="radio"
+                    name="recruit"
+                    checked={recruit === 'semo'}
+                    onChange={() => setRecruit('semo')}
+                  />
+                  <RadioIcon src={radioIcon(recruit === 'semo')} alt="" />
+                  세모챌에서 만들기
+                </RadioOption>
+                <RoleRow>
+                  <RadioOption>
+                    <RadioInput
+                      type="radio"
+                      name="recruit"
+                      checked={recruit === 'external'}
+                      onChange={() => setRecruit('external')}
+                    />
+                    <RadioIcon src={radioIcon(recruit === 'external')} alt="" />
+                    외부 링크 추가
+                  </RadioOption>
+                  {recruit === 'external' && (
+                    <LinkInput
+                      type="url"
+                      aria-label="외부 링크"
+                      value={recruitUrl}
+                      aria-invalid={isInvalid('recruitUrl')}
+                      onChange={(event) => {
+                        setRecruitUrl(event.target.value);
+                        clearInvalid('recruitUrl');
+                      }}
+                      placeholder="https://example.com/apply"
+                      required
+                    />
+                  )}
+                </RoleRow>
+              </RadioColumn>
+            </FieldBlock>
+          )}
+
+          {!showRecruitMethod && recruit === 'external' && (
+            <FieldBlock wide>
+              <FieldLabel>외부 지원 링크 URL</FieldLabel>
+              <LinkInput
+                type="url"
+                aria-label="외부 링크"
+                value={recruitUrl}
+                aria-invalid={isInvalid('recruitUrl')}
+                onChange={(event) => {
+                  setRecruitUrl(event.target.value);
+                  clearInvalid('recruitUrl');
+                }}
+                placeholder="https://example.com/apply"
+                required
+              />
+            </FieldBlock>
+          )}
+
+          <FieldBlock wide>
+            <FieldLabel>홈페이지 링크</FieldLabel>
+            <LineInput
+              type="url"
+              aria-label="홈페이지 링크"
+              value={homepageUrl}
+              maxLength={2048}
+              aria-invalid={isInvalid('homepageUrl')}
+              onChange={(event) => {
+                setHomepageUrl(event.target.value);
+                clearInvalid('homepageUrl');
+              }}
+              placeholder="https://example.com"
+            />
+          </FieldBlock>
+
+          <FieldBlock>
+            <FieldLabel>첨부파일</FieldLabel>
+            <FileUploader
+              multiple
+              accept={ATTACHMENT_ACCEPT}
+              aria-label="첨부파일 선택"
+              label={uploadingAttachments ? '업로드 중…' : '파일을 업로드해 주세요'}
+              disabled={uploadingAttachments || attachments.length >= MAX_ATTACHMENTS}
+              onFiles={(selected) => void uploadAttachments(selected)}
+            />
+            <AttachHint>
+              PDF·한글·워드·엑셀·PPT·압축·이미지, 파일당 10MB 이하, 최대 {MAX_ATTACHMENTS}개
+            </AttachHint>
+            {attachments.length > 0 && (
+              <AttachList aria-label="첨부파일 목록">
+                {attachments.map((file) => (
+                  <AttachItem key={file.fileId}>
+                    <span>
+                      {file.name} <small>({formatBytes(file.size)})</small>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`${file.name} 삭제`}
+                      onClick={() =>
+                        setAttachments((list) => list.filter((x) => x.fileId !== file.fileId))
+                      }
+                    >
+                      삭제
+                    </button>
+                  </AttachItem>
+                ))}
+              </AttachList>
+            )}
+          </FieldBlock>
+
+          <FieldBlock>
+            <FieldLabel>문의연락처</FieldLabel>
+            <ContactInput
+              aria-label="문의연락처"
+              value={inquiryContact}
+              maxLength={200}
+              onChange={(e) => setInquiryContact(e.target.value)}
+            />
+          </FieldBlock>
+
+          <FieldBlock wide>
+            <FieldLabel>공개</FieldLabel>
+            <RadioColumn>
+              <RadioOption>
+                <RadioInput
+                  type="radio"
+                  name="visibility"
+                  checked={visibility === 'public'}
+                  onChange={() => setVisibility('public')}
+                />
+                <RadioIcon src={radioIcon(visibility === 'public')} alt="" />
+                공개
+              </RadioOption>
+              <RadioOption>
+                <RadioInput
+                  type="radio"
+                  name="visibility"
+                  checked={visibility === 'private'}
+                  onChange={() => setVisibility('private')}
+                />
+                <RadioIcon src={radioIcon(visibility === 'private')} alt="" />
+                비공개
+              </RadioOption>
+            </RadioColumn>
           </FieldBlock>
           <FieldBlock>
             <FieldLabel>상세정보를 적어주세요.</FieldLabel>
@@ -1277,378 +1688,6 @@ export function PostingForm({
               />
             </EditorBox>
           </FieldBlock>
-
-          <TwoCol>
-            <CategoryBlock>
-              <FieldLabel>카테고리</FieldLabel>
-              <Dropdown
-                options={dropdownOptions}
-                value={category || undefined}
-                placeholder="종류를 선택하세요"
-                size="L"
-                aria-label="카테고리"
-                onChange={setCategory}
-              />
-            </CategoryBlock>
-            <TopicBlock>
-              <FieldLabel>주제</FieldLabel>
-              <TopicChips role="group" aria-label="주제">
-                {topicChips.map((topic) => (
-                  <Chip
-                    key={topic}
-                    type="button"
-                    selected={topics.includes(topic)}
-                    aria-pressed={topics.includes(topic)}
-                    onClick={() => toggleTopic(topic)}
-                  >
-                    {topic}
-                  </Chip>
-                ))}
-              </TopicChips>
-            </TopicBlock>
-          </TwoCol>
-
-          <FieldBlock>
-            <FieldLabel>대상</FieldLabel>
-            <Chips role="group" aria-label="대상">
-              <ChipRow>
-                {challengeTargets.map((target) => (
-                  <Chip
-                    key={target}
-                    type="button"
-                    selected={targets.includes(target)}
-                    aria-pressed={targets.includes(target)}
-                    onClick={() => toggleTarget(target)}
-                  >
-                    {target}
-                  </Chip>
-                ))}
-              </ChipRow>
-            </Chips>
-            {targets.includes('기타') && (
-              <LineInput
-                aria-label="대상 기타 내용"
-                value={targetOther}
-                maxLength={100}
-                onChange={(e) => setTargetOther(e.target.value)}
-              />
-            )}
-          </FieldBlock>
-
-          <TwoCol>
-            <FieldBlock>
-              <FieldLabel>주최 (필수)</FieldLabel>
-              <LineInput
-                aria-label="주최"
-                value={host}
-                maxLength={200}
-                required
-                aria-invalid={isInvalid('host')}
-                onChange={(e) => {
-                  setHost(e.target.value);
-                  clearInvalid('host');
-                }}
-              />
-            </FieldBlock>
-            <FieldBlock>
-              <FieldLabel>주관</FieldLabel>
-              <LineInput
-                aria-label="주관"
-                value={supervisor}
-                maxLength={200}
-                onChange={(e) => setSupervisor(e.target.value)}
-              />
-            </FieldBlock>
-          </TwoCol>
-          <TwoCol>
-            <FieldBlock>
-              <FieldLabel>협찬</FieldLabel>
-              <LineInput
-                aria-label="협찬"
-                value={sponsor}
-                maxLength={200}
-                onChange={(e) => setSponsor(e.target.value)}
-              />
-            </FieldBlock>
-            <FieldBlock>
-              <FieldLabel>후원</FieldLabel>
-              <LineInput
-                aria-label="후원"
-                value={supporter}
-                maxLength={200}
-                onChange={(e) => setSupporter(e.target.value)}
-              />
-            </FieldBlock>
-          </TwoCol>
-
-          <TwoCol>
-            <CategoryBlock>
-              <FieldLabel>주최기관 유형</FieldLabel>
-              <Dropdown
-                options={organizerTypeOptions}
-                value={organizerType || undefined}
-                placeholder="선택 안 함"
-                size="L"
-                aria-label="주최기관 유형"
-                onChange={(value) => setOrganizerType(value as (typeof organizerTypes)[number])}
-              />
-            </CategoryBlock>
-            <FieldBlock>
-              <FieldLabel>총상금(만원)</FieldLabel>
-              <LineInput
-                type="number"
-                min={0}
-                step={1}
-                value={prizeAmount}
-                aria-invalid={isInvalid('prizeAmount')}
-                onChange={(e) => {
-                  setPrizeAmount(e.target.value);
-                  clearInvalid('prizeAmount');
-                }}
-                aria-label="총상금(만원)"
-              />
-            </FieldBlock>
-          </TwoCol>
-
-          <TwoCol>
-            <HalfFieldBlock>
-              <FieldLabel>참가비(원)</FieldLabel>
-              <LineInput
-                type="number"
-                min={0}
-                step={1}
-                value={price}
-                placeholder="0원이면 무료"
-                aria-invalid={isInvalid('price')}
-                onChange={(e) => {
-                  setPrice(e.target.value);
-                  clearInvalid('price');
-                }}
-                aria-label="참가비(원)"
-              />
-            </HalfFieldBlock>
-          </TwoCol>
-
-          {hasFee && (
-            <FieldBlock wide>
-              <FieldLabel>참가비 납부 방법</FieldLabel>
-              <RadioColumn>
-                <RadioOption>
-                  <RadioInput
-                    type="radio"
-                    name="feePaymentMethod"
-                    checked={feePaymentMethod === 'bank_transfer'}
-                    onChange={() => setFeePaymentMethod('bank_transfer')}
-                  />
-                  <RadioIcon src={radioIcon(feePaymentMethod === 'bank_transfer')} alt="" />
-                  계좌 입금
-                </RadioOption>
-                {feePaymentMethod === 'bank_transfer' && (
-                  <TwoCol>
-                    <FieldBlock>
-                      <LineInput
-                        aria-label="은행명"
-                        placeholder="은행명"
-                        value={feeBankName}
-                        maxLength={50}
-                        aria-invalid={isInvalid('feeBankName')}
-                        onChange={(e) => {
-                          setFeeBankName(e.target.value);
-                          clearInvalid('feeBankName');
-                        }}
-                      />
-                    </FieldBlock>
-                    <FieldBlock>
-                      <LineInput
-                        aria-label="계좌번호"
-                        placeholder="계좌번호"
-                        inputMode="numeric"
-                        value={feeAccountNumber}
-                        maxLength={50}
-                        aria-invalid={isInvalid('feeAccountNumber')}
-                        onChange={(e) => {
-                          setFeeAccountNumber(e.target.value);
-                          clearInvalid('feeAccountNumber');
-                        }}
-                      />
-                    </FieldBlock>
-                    <FieldBlock>
-                      <LineInput
-                        aria-label="예금주"
-                        placeholder="예금주"
-                        value={feeAccountHolder}
-                        maxLength={50}
-                        aria-invalid={isInvalid('feeAccountHolder')}
-                        onChange={(e) => {
-                          setFeeAccountHolder(e.target.value);
-                          clearInvalid('feeAccountHolder');
-                        }}
-                      />
-                    </FieldBlock>
-                  </TwoCol>
-                )}
-                <RoleRow>
-                  <RadioOption>
-                    <RadioInput
-                      type="radio"
-                      name="feePaymentMethod"
-                      checked={feePaymentMethod === 'external_link'}
-                      onChange={() => setFeePaymentMethod('external_link')}
-                    />
-                    <RadioIcon src={radioIcon(feePaymentMethod === 'external_link')} alt="" />
-                    자체 결제 링크
-                  </RadioOption>
-                  {feePaymentMethod === 'external_link' && (
-                    <LinkInput
-                      type="url"
-                      aria-label="참가비 결제 링크"
-                      value={feePaymentUrl}
-                      maxLength={2048}
-                      aria-invalid={isInvalid('feePaymentUrl')}
-                      onChange={(e) => {
-                        setFeePaymentUrl(e.target.value);
-                        clearInvalid('feePaymentUrl');
-                      }}
-                      placeholder="https://example.com/pay"
-                    />
-                  )}
-                </RoleRow>
-              </RadioColumn>
-            </FieldBlock>
-          )}
-
-          {showRecruitMethod && (
-            <FieldBlock wide>
-              <FieldLabel>모집방법</FieldLabel>
-              <RadioColumn>
-                <RadioOption>
-                  <RadioInput
-                    type="radio"
-                    name="recruit"
-                    checked={recruit === 'semo'}
-                    onChange={() => setRecruit('semo')}
-                  />
-                  <RadioIcon src={radioIcon(recruit === 'semo')} alt="" />
-                  세모챌에서 만들기
-                </RadioOption>
-                <RoleRow>
-                  <RadioOption>
-                    <RadioInput
-                      type="radio"
-                      name="recruit"
-                      checked={recruit === 'external'}
-                      onChange={() => setRecruit('external')}
-                    />
-                    <RadioIcon src={radioIcon(recruit === 'external')} alt="" />
-                    외부 링크 추가
-                  </RadioOption>
-                  {recruit === 'external' && (
-                    <LinkInput
-                      type="url"
-                      aria-label="외부 링크"
-                      value={recruitUrl}
-                      aria-invalid={isInvalid('recruitUrl')}
-                      onChange={(event) => {
-                        setRecruitUrl(event.target.value);
-                        clearInvalid('recruitUrl');
-                      }}
-                      placeholder="https://example.com/apply"
-                      required
-                    />
-                  )}
-                </RoleRow>
-              </RadioColumn>
-            </FieldBlock>
-          )}
-
-          {!showRecruitMethod && recruit === 'external' && (
-            <FieldBlock wide>
-              <FieldLabel>외부 지원 링크 URL</FieldLabel>
-              <LinkInput
-                type="url"
-                aria-label="외부 링크"
-                value={recruitUrl}
-                aria-invalid={isInvalid('recruitUrl')}
-                onChange={(event) => {
-                  setRecruitUrl(event.target.value);
-                  clearInvalid('recruitUrl');
-                }}
-                placeholder="https://example.com/apply"
-                required
-              />
-            </FieldBlock>
-          )}
-
-          <FieldBlock>
-            <FieldLabel>첨부파일</FieldLabel>
-            <FileUploader
-              multiple
-              accept={ATTACHMENT_ACCEPT}
-              aria-label="첨부파일 선택"
-              label={uploadingAttachments ? '업로드 중…' : '파일을 업로드해 주세요'}
-              disabled={uploadingAttachments || attachments.length >= MAX_ATTACHMENTS}
-              onFiles={(selected) => void uploadAttachments(selected)}
-            />
-            <AttachHint>
-              PDF·한글·워드·엑셀·PPT·압축·이미지, 파일당 10MB 이하, 최대 {MAX_ATTACHMENTS}개
-            </AttachHint>
-            {attachments.length > 0 && (
-              <AttachList aria-label="첨부파일 목록">
-                {attachments.map((file) => (
-                  <AttachItem key={file.fileId}>
-                    <span>
-                      {file.name} <small>({formatBytes(file.size)})</small>
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`${file.name} 삭제`}
-                      onClick={() =>
-                        setAttachments((list) => list.filter((x) => x.fileId !== file.fileId))
-                      }
-                    >
-                      삭제
-                    </button>
-                  </AttachItem>
-                ))}
-              </AttachList>
-            )}
-          </FieldBlock>
-
-          <FieldBlock>
-            <FieldLabel>문의연락처</FieldLabel>
-            <ContactInput
-              aria-label="문의연락처"
-              value={inquiryContact}
-              maxLength={200}
-              onChange={(e) => setInquiryContact(e.target.value)}
-            />
-          </FieldBlock>
-
-          <FieldBlock wide>
-            <FieldLabel>공개</FieldLabel>
-            <RadioColumn>
-              <RadioOption>
-                <RadioInput
-                  type="radio"
-                  name="visibility"
-                  checked={visibility === 'public'}
-                  onChange={() => setVisibility('public')}
-                />
-                <RadioIcon src={radioIcon(visibility === 'public')} alt="" />
-                공개
-              </RadioOption>
-              <RadioOption>
-                <RadioInput
-                  type="radio"
-                  name="visibility"
-                  checked={visibility === 'private'}
-                  onChange={() => setVisibility('private')}
-                />
-                <RadioIcon src={radioIcon(visibility === 'private')} alt="" />
-                비공개
-              </RadioOption>
-            </RadioColumn>
-          </FieldBlock>
         </Fields>
       </Body>
 
@@ -1707,6 +1746,24 @@ const Body = styled.div({
 });
 
 /* ---------- 파일 업로더 ---------- */
+const UploadSection = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+});
+const UploadHint = styled.span({
+  ...textStyle.caption,
+  color: c.gray500,
+});
+const TitleCount = styled.span({
+  alignSelf: 'flex-end',
+  ...textStyle.caption,
+  color: c.gray500,
+});
+const FullWidthField = styled.div({
+  width: '100%',
+  '& > *': { width: '100% !important' },
+});
 const Uploader = styled.label({
   display: 'flex',
   flexDirection: 'column',
@@ -1756,8 +1813,6 @@ const FieldBlock = styled.div<{ wide?: boolean }>(({ wide }) => ({
   flexDirection: 'column',
   gap: wide ? 10 : 8,
 }));
-// 한 줄에 필드가 하나뿐일 때도 두 칸 행과 같은 폭을 유지한다.
-const HalfFieldBlock = styled(FieldBlock)({ flex: '0 1 calc(50% - 10px)' });
 const FieldLabel = styled.span({
   fontSize: mobileFontSize(18),
   fontWeight: 400,
@@ -1844,19 +1899,6 @@ const TwoCol = styled.div({
   gap: 20,
   alignItems: 'flex-start',
 });
-const CategoryBlock = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 10,
-  flex: '1 1 280px',
-});
-const TopicBlock = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
-  flex: '2 1 0',
-  minWidth: 0,
-});
 const Chips = styled.div({ display: 'flex', flexDirection: 'column', gap: 10 });
 const TopicChips = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 8 });
 const ChipRow = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 8 });
@@ -1891,9 +1933,8 @@ const RadioInput = styled.input({
 });
 const RadioIcon = styled.img({ width: 16, height: 16, objectFit: 'contain', flexShrink: 0 });
 const LinkInput = styled.input({
-  width: 470,
-  maxWidth: '100%',
-  height: 36,
+  width: '100%',
+  height: 40,
   border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '0 14px',

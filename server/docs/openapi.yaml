@@ -4410,6 +4410,13 @@ components:
         summary: { type: string, nullable: true, maxLength: 300 }
         topics: { type: array, items: { type: string, maxLength: 100 } }
         inquiryContact: { type: string, nullable: true, maxLength: 200 }
+        homepageUrl:
+          {
+            type: string,
+            nullable: true,
+            maxLength: 2048,
+            description: 공모전/주최 기관 홈페이지 링크,
+          }
         visibility: { type: string, enum: [public, private], default: public }
         price: { type: integer, description: 참가비 (원) }
         feePaymentMethod:
@@ -4596,6 +4603,8 @@ components:
         topics:
           { type: array, maxItems: 30, uniqueItems: true, items: { type: string, maxLength: 100 } }
         inquiryContact: { type: string, maxLength: 200 }
+        homepageUrl:
+          { type: string, maxLength: 2048, description: 공모전/주최 기관 홈페이지 링크(http/https) }
         visibility: { type: string, enum: [public, private], default: public }
         title: { type: string }
         description: { type: string }
@@ -4712,6 +4721,13 @@ components:
             items: { type: string, maxLength: 100 },
           }
         inquiryContact: { type: string, nullable: true, maxLength: 200 }
+        homepageUrl:
+          {
+            type: string,
+            nullable: true,
+            maxLength: 2048,
+            description: 공모전/주최 기관 홈페이지 링크(http/https). null이면 비운다.,
+          }
         visibility: { type: string, enum: [public, private] }
         title: { type: string, maxLength: 200 }
         description: { type: string, maxLength: 100000 }
@@ -5323,7 +5339,13 @@ components:
               ],
           }
         fileName: { type: string, maxLength: 255, description: '경로 구분자(슬래시·역슬래시) 불가' }
-        sizeBytes: { type: integer, minimum: 1, maximum: 10485760, description: 최대 10MB }
+        sizeBytes:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 20971520,
+            description: '공고 포스터(bucket=public, purpose=poster)는 최대 20MB이며 그 외 파일은 최대 10MB이다.',
+          }
     DesignProduct:
       type: object
       required: [code, name, description, price, leadTime]

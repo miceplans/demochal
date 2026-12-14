@@ -424,8 +424,15 @@
     {
       "idx": 61,
       "version": "7",
-      "when": 1796282932000,
-      "tag": "0061_users_profile_private",
+      "when": 1796369272000,
+      "tag": "0061_challenge_homepage_url",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796455672000,
+      "tag": "0062_users_profile_private",
       "breakpoints": true
     }
   ]

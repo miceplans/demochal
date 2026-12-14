@@ -44,6 +44,12 @@ export interface Challenge {
      * @nullable
      */
   inquiryContact?: string | null;
+  /**
+     * 공모전/주최 기관 홈페이지 링크
+     * @maxLength 2048
+     * @nullable
+     */
+  homepageUrl?: string | null;
   visibility?: ChallengeVisibility;
   /** 참가비 (원) */
   price?: number;

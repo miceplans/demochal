@@ -191,6 +191,7 @@ export function ContestDetailPage({
       { title: '', org: '', eligibility: '-', period: '', deadline: '-', sections: [] };
   // 대회 요약 — 비즈가 입력한 기관·상금·모집·링크·문의 정보를 모두 보여 준다.
   const feePaymentUrl = toSafeHttpUrl(challenge?.feePaymentUrl);
+  const homepageUrl = toSafeHttpUrl(challenge?.homepageUrl);
   const summaryRows: SummaryRow[] = challenge
     ? [
         ...(detail.org ? [{ label: '주최', value: detail.org }] : []),
@@ -236,6 +237,9 @@ export function ContestDetailPage({
           : []),
         ...(challenge.feePaymentUrl
           ? [{ label: '참가비 결제 링크', value: challenge.feePaymentUrl, href: feePaymentUrl }]
+          : []),
+        ...(challenge.homepageUrl
+          ? [{ label: '홈페이지', value: challenge.homepageUrl, href: homepageUrl }]
           : []),
         ...(challenge.inquiryContact
           ? [{ label: '문의 연락처', value: challenge.inquiryContact }]

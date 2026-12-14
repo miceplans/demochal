@@ -718,6 +718,7 @@ export class ChallengesService {
         hashtags: dto.hashtags ?? [],
         topics: dto.topics ?? [],
         inquiryContact: dto.inquiryContact,
+        homepageUrl: dto.homepageUrl ?? null,
         visibility: dto.visibility ?? 'public',
         status,
         publishedAt: status === 'published' ? new Date() : null,
@@ -838,6 +839,7 @@ export class ChallengesService {
       ...(dto.hashtags !== undefined && { hashtags: dto.hashtags ?? [] }),
       ...(dto.topics !== undefined && { topics: dto.topics ?? [] }),
       ...(dto.inquiryContact !== undefined && { inquiryContact: dto.inquiryContact }),
+      ...(dto.homepageUrl !== undefined && { homepageUrl: dto.homepageUrl?.trim() || null }),
       ...(dto.visibility !== undefined && { visibility: dto.visibility }),
     };
     if (Object.keys(patch).length === 0) throw new BadRequestException('수정할 항목이 없습니다.');
