@@ -25,7 +25,12 @@ export const CHALLENGE_THEMES: ChallengeTheme[] = [
   { slug: 'lifestyle', label: '생활', categories: [] },
   { slug: 'public-social', label: '사회/공공', categories: [] },
   { slug: 'finance', label: '금융', categories: [] },
+  { slug: 'extracurricular', label: '대외활동', categories: ['대외활동'] },
+  { slug: 'lecture', label: '강연', categories: ['강연/강의', '강연'] },
 ];
+
+// 홈 상단 아이콘 줄은 기존 12개 배치를 유지한다(대외활동·강연은 탐색 탭에서 제공).
+export const HOME_CATEGORY_THEMES = CHALLENGE_THEMES.slice(0, 12);
 
 export const findTheme = (slug: string) => CHALLENGE_THEMES.find((theme) => theme.slug === slug);
 export const themeHref = (slug: ChallengeThemeSlug) => `/categories/${slug}`;

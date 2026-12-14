@@ -4,13 +4,13 @@ import Link from 'next/link';
 import styled from '@emotion/styled';
 import { mobile, colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { CHALLENGE_THEMES, themeHref, themeIcon } from './challenge-themes';
+import { HOME_CATEGORY_THEMES, themeHref, themeIcon } from './challenge-themes';
 
 /** 홈 상단 광고 아래 카테고리 아이콘 줄. 모바일은 가로로 넘긴다. */
 export function CategoryIconNav() {
   return (
     <Nav aria-label="공모전 카테고리">
-      {CHALLENGE_THEMES.map(({ slug, label }) => (
+      {HOME_CATEGORY_THEMES.map(({ slug, label }) => (
         <Item key={slug} href={themeHref(slug)}>
           <span className="tile">
             <Image src={themeIcon(slug)} alt="" width={28} height={28} />

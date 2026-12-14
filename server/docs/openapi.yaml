@@ -831,6 +831,8 @@ paths:
               - global
               - marketing
               - lifestyle
+              - extracurricular
+              - lecture
           description: 홈 카테고리 테마. 테마에 속한 분야이거나 제목에 테마 키워드가 있는 챌린지를 반환한다.
         - name: targets
           in: query

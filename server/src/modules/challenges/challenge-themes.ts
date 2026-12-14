@@ -106,4 +106,12 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
       '뷰티',
     ],
   },
+  extracurricular: {
+    categories: ['대외활동'],
+    titleKeywords: ['대외활동', '서포터즈'],
+  },
+  lecture: {
+    categories: ['강연/강의', '강연'],
+    titleKeywords: ['강연', '세미나', '특강'],
+  },
 };
