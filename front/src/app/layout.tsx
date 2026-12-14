@@ -25,7 +25,7 @@ export function buildVerification(
   const naver = env.NAVER_SITE_VERIFICATION?.trim() || DEFAULT_NAVER_SITE_VERIFICATION;
   return {
     google: env.GOOGLE_SITE_VERIFICATION,
-    other: naver ? { 'naver-site-verification': naver } : undefined,
+    other: { 'naver-site-verification': naver },
   };
 }
 
