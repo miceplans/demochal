@@ -99,7 +99,9 @@ export class AdminVerificationsService {
               ? 'failed'
               : business.ntsResult === 'registered'
                 ? 'success'
-                : 'unrecognized';
+                : business.ntsResult === 'unregistered'
+                  ? 'failed'
+                  : 'unrecognized';
       const appliedAt = latest?.createdAt ?? business.createdAt;
       return {
         id: business.id,
@@ -108,7 +110,7 @@ export class AdminVerificationsService {
         org: business.name ?? '기관명 미등록',
         // Businesses registered before the type column existed have no value.
         type: business.type ?? '미지정',
-        // 학교/비영리 등은 사업자번호가 없다.
+        // 학교/비영리 등은 사업자번호가 없고, 국세청 확인이 끝난 번호는 지워 둔다(nts 컬럼이 확인 결과).
         bizNumber: business.registrationNumber ? maskBizNumber(business.registrationNumber) : '-',
         appliedAt: formatMonthDay(appliedAt),
         nts,

@@ -7,6 +7,7 @@ import { SqsService } from './queue/sqs.service.js';
 import { runPeriodic, runQueueConsumer, sleep } from './queue/worker-loops.js';
 import { OutboxRelayService } from './outbox/outbox-relay.service.js';
 import { VerificationDocumentRetentionService } from './modules/verifications/verification-document-retention.service.js';
+import { BusinessRegistrationNumberPurgeService } from './modules/verifications/business-registration-number-purge.service.js';
 import { ChallengeNotificationScanService } from './modules/notifications/challenge-notification-scan.service.js';
 import { NotificationEmailProcessorService } from './modules/notifications/email/notification-email.processor.js';
 import {
@@ -38,6 +39,7 @@ const CHALLENGE_SCAN_INTERVAL_MS = 60 * 60 * 1000;
 const REFUND_PENDING_SCAN_INTERVAL_MS = 10 * 60 * 1000;
 const KCP_APPROVAL_SCAN_INTERVAL_MS = 5 * 60 * 1000;
 const VERIFICATION_DOCUMENT_RETENTION_SCAN_INTERVAL_MS = 60 * 60 * 1000;
+const BUSINESS_NUMBER_PURGE_SCAN_INTERVAL_MS = 60 * 60 * 1000;
 // Grafana가 CloudWatch 커스텀 메트릭을 5분 해상도로 보므로 같은 주기로 올린다.
 const BUSINESS_METRICS_INTERVAL_MS = 5 * 60 * 1000;
 // Outbox rows are relayed by their own loop, not between long polls, so a new
@@ -59,6 +61,7 @@ async function bootstrap() {
   const sqsService = app.get(SqsService);
   const outboxRelayService = app.get(OutboxRelayService);
   const verificationDocumentRetention = app.get(VerificationDocumentRetentionService);
+  const businessNumberPurge = app.get(BusinessRegistrationNumberPurgeService);
   const notificationEmailProcessor = app.get(NotificationEmailProcessorService);
   const emailService = app.get(EmailService);
   const supportEmailProcessor = app.get(SupportEmailProcessorService);
@@ -134,6 +137,21 @@ async function bootstrap() {
         const { deleted, failed } = await verificationDocumentRetention.purgeExpired();
         if (deleted > 0 || failed > 0) {
           logger.log(`Verification document retention: ${deleted} deleted, ${failed} failed`);
+        }
+      },
+      signal,
+      logger,
+    ),
+    // 국세청으로 확인된 사업자번호는 보관하지 않는다 — 가입 때 확인 못 한 번호를 다시 확인해 지운다.
+    runPeriodic(
+      'Business registration number purge scan',
+      BUSINESS_NUMBER_PURGE_SCAN_INTERVAL_MS,
+      async () => {
+        const { purged, unregistered, failed } = await businessNumberPurge.purgeVerified();
+        if (purged > 0 || unregistered > 0 || failed > 0) {
+          logger.log(
+            `Business number purge: ${purged} purged, ${unregistered} unregistered, ${failed} failed`,
+          );
         }
       },
       signal,

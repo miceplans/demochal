@@ -40,6 +40,9 @@ function createDbStub(updated: Record<string, unknown> | undefined) {
   return { db, set, where };
 }
 
+// 기본은 국세청 조회 장애 — 번호를 그대로 저장하는 기존 동작.
+const ntsStub = { lookupRegistration: vi.fn().mockRejectedValue(new Error('NTS off')) };
+
 describe('BusinessesService', () => {
   it('scopes the update to the authenticated owner and applies only provided fields', async () => {
     const { db, set, where } = createDbStub({ id: 'biz-1', name: '새 이름' });
@@ -47,6 +50,7 @@ describe('BusinessesService', () => {
       db,
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
 
     await service.update('biz-1', { name: '새 이름', bannerImageFileId: 'file-1' }, 'user-1');
@@ -77,6 +81,7 @@ describe('BusinessesService', () => {
       db,
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
 
     await service.update('biz-1', { mapLatitude: 37.5665, mapLongitude: 126.978 }, 'user-1');
@@ -93,6 +98,7 @@ describe('BusinessesService', () => {
       db,
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
 
     await expect(service.update('biz-2', { name: '새 이름' }, 'user-1')).rejects.toThrow(
@@ -127,6 +133,7 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
     await expect(service.findById('biz-1', owner)).resolves.toMatchObject({
       id: 'biz-1',
@@ -140,6 +147,7 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
     await expect(service.findById('biz-1', admin)).resolves.toMatchObject({ id: 'biz-1' });
   });
@@ -149,6 +157,7 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
     await expect(service.findById('biz-1', stranger)).rejects.toThrow(ForbiddenException);
   });
@@ -158,6 +167,7 @@ describe('BusinessesService.findById access control', () => {
       createFindDb(undefined),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
     await expect(service.findById('biz-x', admin)).rejects.toThrow(NotFoundException);
   });
@@ -189,6 +199,7 @@ describe('BusinessesService.listMyChallenges pagination', () => {
       createListDb(limit),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
 
     await expect(service.listMyChallenges('user-1', 'not-a-date', 20)).rejects.toThrow(
@@ -203,6 +214,7 @@ describe('BusinessesService.listMyChallenges pagination', () => {
       createListDb(limit),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
 
     const result = await service.listMyChallenges('user-1', undefined, Number('abc'));
@@ -219,6 +231,7 @@ describe('BusinessesService.listMyChallenges pagination', () => {
       createListDb(limit),
       { notify: vi.fn() } as any,
       { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
     );
 
     const result = await service.listMyChallenges('user-1', undefined, 5000);
@@ -250,24 +263,62 @@ describe('BusinessesService.register', () => {
     return db;
   }
 
-  it('stores a company with only a format check (no NTS lookup)', async () => {
+  it('does not keep the number once the NTS confirms it is registered', async () => {
     const db = createRegisterDb([]);
-    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any);
+    const nts = { lookupRegistration: vi.fn().mockResolvedValue('registered') };
+    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any, nts as any);
     const result = await service.register(
       { type: '기업', registrationNumber: '1234567890' },
       'user-1',
     );
     expect(result).toMatchObject({ id: 'biz-new' });
-    expect(result).not.toHaveProperty('registrationLookupUnavailable');
-    // 자동 승인으로 생성되며, 국세청 조회 결과는 기록하지 않는다.
-    expect(db.inserted[0]).toMatchObject({ verificationStatus: 'verified' });
-    expect(db.inserted[0]).not.toHaveProperty('ntsResult');
+    expect(nts.lookupRegistration).toHaveBeenCalledWith('1234567890');
+    // 자동 승인으로 생성되며, 확인된 번호는 저장하지 않고 결과만 남긴다.
+    expect(db.inserted[0]).toMatchObject({
+      verificationStatus: 'verified',
+      registrationNumber: null,
+      ntsResult: 'registered',
+    });
+  });
+
+  it.each([
+    ['unregistered', vi.fn().mockResolvedValue('unregistered')],
+    ['unavailable', vi.fn().mockRejectedValue(new Error('NTS down'))],
+  ])(
+    'keeps the number without blocking signup when the NTS result is %s',
+    async (ntsResult, lookupRegistration) => {
+      const db = createRegisterDb([]);
+      const service = new BusinessesService(
+        db,
+        { notify: vi.fn() } as any,
+        {} as any,
+        { lookupRegistration } as any,
+      );
+      await expect(
+        service.register({ type: '기업', registrationNumber: '1234567890' }, 'user-1'),
+      ).resolves.toMatchObject({ id: 'biz-new' });
+      expect(db.inserted[0]).toMatchObject({ registrationNumber: '1234567890', ntsResult });
+    },
+  );
+
+  it('skips the NTS lookup when no number is given', async () => {
+    const db = createRegisterDb([]);
+    const nts = { lookupRegistration: vi.fn() };
+    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any, nts as any);
+    await service.register({ type: '학교' }, 'user-1');
+    expect(nts.lookupRegistration).not.toHaveBeenCalled();
+    expect(db.inserted[0]).toMatchObject({ registrationNumber: null, ntsResult: null });
   });
 
   it('rejects missing or malformed company numbers before creating a business', async () => {
     const db = createRegisterDb([]);
     const transaction = vi.spyOn(db, 'transaction');
-    const service = new BusinessesService(db, { notify: vi.fn() } as any, {} as any);
+    const service = new BusinessesService(
+      db,
+      { notify: vi.fn() } as any,
+      {} as any,
+      ntsStub as any,
+    );
     await expect(service.register({ type: '기업' }, 'user-1')).rejects.toThrow(BadRequestException);
     await expect(
       service.register({ type: '기업', registrationNumber: '12345' }, 'user-1'),
@@ -282,6 +333,7 @@ describe('BusinessesService.register', () => {
         createRegisterDb([]),
         { notify: vi.fn() } as any,
         {} as any,
+        ntsStub as any,
       );
       await expect(service.register({ type }, 'user-1')).resolves.toMatchObject({ id: 'biz-new' });
     },
@@ -289,7 +341,12 @@ describe('BusinessesService.register', () => {
 
   it('raises the newBusinessAlert admin alert with the business id only', async () => {
     const alerts = { notify: vi.fn().mockResolvedValue(undefined) };
-    const service = new BusinessesService(createRegisterDb([]), alerts as any, {} as any);
+    const service = new BusinessesService(
+      createRegisterDb([]),
+      alerts as any,
+      {} as any,
+      ntsStub as any,
+    );
 
     await service.register(
       { name: '한빛협회', registrationNumber: '123-45-67890', type: 'corp' } as any,
@@ -307,6 +364,7 @@ describe('BusinessesService.register', () => {
       createRegisterDb([{ id: 'biz-old' }]),
       alerts as any,
       {} as any,
+      ntsStub as any,
     );
 
     await expect(service.register({ type: 'corp' } as any, 'user-1')).rejects.toThrow(
@@ -347,6 +405,7 @@ describe('BusinessesService.findPublicById', () => {
       createPublicDb(row),
       { notify: vi.fn() } as any,
       { resolvePublicUrls } as any,
+      ntsStub as any,
     );
   }
 
@@ -448,7 +507,12 @@ describe('BusinessesService.listPublicChallenges', () => {
   }
 
   function createService(db: any, resolvePublicUrls = vi.fn(async () => new Map())) {
-    return new BusinessesService(db, { notify: vi.fn() } as any, { resolvePublicUrls } as any);
+    return new BusinessesService(
+      db,
+      { notify: vi.fn() } as any,
+      { resolvePublicUrls } as any,
+      ntsStub as any,
+    );
   }
 
   it('returns public challenges with resolved poster URLs', async () => {
