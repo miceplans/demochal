@@ -121,7 +121,7 @@ describe('AdCarousel', () => {
     expect(rail!.style.transition).toBe('');
   });
 
-  it('keeps the design crop styles and movement contract on mobile', () => {
+  it('keeps mobile banners uncropped while preserving the viewport and movement contract', () => {
     expect(MOBILE_HERO_LAYOUT).toEqual({ width: 350, height: 100, inset: 0, gap: 0 });
     expect(MOBILE_HERO_LAYOUT.width / MOBILE_HERO_LAYOUT.height).toBe(3.5);
     expect(MOBILE_HERO_VIEWPORT_STYLE).toMatchObject({
@@ -132,7 +132,7 @@ describe('AdCarousel', () => {
       width: 'calc(100vw - 0px)',
       height: 'auto',
       aspectRatio: '350 / 100',
-      objectFit: 'cover',
+      objectFit: 'contain',
       objectPosition: 'center',
     });
     expect(getMobileHeroSlideStep(358)).toBe(358);

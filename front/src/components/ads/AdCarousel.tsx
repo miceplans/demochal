@@ -55,8 +55,8 @@ const SLIDE_HEIGHT = {
   hero: 193,
   gallery: GALLERY_LAYOUT.pc.height,
 } as const;
-// 모바일 hero는 화면 폭을 꽉 채우고(여백·이웃 슬라이드 없음) 3.5:1 비율을 쓴다.
-// 소재가 3.5:1이 아니면 중앙을 기준으로 cover 크롭된다.
+// 모바일 hero는 화면 폭을 꽉 채우고(여백·이웃 슬라이드 없음) 3.5:1 박스를 쓴다.
+// PC용 822×193 등 다른 비율의 가로배너도 문구가 잘리지 않도록 contain으로 전체를 보여준다.
 export const MOBILE_HERO_LAYOUT = {
   width: 350,
   height: 100,
@@ -80,12 +80,13 @@ export const MOBILE_HERO_VIEWPORT_STYLE = {
 export const MOBILE_HERO_MEDIA_STYLE = {
   display: 'block',
   width: `calc(100vw - ${MOBILE_HERO_LAYOUT.inset * 2}px)`,
-  // 부모(button) 높이가 auto라 height: 100%가 풀리지 않으므로 비율로 박스를 고정하고 cover로 크롭한다.
+  // 부모(button) 높이가 auto라 height: 100%가 풀리지 않으므로 비율로 박스를 고정하고 contain으로 전체를 보여준다.
   height: 'auto',
   aspectRatio: MOBILE_HERO_ASPECT_RATIO,
   borderRadius: 0,
-  objectFit: 'cover',
+  objectFit: 'contain',
   objectPosition: 'center',
+  background: c.surface,
 } as const;
 export const HERO_EDGE_FADE_STYLE = {
   pointerEvents: 'none',
