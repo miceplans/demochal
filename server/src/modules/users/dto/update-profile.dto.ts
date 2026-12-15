@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   ArrayMaxSize,
   IsArray,
   IsIn,
@@ -109,4 +110,9 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsUUID()
   profileImageFileId?: string | null;
+
+  // 프로필 비공개: true면 팀원 찾기 목록·추천에서 빠진다.
+  @IsOptional()
+  @IsBoolean()
+  profilePrivate?: boolean;
 }

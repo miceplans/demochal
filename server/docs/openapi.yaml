@@ -722,6 +722,9 @@ paths:
                     프로필 이미지 파일 id. `POST /files/presign`(bucket=public) → S3 PUT →
                     `POST /files/{id}/finalize`로 준비한 본인 이미지만 허용한다(아니면 400).
                     `null`이면 프로필 이미지를 삭제한다.
+                profilePrivate:
+                  type: boolean
+                  description: 프로필 비공개. true면 팀원 찾기 목록·추천(`GET /people`, `GET /people/recommended`)에서 빠진다.
       responses:
         '200':
           description: 수정된 사용자 정보
@@ -899,6 +902,30 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Challenge' }
+  /challenges/recently-viewed:
+    get:
+      tags: [Challenges]
+      summary: 최근 본 챌린지 조회
+      operationId: listRecentlyViewedChallenges
+      x-impl-status: implemented
+      description: |
+        로그인 상태로 상세에 진입해 남긴 조회 이력(`POST /challenges/{id}/views`)을 챌린지별 마지막
+        조회 시각 내림차순으로 돌려준다. 비공개·미게시 공고는 제외하고 마감된 공고는 포함한다. 로그인 필요.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 40 }
+      responses:
+        '200':
+          description: 최근 본 챌린지 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Challenge' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /challenges/recommended:
     get:
       tags: [Challenges]
@@ -4133,6 +4160,11 @@ components:
         profileImageFileId: { type: string, format: uuid, nullable: true }
         profileImageUrl:
           { type: string, nullable: true, description: 프로필 이미지 CDN URL. 없으면 null }
+        profilePrivate:
+          {
+            type: boolean,
+            description: '프로필 비공개 여부(본인 응답에만 포함). true면 팀원 찾기 목록·추천에서 빠진다',
+          }
         # 아래는 planned 프로필 확장 (프론트 목업 기준)
         position: { type: string, description: 포지션 }
         region: { type: string }
@@ -4402,6 +4434,13 @@ components:
         summary: { type: string, nullable: true, maxLength: 300 }
         topics: { type: array, items: { type: string, maxLength: 100 } }
         inquiryContact: { type: string, nullable: true, maxLength: 200 }
+        homepageUrl:
+          {
+            type: string,
+            nullable: true,
+            maxLength: 2048,
+            description: 공모전/주최 기관 홈페이지 링크,
+          }
         visibility: { type: string, enum: [public, private], default: public }
         price: { type: integer, description: 참가비 (원) }
         feePaymentMethod:
@@ -4588,6 +4627,8 @@ components:
         topics:
           { type: array, maxItems: 30, uniqueItems: true, items: { type: string, maxLength: 100 } }
         inquiryContact: { type: string, maxLength: 200 }
+        homepageUrl:
+          { type: string, maxLength: 2048, description: 공모전/주최 기관 홈페이지 링크(http/https) }
         visibility: { type: string, enum: [public, private], default: public }
         title: { type: string }
         description: { type: string }
@@ -4704,6 +4745,13 @@ components:
             items: { type: string, maxLength: 100 },
           }
         inquiryContact: { type: string, nullable: true, maxLength: 200 }
+        homepageUrl:
+          {
+            type: string,
+            nullable: true,
+            maxLength: 2048,
+            description: 공모전/주최 기관 홈페이지 링크(http/https). null이면 비운다.,
+          }
         visibility: { type: string, enum: [public, private] }
         title: { type: string, maxLength: 200 }
         description: { type: string, maxLength: 100000 }
@@ -5248,6 +5296,11 @@ components:
         registrationNumber: { type: string, pattern: '^\d{10}$' }
         phone: { type: string, maxLength: 30, description: 문의 번호 }
         email: { type: string, format: email, maxLength: 255, description: 문의 이메일 }
+        agreements:
+          type: array
+          uniqueItems: true
+          items: { type: string, enum: [terms, privacy, business] }
+          description: 기관 가입 약관 동의. 소셜 로그인 계정은 기관 등록과 함께 보낸다(이메일 가입은 register에서 저장).
     Verification:
       type: object
       properties:
@@ -5315,7 +5368,13 @@ components:
               ],
           }
         fileName: { type: string, maxLength: 255, description: '경로 구분자(슬래시·역슬래시) 불가' }
-        sizeBytes: { type: integer, minimum: 1, maximum: 10485760, description: 최대 10MB }
+        sizeBytes:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 20971520,
+            description: '공고 포스터(bucket=public, purpose=poster)는 최대 20MB이며 그 외 파일은 최대 10MB이다.',
+          }
     DesignProduct:
       type: object
       required: [code, name, description, price, leadTime]

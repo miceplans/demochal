@@ -62,6 +62,8 @@ export const users = pgTable(
       .$type<Record<string, boolean>>()
       .notNull()
       .default({}),
+    // 프로필 비공개: true면 팀원 찾기(사람 목록·추천)에서 빠진다. 프로필 상세 주소는 그대로 열린다.
+    profilePrivate: boolean('profile_private').notNull().default(false),
     suspended: boolean('suspended').notNull().default(false),
     suspendedReason: text('suspended_reason'),
     suspendedAt: timestamp('suspended_at'),
@@ -267,6 +269,8 @@ export const challenges = pgTable(
     supervisor: varchar('supervisor', { length: 200 }),
     sponsor: varchar('sponsor', { length: 200 }),
     supporter: varchar('supporter', { length: 200 }),
+    // 주최 기관/공모전 홈페이지 링크(http/https, 선택).
+    homepageUrl: varchar('homepage_url', { length: 2048 }),
     // 대상에 '기타'를 고른 경우 직접 입력한 내용.
     targetOther: varchar('target_other', { length: 100 }),
     // 첨부파일. 개인 파일과 같이 private 버킷에만 두고 다운로드는 presigned GET으로만 연다.

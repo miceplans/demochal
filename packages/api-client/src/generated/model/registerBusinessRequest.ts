@@ -16,6 +16,7 @@
  *
  * OpenAPI spec version: 0.0.1
  */
+import type { RegisterBusinessRequestAgreementsItem } from './registerBusinessRequestAgreementsItem';
 import type { RegisterBusinessRequestType } from './registerBusinessRequestType';
 
 export interface RegisterBusinessRequest {
@@ -35,4 +36,6 @@ export interface RegisterBusinessRequest {
      * @maxLength 255
      */
   email?: string;
+  /** 기관 가입 약관 동의. 소셜 로그인 계정은 기관 등록과 함께 보낸다(이메일 가입은 register에서 저장). */
+  agreements?: RegisterBusinessRequestAgreementsItem[];
 }

@@ -11,6 +11,10 @@ export type TermsKey = (typeof TERMS_KEYS)[number];
 
 /** 일반회원이 가입 동의 화면에서 제출할 수 있는 키. */
 export const MEMBER_TERMS_KEYS = ['terms', 'privacy', 'marketing', 'age14'] as const;
+/** 기관 등록 전에 반드시 동의해야 하는 키(비즈 가입 1단계와 같다). */
+export const BUSINESS_TERMS_KEYS = ['terms', 'privacy', 'business'] as const;
+export type BusinessTermsKey = (typeof BUSINESS_TERMS_KEYS)[number];
+
 /** 서비스 이용 전에 반드시 동의해야 하는 키. */
 export const REQUIRED_MEMBER_TERMS_KEYS = ['terms', 'privacy', 'age14'] as const;
 

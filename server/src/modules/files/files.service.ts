@@ -18,6 +18,7 @@ import {
   type AllowedUploadContentType,
   type PresignedUploadRequest,
 } from './dto/presigned-upload-request.dto.js';
+import { MAX_POSTER_UPLOAD_BYTES, MAX_UPLOAD_BYTES } from './dto/request-upload.dto.js';
 import { buildPublicFileUrl } from './public-file-url.js';
 import { createS3Client } from './s3-client.js';
 
@@ -80,6 +81,9 @@ export class FilesService {
     // 공개 버킷의 이미지(광고·프로필 등)는 클라이언트 변환에 의존하지 않고 서버에서 WebP로 강제한다.
     // 공고 포스터만 원본 JPG/PNG/WebP를 그대로 올릴 수 있다(finalize에서 실제 바이트 시그니처를 검증).
     const preserveOriginal = dto.bucket === 'public' && dto.purpose === 'poster';
+    if (!preserveOriginal && dto.sizeBytes > MAX_UPLOAD_BYTES) {
+      throw new BadRequestException('파일은 10MB 이하만 업로드할 수 있습니다.');
+    }
     const posterTypes: string[] = ['image/jpeg', 'image/png', 'image/webp'];
     if (
       dto.bucket === 'public' &&
@@ -148,10 +152,11 @@ export class FilesService {
         '업로드된 파일을 찾을 수 없습니다. 업로드를 마친 뒤 다시 시도해 주세요.',
       );
     }
+    const maxBytes = file.preserveOriginal ? MAX_POSTER_UPLOAD_BYTES : MAX_UPLOAD_BYTES;
     if (
       head.ContentType !== file.contentType ||
       !head.ContentLength ||
-      head.ContentLength > 10 * 1024 * 1024
+      head.ContentLength > maxBytes
     ) {
       await this.rejectUpload(file.key, id);
       throw new NotFoundException('업로드된 파일이 유효하지 않습니다.');

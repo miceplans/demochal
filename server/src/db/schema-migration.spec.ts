@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(61);
+    expect(journal.entries).toHaveLength(63);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -55,6 +55,18 @@ describe('baseline schema migration', () => {
     ]) {
       expect(sql).toContain(foreignKey);
     }
+  });
+});
+
+describe('0062_users_profile_private migration', () => {
+  it('adds a non-null profile_private flag defaulting to public without destructive DDL', () => {
+    const tag = journal.entries[62]?.tag;
+    expect(tag).toBe('0062_users_profile_private');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain(
+      'ADD COLUMN IF NOT EXISTS "profile_private" boolean DEFAULT false NOT NULL',
+    );
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });
 
@@ -829,6 +841,17 @@ describe('0060_challenge_views_user_id migration', () => {
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS "user_id" uuid');
     expect(sql).toContain('ON DELETE SET NULL');
     expect(sql).toContain('CREATE INDEX IF NOT EXISTS "challenge_views_user_created_idx"');
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
+  });
+});
+
+describe('0061_challenge_homepage_url migration', () => {
+  it('adds a nullable homepage_url to challenges without destructive DDL', () => {
+    const tag = journal.entries[61]?.tag;
+    expect(tag).toBe('0061_challenge_homepage_url');
+
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "homepage_url" varchar(2048);');
     expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });

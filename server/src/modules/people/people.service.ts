@@ -75,6 +75,8 @@ const visibleUserConditions = (viewerId: string) => [
   isNull(users.withdrawnAt),
   eq(users.suspended, false),
   eq(users.role, 'user'),
+  // 프로필 비공개 사용자는 팀원 찾기 목록·추천에서 뺀다(프로필 상세는 그대로 열린다).
+  eq(users.profilePrivate, false),
   ne(users.id, viewerId),
 ];
 

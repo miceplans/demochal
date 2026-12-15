@@ -57,6 +57,7 @@ export function BizPostingFormPage() {
             hashtags: values.hashtags ?? undefined,
             topics: values.topics ?? undefined,
             inquiryContact: values.inquiryContact ?? undefined,
+            homepageUrl: values.homepageUrl ?? undefined,
             visibility: values.visibility,
           },
         });
@@ -130,6 +131,7 @@ export function BizPostingEditPage() {
         hashtags: (challenge.hashtags ?? []).join(', '),
         topics: challenge.topics ?? [],
         inquiryContact: challenge.inquiryContact ?? '',
+        homepageUrl: challenge.homepageUrl ?? '',
         visibility: challenge.visibility === 'private' ? 'private' : 'public',
       }}
       draftKey={`posting:edit:${id}`}

@@ -209,6 +209,31 @@ describe('ContestDetailPage 상세 포스터 소스', () => {
     expect(posterAlt()?.getAttribute('src')).toBe('/poster.png');
   });
 
+  it('비즈가 입력한 홈페이지 링크를 새 탭 링크로 표시하고 비-http(s) 값은 링크로 열지 않는다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: { ...CHALLENGE, homepageUrl: 'https://example.com/contest' },
+      },
+    } as never);
+    const { unmount } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    const link = screen.getByRole('link', { name: 'https://example.com/contest' });
+    expect(link.getAttribute('href')).toBe('https://example.com/contest');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    unmount();
+
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: { ...CHALLENGE, homepageUrl: 'javascript:alert(1)' },
+      },
+    } as never);
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByText('javascript:alert(1)')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).toBeNull();
+  });
+
   it('흐린 포스터 배경 없이 흰 배경으로 렌더한다', () => {
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(container.querySelector('.backdrop')).toBeNull();

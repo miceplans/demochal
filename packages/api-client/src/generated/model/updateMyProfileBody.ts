@@ -45,4 +45,6 @@ export type UpdateMyProfileBody = {
      * @nullable
      */
   profileImageFileId?: string | null;
+  /** 프로필 비공개. true면 팀원 찾기 목록·추천(`GET /people`, `GET /people/recommended`)에서 빠진다. */
+  profilePrivate?: boolean;
 };

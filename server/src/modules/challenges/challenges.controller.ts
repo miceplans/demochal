@@ -82,6 +82,12 @@ export class ChallengesController {
     });
   }
 
+  // 로그인 사용자의 최근 본 공모전(상세 진입 조회 이력 기준). ':id'보다 먼저 선언해야 경로가 가로채이지 않는다.
+  @Get('recently-viewed')
+  listRecentlyViewed(@CurrentUser() user: AuthenticatedUser, @Query('limit') limit?: string) {
+    return this.challengesService.listRecentlyViewed(user.id, limit ? Number(limit) : undefined);
+  }
+
   @Get('recommended')
   listRecommended(@CurrentUser() user: AuthenticatedUser, @Query('limit') limit?: string) {
     return this.challengesService.listRecommended(user.id, limit ? Number(limit) : undefined);

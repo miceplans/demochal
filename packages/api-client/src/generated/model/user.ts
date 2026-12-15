@@ -48,6 +48,8 @@ export interface User {
      * @nullable
      */
   profileImageUrl?: string | null;
+  /** 프로필 비공개 여부(본인 응답에만 포함). true면 팀원 찾기 목록·추천에서 빠진다 */
+  profilePrivate?: boolean;
   /** 포지션 */
   position?: string;
   region?: string;
