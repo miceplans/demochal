@@ -82,8 +82,9 @@ export function ChallengeListPage({
   // 헤더 검색은 공모전 전체에만 적용한다(카테고리 페이지는 검색하면 전체로 이동).
   const headerQuery = theme ? '' : storeQuery;
   // 필터 검색은 이 목록(분야) 안에서만 쓰고 헤더 검색창과 공유하지 않는다. API 검색어는 하나라 /explore에서는
-  // 나중에 입력한 쪽을 쓴다(헤더 검색어가 바뀌면 저장된 필터 검색어를 무시).
+  // 나중에 입력한 쪽을 쓴다(헤더 검색어가 바뀌면 필터 검색어를 비워, 되돌려도 되살아나지 않게 한다).
   const [filterSearch, setFilterSearch] = useState({ headerQuery: '', text: '' });
+  if (filterSearch.headerQuery !== headerQuery) setFilterSearch({ headerQuery, text: '' });
   const filterQuery = filterSearch.headerQuery === headerQuery ? filterSearch.text : '';
   const query = filterQuery || headerQuery;
   const [categoryFilter, setCategoryFilter] = useState<string[]>(() =>

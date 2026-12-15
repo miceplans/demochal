@@ -236,6 +236,10 @@ describe('ChallengeListPage', () => {
     expect(lastListParams()?.q).toBe('부트캠프');
     expect((input as HTMLInputElement).value).toBe('');
     act(() => useUserStore.getState().setQuery(''));
+
+    // 헤더 검색어를 다시 지워도 이전 필터 검색어가 되살아나지 않는다.
+    expect((input as HTMLInputElement).value).toBe('');
+    expect(lastListParams()?.q).toBeUndefined();
   });
 
   it('searches only within the theme from the filter search and stays on the page', () => {
