@@ -7,8 +7,9 @@ import { CHALLENGE_THEMES, themeHref } from '@/components/categories/challenge-t
 import { regionGroups, roles } from '@/data/user-design';
 import { colors as c, shadows as s } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { RecentViewedMenuPanel } from './RecentViewedMenuPanel';
 
-export type MegaMenuTab = 'ai' | 'explore' | 'teams' | 'people';
+export type MegaMenuTab = 'ai' | 'explore' | 'teams' | 'people' | 'recent';
 type MenuItem = { label: string; href: string; description?: string };
 /** columns: 항목을 나눠 담을 열 수. 그룹 너비도 이 값에 비례한다. */
 type MenuGroup = { title: string; columns?: number; items: MenuItem[] };
@@ -162,6 +163,8 @@ const TABS: { key: MegaMenuTab; label: string; groups: MenuGroup[] }[] = [
       { title: '지역', items: toItems(regions, '/people', 'region') },
     ],
   },
+  // 링크 그룹 대신 최근 본 공모전 카드를 보여 준다(RecentViewedMenuPanel).
+  { key: 'recent', label: '최근 본 공모전', groups: [] },
 ];
 
 // 헤더 콘텐츠와 같은 너비로, 헤더 하단 선에 바로 붙인다.
@@ -188,7 +191,7 @@ const TabList = styled.div({
   flexDirection: 'column',
   flexShrink: 0,
   gap: 8,
-  width: 90,
+  minWidth: 90,
 });
 const Tab = styled.button({
   display: 'flex',
@@ -222,6 +225,7 @@ const Groups = styled.div({
   paddingLeft: 10,
   alignContent: 'flex-start',
 });
+const TabPanel = styled.div({ display: 'flex', flex: 1, minWidth: 0 });
 const Group = styled.section<{ columns: number }>(({ columns }) => ({
   flex: `${columns} 1 0`,
   minWidth: columns * 130 + (columns - 1) * 16,
@@ -305,29 +309,35 @@ export function MegaMenu({
           ))}
         </TabList>
         <Divider aria-hidden />
-        <Groups role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
-          {active.groups.map(({ title, columns = 1, items }) => (
-            <Group key={title} columns={columns}>
-              <h2>{title}</h2>
-              <List columns={columns} rows={Math.ceil(items.length / columns)}>
-                {items.map(({ label, href, description }) => (
-                  <li key={label}>
-                    <Link href={href} onClick={onNavigate}>
-                      {description ? (
-                        <>
-                          <strong>{label}</strong>
-                          <small>{description}</small>
-                        </>
-                      ) : (
-                        label
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </List>
-            </Group>
-          ))}
-        </Groups>
+        {tab === 'recent' ? (
+          <TabPanel role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
+            <RecentViewedMenuPanel onNavigate={onNavigate} />
+          </TabPanel>
+        ) : (
+          <Groups role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
+            {active.groups.map(({ title, columns = 1, items }) => (
+              <Group key={title} columns={columns}>
+                <h2>{title}</h2>
+                <List columns={columns} rows={Math.ceil(items.length / columns)}>
+                  {items.map(({ label, href, description }) => (
+                    <li key={label}>
+                      <Link href={href} onClick={onNavigate}>
+                        {description ? (
+                          <>
+                            <strong>{label}</strong>
+                            <small>{description}</small>
+                          </>
+                        ) : (
+                          label
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </List>
+              </Group>
+            ))}
+          </Groups>
+        )}
       </Panel>
     </Positioner>
   );

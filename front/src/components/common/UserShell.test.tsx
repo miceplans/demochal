@@ -237,7 +237,7 @@ describe('로그인 사용자 프로필 아바타', () => {
 
   afterEach(cleanup);
 
-  it('주 나브바와 MY 메뉴에 최근 본 공모전(/my/recent) 링크를 노출한다', () => {
+  it('최근 본 공모전(/my/recent) 링크는 MY 메뉴에만 있고 주 나브바에는 없다', () => {
     const { container } = render(
       <ThemeProvider theme={theme}>
         <>
@@ -255,7 +255,7 @@ describe('로그인 사용자 프로필 아바타', () => {
       link.textContent,
       link.getAttribute('href'),
     ]);
-    expect(navLinks).toContainEqual(['최근 본 공모전', '/my/recent']);
+    expect(navLinks).not.toContainEqual(['최근 본 공모전', '/my/recent']);
     expect(container.querySelectorAll('aside a[href="/my/recent"]')).toHaveLength(1);
   });
 

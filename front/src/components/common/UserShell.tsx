@@ -585,14 +585,6 @@ export function UserShell({
               >
                 팀원 찾기
               </Link>
-              <Link
-                href="/my/recent"
-                aria-current={path.startsWith('/my/recent') ? 'page' : undefined}
-                onMouseEnter={() => setMenuTab(null)}
-                onFocus={() => setMenuTab(null)}
-              >
-                최근 본 공모전
-              </Link>
             </Nav>
           )}
           {!compact && menuTab && (
