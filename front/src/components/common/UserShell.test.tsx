@@ -104,7 +104,7 @@ describe('데스크톱 헤더 주 나브바', () => {
     );
   });
 
-  it('nav 호버는 검색창처럼 파란 테두리·번짐(배경 없음)이고 검색창 포커스는 파란 강조를 가진다', () => {
+  it('nav 호버·현재 페이지는 배경·테두리 없이 파란 글자이고 검색창 포커스는 파란 강조를 가진다', () => {
     const { container } = render(
       <ThemeProvider theme={theme}>
         <UserShell footer={false} navigation={false}>
@@ -123,7 +123,8 @@ describe('데스크톱 헤더 주 나브바', () => {
     const hoverRule = navRules.find((rule) => rule.selectorText.includes(':hover'));
     expect(hoverRule).toBeTruthy();
     expect(hoverRule!.style.background).toBe('');
-    expect(hoverRule!.style.boxShadow).toMatch(/#006fff|rgb\(0, 111, 255\)/);
+    expect(hoverRule!.style.boxShadow).toBe('');
+    expect(hoverRule!.selectorText).toContain('aria-current');
     expect(['#006fff', 'rgb(0, 111, 255)']).toContain(hoverRule!.style.color);
 
     const css = emotionCss();

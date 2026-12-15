@@ -99,8 +99,7 @@ function SearchBar() {
     </Search>
   );
 }
-// 상단 메뉴 hover는 검색창 포커스와 같은 파란 테두리 + 은은한 파란 번짐(배경은 채우지 않는다).
-const navHoverGlow = `inset 0 0 0 1px ${c.primary}, 0 0 0 3px ${c.overlaySemo}, ${s.focus}`;
+// 상단 메뉴 hover·현재 페이지는 배경·테두리 없이 글자색만 파랗게 한다. 키보드 포커스는 브라우저 기본 윤곽선을 쓴다.
 const Nav = styled.nav({
   display: 'flex',
   gap: 8,
@@ -112,10 +111,9 @@ const Nav = styled.nav({
     fontWeight: 600,
     color: c.gray700,
     borderRadius: 6,
-    transition: 'box-shadow 0.15s ease, color 0.15s ease',
+    transition: 'color 0.15s ease',
   },
-  '& a:hover, & a:focus-visible': { color: c.primary, boxShadow: navHoverGlow, outline: 'none' },
-  '& a[aria-current=page]': { color: c.primary, background: c.gray50 },
+  '& a:hover, & a:focus-visible, & a[aria-current=page]': { color: c.primary },
 });
 // /biz/*는 proxy가 biz 서브도메인으로 리다이렉트하는 교차 출처 경로다. next/link를 쓰면 prefetch·RSC
 // 요청이 리다이렉트를 따라가다 CSP connect-src에 막히므로 일반 <a>로 문서 이동시킨다.
