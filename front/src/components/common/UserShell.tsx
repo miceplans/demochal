@@ -363,8 +363,8 @@ export function Footer() {
         <Image
           src="/assets/ads/miceplans-footer.webp"
           alt="MICE PLANS 행사, 해커톤 대행 문의"
-          width={1600}
-          height={300}
+          width={2400}
+          height={223}
           sizes="(max-width: 1200px) 100vw, 1200px"
         />
       </MiceplansAd>
