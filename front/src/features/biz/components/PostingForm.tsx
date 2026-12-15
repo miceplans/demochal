@@ -793,7 +793,7 @@ export function PostingForm({
       !endDate && 'endDate',
     ].filter((key): key is string => Boolean(key));
     if (missing.length) return fail(missing, '제목, 상세정보, 접수 기간을 입력해 주세요.');
-    if (title.trim().length > TITLE_MAX_LENGTH)
+    if (title !== initial.title && title.trim().length > TITLE_MAX_LENGTH)
       return fail(['title'], `제목은 ${TITLE_MAX_LENGTH}자 이하로 입력해 주세요.`);
     if (!host.trim()) return fail(['host'], '주최를 입력해 주세요.');
     if (Boolean(eventStartDate) !== Boolean(eventEndDate))
@@ -969,7 +969,7 @@ export function PostingForm({
       <Body>
         <TitleSection>
           <TitleInput
-            placeholder="제목을 입력해주세요"
+            placeholder={`제목을 입력해주세요 (최대 ${TITLE_MAX_LENGTH}자)`}
             aria-label="공고 제목"
             aria-describedby="posting-title-count"
             value={title}

@@ -22,13 +22,11 @@ const ellipsis = {
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 } as const;
-// 카드 제목은 최대 2줄까지 보여주고 넘칠 때만 말줄임한다.
-const lineClamp = {
+// 기존 공고의 긴 제목과 공백 없는 단어도 줄바꿈한다.
+const titleWrap = {
   minWidth: 0,
-  overflow: 'hidden',
-  display: '-webkit-box',
-  WebkitLineClamp: 2,
-  WebkitBoxOrient: 'vertical',
+  overflowWrap: 'anywhere',
+  whiteSpace: 'normal',
 } as const;
 // 분야 태그가 카드 폭보다 길면 한 줄 말줄임으로 자른다(inline-flex에서는 text-overflow가 안 먹는다).
 const CategoryTag = styled(Tag)({
@@ -131,9 +129,9 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
     fontWeight: 700,
     lineHeight: 1.4,
     margin: 0,
-    ...lineClamp,
+    ...titleWrap,
   },
-  '.title-link': { display: 'block', minWidth: 0, overflow: 'hidden' },
+  '.title-link': { display: 'block', minWidth: 0 },
   // 탐색 목록 보기(Figma contestCard 1345:22813): 100px 썸네일 + 세로로 쌓은 본문(제목 / 태그·D-day / 북마크·팀 배지).
   ...(row
     ? {
@@ -153,7 +151,7 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
           padding: 14,
           minWidth: 0,
         },
-        h3: { ...textStyle.mCardTitle, lineHeight: 1.35, ...lineClamp },
+        h3: { ...textStyle.mCardTitle, lineHeight: 1.35, ...titleWrap },
         '.meta': { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
         '.meta > div': { gap: 12, justifyContent: 'flex-start !important' },
         '.meta > div:last-of-type': { gap: 20 },
@@ -188,7 +186,6 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
     h3: horizontal
       ? textStyle.mFeatureTitle
       : { ...textStyle.mCardTitle, lineHeight: '18px', minHeight: 36 },
-    'h3.clamp': { maxWidth: 124 },
     '.dday': { ...textStyle.mCounterText, color: c.primary },
     img: { width: 14, height: 14 },
   },
@@ -334,9 +331,7 @@ export function ContestCard({
       <div className="card-body">
         {(simple || row || horizontal) && (
           <Link href={href} className="title-link">
-            <h3 className={simple ? 'clamp' : undefined} title={contest.title}>
-              {contest.title}
-            </h3>
+            <h3 title={contest.title}>{contest.title}</h3>
           </Link>
         )}
         {simple ? (
@@ -424,7 +419,7 @@ const HomeTitle = styled.h3({
   margin: 0,
   lineHeight: 1.35,
   minHeight: '2.7em',
-  ...lineClamp,
+  ...titleWrap,
 });
 const HomeRow = styled.div({
   display: 'flex',
@@ -527,7 +522,7 @@ const ListCard = styled.article({
   display: 'flex',
   alignItems: 'stretch',
   boxSizing: 'border-box',
-  height: 124,
+  minHeight: 124,
   padding: 14,
   borderRadius: 12,
   background: c.white,

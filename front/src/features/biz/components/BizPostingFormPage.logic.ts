@@ -116,7 +116,7 @@ const MAX_ATTACHMENTS = 10;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 // 공고 포스터 원본은 서버 purpose='poster' 상한과 맞춰 20MB까지 허용한다.
 const MAX_POSTER_BYTES = 20 * 1024 * 1024;
-const TITLE_MAX_LENGTH = 200;
+const TITLE_MAX_LENGTH = 24;
 
 function attachmentContentType(file: File) {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
