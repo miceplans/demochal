@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { theme } from '@/styles/theme';
 import { BizPostingEditPage, BizPostingFormPage, normalizeFontTags } from './BizPostingFormPage';
 
-// #1372 공모전 분야 12개(순서 포함).
+// #1372 공모전 분야 11개(대외활동/강연 통합, 순서 포함).
 const FIELD_CATEGORIES = [
   'IT/과학',
   '기획/아이디어',
@@ -17,8 +17,7 @@ const FIELD_CATEGORIES = [
   '스포츠/e-스포츠',
   '생활/사회',
   '글로벌/어린이',
-  '대외활동',
-  '강연/교육',
+  '대외활동/강연',
 ];
 
 const renderForm = () =>

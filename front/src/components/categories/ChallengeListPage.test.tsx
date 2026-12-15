@@ -6,14 +6,14 @@ import { generated } from '@semochal/api-client';
 import { theme as appTheme } from '@/styles/theme';
 import { CategoryIconNav } from './CategoryIconNav';
 import { ChallengeListPage } from './ChallengeListPage';
-import { CHALLENGE_THEMES, findTheme } from './challenge-themes';
+import { CHALLENGE_THEMES, findTheme, THEME_REDIRECTS } from './challenge-themes';
 import {
   initialExploreChallengeParams,
   popularTopParams,
 } from '@/components/contests/explore-queries';
 import { useUserStore } from '@/stores/useUserStore';
 
-// #1372 공모전 분야 12개(순서 포함).
+// #1372 공모전 분야 11개(대외활동/강연 통합, 순서 포함).
 const FIELD_CATEGORIES = [
   'IT/과학',
   '기획/아이디어',
@@ -25,8 +25,7 @@ const FIELD_CATEGORIES = [
   '스포츠/e-스포츠',
   '생활/사회',
   '글로벌/어린이',
-  '대외활동',
-  '강연/교육',
+  '대외활동/강연',
 ];
 
 const { replace, push } = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
@@ -196,25 +195,24 @@ describe('ChallengeListPage', () => {
     act(() => useUserStore.getState().setQuery(''));
   });
 
-  it('defines unique slugs including extracurricular and lecture', () => {
-    expect(new Set(CHALLENGE_THEMES.map(({ slug }) => slug)).size).toBe(14);
-    expect(CHALLENGE_THEMES.map(({ slug }) => slug)).toEqual(
-      expect.arrayContaining(['extracurricular', 'lecture']),
-    );
+  it('defines unique slugs with 대외활동·강연 merged into extracurricular', () => {
+    const slugs = CHALLENGE_THEMES.map(({ slug }) => slug);
+    expect(new Set(slugs).size).toBe(13);
+    expect(slugs).toContain('extracurricular');
+    expect(slugs).not.toContain('lecture');
+    expect(THEME_REDIRECTS.lecture).toBe('extracurricular');
   });
 
-  it('shows 대외활동·강연 tabs and queries the selected theme', () => {
+  it('shows the merged 대외활동/강연 tab and queries the selected theme', () => {
     render(
       <ThemeProvider theme={appTheme}>
         <ChallengeListPage theme={findTheme('extracurricular')!} renderedAt={now} />
       </ThemeProvider>,
     );
-    expect(screen.getByRole('link', { name: '대외활동' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: '대외활동/강연' }).getAttribute('href')).toBe(
       '/categories/extracurricular',
     );
-    expect(screen.getByRole('link', { name: '강연' }).getAttribute('href')).toBe(
-      '/categories/lecture',
-    );
+    expect(screen.queryByRole('link', { name: '강연' })).toBeNull();
     expect(lastListParams()).toMatchObject({ theme: 'extracurricular' });
   });
 

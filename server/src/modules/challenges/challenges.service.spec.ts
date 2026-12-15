@@ -482,7 +482,10 @@ describe('ChallengesService.list', () => {
   });
 
   it.each([
-    ['extracurricular', ['대외활동', '%대외활동%', '%서포터즈%']],
+    [
+      'extracurricular',
+      ['대외활동/강연', '대외활동', '강연/강의', '%대외활동%', '%서포터즈%', '%세미나%'],
+    ],
     ['lecture', ['강연/강의', '강연', '%강연%', '%세미나%', '%특강%']],
   ])('filters the %s theme by its categories and title keywords', async (theme, expected) => {
     const { service, where } = createListService([]);
@@ -519,11 +522,11 @@ describe('ChallengesService.list', () => {
   it('expands a new 12-field category to the legacy categories it covers', async () => {
     const { service, where } = createListService([]);
 
-    await service.list({ limit: 20, category: 'IT/과학,대외활동' });
+    await service.list({ limit: 20, category: 'IT/과학,대외활동/강연' });
 
     const values = whereValues(where);
     expect(values).toEqual(
-      expect.arrayContaining(['IT/과학', 'IT/SW', '과학', 'IT/AI/데이터', '대외활동']),
+      expect.arrayContaining(['IT/과학', 'IT/SW', '과학', 'IT/AI/데이터', '대외활동', '강연/강의']),
     );
     expect(values).not.toContain('디자인');
   });

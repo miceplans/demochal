@@ -84,7 +84,15 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
     categories: ['디자인/예술', '디자인', '미술', '만화/캐릭터', '미술/디자인/건축'],
     titleKeywords: [],
     strict: {
-      companions: ['건축', '대외활동', '강연/강의', '강연/교육', '해외', '글로벌/어린이', '대회'],
+      companions: [
+        '건축',
+        '대외활동',
+        '강연/강의',
+        '대외활동/강연',
+        '해외',
+        '글로벌/어린이',
+        '대회',
+      ],
       titleKeywords: ['디자인', 'design', '미술', '그래픽', '캐릭터', '웹툰', '일러스트', '포스터'],
     },
   },
@@ -116,12 +124,13 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
       '뷰티',
     ],
   },
+  // 프론트는 대외활동·강연을 이 테마 하나(대외활동/강연)로 보여준다. lecture는 예전 API 호출용으로 남긴다.
   extracurricular: {
-    categories: ['대외활동'],
-    titleKeywords: ['대외활동', '서포터즈'],
+    categories: ['대외활동/강연', '대외활동', '강연/강의', '강연'],
+    titleKeywords: ['대외활동', '서포터즈', '강연', '세미나', '특강'],
   },
   lecture: {
-    categories: ['강연/교육', '강연/강의', '강연'],
+    categories: ['대외활동/강연', '강연/강의', '강연'],
     titleKeywords: ['강연', '세미나', '특강'],
   },
 };
@@ -137,7 +146,7 @@ export const CATEGORY_ALIASES: Record<string, string[]> = {
   '디자인/예술': ['디자인', '미술', '만화/캐릭터', '미술/디자인/건축', '건축', '음악'],
   '문학/학술': ['문학', '논문', '문학/수기'],
   '글로벌/어린이': ['해외'],
-  '강연/교육': ['강연/강의', '강연'],
+  '대외활동/강연': ['대외활동', '강연/강의', '강연'],
 };
 
 /** 분야 필터 값에 예전 분야를 더한다(중복 제거). */

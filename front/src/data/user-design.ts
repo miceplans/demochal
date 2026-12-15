@@ -110,8 +110,7 @@ export const categories = [
   '스포츠/e-스포츠',
   '생활/사회',
   '글로벌/어린이',
-  '대외활동',
-  '강연/교육',
+  '대외활동/강연',
 ];
 export const challengeTargets: NonNullable<generated.UpdateChallengeMutationBody['targets']> = [
   '제한없음',
