@@ -49,9 +49,18 @@ describe('헤더 탭 메뉴', () => {
     );
   });
 
+  it('최근 본 공모전 탭은 비로그인이면 로그인 안내를 보여 준다', () => {
+    fireEvent.mouseEnter(navLink('챌린지 탐색'));
+    fireEvent.mouseEnter(tab('최근 본 공모전'));
+    expect(screen.getByText('로그인하면 최근 본 공모전을 볼 수 있어요.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '로그인' })).toBeTruthy();
+  });
+
   it('방향키로 탭을 옮기고 Escape로 닫는다', () => {
     fireEvent.mouseEnter(navLink('팀원 찾기'));
     fireEvent.keyDown(tab('팀원 찾기'), { key: 'ArrowDown' });
+    expect(tab('최근 본 공모전').getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(tab('최근 본 공모전'), { key: 'ArrowDown' });
     expect(tab('AI 추천').getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(tab('AI 추천'), { key: 'Escape' });
     expect(screen.queryByRole('tablist')).toBeNull();
