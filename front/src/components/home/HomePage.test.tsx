@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
 import { HomePage } from './HomePage';
 import { HOME_CHALLENGE_LISTS } from './home-queries';
-import { HOME_CATEGORY_THEMES } from '@/components/categories/challenge-themes';
+import { CHALLENGE_THEMES } from '@/components/categories/challenge-themes';
 
 vi.mock('@/components/common/UserShell', () => ({
   UserShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -369,7 +369,7 @@ describe('HomePage 지금 가장 인기있는 이벤트', () => {
       .closest('section')!;
     const tabs = within(section).getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual(
-      HOME_CATEGORY_THEMES.map((theme) => theme.label),
+      CHALLENGE_THEMES.map((theme) => theme.label),
     );
     expect(tabs).toHaveLength(12);
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
@@ -380,10 +380,10 @@ describe('HomePage 지금 가장 인기있는 이벤트', () => {
       within(section)
         .getByRole('link', { name: /더보기/ })
         .getAttribute('href'),
-    ).toBe(`/categories/${HOME_CATEGORY_THEMES[0]!.slug}`);
+    ).toBe(`/categories/${CHALLENGE_THEMES[0]!.slug}`);
 
     await user.click(tabs[3]!);
-    const second = HOME_CATEGORY_THEMES[3]!.slug;
+    const second = CHALLENGE_THEMES[3]!.slug;
     expect(generated.useListChallenges).toHaveBeenLastCalledWith(
       { theme: second, sort: 'popular', includeClosed: false, limit: 5 },
       expect.anything(),

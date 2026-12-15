@@ -1,5 +1,5 @@
 import {
-  HOME_CATEGORY_THEMES,
+  CHALLENGE_THEMES,
   type ChallengeThemeSlug,
 } from '@/components/categories/challenge-themes';
 
@@ -31,5 +31,5 @@ export const HOME_CHALLENGE_LISTS = {
   bootcamp: { q: BOOTCAMP_QUERY, includeClosed: false, limit: 5 },
   latest: { sort: 'latest', includeClosed: false, limit: 5 },
   // 인기 이벤트 첫 탭(서버 선조회로 크롤러 HTML에도 담긴다).
-  popularEventsFirstTheme: popularEventsParams(HOME_CATEGORY_THEMES[0]!.slug),
+  popularEventsFirstTheme: popularEventsParams(CHALLENGE_THEMES[0]!.slug),
 } as const;

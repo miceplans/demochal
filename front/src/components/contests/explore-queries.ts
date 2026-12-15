@@ -56,10 +56,13 @@ export function exploreChallengeParams(filters: {
   sort: string;
   /** 홈 카테고리(카테고리 페이지). */
   theme?: ListParams['theme'];
+  /** 카테고리 페이지의 세부 주제. */
+  topic?: string;
 }): ListParams {
   const { prize } = filters;
   return {
     theme: filters.theme,
+    topic: filters.topic || undefined,
     limit: EXPLORE_PAGE_SIZE,
     page: filters.page,
     q: filters.query || undefined,

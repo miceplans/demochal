@@ -837,6 +837,10 @@ paths:
               - extracurricular
               - lecture
           description: 홈 카테고리 테마. 테마에 속한 분야이거나 제목에 테마 키워드가 있는 챌린지를 반환한다.
+        - name: topic
+          in: query
+          schema: { type: string }
+          description: 테마의 세부 주제(예 theme=it이면 `IT`, `과학`). theme과 함께만 쓸 수 있고, 테마에 없는 주제면 400. 어느 주제로도 나눌 수 없는 챌린지는 e-스포츠를 뺀 모든 주제에 포함한다.
         - name: targets
           in: query
           schema: { type: string }

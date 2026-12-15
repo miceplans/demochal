@@ -604,7 +604,7 @@ export function UserShell({
                 onMouseEnter={() => setMenuTab(null)}
                 onFocus={() => setMenuTab(null)}
               >
-                대외활동/강연
+                대외활동
               </Link>
             </Nav>
           )}
