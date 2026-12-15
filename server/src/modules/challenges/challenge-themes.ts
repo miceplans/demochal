@@ -15,7 +15,7 @@ export interface ChallengeTheme {
 
 export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
   sports: {
-    categories: [],
+    categories: ['스포츠/e-스포츠'],
     titleKeywords: [
       '운동',
       '체육',
@@ -36,7 +36,7 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
     titleKeywords: ['창업', '취업', '스타트업', '인턴', '채용'],
   },
   'public-social': {
-    categories: [],
+    categories: ['생활/사회'],
     titleKeywords: [
       '공공',
       '사회',
@@ -55,7 +55,14 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
     ],
   },
   it: {
-    categories: ['IT/SW', '과학', 'IT/AI/데이터', '게임/소프트웨어', '클라우드/인프라/보안/서버'],
+    categories: [
+      'IT/과학',
+      'IT/SW',
+      '과학',
+      'IT/AI/데이터',
+      '게임/소프트웨어',
+      '클라우드/인프라/보안/서버',
+    ],
     titleKeywords: [],
   },
   finance: {
@@ -74,23 +81,26 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
     ],
   },
   design: {
-    categories: ['디자인', '미술', '만화/캐릭터', '미술/디자인/건축'],
+    categories: ['디자인/예술', '디자인', '미술', '만화/캐릭터', '미술/디자인/건축'],
     titleKeywords: [],
     strict: {
-      companions: ['건축', '대외활동', '강연/강의', '해외', '대회'],
+      companions: ['건축', '대외활동', '강연/강의', '강연/교육', '해외', '글로벌/어린이', '대회'],
       titleKeywords: ['디자인', 'design', '미술', '그래픽', '캐릭터', '웹툰', '일러스트', '포스터'],
     },
   },
-  'video-photo': { categories: ['영상/UCC', '사진', '사진/영상/UCC'], titleKeywords: [] },
+  'video-photo': {
+    categories: ['미디어/콘텐츠', '영상/UCC', '사진', '사진/영상/UCC'],
+    titleKeywords: [],
+  },
   'planning-idea': {
     categories: ['기획', '네이밍/슬로건', '기획/아이디어', '아이디어/기획'],
     titleKeywords: ['아이디어'],
   },
-  literature: { categories: ['문학', '논문', '문학/수기'], titleKeywords: ['문학'] },
-  global: { categories: ['해외'], titleKeywords: ['해외'] },
+  literature: { categories: ['문학/학술', '문학', '논문', '문학/수기'], titleKeywords: ['문학'] },
+  global: { categories: ['글로벌/어린이', '해외'], titleKeywords: ['해외'] },
   marketing: { categories: ['광고/마케팅', '홍보'], titleKeywords: [] },
   lifestyle: {
-    categories: [],
+    categories: ['생활/사회'],
     titleKeywords: [
       '생활',
       '건강',
@@ -111,7 +121,26 @@ export const CHALLENGE_THEMES: Record<string, ChallengeTheme> = {
     titleKeywords: ['대외활동', '서포터즈'],
   },
   lecture: {
-    categories: ['강연/강의', '강연'],
+    categories: ['강연/교육', '강연/강의', '강연'],
     titleKeywords: ['강연', '세미나', '특강'],
   },
 };
+
+// 공모전 분야 12개(#1372, front `data/user-design.ts`의 categories)로 바꾸기 전 분야로 저장된 공고도
+// 새 분야 필터에 걸리도록, 새 분야 → 함께 찾을 예전 분야 값. 저장된 데이터는 바꾸지 않는다.
+export const CATEGORY_ALIASES: Record<string, string[]> = {
+  'IT/과학': ['IT/SW', '과학', 'IT/AI/데이터', '게임/소프트웨어', '클라우드/인프라/보안/서버'],
+  '기획/아이디어': ['기획', '네이밍/슬로건', '아이디어/기획'],
+  '창업/취업': ['취업/창업'],
+  '광고/마케팅': ['홍보'],
+  '미디어/콘텐츠': ['영상/UCC', '사진', '사진/영상/UCC'],
+  '디자인/예술': ['디자인', '미술', '만화/캐릭터', '미술/디자인/건축', '건축', '음악'],
+  '문학/학술': ['문학', '논문', '문학/수기'],
+  '글로벌/어린이': ['해외'],
+  '강연/교육': ['강연/강의', '강연'],
+};
+
+/** 분야 필터 값에 예전 분야를 더한다(중복 제거). */
+export const expandCategoryAliases = (categories: string[]): string[] => [
+  ...new Set(categories.flatMap((category) => [category, ...(CATEGORY_ALIASES[category] ?? [])])),
+];
