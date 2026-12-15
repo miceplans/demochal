@@ -5,6 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { theme } from '@/styles/theme';
 import { BizPostingEditPage, BizPostingFormPage, normalizeFontTags } from './BizPostingFormPage';
 
+// #1372 공모전 분야 11개(대외활동/강연 통합, 순서 포함).
+const FIELD_CATEGORIES = [
+  'IT/과학',
+  '기획/아이디어',
+  '창업/취업',
+  '광고/마케팅',
+  '미디어/콘텐츠',
+  '디자인/예술',
+  '문학/학술',
+  '스포츠/e-스포츠',
+  '생활/사회',
+  '글로벌/어린이',
+  '대외활동/강연',
+];
+
 const renderForm = () =>
   render(
     <ThemeProvider theme={theme}>
@@ -383,9 +398,12 @@ describe('BizPostingFormPage', () => {
 
     fireEvent.click(screen.getByLabelText('카테고리'));
     const categoryList = screen.getByRole('listbox', { name: '카테고리' });
-    for (const category of ['대외활동', '홍보', '강연/강의'])
-      expect(within(categoryList).getByRole('option', { name: category })).toBeTruthy();
-    fireEvent.click(within(categoryList).getByRole('option', { name: '대외활동' }));
+    expect(
+      within(categoryList)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(FIELD_CATEGORIES);
+    fireEvent.click(within(categoryList).getByRole('option', { name: '글로벌/어린이' }));
 
     const topics = screen.getByRole('group', { name: '주제' });
     const addedTopics = [
@@ -407,7 +425,7 @@ describe('BizPostingFormPage', () => {
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ category: '대외활동', topics: addedTopics }),
+        data: expect.objectContaining({ category: '글로벌/어린이', topics: addedTopics }),
       }),
     );
   });
@@ -1014,6 +1032,28 @@ describe('BizPostingFormPage', () => {
       expect(screen.getByLabelText('주최')).toHaveProperty('value', '서버 주최');
     });
 
+    it('기존 긴 제목은 유지할 수 있다', async () => {
+      const title = '가'.repeat(40);
+      mocks.challenge = { ...editChallenge(), title };
+      renderEditPage();
+      expect(screen.getByLabelText('공고 제목')).toHaveProperty('value', title);
+      fireEvent.click(screen.getByText('수정 저장'));
+      await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+    });
+
+    it('기존 긴 제목을 변경하면 25자는 거절하고 24자는 저장한다', async () => {
+      mocks.challenge = { ...editChallenge(), title: '가'.repeat(40) };
+      renderEditPage();
+      const input = screen.getByLabelText('공고 제목');
+      fireEvent.change(input, { target: { value: '나'.repeat(25) } });
+      fireEvent.click(screen.getByText('수정 저장'));
+      expect(mocks.toastError).toHaveBeenCalledWith('제목은 24자 이하로 입력해 주세요.');
+      expect(mocks.update).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: '나'.repeat(24) } });
+      fireEvent.click(screen.getByText('수정 저장'));
+      await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    });
+
     it('수정 저장에 성공하면 수정 초안을 지운다', async () => {
       renderEditPage();
       fireEvent.change(screen.getByLabelText('공고 제목'), { target: { value: '수정한 제목' } });
@@ -1139,13 +1179,13 @@ describe('BizPostingFormPage 피드백 개선 (#1379)', () => {
     expect(hint.textContent).toContain('모바일 350×100px');
   });
 
-  it('제목 글자 수 카운터를 보여주고 200자로 제한한다', () => {
+  it('제목 글자 수 카운터를 보여주고 24자로 제한한다', () => {
     renderForm();
     const title = screen.getByLabelText('공고 제목');
-    expect(title.getAttribute('maxlength')).toBe('200');
-    expect(screen.getByText('0/200')).toBeTruthy();
+    expect(title.getAttribute('maxlength')).toBe('24');
+    expect(screen.getByText('0/24')).toBeTruthy();
     fireEvent.change(title, { target: { value: '해커톤 공모전' } });
-    expect(document.getElementById('posting-title-count')?.textContent).toBe('7/200');
+    expect(document.getElementById('posting-title-count')?.textContent).toBe('7/24');
   });
 
   it('상세정보 에디터가 공개 설정을 포함한 다른 필드들보다 마지막에 위치한다', () => {

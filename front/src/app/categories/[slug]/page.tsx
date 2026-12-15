@@ -1,10 +1,11 @@
 import { generated } from '@semochal/api-client';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { ChallengeListPage } from '@/components/categories/ChallengeListPage';
 import {
   findTheme,
+  THEME_REDIRECTS,
   themeHref,
   type ChallengeTheme,
 } from '@/components/categories/challenge-themes';
@@ -22,8 +23,15 @@ type Props = {
   searchParams: Promise<{ page?: string | string[] }>;
 };
 
+// 합쳐진 테마의 예전 주소(/categories/lecture 등)는 합친 테마로 영구 이동한다.
+function resolveTheme(slug: string) {
+  const redirectTo = THEME_REDIRECTS[slug];
+  if (redirectTo) permanentRedirect(themeHref(redirectTo));
+  return findTheme(slug);
+}
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const theme = findTheme((await params).slug);
+  const theme = resolveTheme((await params).slug);
   if (!theme) notFound();
   const page = parsePageParam((await searchParams).page);
   return pageMetadata({
@@ -50,7 +58,7 @@ async function loadThemeQueries(theme: ChallengeTheme, page: number) {
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  const theme = findTheme((await params).slug);
+  const theme = resolveTheme((await params).slug);
   if (!theme) notFound();
   const page = parsePageParam((await searchParams).page);
   const { state, renderedAt, outOfRange } = await loadThemeQueries(theme, page);

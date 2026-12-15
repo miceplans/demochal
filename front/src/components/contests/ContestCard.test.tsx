@@ -134,7 +134,17 @@ describe('ContestCard poster link', () => {
     expect(mobileRules.some((rule) => rule.style.height === '21px')).toBe(true);
   });
 
-  it('긴 제목은 2줄 클램프와 전체 제목 title 속성을 가진다', () => {
+  it.each(['simple', 'row', 'horizontal'])('%s 카드에서 긴 단어도 줄바꿈한다', (mode) => {
+    const title = 'A'.repeat(100);
+    render(
+      <ContestCard {...{ [mode]: true }} contest={{ id: 'c', title, category: '기획', days: 3 }} />,
+    );
+    const style = getComputedStyle(screen.getByRole('heading', { name: title }));
+    expect(style.overflowWrap).toBe('anywhere');
+    expect(style.webkitLineClamp).toBeFalsy();
+  });
+
+  it('긴 제목은 자동 줄바꿈와 전체 제목 title 속성을 가진다', () => {
     const longTitle = '2026년 전국 대학생을 위한 아주 긴 제목의 공모전 챌린지';
     render(
       <ContestCard
@@ -145,7 +155,8 @@ describe('ContestCard poster link', () => {
 
     const heading = screen.getByRole('heading', { name: longTitle });
     expect(heading.getAttribute('title')).toBe(longTitle);
-    expect(getComputedStyle(heading).webkitLineClamp).toBe('2');
+    expect(getComputedStyle(heading).webkitLineClamp).toBeFalsy();
+    expect(getComputedStyle(heading).overflowWrap).toBe('anywhere');
     expect(getComputedStyle(heading).whiteSpace).not.toBe('nowrap');
   });
 
@@ -168,7 +179,7 @@ describe('ContestCard poster link', () => {
     expect(screen.queryByTestId('card-hover-dday')).toBeNull();
   });
 
-  it('poster 카드도 2줄 클램프와 title 속성을 가지고, list 카드는 2줄 본문이 들어가는 높이를 가진다', () => {
+  it('poster 카드도 자동 줄바꿈와 title 속성을 가지고, list 카드는 2줄 본문이 들어가는 높이를 가진다', () => {
     const longTitle = '아주 긴 제목의 공모전이 목록 카드에서도 넘치지 않고 표시되는지 확인';
     const poster = render(
       <ContestCard
@@ -178,7 +189,8 @@ describe('ContestCard poster link', () => {
     );
     const posterHeading = screen.getByRole('heading', { name: longTitle });
     expect(posterHeading.getAttribute('title')).toBe(longTitle);
-    expect(getComputedStyle(posterHeading).webkitLineClamp).toBe('2');
+    expect(getComputedStyle(posterHeading).webkitLineClamp).toBeFalsy();
+    expect(getComputedStyle(posterHeading).overflowWrap).toBe('anywhere');
     poster.unmount();
 
     const list = render(
@@ -189,9 +201,10 @@ describe('ContestCard poster link', () => {
     );
     const listHeading = screen.getByRole('heading', { name: longTitle });
     expect(listHeading.getAttribute('title')).toBe(longTitle);
-    expect(getComputedStyle(listHeading).webkitLineClamp).toBe('2');
+    expect(getComputedStyle(listHeading).webkitLineClamp).toBeFalsy();
+    expect(getComputedStyle(listHeading).overflowWrap).toBe('anywhere');
     const listCard = list.container.querySelector('article')!;
-    expect(getComputedStyle(listCard).height).toBe('124px');
+    expect(getComputedStyle(listCard).minHeight).toBe('124px');
   });
 
   it('저장된 북마크는 aria-pressed=true와 채워진 하트를 보여준다', () => {
