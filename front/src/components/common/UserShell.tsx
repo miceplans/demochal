@@ -159,20 +159,26 @@ const LogoutButton = styled.button({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  minHeight: 36,
-  padding: '0 12px',
+  width: 32,
+  height: 32,
+  padding: 0,
   border: 0,
   borderRadius: 6,
   background: 'transparent',
   color: c.gray700,
-  ...textStyle.bodySmall,
-  fontWeight: 600,
-  whiteSpace: 'nowrap',
   cursor: 'pointer',
   transition: 'background 0.15s ease, color 0.15s ease',
   '&:hover:not(:disabled)': { background: c.gray100, color: c.gray900 },
   '&:disabled': { cursor: 'default', opacity: 0.6 },
 });
+// 로그아웃 아이콘(문 밖으로 나가는 화살표). 색은 버튼 color를 따른다.
+function LogoutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width={24} height={24} fill="currentColor" aria-hidden="true">
+      <path d="M5.31,20.5q-0.76,0-1.28-0.52T3.5,18.69V5.31q0-0.76 0.52-1.28T5.31,3.5h5.95q0.32,0 0.53,0.22t0.22,0.53T11.79,4.78T11.26,5H5.31Q5.19,5 5.1,5.1T5,5.31V18.69q0,0.12 0.1,0.21T5.31,19h5.95q0.32,0 0.53,0.22t0.22,0.53t-0.22,0.53T11.26,20.5H5.31Zm12.31-7.75H9.85q-0.32,0-0.53-0.22T9.1,12t0.22-0.53t0.53-0.22h7.77L15.69,9.33q-0.21-0.21-0.21-0.51t0.21-0.53t0.53-0.24t0.54,0.22l3.09,3.09q0.27,0.27 0.27,0.63t-0.27,0.63l-3.09,3.09q-0.22,0.22-0.53,0.22t-0.54-0.24q-0.22-0.23-0.21-0.53t0.22-0.52l1.91-1.91Z" />
+    </svg>
+  );
+}
 // 로그인 시에만 마운트되므로 비로그인 UserShell은 QueryClient 없이도 렌더링할 수 있다.
 function HeaderLogoutButton() {
   const router = useRouter();
@@ -190,8 +196,14 @@ function HeaderLogoutButton() {
     }
   };
   return (
-    <LogoutButton type="button" disabled={loggingOut} onClick={() => void handleLogout()}>
-      {loggingOut ? '로그아웃 중…' : '로그아웃'}
+    <LogoutButton
+      type="button"
+      aria-label={loggingOut ? '로그아웃 중…' : '로그아웃'}
+      title="로그아웃"
+      disabled={loggingOut}
+      onClick={() => void handleLogout()}
+    >
+      <LogoutIcon />
     </LogoutButton>
   );
 }
@@ -536,6 +548,8 @@ export function UserShell({
                       <Link href="/notifications" aria-label="알림">
                         <Icon src="/assets/icons/bell.webp" alt="알림" />
                       </Link>
+                      <HeaderLogoutButton />
+                      {/* 프로필은 헤더 맨 오른쪽 */}
                       <Link href="/my" aria-label="내 프로필">
                         {profileImageUrl ? (
                           <HeaderProfileAvatar src={profileImageUrl} alt="" />
@@ -543,7 +557,6 @@ export function UserShell({
                           <Icon src="/assets/icons/profile.webp" alt="프로필" />
                         )}
                       </Link>
-                      <HeaderLogoutButton />
                     </>
                   ) : (
                     <Link href="/login">
