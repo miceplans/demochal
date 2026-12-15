@@ -349,35 +349,9 @@ const SocialCircle = styled.span({
   alignItems: 'center',
   justifyContent: 'center',
 });
-// 본문 챌린지 목록과 같은 1200 컨테이너 폭에 맞춰 가운데 정렬한다.
-const MiceplansAd = styled.a({
-  display: 'block',
-  width: '100%',
-  maxWidth: 1200,
-  margin: '0 auto',
-  borderRadius: 12,
-  overflow: 'hidden',
-  transition: 'opacity 0.15s ease',
-  '&:hover': { opacity: 0.9 },
-  img: { display: 'block', width: '100%', height: 'auto' },
-});
 export function Footer() {
   return (
     <FooterBox>
-      <MiceplansAd
-        href="https://www.miceplans.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="마이스플랜즈 홈페이지 새 탭에서 열기"
-      >
-        <Image
-          src="/assets/ads/miceplans-footer.webp"
-          alt="MICE PLANS 행사, 해커톤 대행 문의"
-          width={2400}
-          height={223}
-          sizes="(max-width: 1200px) 100vw, 1200px"
-        />
-      </MiceplansAd>
       <FooterRow>
         <Logo dot mono />
         <FooterLinks>
