@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
@@ -15,6 +16,7 @@ import type { UpdateBusinessDto } from './dto/update-business.dto.js';
 import { verificationStatusPresentation } from './business-status.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { FilesService } from '../files/files.service.js';
+import { NtsClient } from '../verifications/clients/nts.client.js';
 import { BUSINESS_TERMS_KEYS } from '../users/terms-agreements.js';
 
 const LIST_MAX_LIMIT = 100;
@@ -25,10 +27,13 @@ const PUBLIC_CHALLENGE_STATUSES = ['published', 'closed'];
 
 @Injectable()
 export class BusinessesService {
+  private readonly logger = new Logger(BusinessesService.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly adminAlerts: AdminAlertsService,
     private readonly filesService: FilesService,
+    private readonly ntsClient: NtsClient,
   ) {}
 
   async register(dto: RegisterBusinessDto, ownerUserId: string) {
@@ -43,6 +48,12 @@ export class BusinessesService {
     ) {
       throw new BadRequestException('사업자등록번호 10자리를 입력해주세요.');
     }
+    // 사업자번호는 국세청 확인용으로만 쓴다 — 확인(registered)되면 저장하지 않는다(개인정보 최소 보관).
+    // 미등록·조회 장애는 #1167 정책대로 가입을 막지 않고 번호를 남겨 두며, 조회 장애분은 워커가 다시 확인해
+    // 확인되는 대로 지운다(BusinessRegistrationNumberPurgeService). 번호는 로그에 남기지 않는다.
+    const { registrationNumber, ntsResult } = await this.checkRegistrationNumber(
+      dto.registrationNumber,
+    );
     const business = await this.db.transaction(async (tx) => {
       // 기관 약관(이용약관·개인정보처리방침·기관회원 정보 이용) 동의를 확인한다. 이메일 가입은 register에서
       // 이미 저장했고, 소셜 로그인 계정은 여기서 함께 보낸 동의를 같은 트랜잭션에 저장한다.
@@ -72,7 +83,8 @@ export class BusinessesService {
         .insert(businesses)
         .values({
           name: dto.name ?? null,
-          registrationNumber: dto.registrationNumber ?? null,
+          registrationNumber,
+          ntsResult,
           phone: dto.phone ?? null,
           email: dto.email ?? null,
           type: dto.type,
@@ -97,6 +109,24 @@ export class BusinessesService {
       ...business!,
       ...verificationStatusPresentation(business!.verificationStatus),
     };
+  }
+
+  private async checkRegistrationNumber(number: string | undefined): Promise<{
+    registrationNumber: string | null;
+    ntsResult: 'registered' | 'unregistered' | 'unavailable' | null;
+  }> {
+    if (!number) return { registrationNumber: null, ntsResult: null };
+    try {
+      const result = await this.ntsClient.lookupRegistration(number);
+      return result === 'registered'
+        ? { registrationNumber: null, ntsResult: 'registered' }
+        : { registrationNumber: number, ntsResult: 'unregistered' };
+    } catch (error) {
+      // 번호는 남기지 않고 에러 이름만 기록한다 — NtsClient 버그로 번호가 계속 저장되는 것을 알아채기 위함.
+      const name = error instanceof Error ? error.name : 'UnknownError';
+      this.logger.warn(`NTS lookup failed at business signup (${name})`);
+      return { registrationNumber: number, ntsResult: 'unavailable' };
+    }
   }
 
   // 사업자번호·주소·연락처 등 민감 필드를 담은 전체 행이므로 소유자나 관리자만 볼 수 있다.
