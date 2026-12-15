@@ -573,13 +573,17 @@ const FilterHead = styled.div({
   justifyContent: 'space-between',
   button: {
     ...textStyle.caption,
-    padding: 0,
-    border: 0,
-    background: 'transparent',
-    color: c.gray500,
-    textDecoration: 'underline',
+    height: 28,
+    padding: '0 10px',
+    border: `0.5px solid ${c.gray200}`,
+    borderRadius: 6,
+    background: c.white,
+    color: c.gray700,
     cursor: 'pointer',
+    transition: 'background 0.15s ease, border-color 0.15s ease',
   },
+  'button:hover': { background: c.gray50, borderColor: c.gray300 },
+  'button:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: 2 },
 });
 const SubList = styled.div({
   display: 'flex',
