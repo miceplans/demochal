@@ -301,6 +301,22 @@ describe('로그인 사용자 프로필 아바타', () => {
     expect(screen.getByTestId('my-profile-placeholder').querySelector('svg')).not.toBeNull();
   });
 
+  it('로그인 시 헤더 오른쪽은 알림·로그아웃 아이콘·프로필 순이고 프로필이 맨 오른쪽이다', () => {
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <UserShell footer={false} navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+    const logout = screen.getByRole('button', { name: '로그아웃' });
+    expect(logout.querySelector('svg')).not.toBeNull();
+    const actions = [...(logout.parentElement?.children ?? [])];
+    expect(actions.at(-1)?.getAttribute('aria-label')).toBe('내 프로필');
+    expect(actions.indexOf(logout)).toBe(actions.length - 2);
+    expect(container.querySelector('header a[aria-label="알림"]')).not.toBeNull();
+  });
+
   it('로그인 시 로그아웃 버튼을 누르면 로그아웃 세션 정리 후 홈으로 이동한다', async () => {
     mocks.logoutSession.mockImplementation(async (afterLogout?: () => void) => {
       afterLogout?.();
