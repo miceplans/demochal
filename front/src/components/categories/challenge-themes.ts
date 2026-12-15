@@ -25,12 +25,21 @@ export const CHALLENGE_THEMES: ChallengeTheme[] = [
   { slug: 'lifestyle', label: '생활', categories: [] },
   { slug: 'public-social', label: '사회/공공', categories: [] },
   { slug: 'finance', label: '금융', categories: [] },
-  { slug: 'extracurricular', label: '대외활동', categories: ['대외활동'] },
-  { slug: 'lecture', label: '강연', categories: ['강연/강의', '강연'] },
+  // 대외활동·강연은 한 테마로 합쳤다. 예전 /categories/lecture는 THEME_REDIRECTS로 이 테마에 보낸다.
+  {
+    slug: 'extracurricular',
+    label: '대외활동/강연',
+    categories: ['대외활동/강연', '대외활동', '강연/강의'],
+  },
 ];
 
-// 홈 상단 아이콘 줄에서 빼는 테마(대외활동·강연은 탐색 탭에서 제공). 배열 순서를 바꿔도 홈 노출이 바뀌지 않게 slug로 고정한다.
-const HOME_EXCLUDED_THEMES = new Set<ChallengeThemeSlug>(['extracurricular', 'lecture']);
+/** 합쳐져 없어진 테마 slug → 대신 보여줄 테마. */
+export const THEME_REDIRECTS: Partial<Record<string, ChallengeThemeSlug>> = {
+  lecture: 'extracurricular',
+};
+
+// 홈 상단 아이콘 줄에서 빼는 테마(대외활동/강연은 상단 메뉴·탐색 탭에서 제공). 배열 순서를 바꿔도 홈 노출이 바뀌지 않게 slug로 고정한다.
+const HOME_EXCLUDED_THEMES = new Set<ChallengeThemeSlug>(['extracurricular']);
 export const HOME_CATEGORY_THEMES = CHALLENGE_THEMES.filter(
   (theme) => !HOME_EXCLUDED_THEMES.has(theme.slug),
 );

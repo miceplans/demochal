@@ -5,6 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { theme } from '@/styles/theme';
 import { BizPostingEditPage, BizPostingFormPage, normalizeFontTags } from './BizPostingFormPage';
 
+// #1372 공모전 분야 11개(대외활동/강연 통합, 순서 포함).
+const FIELD_CATEGORIES = [
+  'IT/과학',
+  '기획/아이디어',
+  '창업/취업',
+  '광고/마케팅',
+  '미디어/콘텐츠',
+  '디자인/예술',
+  '문학/학술',
+  '스포츠/e-스포츠',
+  '생활/사회',
+  '글로벌/어린이',
+  '대외활동/강연',
+];
+
 const renderForm = () =>
   render(
     <ThemeProvider theme={theme}>
@@ -383,9 +398,12 @@ describe('BizPostingFormPage', () => {
 
     fireEvent.click(screen.getByLabelText('카테고리'));
     const categoryList = screen.getByRole('listbox', { name: '카테고리' });
-    for (const category of ['대외활동', '홍보', '강연/강의'])
-      expect(within(categoryList).getByRole('option', { name: category })).toBeTruthy();
-    fireEvent.click(within(categoryList).getByRole('option', { name: '대외활동' }));
+    expect(
+      within(categoryList)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(FIELD_CATEGORIES);
+    fireEvent.click(within(categoryList).getByRole('option', { name: '글로벌/어린이' }));
 
     const topics = screen.getByRole('group', { name: '주제' });
     const addedTopics = [
@@ -407,7 +425,7 @@ describe('BizPostingFormPage', () => {
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ category: '대외활동', topics: addedTopics }),
+        data: expect.objectContaining({ category: '글로벌/어린이', topics: addedTopics }),
       }),
     );
   });

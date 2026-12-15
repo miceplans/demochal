@@ -104,7 +104,7 @@ describe('데스크톱 헤더 주 나브바', () => {
     );
   });
 
-  it('nav 호버는 파란 배경·흰 글자이고 검색창 포커스는 파란 강조를 가진다', () => {
+  it('nav 호버는 검색창처럼 파란 테두리·번짐(배경 없음)이고 검색창 포커스는 파란 강조를 가진다', () => {
     const { container } = render(
       <ThemeProvider theme={theme}>
         <UserShell footer={false} navigation={false}>
@@ -122,8 +122,9 @@ describe('데스크톱 헤더 주 나브바', () => {
       );
     const hoverRule = navRules.find((rule) => rule.selectorText.includes(':hover'));
     expect(hoverRule).toBeTruthy();
-    expect(['#006fff', 'rgb(0, 111, 255)']).toContain(hoverRule!.style.background);
-    expect(['#fff', '#ffffff', 'rgb(255, 255, 255)']).toContain(hoverRule!.style.color);
+    expect(hoverRule!.style.background).toBe('');
+    expect(hoverRule!.style.boxShadow).toMatch(/#006fff|rgb\(0, 111, 255\)/);
+    expect(['#006fff', 'rgb(0, 111, 255)']).toContain(hoverRule!.style.color);
 
     const css = emotionCss();
     expect(css).toContain(':focus-within');
@@ -237,7 +238,7 @@ describe('로그인 사용자 프로필 아바타', () => {
 
   afterEach(cleanup);
 
-  it('주 나브바와 MY 메뉴에 최근 본 공모전(/my/recent) 링크를 노출한다', () => {
+  it('주 나브바는 대외활동/강연 탭을 노출하고 최근 본 공모전은 MY 메뉴에만 둔다', () => {
     const { container } = render(
       <ThemeProvider theme={theme}>
         <>
@@ -255,7 +256,12 @@ describe('로그인 사용자 프로필 아바타', () => {
       link.textContent,
       link.getAttribute('href'),
     ]);
-    expect(navLinks).toContainEqual(['최근 본 공모전', '/my/recent']);
+    expect(navLinks).toEqual([
+      ['챌린지 탐색', '/explore'],
+      ['팀 탐색', '/teams'],
+      ['팀원 찾기', '/people'],
+      ['대외활동/강연', '/categories/extracurricular'],
+    ]);
     expect(container.querySelectorAll('aside a[href="/my/recent"]')).toHaveLength(1);
   });
 

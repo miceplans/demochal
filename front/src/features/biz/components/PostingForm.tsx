@@ -16,7 +16,7 @@ import { cropErrorMessage, readImage, type CropImage } from '@/lib/image-crop';
 import { recommendPosterCropPosition, type Position } from '@/lib/poster-ocr';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { challengeTargets, organizerTypes } from '@/data/user-design';
+import { categories, challengeTargets, organizerTypes } from '@/data/user-design';
 import { richContentStyles } from '@/components/common/RichDescription';
 import { PostingPreviewModal, type PostingPreview } from './PostingPreviewModal';
 import { PostingDraftRestoreModal } from './PostingDraftRestoreModal';
@@ -75,19 +75,6 @@ const topicChips: string[] = [
   ['# 영화/드라마/미디어', '# 패션/뷰티', '# 자기계발/학습/독서', '# DIY/공예', '# 종교', '# 기타'],
   ['서포터즈/대회활동', '공모전 아이디어', '행사/전시/이벤트', '해외/국제', '강연/강의'],
 ].flat();
-const categories = [
-  'IT/SW',
-  '디자인',
-  '창업/취업',
-  '기획',
-  '광고/마케팅',
-  '대회',
-  '해외',
-  '대외활동',
-  '홍보',
-  '강연/강의',
-];
-
 const categoryDropdownOptions: DropdownOption[] = categories.map((x) => ({ value: x, label: x }));
 const organizerTypeOptions: DropdownOption[] = organizerTypes.map((x) => ({ value: x, label: x }));
 

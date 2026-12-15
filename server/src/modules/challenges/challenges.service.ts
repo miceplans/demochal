@@ -44,7 +44,7 @@ import type { UpdateChallengeDto } from './dto/update-challenge.dto.js';
 import type { UpdateChallengeStatusDto } from './dto/update-challenge-status.dto.js';
 import { AdminSettingsService } from '../admin/admin-settings.service.js';
 import { effectiveApplicationCondition } from '../applications/effective-application.js';
-import { CHALLENGE_THEMES } from './challenge-themes.js';
+import { CHALLENGE_THEMES, expandCategoryAliases } from './challenge-themes.js';
 import { interestsMatch, surveyInterests } from './interest-matching.js';
 import { rankByPassRate, type CompetitionCounts } from './pass-rate.js';
 import { resolveFeePayment } from './challenge-fee-payment.js';
@@ -192,7 +192,7 @@ export class ChallengesService {
       conditions.push(ne(challenges.status, 'closed'), gt(challenges.endDate, new Date()));
     }
     const categoryList = splitList(category);
-    if (categoryList.length) conditions.push(hasAnyCategory(categoryList));
+    if (categoryList.length) conditions.push(hasAnyCategory(expandCategoryAliases(categoryList)));
     if (theme) conditions.push(this.themeCondition(theme));
     const targetList = splitList(targets);
     if (targetList.length) {

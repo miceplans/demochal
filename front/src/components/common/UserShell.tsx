@@ -11,6 +11,7 @@ import { DefaultAvatarIcon, Icon, Row, MobileOnly, Input, Button } from './Primi
 import { useUserStore } from '@/stores/useUserStore';
 import { useNotificationStream } from '@/lib/useNotificationStream';
 import { MegaMenu, type MegaMenuTab } from './MegaMenu';
+import { themeHref } from '@/components/categories/challenge-themes';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLogout } from '@/features/auth/session';
 import { hasInAppHistory } from '@/lib/navigation-history';
@@ -98,6 +99,8 @@ function SearchBar() {
     </Search>
   );
 }
+// 상단 메뉴 hover는 검색창 포커스와 같은 파란 테두리 + 은은한 파란 번짐(배경은 채우지 않는다).
+const navHoverGlow = `inset 0 0 0 1px ${c.primary}, 0 0 0 3px ${c.overlaySemo}, ${s.focus}`;
 const Nav = styled.nav({
   display: 'flex',
   gap: 8,
@@ -106,16 +109,13 @@ const Nav = styled.nav({
     padding: '8px 10px',
     ...textStyle.body,
     fontSize: mobileFontSize(16),
+    fontWeight: 600,
     color: c.gray700,
     borderRadius: 6,
-    transition: 'background 0.15s ease, color 0.15s ease',
+    transition: 'box-shadow 0.15s ease, color 0.15s ease',
   },
-  '& a:hover, & a:focus-visible': { background: c.primary, color: c.white },
+  '& a:hover, & a:focus-visible': { color: c.primary, boxShadow: navHoverGlow, outline: 'none' },
   '& a[aria-current=page]': { color: c.primary, background: c.gray50 },
-  '& a[aria-current=page]:hover, & a[aria-current=page]:focus-visible': {
-    color: c.white,
-    background: c.primary,
-  },
 });
 // /biz/*는 proxy가 biz 서브도메인으로 리다이렉트하는 교차 출처 경로다. next/link를 쓰면 prefetch·RSC
 // 요청이 리다이렉트를 따라가다 CSP connect-src에 막히므로 일반 <a>로 문서 이동시킨다.
@@ -586,12 +586,12 @@ export function UserShell({
                 팀원 찾기
               </Link>
               <Link
-                href="/my/recent"
-                aria-current={path.startsWith('/my/recent') ? 'page' : undefined}
+                href={themeHref('extracurricular')}
+                aria-current={path.startsWith(themeHref('extracurricular')) ? 'page' : undefined}
                 onMouseEnter={() => setMenuTab(null)}
                 onFocus={() => setMenuTab(null)}
               >
-                최근 본 공모전
+                대외활동/강연
               </Link>
             </Nav>
           )}
