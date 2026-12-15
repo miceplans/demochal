@@ -214,7 +214,7 @@ describe('공개 푸터 정책 링크', () => {
     expect(screen.getByText('호스팅 제공자 Amazon Web Services')).not.toBeNull();
   });
 
-  it('푸터에 마이스플랜즈 광고 배너 링크를 노출한다', () => {
+  it('푸터에 마이스플랜즈 광고 배너를 노출하지 않는다', () => {
     render(
       <ThemeProvider theme={theme}>
         <UserShell navigation={false}>
@@ -223,11 +223,8 @@ describe('공개 푸터 정책 링크', () => {
       </ThemeProvider>,
     );
 
-    const ad = screen.getByRole('link', { name: '마이스플랜즈 홈페이지 새 탭에서 열기' });
-    expect(ad.getAttribute('href')).toBe('https://www.miceplans.com/');
-    expect(ad.getAttribute('target')).toBe('_blank');
-    expect(ad.getAttribute('rel')).toContain('noopener');
-    expect(ad.querySelector('img')?.getAttribute('alt')).toBe('MICE PLANS 행사, 해커톤 대행 문의');
+    expect(screen.queryByRole('link', { name: '마이스플랜즈 홈페이지 새 탭에서 열기' })).toBeNull();
+    expect(screen.queryByAltText('MICE PLANS 행사, 해커톤 대행 문의')).toBeNull();
   });
 });
 
