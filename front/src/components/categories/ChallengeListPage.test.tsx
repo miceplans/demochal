@@ -227,21 +227,31 @@ describe('ChallengeListPage', () => {
     const input = screen.getByRole('searchbox', { name: '필터 내 공모전 검색' });
     fireEvent.change(input, { target: { value: '서포터즈' } });
 
-    expect(useUserStore.getState().query).toBe('서포터즈');
+    // 헤더 검색창(스토어 검색어)은 건드리지 않는다.
+    expect(useUserStore.getState().query).toBe('');
     expect(lastListParams()).toMatchObject({ q: '서포터즈', page: 1 });
+
+    // 이후 헤더에서 검색하면 헤더 검색어가 적용되고 필터 검색칸은 비워진다.
+    act(() => useUserStore.getState().setQuery('부트캠프'));
+    expect(lastListParams()?.q).toBe('부트캠프');
+    expect((input as HTMLInputElement).value).toBe('');
     act(() => useUserStore.getState().setQuery(''));
   });
 
-  it('navigates from a theme page to /explore when submitting the filter search', () => {
+  it('searches only within the theme from the filter search and stays on the page', () => {
+    act(() => useUserStore.getState().setQuery('헤더 검색어'));
     render(
       <ThemeProvider theme={appTheme}>
         <ChallengeListPage theme={design} renderedAt={now} />
       </ThemeProvider>,
     );
     const input = screen.getByRole('searchbox', { name: '필터 내 공모전 검색' });
+    expect((input as HTMLInputElement).value).toBe('');
     fireEvent.change(input, { target: { value: '특강' } });
     fireEvent.submit(input.closest('form')!);
-    expect(push).toHaveBeenCalledWith('/explore');
+    expect(lastListParams()).toMatchObject({ theme: 'design', q: '특강', page: 1 });
+    expect(useUserStore.getState().query).toBe('헤더 검색어');
+    expect(push).not.toHaveBeenCalled();
     act(() => useUserStore.getState().setQuery(''));
   });
 });

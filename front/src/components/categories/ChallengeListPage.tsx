@@ -80,7 +80,12 @@ export function ChallengeListPage({
     if (initialQuery) setQuery(initialQuery);
   }, [initialQuery, setQuery]);
   // 헤더 검색은 공모전 전체에만 적용한다(카테고리 페이지는 검색하면 전체로 이동).
-  const query = theme ? '' : storeQuery;
+  const headerQuery = theme ? '' : storeQuery;
+  // 필터 검색은 이 목록(분야) 안에서만 쓰고 헤더 검색창과 공유하지 않는다. API 검색어는 하나라 /explore에서는
+  // 나중에 입력한 쪽을 쓴다(헤더 검색어가 바뀌면 저장된 필터 검색어를 무시).
+  const [filterSearch, setFilterSearch] = useState({ headerQuery: '', text: '' });
+  const filterQuery = filterSearch.headerQuery === headerQuery ? filterSearch.text : '';
+  const query = filterQuery || headerQuery;
   const [categoryFilter, setCategoryFilter] = useState<string[]>(() =>
     initialExploreCategories(initialCategory),
   );
@@ -243,12 +248,8 @@ export function ChallengeListPage({
               )}
             </FilterHead>
             <FilterSearch
-              value={storeQuery}
-              onChange={setQuery}
-              onSubmit={() => {
-                // 카테고리 페이지는 헤더 검색과 같이 Enter 시 공모전 전체(/explore)로 이동한다.
-                if (theme) router.push('/explore');
-              }}
+              value={filterQuery}
+              onChange={(text) => setFilterSearch({ headerQuery, text })}
             />
             {!theme && (
               <FilterGroup title="분야">

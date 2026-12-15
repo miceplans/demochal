@@ -111,24 +111,16 @@ export function CheckFilter({
   );
 }
 
-/** 필터 사이드바 안에서 바로 공모전 키워드를 검색하는 입력칸. */
+/** 필터 사이드바 안에서 바로 공모전 키워드를 검색하는 입력칸. 입력 즉시 반영되어 Enter는 아무 동작도 하지 않는다. */
 export function FilterSearch({
   value,
   onChange,
-  onSubmit,
 }: {
   value: string;
   onChange: (value: string) => void;
-  onSubmit?: () => void;
 }) {
   return (
-    <SearchForm
-      role="search"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit?.();
-      }}
-    >
+    <SearchForm role="search" onSubmit={(event) => event.preventDefault()}>
       <SearchIcon src="/assets/icons/search.webp" alt="" width={14} height={14} />
       <SearchInput
         type="search"
