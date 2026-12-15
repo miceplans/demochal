@@ -217,7 +217,7 @@ describe('ContestDetailPage 상세 포스터 소스', () => {
       },
     } as never);
     const { unmount } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    const link = screen.getByRole('link', { name: 'https://example.com/contest' });
+    const link = screen.getAllByRole('link', { name: 'https://example.com/contest' })[0]!;
     expect(link.getAttribute('href')).toBe('https://example.com/contest');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
@@ -230,7 +230,7 @@ describe('ContestDetailPage 상세 포스터 소스', () => {
       },
     } as never);
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    expect(screen.getByText('javascript:alert(1)')).toBeTruthy();
+    expect(screen.getAllByText('javascript:alert(1)')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).toBeNull();
   });
 
@@ -324,22 +324,22 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
 
     expect(screen.getAllByText('주최').length).toBeGreaterThan(0);
-    expect(screen.getByText('주최기관 유형')).toBeTruthy();
-    expect(screen.getByText('공공기관')).toBeTruthy();
-    expect(screen.getByText('세모주관')).toBeTruthy();
-    expect(screen.getByText('세모협찬')).toBeTruthy();
-    expect(screen.getByText('세모후원')).toBeTruthy();
-    expect(screen.getByText('500만원')).toBeTruthy();
-    expect(screen.getByText('10,000원 (자체 결제 링크)')).toBeTruthy();
-    expect(screen.getByText('모집방법')).toBeTruthy();
-    expect(screen.getByText('외부 링크 신청')).toBeTruthy();
+    expect(screen.getAllByText('주최기관 유형')).toHaveLength(2);
+    expect(screen.getAllByText('공공기관')).toHaveLength(2);
+    expect(screen.getAllByText('세모주관')).toHaveLength(2);
+    expect(screen.getAllByText('세모협찬')).toHaveLength(2);
+    expect(screen.getAllByText('세모후원')).toHaveLength(2);
+    expect(screen.getAllByText('500만원')).toHaveLength(2);
+    expect(screen.getAllByText('10,000원 (자체 결제 링크)')).toHaveLength(2);
+    expect(screen.getAllByText('모집방법')).toHaveLength(2);
+    expect(screen.getAllByText('외부 링크 신청')).toHaveLength(2);
     expect(screen.getAllByText('문의 연락처').length).toBeGreaterThan(0);
     expect(screen.getAllByText('02-1234-5678').length).toBeGreaterThan(0);
 
-    const applyLink = screen.getByRole('link', { name: 'https://example.com/apply' });
+    const applyLink = screen.getAllByRole('link', { name: 'https://example.com/apply' })[0]!;
     expect(applyLink.getAttribute('target')).toBe('_blank');
     expect(applyLink.getAttribute('rel')).toContain('noopener');
-    expect(screen.getByRole('link', { name: 'https://example.com/pay' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'https://example.com/pay' })).toHaveLength(2);
   });
 
   it('seMOchall 공고는 모집방법을 세모챌 내 신청으로 표시한다', () => {
@@ -352,7 +352,7 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
     } as never);
 
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    expect(screen.getByText('세모챌 내 신청')).toBeTruthy();
+    expect(screen.getAllByText('세모챌 내 신청')).toHaveLength(2);
   });
 
   it('비-http(s) 링크는 요약·신청 CTA·참가비 안내 어디에도 앵커로 렌더링하지 않는다', () => {
@@ -376,7 +376,7 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
 
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
 
-    expect(screen.getByText('javascript:alert(1)')).toBeTruthy();
+    expect(screen.getAllByText('javascript:alert(1)')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).toBeNull();
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
     for (const button of screen.getAllByRole('button', { name: '참가 신청하기' })) {
@@ -404,6 +404,88 @@ describe('ContestDetailPage 비즈 입력 정보 표시', () => {
     expect(getComputedStyle(facts.querySelector('dd')!).fontSize).toBe(
       textStyle.bodySmall.fontSize,
     );
+  });
+});
+
+describe('ContestDetailPage 헤더 정보', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    observers = [];
+    setChallengeQueries();
+  });
+
+  afterEach(() => cleanup());
+
+  const factsOf = (container: HTMLElement) =>
+    Object.fromEntries(
+      [...container.querySelectorAll('.facts > div')].map((row) => [
+        row.querySelector('dt')!.textContent,
+        row.querySelector('dd')!.textContent,
+      ]),
+    );
+
+  it('공고 등록 때 입력한 정보를 헤더에 모두 표시한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: {
+          ...CHALLENGE,
+          targets: ['대학생'],
+          eventStartDate: '2026-11-01',
+          eventEndDate: '2026-11-02',
+          organizerType: '기타',
+          prizeAmount: 500,
+          price: 10000,
+          feePaymentMethod: 'bank_transfer',
+          feeBankName: '국민은행',
+          feeAccountNumber: '123-456',
+          feeAccountHolder: '세모챌',
+          topics: ['웹툰'],
+          supervisor: '세모주관',
+          sponsor: '세모협찬',
+          supporter: '세모후원',
+          homepageUrl: 'https://example.com/contest',
+          inquiryContact: '02-1234-5678',
+          summary: '한 줄 소개',
+          hashtags: ['#웹툰', '#취업'],
+          attachments: [{ fileId: 'f1', name: '요강.pdf' }],
+        },
+      },
+    } as never);
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(factsOf(container)).toMatchObject({
+      '자격 / 대상': '대학생',
+      '행사 기간': '2026.11.01 ~ 2026.11.02',
+      '주최기관 유형': '기타',
+      '총 상금': '500만원',
+      참가비: '10,000원 (계좌 입금)',
+      '납부 계좌': '국민은행 123-456 (예금주 세모챌)',
+      분야: '개발',
+      주제: '웹툰',
+      주관: '세모주관',
+      협찬: '세모협찬',
+      후원: '세모후원',
+      모집방법: '세모챌 내 신청',
+      홈페이지: 'https://example.com/contest',
+      '문의 연락처': '02-1234-5678',
+      소개: '한 줄 소개',
+      해시태그: '#웹툰 #취업',
+      첨부파일: '요강.pdf',
+    });
+    expect(container.querySelector('.facts a')!.getAttribute('href')).toBe(
+      'https://example.com/contest',
+    );
+  });
+
+  it('입력하지 않은 항목은 헤더에 표시하지 않는다', () => {
+    const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(Object.keys(factsOf(container))).toEqual([
+      '자격 / 대상',
+      '접수기간',
+      '참가비',
+      '분야',
+      '모집방법',
+    ]);
   });
 });
 
@@ -438,7 +520,7 @@ describe('ContestDetailPage 기업 프로필 진입점', () => {
     } as never);
     render(<ContestDetailPage challengeId={CHALLENGE.id} />);
     expect(screen.getByRole('heading', { name: '참가비 납부' })).toBeTruthy();
-    expect(screen.getByText('국민은행 123-456 (예금주 세모챌)')).toBeTruthy();
+    expect(screen.getAllByText('국민은행 123-456 (예금주 세모챌)')).toHaveLength(2);
   });
 
   it('세모챌 결제·무료 챌린지는 납부 안내를 표시하지 않는다', () => {
