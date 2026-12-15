@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { CHALLENGE_THEMES, HOME_CATEGORY_THEMES } from './challenge-themes';
+import { categories } from '@/data/user-design';
+import { CHALLENGE_THEMES, findTheme, THEME_REDIRECTS } from './challenge-themes';
 
-describe('HOME_CATEGORY_THEMES', () => {
-  it('홈 아이콘 줄은 대외활동/강연을 빼고 나머지 테마를 표시 순서대로 노출한다', () => {
-    const slugs = HOME_CATEGORY_THEMES.map((theme) => theme.slug);
-    expect(slugs).toHaveLength(12);
-    expect(slugs).not.toContain('extracurricular');
-    expect(slugs).toEqual(
-      CHALLENGE_THEMES.map((theme) => theme.slug).filter((slug) => slug !== 'extracurricular'),
-    );
+describe('CHALLENGE_THEMES', () => {
+  it('공고 등록·탐색 필터의 분야 12개와 라벨·순서가 같다', () => {
+    expect(CHALLENGE_THEMES).toHaveLength(12);
+    expect(CHALLENGE_THEMES.map((theme) => theme.label)).toEqual(categories);
+  });
+
+  it('없어진 테마 주소는 남아 있는 테마로 보낸다', () => {
+    for (const [slug, target] of Object.entries(THEME_REDIRECTS)) {
+      expect(findTheme(slug)).toBeUndefined();
+      expect(findTheme(target!)).toBeDefined();
+    }
   });
 });

@@ -58,6 +58,7 @@ export class ChallengesController {
     @Query('sort') sort?: string,
     @Query('page') page?: string,
     @Query('theme') theme?: string,
+    @Query('topic') topic?: string,
     @Query('includeDescription') includeDescription?: string,
   ) {
     const pageNumber = parseOptionalInt(page, 'page');
@@ -71,6 +72,7 @@ export class ChallengesController {
       q,
       category,
       theme,
+      topic,
       targets,
       organizerType,
       prizeMin: parseOptionalInt(prizeMin, 'prizeMin'),

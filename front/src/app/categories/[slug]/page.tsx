@@ -23,7 +23,7 @@ type Props = {
   searchParams: Promise<{ page?: string | string[] }>;
 };
 
-// 합쳐진 테마의 예전 주소(/categories/lecture 등)는 합친 테마로 영구 이동한다.
+// 합쳐진 테마의 예전 주소(/categories/finance 등)는 합친 테마로 영구 이동한다.
 function resolveTheme(slug: string) {
   const redirectTo = THEME_REDIRECTS[slug];
   if (redirectTo) permanentRedirect(themeHref(redirectTo));

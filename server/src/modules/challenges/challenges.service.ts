@@ -20,6 +20,7 @@ import {
   lt,
   lte,
   ne,
+  not,
   or,
   sql,
   type AnyColumn,
@@ -44,7 +45,11 @@ import type { UpdateChallengeDto } from './dto/update-challenge.dto.js';
 import type { UpdateChallengeStatusDto } from './dto/update-challenge-status.dto.js';
 import { AdminSettingsService } from '../admin/admin-settings.service.js';
 import { effectiveApplicationCondition } from '../applications/effective-application.js';
-import { CHALLENGE_THEMES, expandCategoryAliases } from './challenge-themes.js';
+import {
+  CHALLENGE_THEMES,
+  expandCategoryAliases,
+  type ChallengeTopic,
+} from './challenge-themes.js';
 import { interestsMatch, surveyInterests } from './interest-matching.js';
 import { rankByPassRate, type CompetitionCounts } from './pass-rate.js';
 import { resolveFeePayment } from './challenge-fee-payment.js';
@@ -82,6 +87,8 @@ export interface ListChallengesOptions {
   category?: string;
   /** 홈 카테고리 테마(challenge-themes.ts 키) — 분야 또는 제목 키워드가 맞는 챌린지. */
   theme?: string;
+  /** 테마의 세부 주제(challenge-themes.ts topics 키, 예: `과학`) — theme과 함께만 쓴다. */
+  topic?: string;
   /** 콤마 구분 대상 목록 — 하나라도 겹치는 챌린지를 반환(배열 overlap). */
   targets?: string;
   /** 콤마 구분 주최기관 유형 목록 — 정확 일치(OR). */
@@ -171,6 +178,7 @@ export class ChallengesService {
       q,
       category,
       theme,
+      topic,
       targets,
       organizerType,
       prizeMin,
@@ -193,7 +201,8 @@ export class ChallengesService {
     }
     const categoryList = splitList(category);
     if (categoryList.length) conditions.push(hasAnyCategory(expandCategoryAliases(categoryList)));
-    if (theme) conditions.push(this.themeCondition(theme));
+    if (topic && !theme) throw new BadRequestException('topic requires theme');
+    if (theme) conditions.push(this.themeCondition(theme, topic));
     const targetList = splitList(targets);
     if (targetList.length) {
       const targetArray = sql`ARRAY[${sql.join(
@@ -404,7 +413,7 @@ export class ChallengesService {
     }));
   }
 
-  private themeCondition(key: string): SQL {
+  private themeCondition(key: string, topicKey?: string): SQL {
     const theme = Object.hasOwn(CHALLENGE_THEMES, key) ? CHALLENGE_THEMES[key] : undefined;
     if (!theme) {
       throw new BadRequestException(
@@ -425,7 +434,26 @@ export class ChallengesService {
         : theme.categories.length
           ? hasAnyCategory(theme.categories)
           : undefined;
-    return or(byCategory, ...titleHasAny(theme.titleKeywords))!;
+    const inTheme = or(byCategory, ...titleHasAny(theme.titleKeywords))!;
+    if (!topicKey) return inTheme;
+
+    const topics = theme.topics ?? {};
+    const topic = Object.hasOwn(topics, topicKey) ? topics[topicKey] : undefined;
+    if (!topic) {
+      throw new BadRequestException(
+        `topic must be one of: ${Object.keys(topics).join(', ') || '(none)'}`,
+      );
+    }
+    // 분야가 비어 있으면(null) NOT이 null이 돼 공고가 빠지므로 false로 바꿔 비교한다.
+    const inTopic = ({ categories, titleKeywords }: ChallengeTopic) =>
+      or(
+        categories.length ? sql`coalesce(${hasAnyCategory(categories)}, false)` : undefined,
+        ...titleHasAny(titleKeywords),
+      )!;
+    const matched = inTopic(topic);
+    if (topic.onlyMatched) return and(inTheme, matched)!;
+    const unmatchedByAll = not(or(...Object.values(topics).map(inTopic))!);
+    return and(inTheme, or(matched, unmatchedByAll))!;
   }
 
   private parseSort(sort: string): ChallengeSort {

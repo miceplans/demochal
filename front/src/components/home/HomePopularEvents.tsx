@@ -10,7 +10,7 @@ import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCa
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { ScrollRail } from '@/components/ui/ScrollRail';
 import {
-  HOME_CATEGORY_THEMES,
+  CHALLENGE_THEMES,
   themeHref,
   type ChallengeThemeSlug,
 } from '@/components/categories/challenge-themes';
@@ -29,7 +29,7 @@ export function HomePopularEvents({
   now: number;
   renderSkeleton: (count: number) => ReactNode;
 }) {
-  const [selected, setSelected] = useState<ChallengeThemeSlug>(HOME_CATEGORY_THEMES[0]!.slug);
+  const [selected, setSelected] = useState<ChallengeThemeSlug>(CHALLENGE_THEMES[0]!.slug);
   const { data, isPending, isError, isPlaceholderData } = generated.useListChallenges(
     popularEventsParams(selected),
     { query: { placeholderData: keepPreviousData } },
@@ -44,7 +44,7 @@ export function HomePopularEvents({
         action={<More href={themeHref(selected)}>더보기 →</More>}
       />
       <Tabs role="tablist" aria-label="인기 이벤트 카테고리">
-        {HOME_CATEGORY_THEMES.map(({ slug, label }) => (
+        {CHALLENGE_THEMES.map(({ slug, label }) => (
           <Chip
             key={slug}
             type="button"

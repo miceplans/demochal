@@ -84,6 +84,8 @@ export function ChallengeListPage({
   const [categoryFilter, setCategoryFilter] = useState<string[]>(() =>
     initialExploreCategories(initialCategory),
   );
+  // 카테고리 페이지의 세부 주제. 빈 값이면 전체.
+  const [topic, setTopic] = useState('');
   const [targets, setTargets] = useState<string[]>(() => initialExploreTargets(initialTarget));
   const [organizers, setOrganizers] = useState<string[]>(() =>
     initialExploreOrganizers(initialOrganizer),
@@ -104,6 +106,7 @@ export function ChallengeListPage({
   const filters = {
     query,
     categories: categoryFilter,
+    topic,
     targets,
     organizers,
     prize,
@@ -138,9 +141,9 @@ export function ChallengeListPage({
     organizers.length +
     (prizeActive ? 1 : 0) +
     (includeClosed ? 1 : 0) +
-    (theme ? 0 : categoryFilter.length);
+    categoryFilter.length;
   const resetFilters = () => {
-    if (!theme) setCategoryFilter([]);
+    setCategoryFilter([]);
     setTargets([]);
     setOrganizers([]);
     setPrize([PRIZE_MIN, PRIZE_MAX]);
@@ -212,13 +215,13 @@ export function ChallengeListPage({
           {theme && (
             <SideBox>
               <h2>{theme.label}</h2>
-              <SubList role="group" aria-label="세부 분야">
-                {['', ...theme.categories].map((value) => (
+              <SubList role="group" aria-label="세부 주제">
+                {['', ...theme.topics].map((value) => (
                   <button
                     key={value}
                     type="button"
-                    aria-pressed={(categoryFilter[0] ?? '') === value}
-                    onClick={() => setCategoryFilter(value ? [value] : [])}
+                    aria-pressed={topic === value}
+                    onClick={() => setTopic(value)}
                   >
                     {value || '전체'}
                   </button>

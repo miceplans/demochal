@@ -8,7 +8,7 @@ describe('CategoryIconNav', () => {
   it('카테고리 링크 텍스트를 볼드로 표시하고 호버 시 타일 배경을 바꾼다', () => {
     render(<CategoryIconNav />);
 
-    const itLink = screen.getByRole('link', { name: 'IT' });
+    const itLink = screen.getByRole('link', { name: 'IT/과학' });
     expect(itLink.getAttribute('href')).toBe('/categories/it');
 
     const styleText = Array.from(document.querySelectorAll('style'))

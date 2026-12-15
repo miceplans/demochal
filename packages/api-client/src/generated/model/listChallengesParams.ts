@@ -43,6 +43,10 @@ category?: string;
  */
 theme?: ListChallengesTheme;
 /**
+ * 테마의 세부 주제(예 theme=it이면 `IT`, `과학`). theme과 함께만 쓸 수 있고, 테마에 없는 주제면 400. 어느 주제로도 나눌 수 없는 챌린지는 e-스포츠를 뺀 모든 주제에 포함한다.
+ */
+topic?: string;
+/**
  * 콤마 구분 대상 목록(어린이, 초등학생, …, 기업). 하나라도 겹치는 챌린지를 반환한다.
  */
 targets?: string;

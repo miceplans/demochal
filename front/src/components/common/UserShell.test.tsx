@@ -238,7 +238,7 @@ describe('로그인 사용자 프로필 아바타', () => {
 
   afterEach(cleanup);
 
-  it('주 나브바는 대외활동/강연 탭을 노출하고 최근 본 공모전은 MY 메뉴에만 둔다', () => {
+  it('주 나브바는 대외활동 탭을 노출하고 최근 본 공모전은 MY 메뉴에만 둔다', () => {
     const { container } = render(
       <ThemeProvider theme={theme}>
         <>
@@ -260,7 +260,7 @@ describe('로그인 사용자 프로필 아바타', () => {
       ['챌린지 탐색', '/explore'],
       ['팀 탐색', '/teams'],
       ['팀원 찾기', '/people'],
-      ['대외활동/강연', '/categories/extracurricular'],
+      ['대외활동', '/categories/extracurricular'],
     ]);
     expect(container.querySelectorAll('aside a[href="/my/recent"]')).toHaveLength(1);
   });

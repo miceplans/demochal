@@ -6,14 +6,14 @@ import { generated } from '@semochal/api-client';
 import { theme as appTheme } from '@/styles/theme';
 import { CategoryIconNav } from './CategoryIconNav';
 import { ChallengeListPage } from './ChallengeListPage';
-import { CHALLENGE_THEMES, findTheme, THEME_REDIRECTS } from './challenge-themes';
+import { CHALLENGE_THEMES, findTheme } from './challenge-themes';
 import {
   initialExploreChallengeParams,
   popularTopParams,
 } from '@/components/contests/explore-queries';
 import { useUserStore } from '@/stores/useUserStore';
 
-// #1372 공모전 분야 11개(대외활동/강연 통합, 순서 포함).
+// #1372 공모전 분야 12개(순서 포함).
 const FIELD_CATEGORIES = [
   'IT/과학',
   '기획/아이디어',
@@ -25,7 +25,8 @@ const FIELD_CATEGORIES = [
   '스포츠/e-스포츠',
   '생활/사회',
   '글로벌/어린이',
-  '대외활동/강연',
+  '대외활동',
+  '강연/교육',
 ];
 
 const { replace, push } = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
@@ -94,7 +95,7 @@ describe('CategoryIconNav', () => {
   it('links every icon to its category page', () => {
     render(<CategoryIconNav />);
     expect(screen.getAllByRole('link')).toHaveLength(12);
-    expect(screen.getByRole('link', { name: '디자인' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: '디자인/예술' }).getAttribute('href')).toBe(
       '/categories/design',
     );
   });
@@ -109,7 +110,7 @@ describe('ChallengeListPage', () => {
         <ChallengeListPage theme={design} renderedAt={now} />
       </ThemeProvider>,
     );
-    expect(screen.getByRole('heading', { name: '디자인 인기 TOP 10' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '디자인/예술 인기 TOP 10' })).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(10);
     expect(screen.getAllByTestId('contest-card')).toHaveLength(16);
     expect(screen.getByText('전체 40개')).toBeTruthy();
@@ -125,9 +126,9 @@ describe('ChallengeListPage', () => {
         <ChallengeListPage theme={design} renderedAt={now} />
       </ThemeProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: '미술' }));
+    fireEvent.click(screen.getByRole('button', { name: '예술' }));
     fireEvent.click(screen.getByRole('button', { name: '2페이지' }));
-    expect(lastListParams()).toMatchObject({ theme: 'design', category: '미술', page: 2 });
+    expect(lastListParams()).toMatchObject({ theme: 'design', topic: '예술', page: 2 });
     fireEvent.click(screen.getByRole('button', { name: '전체' }));
     expect(lastListParams()).toEqual(initialExploreChallengeParams(undefined, 'design'));
   });
@@ -154,7 +155,7 @@ describe('ChallengeListPage', () => {
       </ThemeProvider>,
     );
     expect(replace).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '미술' }));
+    fireEvent.click(screen.getByRole('button', { name: '예술' }));
     expect(lastListParams()?.page).toBe(1);
     // 주소의 ?page=를 지워 필터 해제 후 옛 페이지로 튀지 않게 한다.
     expect(replace).toHaveBeenCalledWith('/categories/design', { scroll: false });
@@ -195,25 +196,21 @@ describe('ChallengeListPage', () => {
     act(() => useUserStore.getState().setQuery(''));
   });
 
-  it('defines unique slugs with 대외활동·강연 merged into extracurricular', () => {
-    const slugs = CHALLENGE_THEMES.map(({ slug }) => slug);
-    expect(new Set(slugs).size).toBe(13);
-    expect(slugs).toContain('extracurricular');
-    expect(slugs).not.toContain('lecture');
-    expect(THEME_REDIRECTS.lecture).toBe('extracurricular');
-  });
-
-  it('shows the merged 대외활동/강연 tab and queries the selected theme', () => {
-    render(
-      <ThemeProvider theme={appTheme}>
-        <ChallengeListPage theme={findTheme('extracurricular')!} renderedAt={now} />
-      </ThemeProvider>,
-    );
-    expect(screen.getByRole('link', { name: '대외활동/강연' }).getAttribute('href')).toBe(
-      '/categories/extracurricular',
-    );
-    expect(screen.queryByRole('link', { name: '강연' })).toBeNull();
-    expect(lastListParams()).toMatchObject({ theme: 'extracurricular' });
+  it('shows 전체 plus each "/"-separated topic in the side box', () => {
+    for (const challengeTheme of CHALLENGE_THEMES) {
+      render(
+        <ThemeProvider theme={appTheme}>
+          <ChallengeListPage theme={challengeTheme} renderedAt={now} />
+        </ThemeProvider>,
+      );
+      const { label } = challengeTheme;
+      expect(
+        within(screen.getByRole('group', { name: '세부 주제' }))
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['전체', ...(label.includes('/') ? label.split('/') : [])]);
+      cleanup();
+    }
   });
 
   it('filters the list from the search input inside the filter box and resets to page 1', () => {

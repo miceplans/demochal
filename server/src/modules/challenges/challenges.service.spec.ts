@@ -1,3 +1,4 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { challenges, type ApplicationFormQuestion } from '../../db/schema.js';
@@ -482,11 +483,9 @@ describe('ChallengesService.list', () => {
   });
 
   it.each([
-    [
-      'extracurricular',
-      ['대외활동/강연', '대외활동', '강연/강의', '%대외활동%', '%서포터즈%', '%세미나%'],
-    ],
-    ['lecture', ['강연/강의', '강연', '%강연%', '%세미나%', '%특강%']],
+    ['extracurricular', ['대외활동/강연', '대외활동', '%대외활동%', '%서포터즈%']],
+    ['lecture', ['강연/교육', '대외활동/강연', '강연/강의', '%강연%', '%세미나%', '%특강%']],
+    ['lifestyle', ['생활/사회', '%건강%', '%공공%', '%금융%']],
   ])('filters the %s theme by its categories and title keywords', async (theme, expected) => {
     const { service, where } = createListService([]);
 
@@ -496,6 +495,38 @@ describe('ChallengesService.list', () => {
     expect(referencesColumn(condition, challenges.category)).toBe(true);
     expect(referencesColumn(condition, challenges.title)).toBe(true);
     expect(whereValues(where)).toEqual(expect.arrayContaining(expected));
+  });
+
+  it('narrows a theme to one topic and keeps undecided challenges in it', async () => {
+    const { service, where } = createListService([]);
+
+    await service.list({ limit: 20, theme: 'it', topic: '과학' });
+
+    const { sql: text, params } = new PgDialect().sqlToQuery(where.mock.calls[0]![0]);
+    expect(params).toEqual(expect.arrayContaining(['과학', '%과학%', '%소프트웨어%']));
+    // 어느 주제에도 안 걸리는 공고를 살리는 NOT 조건.
+    expect(text).toMatch(/ or not \(/);
+  });
+
+  it('keeps undecided challenges out of the e-스포츠 topic', async () => {
+    const { service, where } = createListService([]);
+
+    await service.list({ limit: 20, theme: 'sports', topic: 'e-스포츠' });
+
+    const { sql: text, params } = new PgDialect().sqlToQuery(where.mock.calls[0]![0]);
+    expect(params).toContain('%e스포츠%');
+    expect(text).not.toMatch(/ or not \(/);
+  });
+
+  it.each([
+    { theme: 'it', topic: '디자인' },
+    { theme: 'it', topic: 'toString' },
+    { theme: 'extracurricular', topic: '대외활동' },
+    { topic: '과학' },
+  ])('rejects a topic outside its theme: %o', async (options) => {
+    const { service } = createListService([]);
+
+    await expect(service.list({ limit: 20, ...options })).rejects.toThrow(BadRequestException);
   });
 
   it('rejects unknown themes', async () => {
@@ -522,11 +553,18 @@ describe('ChallengesService.list', () => {
   it('expands a new 12-field category to the legacy categories it covers', async () => {
     const { service, where } = createListService([]);
 
-    await service.list({ limit: 20, category: 'IT/과학,대외활동/강연' });
+    await service.list({ limit: 20, category: 'IT/과학,강연/교육' });
 
     const values = whereValues(where);
     expect(values).toEqual(
-      expect.arrayContaining(['IT/과학', 'IT/SW', '과학', 'IT/AI/데이터', '대외활동', '강연/강의']),
+      expect.arrayContaining([
+        'IT/과학',
+        'IT/SW',
+        '과학',
+        'IT/AI/데이터',
+        '강연/교육',
+        '강연/강의',
+      ]),
     );
     expect(values).not.toContain('디자인');
   });
