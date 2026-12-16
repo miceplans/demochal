@@ -246,6 +246,41 @@ export function ContestDetailPage({
           : []),
       ]
     : [];
+  // 헤더 정보 — 비즈가 공고 등록 때 입력한 항목을 모두 보여 준다(빈 값은 생략).
+  // 주최는 제목 아래, 마감일은 접수기간에 이미 있어 요약 행에서 뺀다.
+  const factRows: SummaryRow[] = challenge
+    ? [
+        { label: '자격 / 대상', value: detail.eligibility },
+        { label: '접수기간', value: detail.period },
+        ...summaryRows
+          .filter(
+            ({ label, value }) => label !== '주최' && label !== '마감일' && value && value !== '-',
+          )
+          .map((row) =>
+            row.label === '분야' ? { ...row, value: splitCategories(row.value).join(', ') } : row,
+          ),
+        ...(hasDirectFeePayment(challenge) && challenge.feePaymentMethod === 'bank_transfer'
+          ? [
+              {
+                label: '납부 계좌',
+                value: `${challenge.feeBankName} ${challenge.feeAccountNumber} (예금주 ${challenge.feeAccountHolder})`,
+              },
+            ]
+          : []),
+        ...(challenge.summary ? [{ label: '소개', value: challenge.summary }] : []),
+        ...((challenge.hashtags ?? []).length
+          ? [{ label: '해시태그', value: (challenge.hashtags ?? []).join(' ') }]
+          : []),
+        ...((challenge.attachments ?? []).length
+          ? [
+              {
+                label: '첨부파일',
+                value: (challenge.attachments ?? []).map((file) => file.name).join(', '),
+              },
+            ]
+          : []),
+      ]
+    : [];
   const toast = useToast();
   // 첨부파일은 private 버킷이라 5분짜리 presigned URL을 받아 연다.
   const downloadAttachment = async (fileId: string) => {
@@ -434,14 +469,20 @@ export function ContestDetailPage({
               </div>
               <div className="meta">
                 <dl className="facts">
-                  <div>
-                    <dt>자격 / 대상</dt>
-                    <dd title={detail.eligibility}>{detail.eligibility}</dd>
-                  </div>
-                  <div>
-                    <dt>접수기간</dt>
-                    <dd title={detail.period}>{detail.period}</dd>
-                  </div>
+                  {factRows.map(({ label, value, href }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd title={value}>
+                        {href ? (
+                          <SummaryLink href={href} target="_blank" rel="noopener noreferrer">
+                            {value}
+                          </SummaryLink>
+                        ) : (
+                          value
+                        )}
+                      </dd>
+                    </div>
+                  ))}
                 </dl>
                 <div className="actions">
                   <HeaderButton
@@ -697,7 +738,9 @@ const Intro = styled.div({
     minHeight: 221.013,
     display: 'flex',
     flexDirection: 'column',
-    justifyContent: 'space-between',
+    // 제목·기관도 정보·버튼과 함께 포스터 하단에 맞춘다.
+    justifyContent: 'flex-end',
+    gap: 16,
   },
   // Figma 1744:8902 — 제목 블록과 오른쪽 위 세로 점(⋮) 메뉴를 양 끝에 둔다.
   '.heading-row': {
