@@ -258,7 +258,6 @@ export function PostingForm({
   submittingLabel,
   disabled = false,
   initialError = '',
-  showRecruitMethod = false,
   onSubmit,
 }: {
   initial: PostingInput;
@@ -268,7 +267,6 @@ export function PostingForm({
   submittingLabel: string;
   disabled?: boolean;
   initialError?: string;
-  showRecruitMethod?: boolean;
   onSubmit: (values: PostingValues) => Promise<void>;
 }) {
   const router = useRouter();
@@ -875,9 +873,7 @@ export function PostingForm({
         ...(poster
           ? { posterFileId: poster.posterFileId, thumbnailFileId: poster.thumbnailFileId }
           : {}),
-        ...(showRecruitMethod
-          ? { recruitMethod: recruit === 'semo' ? 'seMOchall' : 'external' }
-          : {}),
+        recruitMethod: recruit === 'semo' ? 'seMOchall' : 'external',
         ...(recruit === 'external' ? { recruitUrl: trimmedRecruitUrl } : {}),
         summary: summary.trim() || null,
         hashtags: normalizedHashtags,
@@ -1278,67 +1274,47 @@ export function PostingForm({
             </FieldBlock>
           )}
 
-          {showRecruitMethod && (
-            <FieldBlock wide>
-              <FieldLabel>모집방법</FieldLabel>
-              <RadioColumn>
+          <FieldBlock wide>
+            <FieldLabel>모집방법</FieldLabel>
+            <RadioColumn>
+              <RadioOption>
+                <RadioInput
+                  type="radio"
+                  name="recruit"
+                  checked={recruit === 'semo'}
+                  onChange={() => setRecruit('semo')}
+                />
+                <RadioIcon src={radioIcon(recruit === 'semo')} alt="" />
+                세모챌에서 만들기
+              </RadioOption>
+              <RoleRow>
                 <RadioOption>
                   <RadioInput
                     type="radio"
                     name="recruit"
-                    checked={recruit === 'semo'}
-                    onChange={() => setRecruit('semo')}
+                    checked={recruit === 'external'}
+                    onChange={() => setRecruit('external')}
                   />
-                  <RadioIcon src={radioIcon(recruit === 'semo')} alt="" />
-                  세모챌에서 만들기
+                  <RadioIcon src={radioIcon(recruit === 'external')} alt="" />
+                  외부 링크 추가
                 </RadioOption>
-                <RoleRow>
-                  <RadioOption>
-                    <RadioInput
-                      type="radio"
-                      name="recruit"
-                      checked={recruit === 'external'}
-                      onChange={() => setRecruit('external')}
-                    />
-                    <RadioIcon src={radioIcon(recruit === 'external')} alt="" />
-                    외부 링크 추가
-                  </RadioOption>
-                  {recruit === 'external' && (
-                    <LinkInput
-                      type="url"
-                      aria-label="외부 링크"
-                      value={recruitUrl}
-                      aria-invalid={isInvalid('recruitUrl')}
-                      onChange={(event) => {
-                        setRecruitUrl(event.target.value);
-                        clearInvalid('recruitUrl');
-                      }}
-                      placeholder="https://example.com/apply"
-                      required
-                    />
-                  )}
-                </RoleRow>
-              </RadioColumn>
-            </FieldBlock>
-          )}
-
-          {!showRecruitMethod && recruit === 'external' && (
-            <FieldBlock wide>
-              <FieldLabel>외부 지원 링크 URL</FieldLabel>
-              <LinkInput
-                type="url"
-                aria-label="외부 링크"
-                value={recruitUrl}
-                aria-invalid={isInvalid('recruitUrl')}
-                onChange={(event) => {
-                  setRecruitUrl(event.target.value);
-                  clearInvalid('recruitUrl');
-                }}
-                placeholder="https://example.com/apply"
-                required
-              />
-            </FieldBlock>
-          )}
+                {recruit === 'external' && (
+                  <LinkInput
+                    type="url"
+                    aria-label="외부 링크"
+                    value={recruitUrl}
+                    aria-invalid={isInvalid('recruitUrl')}
+                    onChange={(event) => {
+                      setRecruitUrl(event.target.value);
+                      clearInvalid('recruitUrl');
+                    }}
+                    placeholder="https://example.com/apply"
+                    required
+                  />
+                )}
+              </RoleRow>
+            </RadioColumn>
+          </FieldBlock>
 
           <FieldBlock wide>
             <FieldLabel>홈페이지 링크</FieldLabel>

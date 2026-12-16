@@ -63,7 +63,6 @@ export function BizPostingFormPage() {
         });
         router.push(hrefOf(`/postings/${response.data.id}`));
       }}
-      showRecruitMethod
     />
   );
 }

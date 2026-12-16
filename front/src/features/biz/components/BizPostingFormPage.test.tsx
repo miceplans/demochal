@@ -1033,6 +1033,45 @@ describe('BizPostingFormPage', () => {
       expect(screen.getByLabelText('주최')).toHaveProperty('value', '서버 주최');
     });
 
+    it('세모챌 신청폼 공고를 외부 링크 모집으로 바꿔 저장할 수 있다', async () => {
+      renderEditPage();
+      expect(screen.getByLabelText('세모챌에서 만들기')).toHaveProperty('checked', true);
+      fireEvent.click(screen.getByLabelText('외부 링크 추가'));
+      fireEvent.click(screen.getByText('수정 저장'));
+      expect(mocks.toastError).toHaveBeenCalledWith('외부 지원 링크 URL을 입력해 주세요.');
+      expect(mocks.update).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText('외부 링크'), {
+        target: { value: 'https://example.com/apply' },
+      });
+      fireEvent.click(screen.getByText('수정 저장'));
+      await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+      expect(mocks.update.mock.calls[0]![0].data).toMatchObject({
+        recruitMethod: 'external',
+        recruitUrl: 'https://example.com/apply',
+      });
+    });
+
+    it('외부 링크 공고를 세모챌 신청폼 모집으로 바꿔 저장할 수 있다', async () => {
+      mocks.challenge = {
+        ...editChallenge(),
+        recruitMethod: 'external',
+        recruitUrl: 'https://example.com/apply',
+      };
+      renderEditPage();
+      expect(screen.getByLabelText('외부 링크')).toHaveProperty(
+        'value',
+        'https://example.com/apply',
+      );
+      fireEvent.click(screen.getByLabelText('세모챌에서 만들기'));
+      expect(screen.queryByLabelText('외부 링크')).toBeNull();
+      fireEvent.click(screen.getByText('수정 저장'));
+      await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+      const { data } = mocks.update.mock.calls[0]![0];
+      expect(data.recruitMethod).toBe('seMOchall');
+      expect(data).not.toHaveProperty('recruitUrl');
+    });
+
     it('기존 긴 제목은 유지할 수 있다', async () => {
       const title = '가'.repeat(40);
       mocks.challenge = { ...editChallenge(), title };
