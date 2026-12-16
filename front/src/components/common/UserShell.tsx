@@ -300,45 +300,92 @@ const FooterBox = styled.footer({
   ...textStyle.body,
   lineHeight: 'normal',
   [mobile]: {
-    padding: '32px 16px',
-    gap: 24,
-    ...textStyle.caption,
-    borderTop: `0.5px solid ${c.gray100}`,
+    // 로고·SNS 한 줄 → 핵심 정책 링크 → 사업자 정보(접힘) → 저작권 순으로 배치한다.
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
+    gridTemplateAreas: '"logo social" "links links" "company company" "copyright copyright"',
+    alignItems: 'center',
+    padding: '24px 16px',
+    gap: 0,
+    ...textStyle.metaText,
+    borderTop: `1px solid ${c.gray100}`,
   },
 });
-// 모바일에서는 좌우 배치를 풀어 로고 → 정책 링크 → 회사 정보 → SNS 순으로 쌓는다.
+// 모바일에서는 행 래퍼를 풀어(contents) 자식이 FooterBox 그리드에 바로 놓이게 한다.
 const FooterRow = styled(Row)({
   justifyContent: 'space-between',
-  [mobile]: { flexDirection: 'column', alignItems: 'flex-start', gap: 24 },
+  // 로고 이미지 왼쪽의 투명 여백(8px)을 상쇄해 아래 텍스트와 왼쪽 선을 맞춘다.
+  [mobile]: { display: 'contents', '& > a': { marginLeft: -8 } },
 });
-const FooterBottomRow = styled(FooterRow)({
-  alignItems: 'flex-end',
-  [mobile]: { alignItems: 'flex-start' },
-});
+const FooterBottomRow = styled(FooterRow)({ alignItems: 'flex-end' });
 const FooterLinks = styled(Row)({
   color: c.gray900,
   flexWrap: 'wrap',
   justifyContent: 'flex-end',
   [mobile]: {
+    gridArea: 'links',
     justifyContent: 'flex-start',
-    gap: '4px 16px',
-    '& a': { padding: '6px 0' },
+    gap: '0 10px',
+    marginTop: 12,
+    color: c.gray700,
+    '& a': { padding: '8px 0' },
   },
 });
-const FooterCompany = styled.div({
+// 가입·지원 화면과 마이페이지 약관에서 볼 수 있는 동의 문서는 모바일 푸터에서 생략한다.
+const FooterConsentLink = styled(Link)({ [mobile]: { display: 'none' } });
+const FooterPrivacyLink = styled(Link)({ [mobile]: { color: c.gray900, fontWeight: 600 } });
+const FooterCompanyArea = styled.div({ [mobile]: { gridArea: 'company' } });
+const FooterCompanyToggle = styled.button({
+  display: 'none',
+  [mobile]: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    padding: '8px 0',
+    border: 0,
+    background: 'transparent',
+    ...textStyle.metaText,
+    color: c.gray700,
+    cursor: 'pointer',
+    '&::after': {
+      content: '""',
+      width: 6,
+      height: 6,
+      borderRight: '1.5px solid currentColor',
+      borderBottom: '1.5px solid currentColor',
+      transform: 'translateY(-2px) rotate(45deg)',
+      transition: 'transform 0.15s ease',
+    },
+    '&[aria-expanded=true]::after': { transform: 'translateY(2px) rotate(225deg)' },
+  },
+});
+const FooterCompany = styled.div<{ open: boolean }>(({ open }) => ({
   display: 'flex',
   flexDirection: 'column',
   gap: 6,
   width: 329,
   color: c.gray900,
-  [mobile]: { width: '100%', color: c.gray700 },
-});
+  [mobile]: {
+    display: open ? 'flex' : 'none',
+    width: '100%',
+    padding: '4px 0 8px',
+    color: c.gray700,
+  },
+}));
 const FooterSocial = styled.div({
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'flex-end',
   gap: 8,
-  [mobile]: { alignItems: 'flex-start', gap: 12 },
+  [mobile]: { display: 'contents' },
+});
+const FooterSocialLinks = styled(Row)({
+  gap: 4,
+  [mobile]: { gridArea: 'social', gap: 12 },
+});
+const FooterCopyright = styled.span({
+  color: c.gray500,
+  [mobile]: { gridArea: 'copyright', marginTop: 8 },
 });
 const SocialCircle = styled.span({
   width: 24,
@@ -350,30 +397,43 @@ const SocialCircle = styled.span({
   justifyContent: 'center',
 });
 export function Footer() {
+  const [companyOpen, setCompanyOpen] = useState(false);
   return (
     <FooterBox>
       <FooterRow>
         <Logo dot mono />
         <FooterLinks>
-          <Link href="/privacy">개인정보처리방침</Link>
+          <FooterPrivacyLink href="/privacy">개인정보처리방침</FooterPrivacyLink>
           <Link href="/terms">이용약관</Link>
           <Link href="/youth">청소년 보호 정책</Link>
           <Link href="/refund-policy">환불 정책</Link>
-          <Link href="/privacy-consent">개인정보 수집·이용 동의</Link>
-          <Link href="/marketing-consent">마케팅 정보 수신 동의</Link>
-          <Link href="/application-consent">개인정보 제3자 제공 동의</Link>
+          <FooterConsentLink href="/privacy-consent">개인정보 수집·이용 동의</FooterConsentLink>
+          <FooterConsentLink href="/marketing-consent">마케팅 정보 수신 동의</FooterConsentLink>
+          <FooterConsentLink href="/application-consent">
+            개인정보 제3자 제공 동의
+          </FooterConsentLink>
         </FooterLinks>
       </FooterRow>
       <FooterBottomRow>
-        <FooterCompany>
-          <span>(주)마이스플랜즈 | 대표 유철한</span>
-          <span>사업자등록번호 617-81-98126</span>
-          <span>부산광역시 해운대구 센텀북대로 60, 18층 1807호</span>
-          <span>051-783-1170 / mice@miceplans.com</span>
-          <span>호스팅 제공자 Amazon Web Services</span>
-        </FooterCompany>
+        <FooterCompanyArea>
+          <FooterCompanyToggle
+            type="button"
+            aria-expanded={companyOpen}
+            aria-controls="footer-company"
+            onClick={() => setCompanyOpen((open) => !open)}
+          >
+            사업자 정보
+          </FooterCompanyToggle>
+          <FooterCompany id="footer-company" open={companyOpen}>
+            <span>(주)마이스플랜즈 | 대표 유철한</span>
+            <span>사업자등록번호 617-81-98126</span>
+            <span>부산광역시 해운대구 센텀북대로 60, 18층 1807호</span>
+            <span>051-783-1170 / mice@miceplans.com</span>
+            <span>호스팅 제공자 Amazon Web Services</span>
+          </FooterCompany>
+        </FooterCompanyArea>
         <FooterSocial>
-          <Row style={{ gap: 4 }}>
+          <FooterSocialLinks>
             <a
               href="https://www.miceplans.com/"
               target="_blank"
@@ -413,8 +473,8 @@ export function Footer() {
             >
               <Image src="/assets/icons/figma-footer/instagram.svg" alt="" width={24} height={24} />
             </a>
-          </Row>
-          <span style={{ color: c.gray500 }}>© MICEPLANS. ALL Rights Reserved.</span>
+          </FooterSocialLinks>
+          <FooterCopyright>© MICEPLANS. ALL Rights Reserved.</FooterCopyright>
         </FooterSocial>
       </FooterBottomRow>
     </FooterBox>

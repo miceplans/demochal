@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@emotion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -176,6 +176,21 @@ describe('공개 푸터 정책 링크', () => {
 
     expect(mobileRules.length).toBeGreaterThan(0);
     expect(mobileRules.some((rule) => rule.style.display === 'none')).toBe(false);
+  });
+
+  it('사업자 정보를 접고 펼칠 수 있다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    const toggle = screen.getByText('사업자 정보');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('환불 정책 페이지 링크를 포함한다', () => {
