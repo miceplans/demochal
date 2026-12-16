@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   push: vi.fn(),
+  replace: vi.fn(),
+  remove: vi.fn(),
+  removeError: undefined as Error | undefined,
   me: undefined as Record<string, unknown> | undefined,
   team: undefined as Record<string, unknown> | undefined,
   challenge: undefined as Record<string, unknown> | undefined,
@@ -22,7 +25,7 @@ vi.mock('@/features/auth/AuthProvider', () => import('@/test/auth-mock'));
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'team-1' }),
   usePathname: () => '/teams/team-1',
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
 }));
 vi.mock('@/components/common/UserShell', () => ({
   UserShell: ({ children }: { children: ReactNode }) => (
@@ -73,7 +76,22 @@ vi.mock('@semochal/api-client', async (importOriginal) => ({
       },
       isPending: false,
     }),
+    useDeleteTeam: (options?: {
+      mutation?: { onSuccess?: () => void; onError?: (error: unknown) => void };
+    }) => ({
+      mutate: (variables: unknown) => {
+        mocks.remove(variables);
+        if (mocks.removeError) options?.mutation?.onError?.(mocks.removeError);
+        else options?.mutation?.onSuccess?.();
+      },
+      isPending: false,
+      isSuccess: false,
+    }),
     getGetTeamQueryKey: () => ['team'],
+    getListTeamsQueryKey: () => ['teams'],
+    getListRecommendedTeamsQueryKey: () => ['teams', 'recommended'],
+    getListManagedTeamsQueryKey: () => ['teams', 'managed'],
+    getListMyTeamApplicationsQueryKey: () => ['teams', 'applications'],
   },
 }));
 
@@ -176,5 +194,44 @@ describe('TeamDetailPage 지원서 초안', () => {
     // 지워진 초안이 남은 디바운스 타이머로 다시 쓰이지 않는지까지 본다.
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(readStoredApplyDraft()).toBeNull();
+  });
+});
+
+describe('TeamDetailPage 모집글 삭제', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.me = { id: 'leader-1', name: '팀장' };
+    mocks.team = team;
+    mocks.challenge = challenge;
+    mocks.removeError = undefined;
+  });
+  afterEach(cleanup);
+
+  it('팀장이 확인 모달에서 삭제하면 목록으로 이동한다', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: '모집글 삭제' }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: '삭제' }));
+    expect(mocks.remove).toHaveBeenCalledWith({ id: 'team-1' });
+    expect(mocks.success).toHaveBeenCalledWith('모집글을 삭제했어요');
+    expect(mocks.replace).toHaveBeenCalledWith('/teams');
+  });
+
+  it('삭제에 실패하면 이동하지 않고 오류를 알린다', async () => {
+    mocks.removeError = new Error('boom');
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: '모집글 삭제' }));
+    await user.click(screen.getByRole('button', { name: '삭제' }));
+    expect(mocks.error).toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it('팀장이 아니면 삭제 버튼을 보여주지 않는다', () => {
+    mocks.me = { id: 'user-1', name: '홍길동' };
+    renderPage();
+    expect(screen.queryByRole('button', { name: '모집글 삭제' })).toBeNull();
   });
 });

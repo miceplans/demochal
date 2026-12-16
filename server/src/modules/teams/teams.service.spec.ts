@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
+import { teamMembers, teams } from '../../db/schema.js';
 import { TeamsService } from './teams.service.js';
 
 function createNotificationsStub() {
@@ -1364,5 +1365,42 @@ describe('TeamsService.decideMembers', () => {
       ),
     ).rejects.toThrow(BadRequestException);
     expect(second.db.transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('TeamsService.remove', () => {
+  function setup(rows: unknown[]) {
+    const db = createDbStub();
+    const lock = vi.fn().mockResolvedValue(rows);
+    db.select.mockReturnValue({
+      from: () => ({ where: () => ({ limit: () => ({ for: lock }) }) }),
+    });
+    db.delete = vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) }));
+    const service = new TeamsService(
+      db,
+      createNotificationsStub() as any,
+      createFilesStub() as any,
+    );
+    return { db, lock, service };
+  }
+
+  it('lets the leader or an admin delete members first, then the team', async () => {
+    for (const user of [leader, { ...applicant, role: 'admin' } as AuthenticatedUser]) {
+      const { db, lock, service } = setup([{ leaderUserId: leader.id }]);
+      await service.remove('team-1', user);
+      expect(lock).toHaveBeenCalledWith('update');
+      expect(db.transaction).toHaveBeenCalledTimes(1);
+      expect(db.delete.mock.calls).toEqual([[teamMembers], [teams]]);
+    }
+  });
+
+  it('refuses non-leaders and unknown teams without deleting', async () => {
+    const other = setup([{ leaderUserId: leader.id }]);
+    await expect(other.service.remove('team-1', applicant)).rejects.toThrow(ForbiddenException);
+    expect(other.db.delete).not.toHaveBeenCalled();
+
+    const missing = setup([]);
+    await expect(missing.service.remove('team-1', leader)).rejects.toThrow(NotFoundException);
+    expect(missing.db.delete).not.toHaveBeenCalled();
   });
 });

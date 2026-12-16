@@ -282,6 +282,25 @@ export class TeamsService {
     };
   }
 
+  /** 모집글 삭제. 팀장(또는 관리자)만 할 수 있고, 팀원·지원·초대 행도 함께 지워 되돌릴 수 없다. */
+  async remove(id: string, user: AuthenticatedUser) {
+    await this.db.transaction(async (tx) => {
+      // 팀 행을 잠가 삭제 도중 새 지원·초대 행이 끼어들지 못하게 한다.
+      const [team] = await tx
+        .select({ leaderUserId: teams.leaderUserId })
+        .from(teams)
+        .where(eq(teams.id, id))
+        .limit(1)
+        .for('update');
+      if (!team) throw new NotFoundException('팀을 찾을 수 없습니다.');
+      if (team.leaderUserId !== user.id && user.role !== 'admin') {
+        throw new ForbiddenException('팀 리더만 모집글을 삭제할 수 있습니다.');
+      }
+      await tx.delete(teamMembers).where(eq(teamMembers.teamId, id));
+      await tx.delete(teams).where(eq(teams.id, id));
+    });
+  }
+
   // 마이페이지 지원현황의 "팀 지원현황" — 내가 지원하거나 생성해 참여한 팀과 그 결과.
   async listMyApplications(userId: string) {
     const rows = await this.db

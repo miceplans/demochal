@@ -1435,6 +1435,24 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Team' }
         '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Teams]
+      summary: 팀 모집글 삭제 (팀장)
+      operationId: deleteTeam
+      x-impl-status: implemented
+      description: |
+        팀 모집글 상세(`/teams/{id}`)의 "모집글 삭제". 팀장(또는 관리자)만 가능하다.
+        팀원·지원·초대 내역도 함께 삭제되며 되돌릴 수 없다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: 삭제 완료 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 팀장만 삭제 가능 }
+        '404': { $ref: '#/components/responses/NotFound' }
   /teams/{id}/join:
     post:
       tags: [Teams]
