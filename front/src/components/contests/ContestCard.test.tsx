@@ -207,6 +207,48 @@ describe('ContestCard poster link', () => {
     expect(getComputedStyle(listCard).minHeight).toBe('124px');
   });
 
+  it('list 카드는 포스터 원본 비율과 무관하게 썸네일 높이를 고정하고 D-day를 제목 첫 줄에 맞춘다', () => {
+    const { container } = render(
+      <ContestCard
+        contest={{
+          id: 'contest-1',
+          title: '목록 카드 레이아웃 테스트',
+          category: '기획',
+          days: 7,
+          posterUrl: '/portrait-poster.png',
+        }}
+        variant="list"
+      />,
+    );
+    const artwork = container.querySelector<HTMLElement>('.list-artwork')!;
+    const artworkStyle = getComputedStyle(artwork);
+    expect(artworkStyle.flexBasis).toBe('141px');
+    expect(artworkStyle.height).toBe('98px');
+    expect(artworkStyle.minHeight).toBe('0px');
+    expect(artworkStyle.alignSelf).toBe('flex-start');
+
+    const heading = screen.getByRole('heading', { name: '목록 카드 레이아웃 테스트' });
+    expect(getComputedStyle(heading).minHeight).toBe('0px');
+
+    const dday = screen.getByText('D-7');
+    const titleRow = dday.parentElement!;
+    expect(getComputedStyle(titleRow).alignItems).toBe('flex-start');
+    expect(getComputedStyle(dday).lineHeight).toBe('20.25px');
+
+    const listCard = container.querySelector('article')!;
+    const mobileRules = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule)
+      .filter((rule) => rule.conditionText.includes('max-width: 480px'))
+      .flatMap((rule) => Array.from(rule.cssRules) as CSSStyleRule[])
+      .filter((rule) =>
+        Array.from(listCard.classList).some(
+          (name) => rule.selectorText === `.${name} .list-artwork`,
+        ),
+      );
+    expect(mobileRules.some((rule) => rule.style.height === '100px')).toBe(true);
+  });
+
   it('저장된 북마크는 aria-pressed=true와 채워진 하트를 보여준다', () => {
     savedIds.current.add('contest-1');
     render(
