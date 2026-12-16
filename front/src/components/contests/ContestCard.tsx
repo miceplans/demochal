@@ -302,7 +302,7 @@ export function ContestCard({
             <Link href={href} className="title-link">
               <HomeTitle title={contest.title}>{contest.title}</HomeTitle>
             </Link>
-            {dday}
+            {!contest.closed && <HomeDday className="list-dday">D-{contest.days}</HomeDday>}
           </ListTitleRow>
           {homeCategories}
           <ListBottomRow>
@@ -528,14 +528,20 @@ const ListCard = styled.article({
   background: c.white,
   minWidth: 0,
   ...cardHover,
+  // 높이를 고정하지 않으면 img의 고유 종횡비가 flex 컨테이너 높이 계산에 반영돼 카드마다 높이가 달라진다.
   '.list-artwork': {
     flex: '0 0 141px',
+    alignSelf: 'flex-start',
+    height: 98,
+    minHeight: 0,
     borderRadius: 8,
     background: c.gray100,
     overflow: 'hidden',
   },
   '.list-artwork img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
   '.title-link': { display: 'block', minWidth: 0 },
+  h3: { minHeight: 0 },
+  '.list-dday': { lineHeight: '20.25px' },
   'button[aria-pressed]': { padding: 0 },
   [mobile]: { height: 'auto', padding: 10, '.list-artwork': { flex: '0 0 100px', height: 100 } },
 });
@@ -547,7 +553,7 @@ const ListBody = styled.div({
   gap: 8,
   padding: '0 14px',
 });
-const ListTitleRow = styled.div({ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 });
+const ListTitleRow = styled.div({ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 });
 const ListBottomRow = styled.div({ display: 'flex', alignItems: 'center', gap: 12, minHeight: 21 });
 export const ContestGrid = styled.div({
   display: 'grid',
