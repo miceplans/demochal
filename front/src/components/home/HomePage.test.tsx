@@ -13,7 +13,7 @@ vi.mock('@/components/common/UserShell', () => ({
 vi.mock('@/components/ui/ScrollRail', () => ({
   ScrollRail: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
-vi.mock('@/components/contests/FeaturedContestShowcase', () => ({
+vi.mock('@/components/contests/SmallCardRail', () => ({
   SmallCardRail: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/components/contests/ResponsiveContestCard', () => ({
