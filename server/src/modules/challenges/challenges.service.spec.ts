@@ -22,8 +22,19 @@ function queryChain(rows: unknown[]) {
   const where = vi
     .fn()
     .mockReturnValue(Object.assign(Promise.resolve(rows), { limit, orderBy, groupBy }));
-  const from = vi.fn().mockReturnValue({ where });
+  const innerJoin = vi.fn().mockReturnValue({ where });
+  const from = vi.fn().mockReturnValue({ where, innerJoin });
   return { from, where, orderBy, groupBy };
+}
+
+// 최근 본 공모전 id 조회(from → innerJoin → where → groupBy → orderBy → limit).
+function recentViewsQuery(challengeIds: string[]) {
+  const limit = vi.fn().mockResolvedValue(challengeIds.map((challengeId) => ({ challengeId })));
+  const orderBy = vi.fn().mockReturnValue({ limit });
+  const groupBy = vi.fn().mockReturnValue({ orderBy });
+  const where = vi.fn().mockReturnValue({ groupBy });
+  const innerJoin = vi.fn().mockReturnValue({ where });
+  return { from: vi.fn().mockReturnValue({ innerJoin }), limit };
 }
 
 function createService(
@@ -31,32 +42,17 @@ function createService(
   candidates: ChallengeRow[],
   views: { challengeId: string; total: number }[] = [],
   bookmarkCounts: { challengeId: string; total: number }[] = [],
-  history?: {
-    views?: { challengeId: string }[];
-    bookmarks?: { challengeId: string }[];
-    applications?: { challengeId: string }[];
-    challenges?: { id: string; category: string | null; topics: string[] }[];
-  },
 ) {
   const db = { select: vi.fn() } as any;
-  const userQuery = queryChain(user ? [user] : []);
   const candidatesQuery = queryChain(candidates);
-  const viewsQuery = queryChain(views);
-  const bookmarksQuery = queryChain(bookmarkCounts);
-  // 이력 조회 등 그 외 select는 기본 빈 결과를 돌려준다.
-  db.select.mockReturnValue(queryChain([]));
   db.select
-    .mockReturnValueOnce(userQuery)
+    // 최근 본 공모전·지원 이력이 없으면 관심분야 기반으로 추천한다.
+    .mockReturnValueOnce(recentViewsQuery([]))
+    .mockReturnValueOnce(queryChain([]))
+    .mockReturnValueOnce(queryChain(user ? [user] : []))
     .mockReturnValueOnce(candidatesQuery)
-    .mockReturnValueOnce(viewsQuery)
-    .mockReturnValueOnce(bookmarksQuery);
-  if (history) {
-    db.select
-      .mockReturnValueOnce(queryChain(history.views ?? []))
-      .mockReturnValueOnce(queryChain(history.bookmarks ?? []))
-      .mockReturnValueOnce(queryChain(history.applications ?? []))
-      .mockReturnValueOnce(queryChain(history.challenges ?? []));
-  }
+    .mockReturnValueOnce(queryChain(views))
+    .mockReturnValueOnce(queryChain(bookmarkCounts));
   const files = createFilesStub();
   return {
     service: new ChallengesService(db, {} as any, files as any),
@@ -280,38 +276,44 @@ describe('ChallengesService.listRecommended', () => {
     ]);
   });
 
-  it('boosts candidates matching the user view/bookmark history and excludes applied challenges', async () => {
-    const historySource = {
-      ...challenge('history-design', '디자인', '2029-01-01'),
-      topics: ['브랜딩'],
-    };
-    const similar = {
-      ...challenge('similar-design', '디자인', '2029-01-01'),
-      topics: ['브랜딩'],
-    };
-    const tokenSimilar = challenge('token-design', '미술/디자인/건축', '2029-01-01');
-    const unrelated = challenge('unrelated-it', 'IT/SW', '2029-03-01');
-    const { service } = createService(
-      { interests: [] },
-      [unrelated, tokenSimilar, similar, historySource],
-      [],
-      [],
-      {
-        views: [{ challengeId: 'history-design' }],
-        bookmarks: [{ challengeId: 'history-design' }],
-        applications: [{ challengeId: 'history-design' }],
-        challenges: [{ id: 'history-design', category: '디자인', topics: ['브랜딩'] }],
-      },
-    );
+  it('analyzes only the last ten viewed challenges and excludes applied ones', async () => {
+    const card = (id: string, title: string, category: string) => ({
+      ...challenge(id, category, '2029-01-01'),
+      title,
+      topics: [],
+      hashtags: [],
+      targets: null,
+      recruitMethod: 'external',
+      viewCount: 0,
+    });
+    const viewed = card('viewed', '브랜드 디자인 공모전', '디자인');
+    const similar = card('similar', '패키지 디자인 공모전', '디자인');
+    const applied = card('applied', '포스터 디자인 공모전', '디자인');
+    const unrelated = { ...card('unrelated', '백일장', '문학'), viewCount: 9999 };
+    const recentViews = recentViewsQuery(['viewed']);
+    const candidatesQuery = queryChain([unrelated, applied, similar, viewed]);
+    const db = { select: vi.fn() } as any;
+    db.select
+      .mockReturnValueOnce(recentViews)
+      .mockReturnValueOnce(queryChain([{ challengeId: 'applied' }]))
+      .mockReturnValueOnce(queryChain([viewed]))
+      .mockReturnValueOnce(candidatesQuery)
+      .mockReturnValueOnce(queryChain([unrelated, similar]))
+      .mockReturnValueOnce(queryChain([{ challengeId: 'similar', total: 2 }]));
+    const service = new ChallengesService(db, {} as any, createFilesStub() as any);
 
-    const result = await service.listRecommended('user-1');
+    const result = await service.listRecommended('user-1', 2);
 
-    // 이미 지원한 history-design은 제외하고, 분야·주제가 겹치는 similar가 unrelated보다 앞선다.
-    expect(result.items.map((item) => item.id)).toEqual([
-      'similar-design',
-      'token-design',
-      'unrelated-it',
+    expect(recentViews.limit).toHaveBeenCalledWith(10);
+    expect(result.items.map((item) => [item.id, item.bookmarkCount])).toEqual([
+      ['similar', 2],
+      ['unrelated', 0],
     ]);
+    const condition = candidatesQuery.where.mock.calls[0]![0];
+    expect(collectSqlValues(condition)).toEqual(expect.arrayContaining(['published', 'public']));
+    expect(referencesColumn(condition, challenges.endDate)).toBe(true);
+    // 관심분야(users)나 북마크 이력은 읽지 않는다: 조회 이력·지원·본 공고·후보·카드·북마크 수.
+    expect(db.select).toHaveBeenCalledTimes(6);
   });
 
   it('falls back to interest and popularity ranking when the user has no history', async () => {
