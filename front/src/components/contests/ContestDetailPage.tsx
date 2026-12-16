@@ -26,7 +26,7 @@ import { ContestCard } from './ContestCard';
 import { FeePaymentNotice, hasDirectFeePayment } from './FeePaymentNotice';
 import { ChallengeInterestStats } from './ChallengeInterestStats';
 import { ChallengeAwardsSection } from './ChallengeAwardsSection';
-import { ContestMoreMenu } from './ContestMoreMenu';
+import { MoreMenu } from '@/components/common/MoreMenu';
 import { TeamGrid, TeamCard } from '@/components/teams/TeamCard';
 import { toTeamCard } from '@/components/teams/team-model';
 import { useQueryClient } from '@tanstack/react-query';
@@ -461,7 +461,7 @@ export function ContestDetailPage({
                 <ShareMenu
                   title={detail.title}
                   renderTrigger={(openShare) => (
-                    <ContestMoreMenu
+                    <MoreMenu
                       onShare={openShare}
                       reportHref={`/reports/new?targetType=challenge&targetId=${encodeURIComponent(challengeId)}`}
                     />

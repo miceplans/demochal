@@ -6,17 +6,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import styled from '@emotion/styled';
 import { ApiError, generated } from '@semochal/api-client';
 import { UserShell, Content } from '@/components/common/UserShell';
-import {
-  Button,
-  HeartIcon,
-  Icon,
-  IconButton,
-  Muted,
-  Row,
-  Stack,
-} from '@/components/common/Primitives';
+import { Button, HeartIcon, IconButton, Muted, Row, Stack } from '@/components/common/Primitives';
 import { Modal } from '@/components/common/Feedback';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { MoreMenu } from '@/components/common/MoreMenu';
 import { ShareMenu } from '@/components/common/ShareMenu';
 import { useToast } from '@/components/common/Toast';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
@@ -251,10 +244,17 @@ export function TeamDetailPage() {
               >
                 <HeartIcon filled={saved} size={18} />
               </BookmarkButton>
-              <ShareMenu title={team.title ?? team.challengeTitle ?? '팀'} />
-              <IconLink href={`/reports/new?targetType=team&targetId=${team.id}`} aria-label="신고">
-                <Icon src="/assets/icons/report.svg" size={18} alt="신고" />
-              </IconLink>
+              {/* 공유·신고·삭제(팀장)는 공모전 상세처럼 세로 점(⋮) 메뉴 안에 둔다. */}
+              <ShareMenu
+                title={team.title ?? team.challengeTitle ?? '팀'}
+                renderTrigger={(openShare) => (
+                  <MoreMenu
+                    onShare={openShare}
+                    reportHref={`/reports/new?targetType=team&targetId=${team.id}`}
+                    onDelete={isLeader ? () => setDeleteOpen(true) : undefined}
+                  />
+                )}
+              />
             </Row>
           </Row>
           <Facts>
@@ -331,11 +331,6 @@ export function TeamDetailPage() {
             >
               {ctaLabel}
             </Button>
-            {isLeader && (
-              <Button type="button" tone="plain" fullWidth onClick={() => setDeleteOpen(true)}>
-                모집글 삭제
-              </Button>
-            )}
             {!isLeader && !myMembership && roleOptions.length === 0 && (
               <Muted style={{ textAlign: 'center' }}>역할 선택 없이 팀에 신청할 수 있어요.</Muted>
             )}
@@ -461,16 +456,6 @@ const RolePicker = styled.div({
 });
 const BookmarkButton = styled(IconButton)({
   '&[aria-pressed="true"], &[aria-pressed="true"]:hover': { background: c.lightRed },
-});
-const IconLink = styled(Link)({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 4,
-  borderRadius: 6,
-  transition: 'background 0.15s ease, transform 0.1s ease',
-  '&:hover': { background: c.gray50 },
-  '&:active': { transform: 'scale(0.85)' },
 });
 const Facts = styled.dl({
   display: 'flex',

@@ -40,7 +40,10 @@ vi.mock('@/features/bookmarks/useBookmarks', () => ({
   isBookmarkableId: () => false,
   useBookmarks: () => ({ bookmarks: [], toggleBookmark: vi.fn(), isToggling: false }),
 }));
-vi.mock('@/components/common/ShareMenu', () => ({ ShareMenu: () => null }));
+vi.mock('@/components/common/ShareMenu', () => ({
+  ShareMenu: ({ renderTrigger }: { renderTrigger?: (open: () => void) => ReactNode }) =>
+    renderTrigger?.(vi.fn()) ?? null,
+}));
 // jsdom은 <dialog>의 showModal을 구현하지 않아 열림 상태만 흉낸다.
 vi.mock('@/components/common/Feedback', () => ({
   Modal: ({ open, title, children }: { open: boolean; title: string; children: ReactNode }) =>
@@ -210,7 +213,8 @@ describe('TeamDetailPage 모집글 삭제', () => {
   it('팀장이 확인 모달에서 삭제하면 목록으로 이동한다', async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByRole('button', { name: '모집글 삭제' }));
+    await user.click(screen.getByRole('button', { name: '더보기' }));
+    await user.click(screen.getByRole('menuitem', { name: '삭제' }));
     expect(mocks.remove).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: '삭제' }));
@@ -223,15 +227,21 @@ describe('TeamDetailPage 모집글 삭제', () => {
     mocks.removeError = new Error('boom');
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByRole('button', { name: '모집글 삭제' }));
+    await user.click(screen.getByRole('button', { name: '더보기' }));
+    await user.click(screen.getByRole('menuitem', { name: '삭제' }));
     await user.click(screen.getByRole('button', { name: '삭제' }));
     expect(mocks.error).toHaveBeenCalled();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  it('팀장이 아니면 삭제 버튼을 보여주지 않는다', () => {
+  it('팀장이 아니면 메뉴에 공유·신고만 보여준다', async () => {
     mocks.me = { id: 'user-1', name: '홍길동' };
+    const user = userEvent.setup();
     renderPage();
-    expect(screen.queryByRole('button', { name: '모집글 삭제' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '더보기' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      '공유',
+      '신고',
+    ]);
   });
 });
