@@ -157,6 +157,13 @@ const splitChallengeCategories = (category: string | null): string[] =>
     .map((value) => value.trim())
     .filter(Boolean);
 
+/** 외부 링크 모집 공고에는 지원 링크가 반드시 있어야 한다(생성·수정 공통). */
+function assertRecruitUrl(recruitMethod: string, recruitUrl: string | null | undefined) {
+  if (recruitMethod === 'external' && !recruitUrl) {
+    throw new BadRequestException('외부 지원 링크 URL을 입력해야 합니다.');
+  }
+}
+
 @Injectable()
 export class ChallengesService {
   constructor(
@@ -705,9 +712,7 @@ export class ChallengesService {
     const attachments = await this.resolveAttachments(dto.attachments ?? [], ownerUserId, []);
 
     const recruitMethod = dto.recruitMethod ?? 'external';
-    if (recruitMethod === 'external' && !dto.recruitUrl) {
-      throw new BadRequestException('recruitUrl is required when recruitMethod is external');
-    }
+    assertRecruitUrl(recruitMethod, dto.recruitUrl);
     const feePayment = resolveFeePayment(dto.price, dto);
 
     // 자동 게시가 꺼져 있으면 소유자가 published를 요청해도 draft로 저장하고
@@ -830,8 +835,9 @@ export class ChallengesService {
         : undefined;
 
     const recruitMethod = dto.recruitMethod ?? current.recruitMethod;
-    if (dto.recruitMethod === 'external' && !(dto.recruitUrl ?? current.recruitUrl)) {
-      throw new BadRequestException('외부 지원 링크 URL을 입력해야 합니다.');
+    // 모집방법을 보내지 않은 수정은 링크가 없는 과거 외부 공고도 막지 않는다.
+    if (dto.recruitMethod !== undefined) {
+      assertRecruitUrl(recruitMethod, dto.recruitUrl ?? current.recruitUrl);
     }
 
     const patch = {
@@ -857,7 +863,7 @@ export class ChallengesService {
       ...(dto.recruitUrl !== undefined &&
         recruitMethod === 'external' && { recruitUrl: dto.recruitUrl }),
       // 세모챌 신청폼 공고에는 외부 링크를 남기지 않는다.
-      ...(dto.recruitMethod === 'seMOchall' && { recruitUrl: null }),
+      ...(dto.recruitMethod === 'seMOchall' && current.recruitUrl && { recruitUrl: null }),
       ...(dto.targets !== undefined && { targets: dto.targets }),
       ...(dto.organizerType !== undefined && { organizerType: dto.organizerType }),
       ...(dto.prizeAmount !== undefined && { prizeAmount: dto.prizeAmount }),

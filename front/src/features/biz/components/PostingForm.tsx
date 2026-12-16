@@ -1303,13 +1303,14 @@ export function PostingForm({
                     type="url"
                     aria-label="외부 링크"
                     value={recruitUrl}
+                    maxLength={2048}
                     aria-invalid={isInvalid('recruitUrl')}
                     onChange={(event) => {
                       setRecruitUrl(event.target.value);
                       clearInvalid('recruitUrl');
                     }}
                     placeholder="https://example.com/apply"
-                    required
+                    aria-required
                   />
                 )}
               </RoleRow>

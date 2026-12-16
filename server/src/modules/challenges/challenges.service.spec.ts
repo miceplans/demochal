@@ -929,9 +929,9 @@ describe('ChallengesService.create', () => {
 
     await expect(
       service.create({ ...baseDto, recruitMethod: 'external' } as any, 'user-1'),
-    ).rejects.toThrow('recruitUrl is required when recruitMethod is external');
+    ).rejects.toThrow('외부 지원 링크 URL을 입력해야 합니다.');
     await expect(service.create(baseDto as any, 'user-1')).rejects.toThrow(
-      'recruitUrl is required when recruitMethod is external',
+      '외부 지원 링크 URL을 입력해야 합니다.',
     );
     expect(valuesCalls).toHaveLength(0);
   });
@@ -1198,6 +1198,18 @@ describe('ChallengesService.update', () => {
       updatedAt: expect.any(Date),
       recruitMethod: 'seMOchall',
       recruitUrl: null,
+    });
+  });
+
+  it('does not rewrite recruitUrl when a seMOchall posting stays seMOchall', async () => {
+    const { service, set } = createUpdateService([
+      { ...current, recruitMethod: 'seMOchall', recruitUrl: null },
+    ]);
+    await service.update('ch-1', { title: 'new', recruitMethod: 'seMOchall' }, owner);
+    expect(set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      title: 'new',
+      recruitMethod: 'seMOchall',
     });
   });
 
