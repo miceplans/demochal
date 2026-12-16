@@ -37,6 +37,17 @@ describe('UpdateChallengeDto', () => {
     }
   });
 
+  it('accepts only known recruitMethod values', async () => {
+    for (const recruitMethod of ['seMOchall', 'external', undefined]) {
+      const errors = await validate(Object.assign(new UpdateChallengeDto(), { recruitMethod }));
+      expect(errors).toEqual([]);
+    }
+    for (const recruitMethod of [null, '', 'other']) {
+      const errors = await validate(Object.assign(new UpdateChallengeDto(), { recruitMethod }));
+      expect(errors.map((error) => error.property)).toEqual(['recruitMethod']);
+    }
+  });
+
   it('rejects an invalid or non-http(s) recruitUrl', async () => {
     for (const recruitUrl of [null, 'not-a-url', 'ftp://example.com/file', '   ', 'example.com']) {
       const dto = Object.assign(new UpdateChallengeDto(), { recruitUrl });

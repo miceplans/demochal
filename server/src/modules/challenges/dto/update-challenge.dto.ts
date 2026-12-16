@@ -122,6 +122,11 @@ export class UpdateChallengeDto {
   @MaxLength(100)
   category?: string | null;
 
+  // 모집방법 변경. external로 바꾸면 recruitUrl이 필요하다 — 서비스 레벨에서 검사한다.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsIn(['seMOchall', 'external'])
+  recruitMethod?: 'seMOchall' | 'external';
+
   // Omission leaves the existing link untouched, but an explicit null must not
   // erase an external posting's application link.
   @ValidateIf((_, value) => value !== undefined)

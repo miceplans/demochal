@@ -347,6 +347,7 @@ export * from './updateBusinessBody';
 export * from './updateChallengeRequest';
 export * from './updateChallengeRequestFeePaymentMethod';
 export * from './updateChallengeRequestOrganizerType';
+export * from './updateChallengeRequestRecruitMethod';
 export * from './updateChallengeRequestTargetsItem';
 export * from './updateChallengeRequestVisibility';
 export * from './updateChallengeStatusBody';

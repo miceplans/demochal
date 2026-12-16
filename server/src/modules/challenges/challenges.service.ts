@@ -774,6 +774,7 @@ export class ChallengesService {
         attachments: challenges.attachments,
         targets: challenges.targets,
         recruitMethod: challenges.recruitMethod,
+        recruitUrl: challenges.recruitUrl,
         posterFileId: challenges.posterFileId,
         price: challenges.price,
         feePaymentMethod: challenges.feePaymentMethod,
@@ -828,6 +829,11 @@ export class ChallengesService {
           )
         : undefined;
 
+    const recruitMethod = dto.recruitMethod ?? current.recruitMethod;
+    if (dto.recruitMethod === 'external' && !(dto.recruitUrl ?? current.recruitUrl)) {
+      throw new BadRequestException('외부 지원 링크 URL을 입력해야 합니다.');
+    }
+
     const patch = {
       ...(dto.title !== undefined && { title: dto.title }),
       ...(dto.description !== undefined && { description: sanitizeDescription(dto.description) }),
@@ -847,8 +853,11 @@ export class ChallengesService {
       }),
       ...(attachments && { attachments }),
       ...(dto.category !== undefined && { category: dto.category }),
+      ...(dto.recruitMethod !== undefined && { recruitMethod: dto.recruitMethod }),
       ...(dto.recruitUrl !== undefined &&
-        current.recruitMethod === 'external' && { recruitUrl: dto.recruitUrl }),
+        recruitMethod === 'external' && { recruitUrl: dto.recruitUrl }),
+      // 세모챌 신청폼 공고에는 외부 링크를 남기지 않는다.
+      ...(dto.recruitMethod === 'seMOchall' && { recruitUrl: null }),
       ...(dto.targets !== undefined && { targets: dto.targets }),
       ...(dto.organizerType !== undefined && { organizerType: dto.organizerType }),
       ...(dto.prizeAmount !== undefined && { prizeAmount: dto.prizeAmount }),

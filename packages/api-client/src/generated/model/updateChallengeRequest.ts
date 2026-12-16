@@ -20,6 +20,7 @@ import type { ApplicationFormQuestion } from './applicationFormQuestion';
 import type { ChallengeAttachment } from './challengeAttachment';
 import type { UpdateChallengeRequestFeePaymentMethod } from './updateChallengeRequestFeePaymentMethod';
 import type { UpdateChallengeRequestOrganizerType } from './updateChallengeRequestOrganizerType';
+import type { UpdateChallengeRequestRecruitMethod } from './updateChallengeRequestRecruitMethod';
 import type { UpdateChallengeRequestTargetsItem } from './updateChallengeRequestTargetsItem';
 import type { UpdateChallengeRequestVisibility } from './updateChallengeRequestVisibility';
 
@@ -130,8 +131,10 @@ export interface UpdateChallengeRequest {
      * @nullable
      */
   category?: string | null;
+  /** 모집방법 변경. external로 바꾸면 recruitUrl이 필요하고, seMOchall로 바꾸면 기존 recruitUrl을 비운다. */
+  recruitMethod?: UpdateChallengeRequestRecruitMethod;
   /**
-     * 기존 공고의 recruitMethod가 external일 때만 반영된다. seMOchall 공고에 보낸 값은 무시한다.
+     * 변경 후 recruitMethod가 external일 때만 반영된다. seMOchall 공고에 보낸 값은 무시한다.
      * @maxLength 2048
      */
   recruitUrl?: string;

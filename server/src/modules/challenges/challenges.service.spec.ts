@@ -1167,6 +1167,40 @@ describe('ChallengesService.update', () => {
     expect(set).toHaveBeenCalledWith({ updatedAt: expect.any(Date), title: 'new' });
   });
 
+  it('switches a seMOchall posting to external together with its recruitUrl', async () => {
+    const { service, set } = createUpdateService([{ ...current, recruitMethod: 'seMOchall' }]);
+    await service.update(
+      'ch-1',
+      { recruitMethod: 'external', recruitUrl: 'https://example.com/apply' },
+      owner,
+    );
+    expect(set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      recruitMethod: 'external',
+      recruitUrl: 'https://example.com/apply',
+    });
+  });
+
+  it('rejects switching to external without a recruitUrl', async () => {
+    const { service, db } = createUpdateService([{ ...current, recruitMethod: 'seMOchall' }]);
+    await expect(service.update('ch-1', { recruitMethod: 'external' }, owner)).rejects.toThrow(
+      '외부 지원 링크 URL을 입력해야 합니다.',
+    );
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('clears recruitUrl when switching an external posting to seMOchall', async () => {
+    const { service, set } = createUpdateService([
+      { ...current, recruitMethod: 'external', recruitUrl: 'https://example.com/apply' },
+    ]);
+    await service.update('ch-1', { recruitMethod: 'seMOchall' }, owner);
+    expect(set).toHaveBeenCalledWith({
+      updatedAt: expect.any(Date),
+      recruitMethod: 'seMOchall',
+      recruitUrl: null,
+    });
+  });
+
   it('persists applicationForm as-is so a later get returns the same questions', async () => {
     const applicationForm: ApplicationFormQuestion[] = [
       { id: 'q-1', title: '자기소개를 해주세요', type: 'long', options: [], required: true },
