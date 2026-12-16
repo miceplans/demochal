@@ -246,15 +246,17 @@ export function ContestDetailPage({
           : []),
       ]
     : [];
-  // 헤더 정보 — 비즈가 공고 등록 때 입력한 항목을 모두 보여 준다(빈 값은 생략).
-  // 주최는 제목 아래, 마감일은 접수기간에 이미 있어 요약 행에서 뺀다.
+  // 헤더 정보 — 비즈가 공고 등록 때 입력한 항목을 보여 준다(빈 값은 생략, 소개는 본문에만).
+  // 주최는 제목 아래, 마감일은 접수기간에 이미 있고 행사 기간은 접수기간 바로 뒤에 붙여 요약 행에서 뺀다.
   const factRows: SummaryRow[] = challenge
     ? [
         { label: '자격 / 대상', value: detail.eligibility },
         { label: '접수기간', value: detail.period },
+        ...(eventPeriod ? [{ label: '행사 기간', value: eventPeriod }] : []),
         ...summaryRows
           .filter(
-            ({ label, value }) => label !== '주최' && label !== '마감일' && value && value !== '-',
+            ({ label, value }) =>
+              !['주최', '마감일', '행사 기간'].includes(label) && value && value !== '-',
           )
           .map((row) =>
             row.label === '분야' ? { ...row, value: splitCategories(row.value).join(', ') } : row,
@@ -267,7 +269,6 @@ export function ContestDetailPage({
               },
             ]
           : []),
-        ...(challenge.summary ? [{ label: '소개', value: challenge.summary }] : []),
         ...((challenge.hashtags ?? []).length
           ? [{ label: '해시태그', value: (challenge.hashtags ?? []).join(' ') }]
           : []),
