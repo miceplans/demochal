@@ -633,8 +633,9 @@ export function UserShell({
               <Link
                 href={themeHref('extracurricular')}
                 aria-current={path.startsWith(themeHref('extracurricular')) ? 'page' : undefined}
-                onMouseEnter={() => setMenuTab(null)}
-                onFocus={() => setMenuTab(null)}
+                onMouseEnter={() => setMenuTab('explore')}
+                onFocus={() => setMenuTab('explore')}
+                onClick={() => setMenuTab(null)}
               >
                 대외활동
               </Link>
