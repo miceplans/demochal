@@ -424,7 +424,7 @@ describe('ContestDetailPage 헤더 정보', () => {
       ]),
     );
 
-  it('공고 등록 때 입력한 정보를 헤더에 모두 표시한다', () => {
+  it('공고 등록 때 입력한 정보를 소개만 빼고 헤더에 표시하고, 행사 기간은 접수기간 바로 뒤에 둔다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({
       data: {
         status: 200,
@@ -453,7 +453,10 @@ describe('ContestDetailPage 헤더 정보', () => {
       },
     } as never);
     const { container } = render(<ContestDetailPage challengeId={CHALLENGE.id} />);
-    expect(factsOf(container)).toMatchObject({
+    const facts = factsOf(container);
+    expect(Object.keys(facts).slice(0, 3)).toEqual(['자격 / 대상', '접수기간', '행사 기간']);
+    expect(facts).not.toHaveProperty('소개');
+    expect(facts).toMatchObject({
       '자격 / 대상': '대학생',
       '행사 기간': '2026.11.01 ~ 2026.11.02',
       '주최기관 유형': '기타',
@@ -468,7 +471,6 @@ describe('ContestDetailPage 헤더 정보', () => {
       모집방법: '세모챌 내 신청',
       홈페이지: 'https://example.com/contest',
       '문의 연락처': '02-1234-5678',
-      소개: '한 줄 소개',
       해시태그: '#웹툰 #취업',
       첨부파일: '요강.pdf',
     });
