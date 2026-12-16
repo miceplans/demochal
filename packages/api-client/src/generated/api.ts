@@ -3471,9 +3471,10 @@ export const getListRecommendedChallengesUrl = (params?: ListRecommendedChalleng
 }
 
 /**
- * 로그인 사용자의 저장 관심사와 온보딩 설문 관심사를 병합해 published·미종료 챌린지를
- * 결정론적으로 정렬한다. 관심사가 없으면 인기와 최신순으로 fallback한다.
- * @summary 관심사 기반 추천 챌린지 조회
+ * 로그인 사용자가 최근 본 챌린지 10개만 분석해 분야·제목·태그가 비슷한 published·미종료 챌린지를
+ * 결정론적으로 고른다. 이미 지원한 챌린지는 제외한다. 본 챌린지가 없으면 저장·온보딩 관심사와
+ * 인기순으로 fallback한다.
+ * @summary 최근 본 챌린지 기반 추천 조회
  */
 export const listRecommendedChallenges = async (params?: ListRecommendedChallengesParams, options?: Parameters<typeof apiFetch>[1]): Promise<listRecommendedChallengesResponse> => {
 
@@ -3544,7 +3545,7 @@ export function useListRecommendedChallenges<TData = Awaited<ReturnType<typeof l
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 관심사 기반 추천 챌린지 조회
+ * @summary 최근 본 챌린지 기반 추천 조회
  */
 
 export function useListRecommendedChallenges<TData = Awaited<ReturnType<typeof listRecommendedChallenges>>, TError = unknown>(
