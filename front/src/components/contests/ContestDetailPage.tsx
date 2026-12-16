@@ -739,8 +739,8 @@ const Intro = styled.div({
     minHeight: 221.013,
     display: 'flex',
     flexDirection: 'column',
-    // 제목·기관도 정보·버튼과 함께 포스터 하단에 맞춘다.
-    justifyContent: 'flex-end',
+    // 제목·기관은 포스터 상단에, 정보·버튼은 포스터 하단에 맞춘다.
+    justifyContent: 'space-between',
     gap: 16,
   },
   // Figma 1744:8902 — 제목 블록과 오른쪽 위 세로 점(⋮) 메뉴를 양 끝에 둔다.
