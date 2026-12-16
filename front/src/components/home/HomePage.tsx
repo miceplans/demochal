@@ -5,7 +5,9 @@ import styled from '@emotion/styled';
 import { UserShell } from '@/components/common/UserShell';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import { SectionHeader, DesktopOnly, MobileOnly } from '@/components/common/Primitives';
-import { SmallCardRail } from '@/components/contests/FeaturedContestShowcase';
+import { ContestPosterSkeleton } from '@/components/contests/ContestPosterSkeleton';
+import { PagedContestSection } from '@/components/contests/PagedContestSection';
+import { SmallCardRail } from '@/components/contests/SmallCardRail';
 import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { TeamCard } from '@/components/teams/TeamCard';
@@ -17,7 +19,7 @@ import {
   fillWithFallback,
 } from '@/components/ads/fallback-ads';
 import { toTeamCard } from '@/components/teams/team-model';
-import { mobile, colors as c, mobileFontSize } from '@/styles/design';
+import { mobile, colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { generated } from '@semochal/api-client';
 import { ScrollRail } from '@/components/ui/ScrollRail';
@@ -29,8 +31,6 @@ import { BOOTCAMP_QUERY, DESKTOP_GRID_COUNT, HOME_CHALLENGE_LISTS } from './home
 const DEADLINE_SOON_DAYS = 7;
 // 모바일 추천·마감임박 카드 수(데스크톱 DESKTOP_GRID_COUNT 중 앞 4장).
 const MOBILE_GRID_COUNT = 4;
-// 가장 인기많은 공모전: 데스크톱에서 한 번에 5개씩 노출한다.
-const POPULAR_PAGE_SIZE = 5;
 
 const noopSubscribe = () => () => {};
 const getAdPreviewPriceSnapshot = () => new URLSearchParams(window.location.search).get('adPrice');
@@ -133,13 +133,6 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
   );
   const popularContests = (popularList?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
-  );
-  const [popularPage, setPopularPage] = useState(0);
-  const popularPageCount = Math.ceil(popularContests.length / POPULAR_PAGE_SIZE);
-  const safePopularPage = Math.min(popularPage, Math.max(0, popularPageCount - 1));
-  const pagedPopularContests = popularContests.slice(
-    safePopularPage * POPULAR_PAGE_SIZE,
-    (safePopularPage + 1) * POPULAR_PAGE_SIZE,
   );
   // 부트캠프 전용 분야가 없어 제목/분야 검색(q)으로 모은다. 결과가 없으면 섹션을 숨긴다.
   const { data: bootcampList, isPending: bootcampPending } = generated.useListChallenges(
@@ -352,78 +345,13 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
             />
           )}
           <Sections last>
-            {popularContests.length > 0 ? (
-              <section aria-labelledby="home-popular-title">
-                <SectionHeader
-                  title={<span id="home-popular-title">가장 인기많은 공모전</span>}
-                  action={
-                    popularPageCount > 1 ? (
-                      <DesktopOnly>
-                        <PopularPager>
-                          <button
-                            type="button"
-                            aria-label="이전 인기 공모전"
-                            disabled={safePopularPage === 0}
-                            onClick={() => setPopularPage((page) => Math.max(0, page - 1))}
-                          >
-                            ‹
-                          </button>
-                          <span aria-live="polite">
-                            {safePopularPage + 1} / {popularPageCount}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label="다음 인기 공모전"
-                            disabled={safePopularPage >= popularPageCount - 1}
-                            onClick={() =>
-                              setPopularPage((page) => Math.min(popularPageCount - 1, page + 1))
-                            }
-                          >
-                            ›
-                          </button>
-                        </PopularPager>
-                      </DesktopOnly>
-                    ) : undefined
-                  }
-                />
-                <div style={{ height: 16 }} />
-                <DesktopOnly>
-                  <PopularGrid>
-                    {pagedPopularContests.map((contest) => (
-                      <ResponsiveContestCard key={contest.id} contest={contest} />
-                    ))}
-                  </PopularGrid>
-                </DesktopOnly>
-                <MobileOnly>
-                  <ScrollRail as={PopularRail}>
-                    {popularContests.map((contest) => (
-                      <ResponsiveContestCard key={contest.id} contest={contest} />
-                    ))}
-                  </ScrollRail>
-                </MobileOnly>
-              </section>
-            ) : popularPending ? (
-              <section>
-                <SectionHeader title="가장 인기많은 공모전" />
-                <div style={{ height: 16 }} />
-                <SkeletonStatus role="status" aria-label="인기 공모전을 불러오는 중입니다">
-                  <DesktopOnly>
-                    <PopularGrid aria-hidden="true">
-                      {Array.from({ length: 5 }, (_, index) => (
-                        <ContestPosterSkeleton key={index} />
-                      ))}
-                    </PopularGrid>
-                  </DesktopOnly>
-                  <MobileOnly>
-                    <PopularRail aria-hidden="true">
-                      {Array.from({ length: 5 }, (_, index) => (
-                        <ContestPosterSkeleton key={index} />
-                      ))}
-                    </PopularRail>
-                  </MobileOnly>
-                </SkeletonStatus>
-              </section>
-            ) : null}
+            <PagedContestSection
+              title="가장 인기많은 공모전"
+              titleId="home-popular-title"
+              label="인기 공모전"
+              contests={popularContests}
+              pending={popularPending}
+            />
             <HomePopularEvents
               now={now}
               renderSkeleton={(count) =>
@@ -538,43 +466,6 @@ const TeamRail = styled.div({
   '& > article': { flex: '0 0 241px' },
   [mobile]: { flexDirection: 'column', gap: 12, '& > article': { flex: 'none' } },
 });
-// 가장 인기많은 공모전: 데스크톱은 1200px 컨테이너에 5열(간격 16px)로 5개씩 보여준다.
-const PopularGrid = styled.div({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
-  gap: 16,
-});
-const PopularPager = styled.div({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 8,
-  ...textStyle.metaText,
-  color: c.gray700,
-  button: {
-    display: 'grid',
-    placeItems: 'center',
-    width: 28,
-    height: 28,
-    padding: 0,
-    borderRadius: '50%',
-    border: `0.5px solid ${c.gray200}`,
-    background: c.white,
-    color: c.gray900,
-    fontSize: mobileFontSize(16),
-    lineHeight: 1,
-    cursor: 'pointer',
-  },
-  'button:disabled': { color: c.gray300, cursor: 'default' },
-});
-// 모바일 가장 인기많은 공모전 가로 레일.
-const PopularRail = styled.div({
-  display: 'flex',
-  gap: 16,
-  overflowX: 'auto',
-  scrollbarWidth: 'none',
-  '& > *': { flex: '0 0 298px', minWidth: 0 },
-  [mobile]: { gap: 8, '& > *': { flex: '0 0 160px' } },
-});
 // ScrollRail 래퍼가 flex 아이템이 되므로 남는 폭을 채우도록 감싼다.
 const RailSlot = styled.div({ flex: 1, minWidth: 0, width: '100%' });
 // Figma Frame 541: 가운데 정렬 제목(24) + 카드 5열(간격 12).
@@ -624,18 +515,6 @@ const BootcampMore = styled(More)({
 
 // 로딩 중 섹션에 깔리는 스켈레톤 카드들. 실제 카드(ContestCard·TeamCard)의 데스크톱/모바일 형태와
 // 치수를 맞춰 로딩→렌더 전환 때 레이아웃이 밀리지 않게 한다.
-function ContestPosterSkeleton({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
-  return (
-    <PosterSkeletonCard data-skeleton-card $hideOnMobile={hideOnMobile}>
-      <Shimmer className="artwork" />
-      <div className="body">
-        <Shimmer className="title" />
-        <Shimmer className="meta" />
-      </div>
-    </PosterSkeletonCard>
-  );
-}
-
 function ContestRowSkeleton() {
   return (
     <RowSkeletonCard data-skeleton-card>
@@ -683,27 +562,6 @@ function TeamDefaultSkeleton() {
     </TeamDefaultSkeletonCard>
   );
 }
-
-// 홈 포스터 카드(ContestCard poster 298:416) 스켈레톤. 모바일에서는 simple 카드처럼 정사각형 이미지+본문.
-const PosterSkeletonCard = styled.div<{ $hideOnMobile?: boolean }>(({ $hideOnMobile }) => ({
-  aspectRatio: '298 / 416',
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  borderRadius: 12,
-  background: c.white,
-  overflow: 'hidden',
-  '.artwork': { flex: 1, minHeight: 0, borderRadius: 0 },
-  '.body': { display: 'flex', flexDirection: 'column', gap: 8, padding: 14 },
-  '.title': { width: '76%', height: 16 },
-  '.meta': { width: '48%' },
-  [mobile]: {
-    aspectRatio: 'auto',
-    border: `0.5px solid ${c.gray200}`,
-    '.artwork': { flex: 'none', aspectRatio: '416 / 415' },
-  },
-  ...($hideOnMobile ? { [mobile]: { display: 'none' } } : {}),
-}));
 
 // 홈 가로형 카드(ContestCard list 105px / 모바일 horizontal 100px 썸네일) 스켈레톤.
 const RowSkeletonCard = styled.div({
