@@ -39,7 +39,7 @@ const EVALUATION_OPTIONS: DropdownOption[] = (['undecided', 'pass', 'fail'] as c
 
 export const GhostButton = styled(ShellOutlineButton)({
   border: 0,
-  background: c.gray50,
+  background: c.gray100,
   '&:hover': { background: c.paleBlue, color: c.primary },
 });
 const Box = styled.div({
@@ -55,12 +55,14 @@ const Row = styled.div({
   padding: '0 16px',
   gap: 16,
   ...textStyle.body,
-  '&:hover': { background: c.gray50 },
+  '&:hover': { background: c.gray100 },
+  // 행도 gray100이 되므로 "응답 보기" 버튼이 묻히지 않게 흰 배경을 준다.
+  '&:hover button[aria-pressed="false"]:not(:hover)': { background: c.white },
 });
 const HeadRow = styled(Row)({
-  '&:hover': { background: c.gray50 },
+  '&:hover': { background: c.gray100 },
   minHeight: 48,
-  background: c.gray50,
+  background: c.gray100,
   ...textStyle.h3,
 });
 const Cell = styled.span<{ w?: number }>(({ w }) => ({
@@ -78,7 +80,7 @@ const MemoInput = styled.input({
   background: 'transparent',
   color: 'inherit',
   font: 'inherit',
-  '&:hover': { background: c.gray50 },
+  '&:hover': { background: c.white },
   '&:focus': { outline: 'none', borderColor: c.gray300, background: c.white },
 });
 const Empty = styled.p({ margin: 0, padding: 24, textAlign: 'center', color: c.gray500 });

@@ -16,7 +16,7 @@ const AttachmentButton = styled.button({
   ...textStyle.overline,
   padding: '8px 12px',
   cursor: 'pointer',
-  '&:hover:not(:disabled)': { background: c.gray50 },
+  '&:hover:not(:disabled)': { background: c.lightBlue },
   '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
 });
 const AnswerTitle = styled.dt({ ...textStyle.subtitle, color: c.gray700 });
@@ -96,7 +96,7 @@ export function ApplicationAnswers({
     <details
       style={{
         padding: 16,
-        background: c.gray50,
+        background: c.gray100,
         ...textStyle.caption,
       }}
     >

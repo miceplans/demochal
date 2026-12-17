@@ -89,7 +89,7 @@ const Header = styled.header({
   alignItems: 'center',
   gap: 16,
   padding: '20px 24px',
-  background: c.gray50,
+  background: c.gray100,
 });
 const Title = styled.h2({
   margin: 0,
@@ -100,7 +100,13 @@ const Title = styled.h2({
   whiteSpace: 'nowrap',
 });
 const Meta = styled.span({ ...textStyle.metaText, color: c.gray500 });
-const Actions = styled.div({ display: 'flex', gap: 8, flexShrink: 0 });
+const Actions = styled.div({
+  display: 'flex',
+  gap: 8,
+  flexShrink: 0,
+  // 헤더도 gray100이라 버튼이 묻히지 않게 흰 배경을 준다.
+  '& button:not(:hover)': { background: c.white },
+});
 const Body = styled.div({
   flex: 1,
   overflowY: 'auto',
@@ -112,7 +118,7 @@ const Summary = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 8 });
 const Chip = styled.span({
   padding: '6px 10px',
   borderRadius: 999,
-  background: c.gray50,
+  background: c.gray100,
   color: c.gray700,
   ...textStyle.overline,
 });
@@ -120,6 +126,6 @@ const Memo = styled.p({
   margin: '16px 0 0',
   padding: 12,
   borderRadius: 8,
-  background: c.gray50,
+  background: c.gray100,
   color: c.gray700,
 });
