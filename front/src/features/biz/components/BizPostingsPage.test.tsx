@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, within, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BizPostingsPage } from './BizPostingsPage';
 
@@ -68,6 +68,41 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     mocks.hrefOf.mockClear();
   });
 
+  it('누락된 집계와 중복 월 라벨을 포함한 응답을 표시한다', () => {
+    mocks.stats.mockReturnValue({
+      data: {
+        status: 200,
+        data: {
+          monthlyExposure: [
+            { label: '1월', value: 3 },
+            { label: '1월', value: 5 },
+          ],
+        },
+      },
+    });
+    render(<BizPostingsPage />);
+    expect(
+      within(screen.getByRole('region', { name: '조회 및 북마크' })).getAllByText('—'),
+    ).toHaveLength(2);
+    expect(screen.getByRole('img', { name: '월별 조회수 1월 3회, 1월 5회' })).toBeTruthy();
+    expect(screen.getAllByText('1월')).toHaveLength(2);
+  });
+  it('접수 시작을 지나면 분류와 남은 일수가 함께 갱신된다', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2024-12-31T23:59:30Z'));
+      render(<BizPostingsPage />);
+      expect(
+        within(screen.getByRole('region', { name: '오픈 예정 공고' })).getByText('디자인'),
+      ).toBeTruthy();
+      act(() => vi.advanceTimersByTime(60000));
+      const open = within(screen.getByRole('region', { name: '운영중인 공고' }));
+      expect(open.getByText('디자인')).toBeTruthy();
+      expect(open.getByText('D-31')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('공고 목록 로딩 중에는 텍스트 대신 카드 형태 스켈레톤을 보여준다', () => {
     mocks.postingsPending = true;
     render(<BizPostingsPage />);
@@ -120,7 +155,7 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     fireEvent.click(screen.getByText('3개월'));
     expect(screen.queryByText('1월')).toBeNull();
     expect(screen.getByText('6월')).toBeTruthy();
-    expect(screen.getByText('6')).toBeTruthy();
+    expect(screen.getByText('6', { selector: 'g > text[text-anchor=middle]' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('통계 공고 선택'), { target: { value: 'ch-2' } });
     expect(screen.getByText('공고 수정').getAttribute('href')).toContain('ch-2');
     expect(screen.getByText('0회')).toBeTruthy();

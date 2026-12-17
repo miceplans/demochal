@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { generated } from '@semochal/api-client';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import styled from '@emotion/styled';
@@ -23,15 +23,22 @@ import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
 
 const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
-const daysLeft = (endDate: string) =>
-  Math.ceil((new Date(endDate).getTime() - Date.now()) / 86_400_000);
+const subscribeNoop = () => () => {};
+const daysLeft = (endDate: string, now: number) =>
+  Math.ceil((new Date(endDate).getTime() - now) / 86_400_000);
 
 export function BizPostingsPage() {
   const hrefOf = useBizHref();
   const challengesQuery = generated.useListMyChallenges();
   const page = challengesQuery.data?.status === 200 ? challengesQuery.data.data : undefined;
-  const items = page?.items ?? [];
-  const loading = challengesQuery.isPending;
+  // 서버와 첫 클라이언트 렌더에서는 시각에 따라 달라지는 분류를 보류한다.
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+  const items = mounted ? (page?.items ?? []) : [];
+  const loading = !mounted || challengesQuery.isPending;
   const error = challengesQuery.isError
     ? apiErrorMessage(
         challengesQuery.error,
@@ -40,13 +47,17 @@ export function BizPostingsPage() {
     : null;
   const [selectedId, setSelectedId] = useState('');
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const groups = [
     {
       key: 'open',
       label: '운영중인 공고',
       items: items.filter(
-        (i) => new Date(i.startDate).getTime() <= now && daysLeft(i.endDate) >= 0,
+        (i) => new Date(i.startDate).getTime() <= now && daysLeft(i.endDate, now) >= 0,
       ),
     },
     {
@@ -57,7 +68,9 @@ export function BizPostingsPage() {
     {
       key: 'closed',
       label: '마감된 공고',
-      items: items.filter((i) => new Date(i.startDate).getTime() <= now && daysLeft(i.endDate) < 0),
+      items: items.filter(
+        (i) => new Date(i.startDate).getTime() <= now && daysLeft(i.endDate, now) < 0,
+      ),
     },
   ];
   return (
@@ -168,7 +181,7 @@ export function BizPostingsPage() {
                   ) : (
                     <PostingsGrid>
                       {g.items.map((item) => {
-                        const left = daysLeft(item.endDate);
+                        const left = daysLeft(item.endDate, now);
                         const closed = g.key === 'closed';
                         const categoryLabels = splitCategories(item.category);
                         return (
@@ -382,7 +395,7 @@ const Picker = styled.label({
     maxWidth: '100%',
     width: 340,
     padding: 10,
-    fontSize: 14,
+    fontSize: mobileFontSize(14),
     border: '1px solid ' + c.gray200,
     borderRadius: 10,
     color: c.gray900,
