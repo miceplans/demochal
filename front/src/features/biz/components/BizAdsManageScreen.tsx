@@ -135,7 +135,6 @@ export function BizAdsManageScreen({ controller }: { controller: BizAdsControlle
                   )}
                   <Button
                     type="button"
-                    tone="outline"
                     small
                     onClick={() =>
                       router.push(hrefOf(`/reports?adId=${encodeURIComponent(ad.id)}`))
