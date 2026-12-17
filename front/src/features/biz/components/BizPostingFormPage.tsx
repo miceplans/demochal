@@ -2,16 +2,25 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { BizContent, useBizHref } from '@/components/biz/BizShell';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { adError } from '@/lib/api-error';
+import { normalizeTopic } from '@/lib/topics';
 import { colors as c } from '@/styles/design';
 import { EMPTY_POSTING, toDateInput, toDateTimeInput } from './BizPostingFormPage.logic';
 import { PostingForm } from './PostingForm';
 
 export { normalizeFontTags } from './BizPostingFormPage.logic';
+
+// 저장 직후 공고 관리로 돌아가도 캐시에 남은 이전 값(모집방법 등)이 보이지 않게 목록을 다시 받게 한다.
+async function invalidateMyChallenges(queryClient: QueryClient) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: generated.getListMyChallengesQueryKey() }),
+    queryClient.invalidateQueries({ queryKey: generated.getListMyChallengesInfiniteQueryKey() }),
+  ]);
+}
 
 export function BizPostingFormPage() {
   const router = useRouter();
@@ -22,6 +31,7 @@ export function BizPostingFormPage() {
   const loadError = businessQuery.isError ? adError(businessQuery.error) : '';
 
   const createChallenge = generated.useCreateChallenge();
+  const queryClient = useQueryClient();
 
   return (
     <PostingForm
@@ -61,6 +71,7 @@ export function BizPostingFormPage() {
             visibility: values.visibility,
           },
         });
+        await invalidateMyChallenges(queryClient);
         router.push(hrefOf(`/postings/${response.data.id}`));
       }}
     />
@@ -128,7 +139,7 @@ export function BizPostingEditPage() {
         recruitUrl: challenge.recruitUrl ?? '',
         summary: challenge.summary ?? '',
         hashtags: (challenge.hashtags ?? []).join(', '),
-        topics: challenge.topics ?? [],
+        topics: (challenge.topics ?? []).map(normalizeTopic),
         inquiryContact: challenge.inquiryContact ?? '',
         homepageUrl: challenge.homepageUrl ?? '',
         visibility: challenge.visibility === 'private' ? 'private' : 'public',
@@ -139,6 +150,7 @@ export function BizPostingEditPage() {
       onSubmit={async (values) => {
         await updateChallenge.mutateAsync({ id, data: values });
         await queryClient.invalidateQueries({ queryKey: generated.getGetMyChallengeQueryKey(id) });
+        await invalidateMyChallenges(queryClient);
         toast.success('공고를 수정했습니다');
         router.push(hrefOf(`/postings/${id}`));
       }}

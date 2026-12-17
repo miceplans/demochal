@@ -7,7 +7,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
 import { businesses, challenges, users } from '../../db/schema.js';
 import { AdminAlertsService } from '../admin/admin-alerts.service.js';
@@ -20,6 +20,7 @@ import { NtsClient } from '../verifications/clients/nts.client.js';
 import { BUSINESS_TERMS_KEYS } from '../users/terms-agreements.js';
 
 const LIST_MAX_LIMIT = 100;
+const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 // 공개 프로필 하단 "이 기관의 챌린지" — 최근 것부터 이 개수만큼 낸다.
 const PUBLIC_CHALLENGES_MAX = 50;
 // 공개 챌린지 목록 기준과 동일하게 draft·비공개 챌린지는 제외한다(challenges.service의 공개 목록과 동일한 정책).
@@ -246,24 +247,32 @@ export class BusinessesService {
       Math.max(Number.isFinite(limit) ? Math.floor(limit) : 20, 1),
       LIST_MAX_LIMIT,
     );
-    let before: Date | undefined;
+    // 커서는 `${createdAt}|${id}`다. 한꺼번에 등록된 공고는 createdAt이 같고 DB는 마이크로초까지 저장하므로,
+    // 시각만 비교하면 페이지 경계의 공고가 빠진다. 밀리초로 맞춘 시각과 id로 함께 정렬·비교한다.
+    const createdAtMs = sql`date_trunc('milliseconds', ${challenges.createdAt})`;
+    let where: SQL | undefined;
     if (cursor !== undefined) {
-      const parsed = new Date(cursor);
-      if (Number.isNaN(parsed.getTime())) {
+      const [createdAt = '', id] = cursor.split('|');
+      const before = new Date(createdAt);
+      if (Number.isNaN(before.getTime()) || (id !== undefined && !UUID_PATTERN.test(id))) {
         throw new BadRequestException('유효하지 않은 커서입니다.');
       }
-      before = parsed;
+      const beforeIso = before.toISOString();
+      // id가 없는 커서는 배포 전에 열린 화면이 보내는 이전 형식이다.
+      where = id
+        ? sql`(${createdAtMs}, ${challenges.id}) < (${beforeIso}::timestamp, ${id}::uuid)`
+        : sql`${createdAtMs} < ${beforeIso}::timestamp`;
     }
-    const where = before ? lt(challenges.createdAt, before) : undefined;
     const rows = await this.db
       .select({ challenge: challenges })
       .from(challenges)
       .innerJoin(businesses, eq(businesses.id, challenges.businessId))
       .where(and(eq(businesses.ownerUserId, ownerUserId), where))
-      .orderBy(desc(challenges.createdAt))
+      .orderBy(desc(createdAtMs), desc(challenges.id))
       .limit(pageSize + 1);
     const hasMore = rows.length > pageSize;
     const items = rows.slice(0, pageSize).map(({ challenge }) => challenge);
+    const last = items.at(-1);
     const posterUrls = await this.filesService.resolvePublicUrls(
       items.map((item) => item.posterFileId),
     );
@@ -278,7 +287,7 @@ export class BusinessesService {
           ? (thumbnailUrls.get(item.thumbnailFileId) ?? null)
           : null,
       })),
-      nextCursor: hasMore ? (items.at(-1)?.createdAt.toISOString() ?? null) : null,
+      nextCursor: hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null,
     };
   }
 
