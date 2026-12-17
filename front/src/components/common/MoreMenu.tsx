@@ -6,14 +6,16 @@ import { Icon } from '@/components/common/Primitives';
 import { colors as c, shadows } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
-interface ContestMoreMenuProps {
+interface MoreMenuProps {
   /** '공유' 항목 — ShareMenu의 공유 다이얼로그를 연다. */
   onShare: () => void;
   reportHref: string;
+  /** 있으면 '삭제' 항목을 보여준다(작성자 전용). */
+  onDelete?: () => void;
 }
 
-/** 공모전 상세 헤더 오른쪽 위 세로 점(⋮) 버튼 — 누르면 공유·신고 메뉴를 펼친다. */
-export function ContestMoreMenu({ onShare, reportHref }: ContestMoreMenuProps) {
+/** 공모전·팀 모집글 상세 헤더의 세로 점(⋮) 버튼 — 누르면 공유·신고(작성자는 삭제) 메뉴를 펼친다. */
+export function MoreMenu({ onShare, reportHref, onDelete }: MoreMenuProps) {
   const menuId = useId();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -64,6 +66,20 @@ export function ContestMoreMenu({ onShare, reportHref }: ContestMoreMenuProps) {
             <Icon src="/assets/icons/report.svg" size={14} alt="" />
             신고
           </MenuItem>
+          {onDelete && (
+            <MenuItem
+              as="button"
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onDelete();
+              }}
+            >
+              <Icon src="/assets/icons/trash.svg" size={14} alt="" />
+              삭제
+            </MenuItem>
+          )}
         </Menu>
       )}
     </Root>

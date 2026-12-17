@@ -6092,6 +6092,111 @@ export function useGetTeam<TData = Awaited<ReturnType<typeof getTeam>>, TError =
 
 
 
+export type deleteTeamResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteTeamResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deleteTeamResponse403 = {
+  data: void
+  status: 403
+}
+
+export type deleteTeamResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type deleteTeamResponseSuccess = (deleteTeamResponse204) & {
+  headers: Headers;
+};
+export type deleteTeamResponseError = (deleteTeamResponse401 | deleteTeamResponse403 | deleteTeamResponse404) & {
+  headers: Headers;
+};
+
+export type deleteTeamResponse = (deleteTeamResponseSuccess | deleteTeamResponseError)
+
+export const getDeleteTeamUrl = (id: string,) => {
+
+
+
+
+  return `/teams/${id}`
+}
+
+/**
+ * 팀 모집글 상세(`/teams/{id}`)의 "모집글 삭제". 팀장(또는 관리자)만 가능하다.
+ * 팀원·지원·초대 내역도 함께 삭제되며 되돌릴 수 없다.
+ * @summary 팀 모집글 삭제 (팀장)
+ */
+export const deleteTeam = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<deleteTeamResponse> => {
+
+  return apiFetch<deleteTeamResponse>(getDeleteTeamUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteTeamMutationKey = () => ['deleteTeam'] as const;
+
+export const getDeleteTeamMutationOptions = <TError = UnauthorizedResponse | void | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTeam>>, TError,DeleteTeamMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTeam>>, TError,DeleteTeamMutationVariables, TContext> => {
+
+const mutationKey = getDeleteTeamMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTeam>>, DeleteTeamMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteTeam(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTeamMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTeam>>>
+
+    export type DeleteTeamMutationError = UnauthorizedResponse | void | NotFoundResponse
+    export type DeleteTeamMutationVariables = {id: string}
+
+    /**
+ * @summary 팀 모집글 삭제 (팀장)
+ */
+export const useDeleteTeam = <TError = UnauthorizedResponse | void | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTeam>>, TError,DeleteTeamMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTeam>>,
+        TError,
+        DeleteTeamMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteTeamMutationOptions(options), queryClient);
+    }
+
 export type joinTeamResponse201 = {
   data: TeamMember
   status: 201

@@ -1,22 +1,15 @@
 'use client';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import styled from '@emotion/styled';
 import { ApiError, generated } from '@semochal/api-client';
 import { UserShell, Content } from '@/components/common/UserShell';
-import {
-  Button,
-  HeartIcon,
-  Icon,
-  IconButton,
-  Muted,
-  Row,
-  Stack,
-} from '@/components/common/Primitives';
+import { Button, HeartIcon, IconButton, Muted, Row, Stack } from '@/components/common/Primitives';
 import { Modal } from '@/components/common/Feedback';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { MoreMenu } from '@/components/common/MoreMenu';
 import { ShareMenu } from '@/components/common/ShareMenu';
 import { useToast } from '@/components/common/Toast';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
@@ -65,6 +58,7 @@ function ApplyDraftSaver({ draftKey, value }: { draftKey: string; value: ApplyDr
 
 export function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { bookmarks, toggleBookmark, isToggling } = useBookmarks();
@@ -113,6 +107,34 @@ export function TeamDetailPage() {
           );
         else
           toast.error('팀 신청에 실패했어요', apiErrorMessage(error, '잠시 후 다시 시도해주세요'));
+      },
+    },
+  });
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteTeam = generated.useDeleteTeam({
+    mutation: {
+      onSuccess: () => {
+        setDeleteOpen(false);
+        toast.success('모집글을 삭제했어요');
+        // 삭제된 팀이 남아 있을 수 있는 목록만 새로 받는다. 상세는 다시 조회하면 404라 건드리지 않는다.
+        for (const queryKey of [
+          generated.getListTeamsQueryKey(),
+          generated.getListRecommendedTeamsQueryKey(),
+          generated.getListManagedTeamsQueryKey(),
+          generated.getListMyTeamApplicationsQueryKey(),
+        ]) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+        router.replace('/teams');
+      },
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 401) goLogin();
+        else
+          toast.error(
+            '모집글을 삭제하지 못했어요',
+            apiErrorMessage(error, '잠시 후 다시 시도해주세요'),
+          );
       },
     },
   });
@@ -222,10 +244,17 @@ export function TeamDetailPage() {
               >
                 <HeartIcon filled={saved} size={18} />
               </BookmarkButton>
-              <ShareMenu title={team.title ?? team.challengeTitle ?? '팀'} />
-              <IconLink href={`/reports/new?targetType=team&targetId=${team.id}`} aria-label="신고">
-                <Icon src="/assets/icons/report.svg" size={18} alt="신고" />
-              </IconLink>
+              {/* 공유·신고·삭제(팀장)는 공모전 상세처럼 세로 점(⋮) 메뉴 안에 둔다. */}
+              <ShareMenu
+                title={team.title ?? team.challengeTitle ?? '팀'}
+                renderTrigger={(openShare) => (
+                  <MoreMenu
+                    onShare={openShare}
+                    reportHref={`/reports/new?targetType=team&targetId=${team.id}`}
+                    onDelete={isLeader ? () => setDeleteOpen(true) : undefined}
+                  />
+                )}
+              />
             </Row>
           </Row>
           <Facts>
@@ -340,6 +369,21 @@ export function TeamDetailPage() {
             </Stack>
           )}
         </Modal>
+        <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="모집글을 삭제할까요?">
+          <Muted>팀원과 지원 내역도 함께 삭제되고, 되돌릴 수 없어요.</Muted>
+          <Row gap={8}>
+            <Button tone="plain" style={{ flex: 1 }} onClick={() => setDeleteOpen(false)}>
+              취소
+            </Button>
+            <Button
+              style={{ flex: 1 }}
+              disabled={deleteTeam.isPending || deleteTeam.isSuccess}
+              onClick={() => deleteTeam.mutate({ id })}
+            >
+              {deleteTeam.isPending ? '삭제 중…' : '삭제'}
+            </Button>
+          </Row>
+        </Modal>
         {applyOpen && <ApplyDraftSaver draftKey={draftKey} value={{ role: pickedRole, answers }} />}
         <Modal open={applyOpen} onClose={() => setApplyOpen(false)} title="팀 지원서" width={520}>
           <Stack gap={20}>
@@ -413,23 +457,13 @@ const RolePicker = styled.div({
 const BookmarkButton = styled(IconButton)({
   '&[aria-pressed="true"], &[aria-pressed="true"]:hover': { background: c.lightRed },
 });
-const IconLink = styled(Link)({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 4,
-  borderRadius: 6,
-  transition: 'background 0.15s ease, transform 0.1s ease',
-  '&:hover': { background: c.gray50 },
-  '&:active': { transform: 'scale(0.85)' },
-});
 const Facts = styled.dl({
   display: 'flex',
   flexDirection: 'column',
   gap: 6,
   ...textStyle.caption,
   '& div': { display: 'flex', gap: 18 },
-  '& dt': { width: 45, flexShrink: 0, color: c.gray500 },
+  '& dt': { width: '4em', flexShrink: 0, whiteSpace: 'nowrap', color: c.gray500 },
   '& dd': { ...textStyle.subtitle, color: c.gray900 },
 });
 const Columns = styled.div({
