@@ -654,6 +654,19 @@ describe('BizAdsPage 광고 관리 목록 작업 버튼', () => {
     expect(mocks.routerPush).toHaveBeenCalledWith('/reports?adId=ad-active');
   });
 
+  it('리포트 버튼은 파란색 fill과 흰색 글자(primary 톤)로 표시된다', () => {
+    renderPage();
+
+    const reportButtons = screen.getAllByRole('button', { name: '리포트' });
+    expect(reportButtons).toHaveLength(2);
+    for (const button of reportButtons) {
+      const style = getComputedStyle(button);
+      expect(['#006fff', 'rgb(0, 111, 255)']).toContain(style.backgroundColor);
+      expect(['#ffffff', 'rgb(255, 255, 255)']).toContain(style.color);
+      expect(['#006fff', 'rgb(0, 111, 255)']).toContain(style.borderColor);
+    }
+  });
+
   it('진행중 광고만 중단할 수 있고, 요청 중에는 처리 상태를 표시한다', async () => {
     let resolvePause: (() => void) | undefined;
     mocks.updateAd.mockImplementation(
