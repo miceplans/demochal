@@ -19,6 +19,8 @@ const apiProxyTarget = (process.env.API_PROXY_TARGET ?? 'http://localhost:3001')
 // - 구글 지도(기업 프로필 지도): maps.googleapis.com(JS API 스크립트/XHR), www.google.com·maps.google.com(키 없는 embed iframe).
 //   타일·마커 이미지는 img-src가 https:로 이미 허용돼 별도 항목이 필요 없다
 // - 업로드 이미지(S3/CloudFront): 호스트가 배포 환경(PUBLIC_ASSETS_BASE_URL)마다 달라 img-src만 https: 허용
+// - 카카오톡 공유: t1.kakaocdn.net(SDK), kapi.kakao.com(모바일 메시지 검증), sharer.kakao.com(PC 공유창 폼 제출),
+//   accounts.kakao.com(공유창이 비로그인 사용자를 보내는 로그인 화면)
 // - 소셜 로그인은 서버 경유 리다이렉트라 별도 도메인이 필요 없다
 // - 포스터 OCR(tesseract.js)은 외부 CDN 없이 same-origin 자체 호스팅(public/tesseract)을 쓰고,
 //   WASM 컴파일만 'wasm-unsafe-eval'로 허용한다
@@ -39,6 +41,7 @@ export function buildContentSecurityPolicy(nodeEnv: string | undefined) {
     'https://js.tosspayments.com',
     'https://spay.kcp.co.kr',
     'https://maps.googleapis.com',
+    'https://t1.kakaocdn.net',
   );
 
   // - 파일 업로드: 브라우저가 서버가 내려준 presigned URL로 S3에 직접 PUT한다(리전은 서버 AWS_REGION과 같다).
@@ -50,6 +53,7 @@ export function buildContentSecurityPolicy(nodeEnv: string | undefined) {
     'https://s3.ap-northeast-2.amazonaws.com',
     'https://*.s3.ap-northeast-2.amazonaws.com',
     'https://maps.googleapis.com',
+    'https://kapi.kakao.com',
   ];
   if (!isProduction) {
     // docker-compose의 LocalStack(S3_ENDPOINT) — 개발 전용.
@@ -73,7 +77,7 @@ export function buildContentSecurityPolicy(nodeEnv: string | undefined) {
     "object-src 'none'",
     "base-uri 'self'",
     // 토스·KCP(네이버페이) 결제 SDK가 현재 탭에서 결제 폼을 결제 도메인으로 제출한다.
-    "form-action 'self' https://*.tosspayments.com https://*.kcp.co.kr https://*.pay.naver.com",
+    "form-action 'self' https://*.tosspayments.com https://*.kcp.co.kr https://*.pay.naver.com https://sharer.kakao.com https://accounts.kakao.com",
   ].join('; ');
 }
 
