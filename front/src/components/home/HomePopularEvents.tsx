@@ -14,7 +14,7 @@ import {
   themeHref,
   type ChallengeThemeSlug,
 } from '@/components/categories/challenge-themes';
-import { colors as c, mobile } from '@/styles/design';
+import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { popularEventsParams, POPULAR_EVENTS_PER_THEME } from './home-queries';
 
@@ -102,10 +102,11 @@ export function HomePopularEvents({
 
 const Tabs = styled.div({
   display: 'flex',
-  flexWrap: 'wrap',
+  flexWrap: 'nowrap',
+  overflowX: 'auto',
+  scrollbarWidth: 'none',
   gap: 8,
   margin: '16px 0',
-  [mobile]: { flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none' },
   '& > button': { flexShrink: 0 },
 });
 // 가장 인기많은 공모전과 같은 5열(간격 16px) 그리드(데스크톱 전용). 모바일은 아래 Rail.

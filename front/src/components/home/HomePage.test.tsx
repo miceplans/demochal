@@ -367,6 +367,9 @@ describe('HomePage 지금 가장 인기있는 이벤트', () => {
     const section = screen
       .getByRole('heading', { name: '지금 가장 인기있는 이벤트' })
       .closest('section')!;
+    const style = getComputedStyle(within(section).getByRole('tablist'));
+    expect(style.flexWrap).toBe('nowrap');
+    expect(style.overflowX).toBe('auto');
     const tabs = within(section).getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual(
       CHALLENGE_THEMES.map((theme) => theme.label),
