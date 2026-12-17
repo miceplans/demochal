@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BizPostingsPage } from './BizPostingsPage';
 
@@ -25,8 +25,13 @@ vi.mock('@semochal/api-client', () => ({
                     organizer: '세모챌',
                     startDate: new Date(Date.now() - 86_400_000).toISOString(),
                     endDate: new Date(Date.now() + 86_400_000).toISOString(),
-                    thumbnailUrl: null,
-                    posterUrl: null,
+                    thumbnailUrl: '/thumb.jpg',
+                    host: '주최사',
+                    prizeAmount: 500,
+                    price: 0,
+                    homepageUrl: 'https://example.com/',
+                    recruitUrl: 'javascript:void(0)',
+                    posterUrl: '/poster.jpg',
                   },
                   {
                     id: 'ch-2',
@@ -135,5 +140,22 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     rerender(<BizPostingsPage />);
     fireEvent.click(screen.getByText('다시 시도'));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it('상세처럼 원본 포스터, 주최, 등록 정보와 안전한 링크만 표시한다', () => {
+    render(<BizPostingsPage />);
+    const header = screen.getByRole('region', { name: '공고 성과 요약' });
+    const summary = within(header);
+    expect(header.querySelector('img')?.getAttribute('src')).toBe('/poster.jpg');
+    expect(summary.getByText('주최사')).toBeTruthy();
+    expect(summary.getByText('500만원')).toBeTruthy();
+    expect(summary.getByText('무료')).toBeTruthy();
+    expect(summary.getByRole('link', { name: 'https://example.com/' }).getAttribute('href')).toBe(
+      'https://example.com/',
+    );
+    expect(summary.getByText('javascript:void(0)').closest('a')).toBeNull();
+    fireEvent.change(summary.getByLabelText('통계 공고 선택'), { target: { value: 'ch-2' } });
+    expect(summary.queryByText('총 상금')).toBeNull();
+    expect(summary.getByText('디')).toBeTruthy();
   });
 });
