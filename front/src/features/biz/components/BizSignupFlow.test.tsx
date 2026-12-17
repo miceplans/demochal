@@ -273,14 +273,17 @@ describe('BizSignupFlow', () => {
     ['비영리 단체', '비영리'],
     ['협회', '협회'],
     ['공공기관', '공공기관'],
-  ])('allows %s to register without a business number', async (label, type) => {
+  ])('hides the business number for %s and registers without it', async (label, type) => {
     mocks.registerBusiness.mockResolvedValue({ data: { id: 'business-1' } });
     const user = userEvent.setup();
     renderSignup();
     await advanceToBusinessInfo(user);
+    // 일반 기업일 때 입력한 번호는 유형을 바꾸면 숨겨지고 전송되지 않아야 한다.
+    await user.type(document.querySelector('input[name="orgRegistrationNumber"]')!, '6181234567');
     await user.click(screen.getByRole('combobox', { name: '기관 유형' }));
     await user.click(screen.getByRole('option', { name: label }));
-    expect(screen.getByText('사업자 등록 번호 (선택)')).toBeTruthy();
+    expect(screen.queryByText(/사업자 등록 번호/)).toBeNull();
+    expect(document.querySelector('input[name="orgRegistrationNumber"]')).toBeNull();
     await user.type(document.querySelector('input[name="orgName"]')!, '학교');
     await user.type(document.querySelector('input[name="orgPhone"]')!, '02-1234-5678');
     await user.type(document.querySelector('input[name="orgEmail"]')!, 'school@example.com');
