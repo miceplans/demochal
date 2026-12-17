@@ -31,6 +31,7 @@ describe('헤더 탭 메뉴', () => {
     ['챌린지 탐색', '공모전 탐색'],
     ['팀 탐색', '팀 탐색'],
     ['팀원 찾기', '팀원 찾기'],
+    ['대외활동', '공모전 탐색'],
   ])('%s에 호버하면 %s 탭이 열린다', (link, name) => {
     expect(screen.queryByRole('tablist')).toBeNull();
     fireEvent.mouseEnter(navLink(link));
