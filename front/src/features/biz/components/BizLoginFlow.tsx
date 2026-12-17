@@ -188,9 +188,9 @@ export function BizSignupFlow() {
   const validateOrg = () => {
     if (!org.name.trim()) return '사명/단체명을 입력해주세요.';
     const number = org.registrationNumber.replace(/\D/g, '');
-    if ((orgType === '기업' || number.length > 0) && number.length !== 10)
+    if (orgType === '기업' && number.length !== 10)
       return '사업자 등록 번호 10자리를 입력해주세요.';
-    if (!org.phone.trim()) return '문의 번호를 입력해주세요.';
+    if (!org.phone.trim()) return '전화번호를 입력해주세요.';
     if (!EMAIL_PATTERN.test(org.email.trim())) return '문의 이메일을 확인해주세요.';
     return null;
   };
@@ -244,7 +244,9 @@ export function BizSignupFlow() {
         const { data: business } = await generated.registerBusiness({
           type: orgType,
           name: org.name.trim(),
-          registrationNumber: org.registrationNumber.replace(/\D/g, '') || undefined,
+          // 일반 기업 외 유형은 입력란이 없으므로, 유형을 바꾸기 전에 입력한 번호도 보내지 않는다.
+          registrationNumber:
+            orgType === '기업' ? org.registrationNumber.replace(/\D/g, '') : undefined,
           phone: org.phone.trim(),
           email: org.email.trim(),
           // 소셜 로그인 계정은 이메일 가입에서 동의를 받지 않았으므로 기관 등록과 함께 저장한다.
@@ -383,24 +385,24 @@ export function BizSignupFlow() {
                     onChange={setOrgField('name')}
                   />
                 </FormField>
-                <FormField
-                  label={orgType === '기업' ? '사업자 등록 번호' : '사업자 등록 번호 (선택)'}
-                >
-                  <TextInput
-                    name="orgRegistrationNumber"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    disabled={!!businessId}
-                    value={org.registrationNumber}
-                    onChange={(e) =>
-                      setOrg((prev) => ({
-                        ...prev,
-                        registrationNumber: formatRegistrationNumber(e.target.value),
-                      }))
-                    }
-                  />
-                </FormField>
-                <FormField label="문의 번호">
+                {orgType === '기업' && (
+                  <FormField label="사업자 등록 번호">
+                    <TextInput
+                      name="orgRegistrationNumber"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      disabled={!!businessId}
+                      value={org.registrationNumber}
+                      onChange={(e) =>
+                        setOrg((prev) => ({
+                          ...prev,
+                          registrationNumber: formatRegistrationNumber(e.target.value),
+                        }))
+                      }
+                    />
+                  </FormField>
+                )}
+                <FormField label="전화번호">
                   <TextInput
                     type="tel"
                     name="orgPhone"
