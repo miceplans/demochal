@@ -506,6 +506,24 @@ describe('ContestDetailPage 기업 프로필 진입점', () => {
     expect(link.getAttribute('href')).toBe(`/businesses/${CHALLENGE.businessId}`);
   });
 
+  it('은행과 예금주가 비어 있으면 헤더와 납부 안내에 계좌번호만 표시한다', () => {
+    vi.mocked(generated.useGetChallenge).mockReturnValue({
+      data: {
+        status: 200,
+        data: {
+          ...CHALLENGE,
+          price: 15000,
+          feePaymentMethod: 'bank_transfer',
+          feeBankName: null,
+          feeAccountNumber: '123-456',
+          feeAccountHolder: null,
+        },
+      },
+    } as never);
+    render(<ContestDetailPage challengeId={CHALLENGE.id} />);
+    expect(screen.getByRole('heading', { name: '참가비 납부' })).toBeTruthy();
+    expect(screen.getAllByText('123-456')).toHaveLength(2);
+  });
   it('계좌 입금으로 참가비를 받는 챌린지는 정보 탭에 납부 계좌를 안내한다', () => {
     vi.mocked(generated.useGetChallenge).mockReturnValue({
       data: {

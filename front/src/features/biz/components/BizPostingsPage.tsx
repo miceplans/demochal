@@ -19,7 +19,7 @@ import {
 } from '@/components/biz/BizShell';
 import { HeartIcon } from '@/components/common/Primitives';
 import { apiErrorMessage } from '@/lib/api-error';
-import { challengeEligibility } from '@/lib/challenge';
+import { contestFacts } from '@/components/contests/contestFacts';
 import { splitCategories } from '@/lib/categories';
 
 const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
@@ -73,6 +73,8 @@ export function BizPostingsPage() {
       ),
     },
   ];
+  const facts = contestFacts(selected);
+  const poster = selected?.posterUrl ?? selected?.thumbnailUrl;
   return (
     <BizContent>
       {loading && (
@@ -123,29 +125,29 @@ export function BizPostingsPage() {
             </Picker>
             <HeaderRow>
               <Thumb aria-hidden>
-                {(selected.thumbnailUrl ?? selected.posterUrl) && (
-                  <PosterImg src={selected.thumbnailUrl ?? selected.posterUrl ?? ''} alt="" />
-                )}
+                {poster ? <Cover src={poster} alt="" /> : <span>{facts.title.slice(0, 1)}</span>}
               </Thumb>
               <HeaderInfo>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <PostingTitle>{selected.title}</PostingTitle>
-                    <PostingOrg>{selected.organizer}</PostingOrg>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <Badge>
-                      <BadgeLabel>자격 / 대상</BadgeLabel>
-                      <BadgeValue>{challengeEligibility(selected)}</BadgeValue>
-                    </Badge>
-                    <Badge>
-                      <BadgeLabel>접수기간</BadgeLabel>
-                      <BadgeValue>
-                        {formatDate(selected.startDate)} ~ {formatDate(selected.endDate)}
-                      </BadgeValue>
-                    </Badge>
-                  </div>
+                <div style={{ display: 'grid', gap: 10 }}>
+                  <PostingTitle>{facts.title}</PostingTitle>
+                  <PostingOrg>{facts.org}</PostingOrg>
                 </div>
+                <Facts>
+                  {facts.factRows.map(({ label, value, href }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>
+                        {href ? (
+                          <a href={href} target="_blank" rel="noopener noreferrer">
+                            {value}
+                          </a>
+                        ) : (
+                          value
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </Facts>
                 <ActionRow>
                   <EditLink href={`/postings/${selected.id}`}>공고 수정</EditLink>
                   <ViewLink href={siteHref(`/contests/${selected.publicNo ?? selected.id}`)}>
@@ -238,7 +240,7 @@ const EmptyState = styled.section({
 const HeaderActions = styled.span({ display: 'flex', gap: 8, alignItems: 'center' });
 const EmptyActions = styled.div({ display: 'flex', gap: 8, justifyContent: 'center' });
 const HeaderRow = styled.div({
-  [mobile]: { flexDirection: 'column', '& > div:first-of-type': { minHeight: 160 } },
+  [mobile]: { flexDirection: 'column' },
   display: 'flex',
   gap: 24,
   alignItems: 'stretch',
@@ -251,29 +253,42 @@ const PosterImg = styled.img({
   height: '100%',
   objectFit: 'cover',
 });
+
+const Cover = styled.img({ display: 'block', width: '100%', height: 'auto' });
 const Thumb = styled.div({
-  position: 'relative',
+  width: 'min(40%,316px)',
+  minHeight: 221,
+  display: 'grid',
+  placeItems: 'center',
+  alignSelf: 'flex-start',
   overflow: 'hidden',
-  flex: '1 0 0',
-  minWidth: 0,
-  minHeight: 354,
   borderRadius: 18,
   background: c.gray100,
+  fontSize: mobileFontSize(56),
+  fontWeight: 700,
+  color: c.white,
+  [mobile]: { width: '100%', minHeight: 160 },
 });
 const HeaderInfo = styled.div({
-  flex: '1 0 0',
+  flex: 1,
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
-  justifyContent: 'space-between',
-  gap: 24,
-  padding: '20px 0',
+  gap: 16,
+  overflowWrap: 'anywhere',
 });
-const PostingTitle = styled.strong({ fontSize: mobileFontSize(22), color: c.gray900 });
-const PostingOrg = styled.span({ color: c.gray700, fontSize: mobileFontSize(15) });
-const Badge = styled.div({ display: 'flex', gap: 9, ...textStyle.finePrint });
-const BadgeLabel = styled.strong({ flexShrink: 0, color: c.gray900 });
-const BadgeValue = styled.span({ color: c.gray700 });
+const PostingTitle = styled.h2({ margin: 0, fontSize: mobileFontSize(22), color: c.gray900 });
+const PostingOrg = styled.span({ ...textStyle.body, color: c.gray700 });
+const Facts = styled.dl({
+  display: 'grid',
+  gap: 8,
+  margin: 'auto 0 0',
+  ...textStyle.bodySmall,
+  '>div': { display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0 },
+  dt: { fontWeight: 600, color: c.gray900, flexShrink: 0 },
+  dd: { margin: 0, color: c.gray700, minWidth: 0 },
+  a: { color: c.primary, textDecoration: 'underline' },
+});
 const ActionRow = styled.div({ display: 'flex', gap: 9, width: '100%' });
 const EditLink = styled(BizLink)({
   flex: 1,

@@ -28,9 +28,7 @@ export function FeePaymentNotice({ challenge }: { challenge: FeeChallenge | unde
   if (challenge.feePaymentMethod === 'bank_transfer') {
     return (
       <Notice>
-        <span>
-          {challenge.feeBankName} {challenge.feeAccountNumber} (예금주 {challenge.feeAccountHolder})
-        </span>
+        <span>{formatFeeAccount(challenge)}</span>
         <span>참가비 {amount}을 위 계좌로 입금해 주세요.</span>
       </Notice>
     );
@@ -56,3 +54,14 @@ const Notice = styled.div({
   overflowWrap: 'anywhere',
   '& a': { color: c.primary, textDecoration: 'underline', width: 'fit-content' },
 });
+
+export function formatFeeAccount(challenge: FeeChallenge) {
+  const holder = challenge.feeAccountHolder?.trim();
+  return [
+    challenge.feeBankName?.trim(),
+    challenge.feeAccountNumber?.trim(),
+    holder ? '(예금주 ' + holder + ')' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
