@@ -37,7 +37,7 @@ export function PostingStats({ id }: { id: string }) {
         </Summary>
         <Row>
           <h3>월별 조회수</h3>
-          <div>
+          <Periods>
             {[3, 6].map((n) => (
               <button
                 type="button"
@@ -48,7 +48,7 @@ export function PostingStats({ id }: { id: string }) {
                 {n}개월
               </button>
             ))}
-          </div>
+          </Periods>
         </Row>
         {months.some((m) => (m.value ?? 0) > 0) ? (
           <ExposureChart variant="bar" bars={months} />
@@ -94,6 +94,7 @@ const Panel = styled.section({
   h3: { margin: 0, fontSize: mobileFontSize(16) },
   p: { margin: '36px 0', textAlign: 'center', color: c.gray700 },
   button: {
+    border: 0,
     padding: '8px 10px',
     fontSize: mobileFontSize(13),
     borderRadius: 8,
@@ -127,6 +128,7 @@ const Row = styled.div({
   flexWrap: 'wrap',
   overflowWrap: 'anywhere',
 });
+const Periods = styled.div({ display: 'flex', gap: 6 });
 const Group = styled.div({
   marginTop: 20,
   '>div+div': {
