@@ -75,8 +75,8 @@ function BizAdsPaymentPopup({
             </p>
             <ProductLink href={hrefOf('/advertising/products')}>상품 설명 &gt;</ProductLink>
             <ProductLink href={hrefOf('/refund-policy')}>환불 정책 &gt;</ProductLink>
-            {reserved.map((period) => (
-              <small key={period.startDate}>
+            {reserved.map((period, index) => (
+              <small key={`${period.startDate}-${index}`}>
                 예약 불가: {period.startDate.slice(0, 10)} ~ {period.endDate.slice(0, 10)}
               </small>
             ))}

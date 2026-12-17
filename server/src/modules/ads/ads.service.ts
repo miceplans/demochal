@@ -74,16 +74,16 @@ export class AdsService implements OnModuleInit {
     });
   }
 
-  // reservedPeriods는 요청한 업체 본인의 계약 기간만 담는다(같은 노출 위치·기간에 다른
-  // 업체 광고는 함께 등록할 수 있다). 비로그인/업체 없음이면 빈 배열이다.
-  async listProducts(businessId?: string) {
+  // 이미 광고가 잡힌 노출 위치·기간은 다른 업체도 신청할 수 없으므로 reservedPeriods는 모든
+  // 업체의 계약 기간을 담는다(관리자 직접 등록은 예외 — createByAdmin은 같은 기관만 검사).
+  // 공개 응답이라 업체를 식별할 수 있는 값은 넣지 않는다.
+  async listProducts() {
     const products = await this.db.select().from(adProducts);
-    const reserving = businessId
-      ? await this.db
-          .select()
-          .from(ads)
-          .where(and(eq(ads.businessId, businessId), this.reservingCondition()))
-      : [];
+    // 이미 끝난 기간은 새 신청과 겹칠 수 없으므로 내려주지 않는다.
+    const reserving = await this.db
+      .select()
+      .from(ads)
+      .where(and(this.reservingCondition(), gte(ads.endDate, adToday())));
 
     return products.map((product) => ({
       ...product,
@@ -200,13 +200,7 @@ export class AdsService implements OnModuleInit {
       const reserving = await tx
         .select()
         .from(ads)
-        .where(
-          and(
-            eq(ads.productId, dto.productId),
-            eq(ads.businessId, businessId),
-            this.reservingCondition(),
-          ),
-        );
+        .where(and(eq(ads.productId, dto.productId), this.reservingCondition()));
       const hasOverlap = reserving.some((ad) => ad.startDate <= endDate && ad.endDate >= startDate);
       if (hasOverlap) {
         throw new BadRequestException('선택한 날짜가 이미 예약된 기간과 겹칩니다.');
@@ -334,14 +328,22 @@ export class AdsService implements OnModuleInit {
     if (!business || business.id !== ad.businessId) {
       throw new ForbiddenException('해당 기업만 광고를 변경할 수 있습니다.');
     }
-    const [file] = await this.db.select().from(files).where(eq(files.id, dto.imageFileId)).limit(1);
-    if (
-      !file ||
-      file.uploaderUserId !== user.id ||
-      file.bucket !== 'public' ||
-      file.uploadStatus !== 'ready'
-    ) {
-      throw new BadRequestException('업로드가 완료된 이미지가 아닙니다.');
+    // 이미 등록된 이미지를 그대로 두고 광고명·링크만 바꾸는 경우는 업로더를 다시 확인하지 않는다
+    // (관리자가 등록한 광고는 이미지 업로더가 소유 기업이 아니다).
+    if (dto.imageFileId !== ad.imageFileId) {
+      const [file] = await this.db
+        .select()
+        .from(files)
+        .where(eq(files.id, dto.imageFileId))
+        .limit(1);
+      if (
+        !file ||
+        file.uploaderUserId !== user.id ||
+        file.bucket !== 'public' ||
+        file.uploadStatus !== 'ready'
+      ) {
+        throw new BadRequestException('업로드가 완료된 이미지가 아닙니다.');
+      }
     }
     const updated = await this.db.transaction(async (tx) => {
       // cancelOrder가 같은 주문 행을 잠그고 광고를 ended로 바꾼다. 잠금 후 결제·광고 상태를
