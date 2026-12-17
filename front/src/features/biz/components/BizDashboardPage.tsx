@@ -1,6 +1,5 @@
 'use client';
 
-import { AD_SALES_ENABLED } from '../adSales';
 import styled from '@emotion/styled';
 import { LoadingState } from '@/components/common/LoadingState';
 import { generated } from '@semochal/api-client';
@@ -12,7 +11,6 @@ import {
   SectionHeader,
   SectionTitle,
   StatusTag,
-  useIsBzHost,
 } from '@/components/biz/BizShell';
 import { won } from '@/data/biz-design';
 import { colors as c, mobileFontSize } from '@/styles/design';
@@ -195,9 +193,6 @@ function AdStatusTag({ status }: { status?: string }) {
 }
 
 export function BizDashboardPage() {
-  const isBz = useIsBzHost();
-  // bz 호스트는 광고형 상품 전용이라 빌드 플래그와 무관하게 광고 영역을 보인다.
-  const showAds = AD_SALES_ENABLED || isBz;
   const dashboardQuery = generated.useGetBizDashboard();
   const cardsQuery = generated.useListPaymentCards();
   const data = dashboardQuery.data?.data;
@@ -309,44 +304,42 @@ export function BizDashboardPage() {
         </Column>
       </BillingRow>
 
-      {showAds && (
-        <AdsRow>
-          <ChartCard>
-            <StatLabel>광고 노출수</StatLabel>
-            <StatNumber>{(data.stats?.exposure?.value ?? 0).toLocaleString()} 조회수</StatNumber>
-            <ExposureChart bars={data.monthlyAdExposure ?? []} />
-            <DeltaText negative={exposure.negative}>{exposure.text}</DeltaText>
-          </ChartCard>
-          <AdsSection aria-label="진행중인 광고">
-            <AdsTitle>진행중인 광고</AdsTitle>
-            <AdsTable>
-              <AdsHead>
-                <span style={{ flex: 1 }}>챌린지명</span>
-                <AdCol w={84}>상태</AdCol>
-                <AdCol w={84}>노출</AdCol>
-                <AdCol w={84}>북마크</AdCol>
-                <AdCol w={84}>관리</AdCol>
-              </AdsHead>
-              {activeAds.map((ad) => (
-                <AdsBody key={ad.id}>
-                  <AdName>{ad.title}</AdName>
-                  <AdCol w={84}>
-                    <AdStatusTag status={ad.status} />
-                  </AdCol>
-                  <AdCol w={84}>{ad.impressions?.toLocaleString() ?? '—'}</AdCol>
-                  <AdCol w={84}>{ad.bookmarks?.toLocaleString() ?? '—'}</AdCol>
-                  <AdCol w={84}>
-                    <BizLink href="/ads">
-                      <EditText>편집</EditText>
-                    </BizLink>
-                  </AdCol>
-                </AdsBody>
-              ))}
-              {activeAds.length === 0 && <EmptyText>진행중인 광고가 없어요.</EmptyText>}
-            </AdsTable>
-          </AdsSection>
-        </AdsRow>
-      )}
+      <AdsRow>
+        <ChartCard>
+          <StatLabel>광고 노출수</StatLabel>
+          <StatNumber>{(data.stats?.exposure?.value ?? 0).toLocaleString()} 조회수</StatNumber>
+          <ExposureChart bars={data.monthlyAdExposure ?? []} />
+          <DeltaText negative={exposure.negative}>{exposure.text}</DeltaText>
+        </ChartCard>
+        <AdsSection aria-label="진행중인 광고">
+          <AdsTitle>진행중인 광고</AdsTitle>
+          <AdsTable>
+            <AdsHead>
+              <span style={{ flex: 1 }}>챌린지명</span>
+              <AdCol w={84}>상태</AdCol>
+              <AdCol w={84}>노출</AdCol>
+              <AdCol w={84}>북마크</AdCol>
+              <AdCol w={84}>관리</AdCol>
+            </AdsHead>
+            {activeAds.map((ad) => (
+              <AdsBody key={ad.id}>
+                <AdName>{ad.title}</AdName>
+                <AdCol w={84}>
+                  <AdStatusTag status={ad.status} />
+                </AdCol>
+                <AdCol w={84}>{ad.impressions?.toLocaleString() ?? '—'}</AdCol>
+                <AdCol w={84}>{ad.bookmarks?.toLocaleString() ?? '—'}</AdCol>
+                <AdCol w={84}>
+                  <BizLink href="/ads">
+                    <EditText>편집</EditText>
+                  </BizLink>
+                </AdCol>
+              </AdsBody>
+            ))}
+            {activeAds.length === 0 && <EmptyText>진행중인 광고가 없어요.</EmptyText>}
+          </AdsTable>
+        </AdsSection>
+      </AdsRow>
     </BizContent>
   );
 }

@@ -2,8 +2,6 @@ import { createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { BZ_SUBDOMAIN } from '@/lib/bz-subdomain';
-
 const CLIENT_IP_HEADER = 'x-semochal-client-ip';
 const TIMESTAMP_HEADER = 'x-semochal-client-ip-time';
 const SIGNATURE_HEADER = 'x-semochal-client-ip-signature';
@@ -55,9 +53,8 @@ export function proxy(request: NextRequest) {
   const underBizPath = pathname === BIZ_PATH || pathname.startsWith(`${BIZ_PATH}/`);
   const underAdminPath = pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`);
 
-  // biz/bz 호스트는 같은 /biz 콘텐츠를 서비스한다(bz는 결제만 네이버페이로 분기 — lib/payments).
-  if (isSubdomainHost(host, BIZ_SUBDOMAIN) || isSubdomainHost(host, BZ_SUBDOMAIN)) {
-    // /payments는 앱 레벨 공유 페이지(토스 successUrl·네이버페이 returnUrl)라 /biz catch-all로
+  if (isSubdomainHost(host, BIZ_SUBDOMAIN)) {
+    // /payments는 앱 레벨 공유 페이지(토스 successUrl·KCP Ret_URL)라 /biz catch-all로
     // rewrite되면 결제 결과 리다이렉트가 도달하지 못한다.
     if (pathname.startsWith('/payments/')) {
       return NextResponse.next();

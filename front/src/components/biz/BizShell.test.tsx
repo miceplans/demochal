@@ -123,12 +123,22 @@ describe('BizSidebar 프로필 아바타', () => {
   });
 });
 
+describe('BizSidebar 메뉴', () => {
+  afterEach(cleanup);
+
+  it('디자인 상품 대신 광고 관리를 노출한다', () => {
+    renderSidebar();
+    expect(screen.getByRole('link', { name: '광고 관리' })).not.toBeNull();
+    expect(screen.queryByRole('link', { name: '디자인 상품' })).toBeNull();
+  });
+});
+
 describe('BizFooter 정책 링크', () => {
   afterEach(cleanup);
 
-  function renderFooter(isBz = false) {
+  function renderFooter() {
     return render(
-      <BizNavProvider base="/biz" isBz={isBz}>
+      <BizNavProvider base="/biz">
         <BizFooter />
       </BizNavProvider>,
     );
@@ -151,18 +161,8 @@ describe('BizFooter 정책 링크', () => {
     expect(screen.getByText('호스팅 제공자 Amazon Web Services')).not.toBeNull();
   });
 
-  it('biz 호스트는 요금 안내만 보여 주고 광고 문서 링크는 숨긴다', () => {
-    renderFooter(false);
-
-    expect(screen.getByRole('link', { name: '요금 안내' }).getAttribute('href')).toBe(
-      '/biz/pricing',
-    );
-    expect(screen.queryByRole('link', { name: '광고 운영정책' })).toBeNull();
-    expect(screen.queryByRole('link', { name: '상품 설명' })).toBeNull();
-  });
-
-  it('bz 호스트는 광고 운영정책·상품 설명을 보여 준다', () => {
-    renderFooter(true);
+  it('광고 운영정책·상품 설명을 보여 준다', () => {
+    renderFooter();
 
     expect(screen.getByRole('link', { name: '광고 운영정책' }).getAttribute('href')).toBe(
       '/biz/advertising',

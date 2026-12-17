@@ -163,7 +163,7 @@ describe('requestKcpNaverPayPayment — mobile window', () => {
       data: {
         approvalKey: 'approval-key',
         payUrl: 'https://testsmpay.kcp.co.kr/pay/mobileGW.kcp',
-        retUrl: 'https://bz.example.com/payments/kcp/return',
+        retUrl: 'https://biz.example.com/payments/kcp/return',
       },
     });
     const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
@@ -192,7 +192,7 @@ describe('requestKcpNaverPayPayment — mobile window', () => {
     );
     expect(fieldValue(form!, 'approval_key')).toBe('approval-key');
     expect(fieldValue(form!, 'PayUrl')).toBe('https://testsmpay.kcp.co.kr/pay/mobileGW.kcp');
-    expect(fieldValue(form!, 'Ret_URL')).toBe('https://bz.example.com/payments/kcp/return');
+    expect(fieldValue(form!, 'Ret_URL')).toBe('https://biz.example.com/payments/kcp/return');
     expect(fieldValue(form!, 'pay_method')).toBe('CARD');
     expect(fieldValue(form!, 'naverpay_direct')).toBe('B');
     expect(fieldValue(form!, 'encoding_trans')).toBe('UTF-8');

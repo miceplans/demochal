@@ -20,7 +20,7 @@ import type { ConfirmPaymentRequestProvider } from './confirmPaymentRequestProvi
 
 export interface ConfirmPaymentRequest {
   orderId: string;
-  /** 결제 대행사. naverpay는 bz 서브도메인 네이버페이 결제 */
+  /** 결제 대행사. naverpay는 네이버페이 결제형 */
   provider?: ConfirmPaymentRequestProvider;
   /** 토스 결제 키(successUrl 쿼리) — provider=toss일 때 필수 */
   paymentKey?: string;

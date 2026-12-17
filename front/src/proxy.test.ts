@@ -50,28 +50,22 @@ describe('proxy subdomain routing', () => {
     mocks.next.mockClear();
   });
 
-  it('rewrites the bz host root to the biz area', () => {
-    const result = proxy(makeRequest('bz.example.com', '/'));
-    expect(result).toEqual({ kind: 'rewrite', url: 'https://bz.example.com/biz' });
+  it('rewrites the biz host root to the biz area', () => {
+    const result = proxy(makeRequest('biz.example.com', '/'));
+    expect(result).toEqual({ kind: 'rewrite', url: 'https://biz.example.com/biz' });
   });
 
-  it('rewrites bz host paths into /biz paths', () => {
-    const result = proxy(makeRequest('bz.example.com', '/dashboard'));
-    expect(result).toEqual({ kind: 'rewrite', url: 'https://bz.example.com/biz/dashboard' });
+  it('rewrites biz host paths into /biz paths', () => {
+    const result = proxy(makeRequest('biz.example.com', '/dashboard'));
+    expect(result).toEqual({ kind: 'rewrite', url: 'https://biz.example.com/biz/dashboard' });
   });
 
-  it('strips the /biz prefix on the bz host via redirect, like the biz host does', () => {
-    const result = proxy(makeRequest('bz.example.com', '/biz/dashboard'));
-    expect(result).toEqual({ kind: 'redirect', url: 'https://bz.example.com/dashboard' });
+  it('strips the /biz prefix on the biz host via redirect', () => {
+    const result = proxy(makeRequest('biz.example.com', '/biz/dashboard'));
+    expect(result).toEqual({ kind: 'redirect', url: 'https://biz.example.com/dashboard' });
   });
 
-  it('lets /payments result pages pass through on the bz host for the Naver Pay return URL', () => {
-    const result = proxy(makeRequest('bz.example.com', '/payments/success', '?orderId=1'));
-    expect(result).toEqual({ kind: 'next' });
-    expect(mocks.rewrite).not.toHaveBeenCalled();
-  });
-
-  it('lets /payments result pages pass through on the biz host for the Toss success URL', () => {
+  it('lets /payments result pages pass through on the biz host for PG return URLs', () => {
     const result = proxy(makeRequest('biz.example.com', '/payments/success', '?orderId=1'));
     expect(result).toEqual({ kind: 'next' });
     expect(mocks.rewrite).not.toHaveBeenCalled();
@@ -97,23 +91,6 @@ describe('proxy subdomain routing', () => {
 
   it('serves the main site untouched on the root host', () => {
     expect(proxy(makeRequest('www.example.com', '/'))).toEqual({ kind: 'next' });
-  });
-
-  it('uses the shared BZ label resolution (NEXT_PUBLIC_BZ_SUBDOMAIN override)', async () => {
-    vi.resetModules();
-    vi.stubEnv('NEXT_PUBLIC_BZ_SUBDOMAIN', 'pay');
-    const { proxy: proxyWithCustomBz } = await import('./proxy');
-
-    expect(proxyWithCustomBz(makeRequest('pay.example.com', '/'))).toEqual({
-      kind: 'rewrite',
-      url: 'https://pay.example.com/biz',
-    });
-    expect(proxyWithCustomBz(makeRequest('pay.example.com', '/payments/success'))).toEqual({
-      kind: 'next',
-    });
-    expect(proxyWithCustomBz(makeRequest('bz.example.com', '/'))).toEqual({ kind: 'next' });
-    vi.unstubAllEnvs();
-    vi.resetModules();
   });
 });
 

@@ -6,7 +6,7 @@ vi.stubGlobal('fetch', fetchMock);
 import { POST } from './route';
 
 function formRequest(fields: Record<string, string>) {
-  return new Request('https://bz.example.com/payments/kcp/return', {
+  return new Request('https://biz.example.com/payments/kcp/return', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(fields).toString(),

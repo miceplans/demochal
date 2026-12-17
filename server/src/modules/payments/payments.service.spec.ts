@@ -1172,7 +1172,7 @@ describe('PaymentsService', () => {
     });
   });
 
-  describe('confirmPayment — Naver Pay(bz)', () => {
+  describe('confirmPayment — Naver Pay', () => {
     function createConfirmOrders(orderStatus = 'pending') {
       return {
         findById: vi.fn().mockResolvedValue({ id: 'order-1', amount: 50000, status: orderStatus }),
@@ -1397,7 +1397,7 @@ describe('PaymentsService', () => {
     });
   });
 
-  describe('KCP 네이버페이(bz) — register/confirm/mobile return', () => {
+  describe('KCP 네이버페이 — register/confirm/mobile return', () => {
     function createKcpOrders(orderStatus = 'pending') {
       return {
         findById: vi.fn().mockResolvedValue({ id: 'order-1', amount: 50000, status: orderStatus }),
@@ -1823,7 +1823,7 @@ describe('PaymentsService', () => {
     });
   });
 
-  describe('retryRefundPendingPayments — KCP(bz)', () => {
+  describe('retryRefundPendingPayments — KCP', () => {
     function createScanDb(rows: Record<string, unknown>[]) {
       const limit = vi.fn().mockResolvedValue(rows);
       const orderBy = vi.fn(() => ({ limit }));
@@ -1893,7 +1893,7 @@ describe('PaymentsService', () => {
     });
   });
 
-  describe('retryRefundPendingPayments — Naver Pay(bz)', () => {
+  describe('retryRefundPendingPayments — Naver Pay', () => {
     function createScanDb(rows: Record<string, unknown>[]) {
       const limit = vi.fn().mockResolvedValue(rows);
       const orderBy = vi.fn(() => ({ limit }));

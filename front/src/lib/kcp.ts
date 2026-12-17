@@ -2,7 +2,7 @@ import { generated } from '@semochal/api-client';
 import { apiErrorMessage } from '@/lib/api-error';
 
 /**
- * NHN KCP 표준결제창 네이버페이(bz 서브도메인) 연동 — https://developer.kcp.co.kr/guide/config
+ * NHN KCP 표준결제창 네이버페이 연동(biz 광고 상품 결제) — https://developer.kcp.co.kr/guide/config
  *  - PC: kcp_spay_hub.js + KCP_Pay_Execute_Web로 네이버페이 단독 결제창(naverpay_direct=B)을 연다.
  *    인증 결과는 m_Completepayment 콜백으로 돌아와 서버 승인(POST /payments/kcp/confirm)으로 이어진다.
  *  - 모바일: 서버 거래등록(POST /payments/kcp/register)으로 받은 approvalKey·PayUrl로
@@ -23,7 +23,7 @@ export interface KcpPaymentParams {
   orderId: string;
   amount: number;
   orderName: string;
-  flow?: 'ad' | 'design';
+  flow?: 'ad';
 }
 
 interface KcpAuthResult {
@@ -168,7 +168,7 @@ function buildFailUrl({
 }: {
   origin: string;
   orderId: string;
-  flow?: 'ad' | 'design';
+  flow?: 'ad';
   code: string;
   message?: string;
 }): string {
@@ -185,7 +185,7 @@ function buildSuccessUrl({
 }: {
   origin: string;
   orderId: string;
-  flow?: 'ad' | 'design';
+  flow?: 'ad';
 }): string {
   const params = new URLSearchParams({ orderId, provider: 'kcp' });
   if (flow) params.set('flow', flow);
@@ -303,7 +303,7 @@ async function submitKcpMobileWindow(
 }
 
 /**
- * bz(bz 서브도메인) 네이버페이 결제창을 연다. PC/모바일을 UA로 나누고 양쪽 모두 결과는
+ * biz 광고 상품의 네이버페이 결제창을 연다. PC/모바일을 UA로 나누고 양쪽 모두 결과는
  * /payments/success(provider=kcp)·/payments/fail로 수렴한다.
  * @returns 사이트코드 미설정/허브 JS 로드 실패로 결제창을 열지 못한 경우 false
  */

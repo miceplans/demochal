@@ -4,7 +4,7 @@ import { fetchJson } from '../../common/http/fetch-json.js';
 import { env } from '../../config/env.js';
 
 /**
- * NHN KCP 표준결제창 네이버페이 클라이언트 — bz 서브도메인 결제의 서버 대사용.
+ * NHN KCP 표준결제창 네이버페이 클라이언트 — biz 광고 상품 결제의 서버 대사용.
  * 결제창(프론트 kcp_spay_hub.js / 모바일 PayUrl)과는 별개로, 서버는 거래등록·승인·취소
  * API로만 결제를 등록·검증·취소한다.
  *

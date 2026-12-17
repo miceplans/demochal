@@ -1,11 +1,6 @@
-import type { Metadata } from 'next';
-import { PricingPage } from './PricingPage';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: '요금 안내',
-  description: 'SEMO.BIZ 디자인 제작 상품 단가표와 운영대행 요율을 안내합니다.',
-};
-
+// 디자인 상품 요금 안내는 광고 상품 안내로 대체됐다 — 기존 주소는 상품 설명으로 보낸다.
 export default function Page() {
-  return <PricingPage />;
+  permanentRedirect('/biz/advertising/products');
 }
