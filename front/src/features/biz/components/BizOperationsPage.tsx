@@ -10,7 +10,7 @@ export function BizOperationsPage({ titleAs }: { titleAs?: 'h1' | 'h2' }) {
     <Wrap>
       <TopBlock>
         <Header>
-          <Logo size={11} />
+          <Logo size={31} />
           <Title as={titleAs}>온라인 상담 및 견적 문의</Title>
         </Header>
         <BizInquiryForm />
