@@ -6,9 +6,10 @@ import { LoadingState } from '@/components/common/LoadingState';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { BizContent, SectionTitle } from '@/components/biz/BizShell';
-import { ExposureChart } from '@/components/biz/ExposureChart';
+import { MetricChart } from '@/components/biz/MetricChart';
 import { BizPaymentCard } from '@/components/biz/BizPaymentCard';
 import { Button } from '@/components/common/Primitives';
+import { Dropdown } from '@/components/ui/Dropdown';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { requestTossBillingAuth } from '@/lib/payments';
 import {
@@ -20,9 +21,15 @@ import { apiErrorMessage } from '@/lib/api-error';
 import { won } from '@/data/biz-design';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import {
+  monthDayLabel,
+  monthlySpend,
+  reportRange,
+  weekdayLabel,
+  type ReportDays,
+} from './BizBillingPage.logic';
 
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const weekdayLabel = (date: string) => WEEKDAYS[new Date(date).getDay()] ?? date;
+const REPORT_DAYS: ReportDays[] = [7, 30];
 
 export function BizBillingPage() {
   const toast = useToast();
@@ -48,13 +55,23 @@ export function BizBillingPage() {
         queryClient.invalidateQueries({ queryKey: generated.getListPaymentHistoryQueryKey() }),
     },
   });
-  // 가장 최근 광고의 일별 클릭률로 클릭률 차트를 그린다. 차트는 보조 정보라 실패해도 토스트를 띄우지 않는다.
+  // 선택한 광고(기본: 가장 최근 광고)의 성과 차트. 차트는 보조 정보라 실패해도 토스트를 띄우지 않는다.
+  const [selectedAdId, setSelectedAdId] = useState('');
+  const [days, setDays] = useState<ReportDays>(7);
   const myAdsQuery = generated.useListMyAds(undefined, { query: { meta: LOCAL_ERROR_TOAST_META } });
-  const latestAdId = myAdsQuery.data?.status === 200 ? myAdsQuery.data.data[0]?.id : undefined;
-  const reportQuery = generated.useGetAdReport(latestAdId ?? '', undefined, {
-    query: { enabled: Boolean(latestAdId), meta: LOCAL_ERROR_TOAST_META },
+  const ads = myAdsQuery.data?.status === 200 ? myAdsQuery.data.data : [];
+  const ad = ads.find((item) => item.id === selectedAdId) ?? ads[0];
+  const range = ad ? reportRange(days, ad.endDate) : undefined;
+  const reportQuery = generated.useGetAdReport(ad?.id ?? '', range, {
+    query: { enabled: Boolean(ad), meta: LOCAL_ERROR_TOAST_META },
   });
-  const ctrReport = reportQuery.data?.status === 200 ? reportQuery.data.data : null;
+  const report = reportQuery.data?.status === 200 ? reportQuery.data.data : null;
+  const dailyPoints = (metric: 'ctr' | 'impressions' | 'clicks') =>
+    (report?.daily ?? []).map((row) => ({
+      label: days === 7 ? weekdayLabel(row.date) : monthDayLabel(row.date),
+      title: `${monthDayLabel(row.date)} (${weekdayLabel(row.date)})`,
+      value: row[metric],
+    }));
 
   // 토스 빌링 인증창 → 성공 시 /biz/billing/auth/success으로 authKey와 함께 리다이렉트.
   const handleRegister = async () => {
@@ -108,24 +125,110 @@ export function BizBillingPage() {
         <ChartColumn>
           <ChartHeader>
             <SectionTitle>광고 클릭률</SectionTitle>
-            {ctrReport && <CtrBadge>{ctrReport.totals.ctr}%</CtrBadge>}
+            {ad && (
+              <ChartFilters>
+                <Dropdown
+                  aria-label="광고 선택"
+                  options={ads.map((item) => ({ value: item.id, label: item.title }))}
+                  value={ad.id}
+                  onChange={setSelectedAdId}
+                  width={200}
+                />
+                <PeriodGroup role="group" aria-label="조회 기간">
+                  {REPORT_DAYS.map((value) => (
+                    <PeriodButton
+                      key={value}
+                      type="button"
+                      aria-pressed={days === value}
+                      onClick={() => setDays(value)}
+                    >
+                      {value}일
+                    </PeriodButton>
+                  ))}
+                </PeriodGroup>
+              </ChartFilters>
+            )}
           </ChartHeader>
-          <ExposureChart
-            bars={(ctrReport?.daily ?? []).slice(-7).map((row) => ({
-              label: weekdayLabel(row.date),
-              value: row.ctr,
-            }))}
-            width={640}
-            height={160}
-            smooth={false}
-          />
+          {(myAdsQuery.isLoading || reportQuery.isLoading) && (
+            <LoadingState label="광고 성과를 불러오는 중이에요." />
+          )}
+          {(myAdsQuery.isError || reportQuery.isError) && (
+            <StatusText>광고 성과를 불러오지 못했어요.</StatusText>
+          )}
+          {myAdsQuery.isSuccess && !ad && <StatusText>등록된 광고가 없어요.</StatusText>}
+          {report && range && (
+            <>
+              <ChartSummary>
+                <ChartValue>{report.totals.ctr}%</ChartValue>
+                <StatusText>
+                  {monthDayLabel(range.from)}~{monthDayLabel(range.to)}
+                </StatusText>
+              </ChartSummary>
+              <MetricChart
+                name="클릭률"
+                variant="area"
+                points={dailyPoints('ctr')}
+                height={200}
+                format={(value) => `${value}%`}
+                formatTick={(value) => `${Number(value.toFixed(2))}%`}
+              />
+            </>
+          )}
         </ChartColumn>
       </TopRow>
+      {report && (
+        <ChartGrid>
+          <ChartCard>
+            <ChartTitle>노출수</ChartTitle>
+            <ChartValue>{report.totals.impressions.toLocaleString()}회</ChartValue>
+            <MetricChart
+              name="노출수"
+              points={dailyPoints('impressions')}
+              format={(value) => `${value.toLocaleString()}회`}
+              integer
+            />
+          </ChartCard>
+          <ChartCard>
+            <ChartTitle>클릭수</ChartTitle>
+            <ChartValue>{report.totals.clicks.toLocaleString()}회</ChartValue>
+            <MetricChart
+              name="클릭수"
+              points={dailyPoints('clicks')}
+              format={(value) => `${value.toLocaleString()}회`}
+              integer
+            />
+          </ChartCard>
+          <ChartCard style={{ gridColumn: '1 / -1' }}>
+            <ChartTitle>시간대별 클릭수</ChartTitle>
+            <MetricChart
+              name="클릭수"
+              points={report.hourly.map((row) => ({
+                label: `${row.hour}시`,
+                title: row.label,
+                value: row.clicks,
+              }))}
+              format={(value) => `${value.toLocaleString()}회`}
+              integer
+            />
+          </ChartCard>
+        </ChartGrid>
+      )}
       <Column style={{ width: '100%' }}>
         <SectionHeader>
           <SectionTitle>결제 내역</SectionTitle>
           {history && <TotalText>총액 {won(history.total)}</TotalText>}
         </SectionHeader>
+        {history && history.items.length > 0 && (
+          <ChartCard style={{ width: '100%' }}>
+            <ChartTitle>월별 결제 금액</ChartTitle>
+            <MetricChart
+              name="결제 금액"
+              points={monthlySpend(history.items)}
+              format={(value) => `${value.toLocaleString()}원`}
+              integer
+            />
+          </ChartCard>
+        )}
         <PaymentList>
           {historyQuery.isLoading && <LoadingState label="결제 내역을 불러오는 중이에요." />}
           {historyQuery.isError && <Empty>결제 내역을 불러오지 못했어요.</Empty>}
@@ -209,8 +312,50 @@ const ChartHeader = styled.div({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
+  flexWrap: 'wrap',
+  gap: 12,
 });
-const CtrBadge = styled.strong({ ...textStyle.h1_2, color: c.gray900 });
+const ChartFilters = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: 8,
+});
+const PeriodGroup = styled.div({
+  display: 'inline-flex',
+  gap: 2,
+  padding: 3,
+  borderRadius: 8,
+  background: c.gray100,
+});
+const PeriodButton = styled.button({
+  border: 0,
+  borderRadius: 6,
+  padding: '6px 12px',
+  background: 'transparent',
+  color: c.gray700,
+  cursor: 'pointer',
+  ...textStyle.metaText,
+  '&[aria-pressed="true"]': { background: c.white, color: c.gray900 },
+});
+const ChartSummary = styled.div({ display: 'flex', alignItems: 'baseline', gap: 8 });
+const ChartValue = styled.strong({ ...textStyle.h1_2, color: c.gray900 });
+const ChartGrid = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: 16,
+});
+const ChartCard = styled.div({
+  minWidth: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+  padding: 20,
+  border: `0.5px solid ${c.gray200}`,
+  borderRadius: 12,
+  background: c.white,
+});
+const ChartTitle = styled.h3({ margin: 0, ...textStyle.h3, color: c.gray700 });
 const SectionHeader = styled.div({
   width: '100%',
   display: 'flex',
