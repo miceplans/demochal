@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 
 const PAD_L = 40;
 const LABEL_H = 28;
@@ -23,15 +23,21 @@ export function ExposureChart({
   width = 347,
   height = 160,
   smooth = true,
+  variant = 'area',
 }: {
   bars: { label?: string; value?: number }[];
   /** viewBox 기준 그래프 영역 크기 (축 라벨은 별도 여백) */
   width?: number;
   height?: number;
   smooth?: boolean;
+  variant?: 'area' | 'bar';
 }) {
   const gradientId = `exposure-fill-${useId().replace(/:/g, '')}`;
-  const max = niceMax(Math.max(0, ...bars.map((b) => b.value ?? 0)));
+  const peak = Math.max(0, ...bars.map((b) => b.value ?? 0));
+  const max = niceMax(peak);
+  const isBar = variant === 'bar';
+  const slot = width / Math.max(1, bars.length);
+  const top = isBar ? 24 : 0;
   const step = bars.length > 1 ? width / (bars.length - 1) : width;
   const points = bars.map((b, i) => [PAD_L + i * step, height - ((b.value ?? 0) / max) * height]);
   const line = points
@@ -45,10 +51,15 @@ export function ExposureChart({
     .join(' ');
   return (
     <svg
-      viewBox={`0 0 ${PAD_L + width} ${height + LABEL_H}`}
+      viewBox={`0 ${-top} ${PAD_L + width} ${height + LABEL_H + top}`}
       width="100%"
       role="img"
-      aria-label="추이 차트"
+      aria-label={
+        isBar
+          ? '월별 조회수 ' +
+            bars.map(({ label, value }) => [label, (value ?? 0) + '회'].join(' ')).join(', ')
+          : '추이 차트'
+      }
       style={{ marginTop: 'auto' }}
     >
       <defs>
@@ -69,29 +80,69 @@ export function ExposureChart({
               stroke={c.gray200}
               strokeDasharray="3 3"
             />
-            <text x={PAD_L - 8} y={y + 4} fontSize="12" fill={c.gray300} textAnchor="end">
+            <text
+              x={PAD_L - 8}
+              y={y + 4}
+              fontSize={isBar ? mobileFontSize(12) : 12}
+              fill={isBar ? c.gray700 : c.gray300}
+              textAnchor="end"
+            >
               {formatTick((max / TICKS) * (TICKS - i))}
             </text>
           </g>
         );
       })}
-      {points.length > 1 && (
-        <>
-          <path
-            d={`${line} L${PAD_L + width},${height} L${PAD_L},${height} Z`}
-            fill={`url(#${gradientId})`}
-          />
-          <path d={line} fill="none" stroke={c.primary} strokeWidth="2.5" strokeLinecap="round" />
-        </>
-      )}
+      {isBar
+        ? bars.map(({ label, value = 0 }, i) => {
+            const x = PAD_L + (i + 0.5) * slot;
+            const h = value ? Math.max(2, (height * value) / max) : 0;
+            return (
+              <g key={(label ?? '') + '-' + i}>
+                <rect
+                  x={x - slot * 0.3}
+                  y={height - h}
+                  width={slot * 0.6}
+                  height={h}
+                  rx={Math.min(5, h / 2)}
+                  fill={value === peak ? c.primary : c.lightBlue}
+                />
+                <text
+                  x={x}
+                  y={height - h - 6}
+                  textAnchor="middle"
+                  fontSize={mobileFontSize(12)}
+                  fill={c.gray900}
+                >
+                  {formatTick(value)}
+                </text>
+              </g>
+            );
+          })
+        : points.length > 1 && (
+            <>
+              <path
+                d={`${line} L${PAD_L + width},${height} L${PAD_L},${height} Z`}
+                fill={`url(#${gradientId})`}
+              />
+              <path
+                d={line}
+                fill="none"
+                stroke={c.primary}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+            </>
+          )}
       {bars.map((b, i) => (
         <text
-          key={b.label ?? i}
-          x={PAD_L + i * step}
+          key={(b.label ?? '') + '-' + i}
+          x={PAD_L + (isBar ? (i + 0.5) * slot : i * step)}
           y={height + 20}
-          fontSize="12"
-          fill={c.gray300}
-          textAnchor={i === 0 ? 'start' : i === bars.length - 1 ? 'end' : 'middle'}
+          fontSize={isBar ? mobileFontSize(12) : 12}
+          fill={isBar ? c.gray700 : c.gray300}
+          textAnchor={
+            isBar ? 'middle' : i === 0 ? 'start' : i === bars.length - 1 ? 'end' : 'middle'
+          }
         >
           {b.label}
         </text>

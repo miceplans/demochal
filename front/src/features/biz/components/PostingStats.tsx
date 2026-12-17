@@ -1,7 +1,8 @@
+import { ExposureChart } from '@/components/biz/ExposureChart';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { useState } from 'react';
-import { colors as c } from '@/styles/design';
+import { colors as c, mobileFontSize } from '@/styles/design';
 
 export function PostingStats({ id }: { id: string }) {
   const [period, setPeriod] = useState(6);
@@ -18,7 +19,8 @@ export function PostingStats({ id }: { id: string }) {
     );
   const stats = query.data.data;
   const months = (stats.monthlyExposure ?? []).slice(-period);
-  const peak = Math.max(0, ...months.map((m) => m.value ?? 0));
+  const views = stats.exposure?.value ?? stats.clicks?.value;
+  const bookmarks = stats.bookmarks?.value;
   const groups = stats.applicantDistribution ?? [];
   return (
     <Grid>
@@ -26,12 +28,11 @@ export function PostingStats({ id }: { id: string }) {
         <Summary>
           <div>
             누적 조회수
-            <strong>
-              {(stats.exposure?.value ?? stats.clicks.value).toLocaleString('ko-KR')}회
-            </strong>
+            <strong>{views == null ? '—' : views.toLocaleString('ko-KR') + '회'}</strong>
           </div>
           <div>
-            북마크<strong>{stats.bookmarks.value.toLocaleString('ko-KR')}개</strong>
+            북마크
+            <strong>{bookmarks == null ? '—' : bookmarks.toLocaleString('ko-KR') + '개'}</strong>
           </div>
         </Summary>
         <Row>
@@ -49,21 +50,8 @@ export function PostingStats({ id }: { id: string }) {
             ))}
           </div>
         </Row>
-        {peak > 0 ? (
-          <Bars aria-label="월별 조회수">
-            {months.map(({ label, value = 0 }, i) => (
-              <li key={label ?? i}>
-                <b>{value.toLocaleString('ko-KR')}</b>
-                <div
-                  style={{
-                    height: value ? Math.max(3, (100 * value) / peak) : 0,
-                    background: value === peak ? c.primary : c.lightBlue,
-                  }}
-                />
-                <span>{label}</span>
-              </li>
-            ))}
-          </Bars>
+        {months.some((m) => (m.value ?? 0) > 0) ? (
+          <ExposureChart variant="bar" bars={months} />
         ) : (
           <p>최근 {period}개월 동안 조회가 없습니다.</p>
         )}
@@ -101,13 +89,13 @@ const Panel = styled.section({
   border: '1px solid ' + c.gray200,
   borderRadius: 18,
   color: c.gray900,
-  fontSize: 14,
+  fontSize: mobileFontSize(14),
   minWidth: 0,
-  h3: { margin: 0, fontSize: 16 },
+  h3: { margin: 0, fontSize: mobileFontSize(16) },
   p: { margin: '36px 0', textAlign: 'center', color: c.gray700 },
   button: {
     padding: '8px 10px',
-    fontSize: 13,
+    fontSize: mobileFontSize(13),
     borderRadius: 8,
     color: c.gray700,
     background: c.gray100,
@@ -126,7 +114,7 @@ const Summary = styled.div({
   strong: {
     display: 'block',
     marginTop: 6,
-    fontSize: 22,
+    fontSize: mobileFontSize(22),
     color: c.gray900,
     overflowWrap: 'anywhere',
   },
@@ -138,26 +126,6 @@ const Row = styled.div({
   gap: 6,
   flexWrap: 'wrap',
   overflowWrap: 'anywhere',
-});
-const Bars = styled.ul({
-  display: 'flex',
-  alignItems: 'end',
-  listStyle: 'none',
-  padding: 0,
-  margin: '22px 0 0',
-  fontSize: 12,
-  color: c.gray700,
-  li: {
-    flex: 1,
-    minWidth: 0,
-    display: 'flex',
-    alignItems: 'center',
-    flexDirection: 'column',
-    gap: 7,
-    overflowWrap: 'anywhere',
-    textAlign: 'center',
-  },
-  'li div': { width: '62%', maxWidth: 42, borderRadius: '6px 6px 0 0' },
 });
 const Group = styled.div({
   marginTop: 20,

@@ -1,7 +1,7 @@
 import type { generated } from '@semochal/api-client';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
-import { hasDirectFeePayment } from './FeePaymentNotice';
+import { formatFeeAccount, hasDirectFeePayment } from './FeePaymentNotice';
 import { formatDate, formatDateTime, toSafeHttpUrl } from './ContestDetailPage.logic';
 
 type SummaryRow = { label: string; value: string; href?: string };
@@ -103,7 +103,7 @@ export function contestFacts(challenge: generated.getChallengeResponse200['data'
           ? [
               {
                 label: '납부 계좌',
-                value: `${challenge.feeBankName} ${challenge.feeAccountNumber} (예금주 ${challenge.feeAccountHolder})`,
+                value: formatFeeAccount(challenge),
               },
             ]
           : []),
@@ -121,5 +121,13 @@ export function contestFacts(challenge: generated.getChallengeResponse200['data'
       ]
     : [];
 
-  return { ...detail, externalUrl, eventPeriod, summaryRows, factRows };
+  return {
+    title: detail.title,
+    org: detail.org,
+    period: detail.period,
+    externalUrl,
+    eventPeriod,
+    summaryRows,
+    factRows,
+  };
 }
