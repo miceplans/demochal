@@ -18,7 +18,7 @@
  */
 
 /**
- * 결제 대행사. naverpay는 bz 서브도메인 네이버페이 결제
+ * 결제 대행사. naverpay는 네이버페이 결제형
  */
 export type ConfirmPaymentRequestProvider = typeof ConfirmPaymentRequestProvider[keyof typeof ConfirmPaymentRequestProvider];
 

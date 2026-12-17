@@ -140,7 +140,7 @@ export class PaymentsService {
       throw new ConflictException('결제할 수 없는 주문입니다.');
     }
 
-    // 네이버페이(bz 서브도메인) — 금액 위변조 방어는 클라이언트 금액 대조 대신
+    // 네이버페이(결제형) — 금액 위변조 방어는 클라이언트 금액 대조 대신
     // 서버 주문 금액 기준 가맹점 확인 API 대사로 대신한다.
     if (dto.provider === 'naverpay') {
       if (!dto.paymentId?.trim()) {

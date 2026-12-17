@@ -3,7 +3,7 @@ import { fetchJson } from '../../common/http/fetch-json.js';
 import { env } from '../../config/env.js';
 
 /**
- * 네이버페이(결제형) 가맹점 API 클라이언트 — bz 서브도메인 결제의 서버 대사용.
+ * 네이버페이(결제형) 가맹점 API 클라이언트 — 서버 대사용.
  * 결제창(프론트 JS SDK)과는 별개로, 서버는 가맹점 확인/취소 API로만 결제를 검증·취소한다.
  *
  * 요청/응답 필드는 네이버페이 가맹점 연동 가이드(developer.pay.naver.com, 가맹점 로그인

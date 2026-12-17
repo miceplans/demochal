@@ -5,7 +5,7 @@ export class ConfirmPaymentDto {
   orderId!: string;
 
   /**
-   * 결제 대행사. 기본값은 toss다. naverpay는 bz 서브도메인의 네이버페이 결제로,
+   * 결제 대행사. 기본값은 toss다. naverpay는 네이버페이(결제형) 결제로,
    * paymentId(네이버페이 결제번호)를 대신 싣는다. 토스 경로에서는 여전히 필수다.
    */
   @IsOptional()

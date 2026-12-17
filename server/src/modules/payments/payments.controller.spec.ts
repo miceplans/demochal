@@ -24,7 +24,7 @@ function createController() {
   return { controller, paymentsService };
 }
 
-describe('PaymentsController — KCP 네이버페이(bz)', () => {
+describe('PaymentsController — KCP 네이버페이', () => {
   function createKcpController() {
     const paymentsService = {
       registerKcpTransaction: vi.fn(),

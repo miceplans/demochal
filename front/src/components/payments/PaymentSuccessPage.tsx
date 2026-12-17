@@ -86,14 +86,13 @@ export function PaymentSuccessPage() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get('orderId');
   const paymentKey = searchParams.get('paymentKey');
-  // 네이버페이(bz, KCP 표준결제창)는 서버가 이미 승인·정산을 끝내고 본 페이지로 리다이렉트한다 —
+  // 네이버페이(KCP 표준결제창)는 서버가 이미 승인·정산을 끝내고 본 페이지로 리다이렉트한다 —
   // 클라이언트 confirm 없이 주문 폴리만 수행한다(provider=kcp 표시).
   const provider = searchParams.get('provider');
   const flow = searchParams.get('flow');
-  // 'design'은 광고와 같은 기업(BIZ) 결제 흐름이지만 돌아갈 화면·안내 문구가 다르다.
-  const isAdFlow = flow === 'ad' || flow === 'design';
-  const adHome = flow === 'design' ? '/biz/design-products' : '/biz/ads';
-  const adHomeLabel = flow === 'design' ? '디자인 상품으로 이동' : '광고 관리로 이동';
+  const isAdFlow = flow === 'ad';
+  const adHome = '/biz/ads';
+  const adHomeLabel = '광고 관리로 이동';
   const valid = Boolean(orderId && paymentKey) || Boolean(orderId && provider === 'kcp');
 
   const [state, setState] = useState<PaymentState>('checking');
@@ -207,9 +206,7 @@ export function PaymentSuccessPage() {
           <Title>결제가 완료됐어요</Title>
           <Description>
             {isAdFlow
-              ? flow === 'design'
-                ? '디자인 상품 주문이 확정됐어요. 담당자가 곧 연락드릴게요.'
-                : '광고 계약이 확정됐어요.'
+              ? '광고 계약이 확정됐어요.'
               : '신청이 확정됐어요. 내 신청에서 확인할 수 있어요.'}
           </Description>
           <Actions>

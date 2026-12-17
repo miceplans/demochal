@@ -3,7 +3,7 @@
 // 결제수단(토스·KCP·네이버페이·빌링)별 스위치는 두지 않는다 — 이 값 하나로 전부 열고 닫는다.
 export const PAYMENTS_ENABLED = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === 'true';
 
-/** biz/bz 단건 결제(requestBizPayment) 가능 여부. */
+/** biz 단건 결제(requestKcpNaverPayPayment) 가능 여부. */
 export function isBizPaymentEnabled(): boolean {
   return PAYMENTS_ENABLED;
 }

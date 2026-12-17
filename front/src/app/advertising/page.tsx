@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-// 세모챌(일반 회원) 사이트는 광고·노출 상품을 운영하지 않는다. 광고 운영정책은 bz 호스트의
+// 광고 상품은 기관회원 전용이라 세모챌(일반 회원) 사이트에는 없다. 광고 운영정책은 biz 호스트의
 // /advertising(app/biz/(legal)/advertising)에만 있다.
 export default function Page() {
   notFound();

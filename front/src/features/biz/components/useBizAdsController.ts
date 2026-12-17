@@ -19,7 +19,7 @@ import {
   isAdEnded,
 } from './BizAdsPage.logic';
 import type { Ad, AdsScreen, SelectedAd } from './BizAdsPage.logic';
-import { requestBizPayment } from '@/lib/payments';
+import { requestKcpNaverPayPayment } from '@/lib/kcp';
 import { useFileUpload } from '@/lib/upload';
 import {
   isBizPaymentEnabled,
@@ -355,8 +355,8 @@ export function useBizAdsController() {
       if (created.status !== 201) throw new Error('예상하지 못한 응답입니다.');
       if (!created.data.order) throw new Error('결제 주문을 생성하지 못했습니다.');
       try {
-        // bz 서브도메인에서는 네이버페이, 그 외에는 토스 결제창이 연다(lib/payments 참고).
-        const started = await requestBizPayment({
+        // 광고 상품은 토스가 아니라 KCP 네이버페이 결제창으로만 결제한다(토스는 광고 업종 입점 불가).
+        const started = await requestKcpNaverPayPayment({
           orderId: created.data.order.id,
           amount: created.data.order.amount,
           orderName: created.data.order.name,
@@ -369,7 +369,7 @@ export function useBizAdsController() {
         await cancelOrderMutation.mutateAsync({ id: created.data.order.id }).catch(() => {});
         throw error;
       }
-      // 결제창을 연 시점에는 아직 결제가 확정되지 않았다. 완료/실패 안내는 토스가 리다이렉트하는
+      // 결제창을 연 시점에는 아직 결제가 확정되지 않았다. 완료/실패 안내는 결제 후 이동하는
       // /payments/success(서버 승인) · /payments/fail 페이지가 맡으므로 여기서 화면을 전환하지 않는다.
       await queryClient.invalidateQueries({ queryKey: generated.getListMyAdsQueryKey() });
     } catch (error) {

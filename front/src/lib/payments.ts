@@ -4,9 +4,6 @@ import {
   type TossPaymentsPayment,
 } from '@tosspayments/tosspayments-sdk';
 
-import { BZ_SUBDOMAIN } from './bz-subdomain';
-import { requestKcpNaverPayPayment } from './kcp';
-
 let paymentPromise: Promise<TossPaymentsPayment> | null = null;
 
 // Toss 결제창은 cardCompany 허용 목록으로 카드사를 제한한다. BC(31), 기업BC(3K),
@@ -55,7 +52,6 @@ export interface TossPaymentParams {
   orderId: string;
   amount: number;
   orderName: string;
-  flow?: 'ad' | 'design';
 }
 
 /**
@@ -67,7 +63,6 @@ export async function requestTossPayment({
   orderId,
   amount,
   orderName,
-  flow,
 }: TossPaymentParams): Promise<boolean> {
   const payment = getTossPayment();
   if (!payment) return false;
@@ -79,8 +74,8 @@ export async function requestTossPayment({
     orderId,
     orderName,
     windowTarget: 'self',
-    successUrl: `${window.location.origin}/payments/success${flow ? `?flow=${flow}` : ''}`,
-    failUrl: `${window.location.origin}/payments/fail${flow ? `?flow=${flow}` : ''}`,
+    successUrl: `${window.location.origin}/payments/success`,
+    failUrl: `${window.location.origin}/payments/fail`,
   });
   return true;
 }
@@ -102,27 +97,4 @@ export async function requestTossBillingAuth(customerKey: string): Promise<boole
     failUrl: `${window.location.origin}/biz/billing/auth/fail`,
   });
   return true;
-}
-
-// ─── 결제 대행사 분기 ──────────────────────────────────────────────────────────
-// bz 서브도메인 호스트는 네이버페이, 그 외는 기존 토스다.
-// 레이블은 lib/bz-subdomain의 단일 해석을 공유한다(proxy.ts·lib/biz.ts와 같은 값).
-export type PaymentProvider = 'toss' | 'naverpay';
-
-// 호스트(또는 hostname)의 첫 레이블로 결제 대행사를 고른다.
-export function paymentProviderForHost(host: string): PaymentProvider {
-  const firstLabel = host.split(':')[0]?.split('.')[0]?.toLowerCase();
-  return firstLabel === BZ_SUBDOMAIN.toLowerCase() ? 'naverpay' : 'toss';
-}
-
-/**
- * biz 영역 단건 결제 진입 — 호스트에 따라 네이버페이/토스를 고른다.
- * bz 호스트에서는 KCP 표준결제창 네이버페이(lib/kcp), 그 외에는 기존 토스 결제창을 연다.
- * @returns 클라이언트 키·사이트코드 미설정/SDK 로드 실패로 결제창을 열지 못한 경우 false
- */
-export async function requestBizPayment(params: TossPaymentParams): Promise<boolean> {
-  if (paymentProviderForHost(window.location.hostname) === 'naverpay') {
-    return requestKcpNaverPayPayment(params);
-  }
-  return requestTossPayment(params);
 }

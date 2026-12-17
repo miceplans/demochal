@@ -1,5 +1,4 @@
 'use client';
-import { AD_SALES_ENABLED } from '@/features/biz/adSales';
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Global } from '@emotion/react';
@@ -24,25 +23,10 @@ import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 export { isMenuActive, routeOf } from './BizShell.logic';
 
 const BizNavContext = createContext('');
-// bz 호스트(광고형 상품·네이버페이) 여부 — 레이아웃이 요청 호스트로 판별해 내려준다.
-const BizBzHostContext = createContext(false);
-export function BizNavProvider({
-  base,
-  isBz = false,
-  children,
-}: {
-  base: string;
-  isBz?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <BizNavContext.Provider value={base}>
-      <BizBzHostContext.Provider value={isBz}>{children}</BizBzHostContext.Provider>
-    </BizNavContext.Provider>
-  );
+export function BizNavProvider({ base, children }: { base: string; children: ReactNode }) {
+  return <BizNavContext.Provider value={base}>{children}</BizNavContext.Provider>;
 }
 export const useBizBase = () => useContext(BizNavContext);
-export const useIsBzHost = () => useContext(BizBzHostContext);
 export function useBizHref() {
   const base = useBizBase();
   return (path: string) => `${base}${path === '/' ? '' : path}`;
@@ -256,23 +240,18 @@ const LogoutIcon = styled.button({
   padding: 0,
 });
 
-// bz 호스트는 광고형 상품을 판매하므로 디자인 상품 대신 광고 관리를 노출한다(빌드 플래그와 무관).
-export function bizMenu(isBz: boolean): [string, string][] {
-  return [
-    ['/operations', '챌린지 대행 문의'],
-    ['/dashboard', '대시보드'],
-    ['/postings', '공고 관리'],
-    ['/applications', '신청자 응답'],
-    ...(isBz || AD_SALES_ENABLED ? ([['/ads', '광고 관리']] as [string, string][]) : []),
-    ...(isBz ? [] : ([['/design-products', '디자인 상품']] as [string, string][])),
-    ['/billing', '결제 내역 관리'],
-  ];
-}
+const BIZ_MENU: [string, string][] = [
+  ['/operations', '챌린지 대행 문의'],
+  ['/dashboard', '대시보드'],
+  ['/postings', '공고 관리'],
+  ['/applications', '신청자 응답'],
+  ['/ads', '광고 관리'],
+  ['/billing', '결제 내역 관리'],
+];
 
 export function BizSidebar() {
   const route = routeOf(usePathname());
   const base = useBizBase();
-  const menu = bizMenu(useIsBzHost());
   const router = useRouter();
   const { user: authUser, status: authStatus } = useAuth();
   const authPending = authStatus === 'loading';
@@ -291,7 +270,7 @@ export function BizSidebar() {
   const businessName =
     business?.status === 200 ? (business.data.name ?? '') : businessPending ? '불러오는 중' : '';
   const logoutSession = useLogout();
-  const activeHref = menu.reduce(
+  const activeHref = BIZ_MENU.reduce(
     (best, [href]) => (isMenuActive(route, href) && href.length > best.length ? href : best),
     '',
   );
@@ -304,7 +283,7 @@ export function BizSidebar() {
         {/* 사이드바 로고는 기업 콘솔 대시보드가 아닌 세모챌 메인 사이트로 보낸다. */}
         <Logo size={28} href={SITE_ORIGIN || DEFAULT_SITE_ORIGIN} label="세모챌 홈" />
         <NavItems aria-label="기업 콘솔 메뉴">
-          {menu.map(([href, label]) => (
+          {BIZ_MENU.map(([href, label]) => (
             <NavItem
               key={href}
               href={`${base}${href}`}
@@ -357,8 +336,6 @@ const FooterBox = styled.footer({
 });
 export function BizFooter({ logoSize = 31 }: { logoSize?: number }) {
   const hrefOf = useBizHref();
-  // 광고 상품(광고 운영정책·상품 설명)은 bz 호스트에만 있다. biz 호스트는 요금 안내를 보여 준다.
-  const isBz = useIsBzHost();
   return (
     <FooterBox>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -374,14 +351,8 @@ export function BizFooter({ logoSize = 31 }: { logoSize?: number }) {
         >
           <Link href={hrefOf('/privacy')}>개인정보처리방침</Link>
           <Link href={hrefOf('/terms')}>이용약관</Link>
-          {isBz ? (
-            <>
-              <Link href={hrefOf('/advertising')}>광고 운영정책</Link>
-              <Link href={hrefOf('/advertising/products')}>상품 설명</Link>
-            </>
-          ) : (
-            <Link href={hrefOf('/pricing')}>요금 안내</Link>
-          )}
+          <Link href={hrefOf('/advertising')}>광고 운영정책</Link>
+          <Link href={hrefOf('/advertising/products')}>상품 설명</Link>
           <Link href={hrefOf('/refund-policy')}>환불 정책</Link>
           <Link href={hrefOf('/business-info-consent')}>기관회원 정보 수집·이용 동의</Link>
         </nav>

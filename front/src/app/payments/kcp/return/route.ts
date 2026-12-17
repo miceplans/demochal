@@ -12,7 +12,7 @@ import { getApiBaseUrl } from '@/lib/api-base-url';
 interface KcpMobileOutcome {
   outcome: 'success' | 'failed';
   orderId?: string;
-  flow?: 'ad' | 'design';
+  flow?: 'ad';
   code?: string;
 }
 
@@ -42,7 +42,7 @@ async function settle(request: Request): Promise<KcpMobileOutcome> {
       [...formData.entries()].map(([key, value]) => [key, String(value)]),
     );
     const apiBase = getApiBaseUrl();
-    // 서버 런타임에서 상대 '/api'면 요청 오리진(bz)의 same-origin 프록시로 절대화한다.
+    // 서버 런타임에서 상대 '/api'면 요청 오리진(biz)의 same-origin 프록시로 절대화한다.
     const apiUrl = apiBase.startsWith('http') ? apiBase : new URL(apiBase, request.url).toString();
     // 공유 HttpClient로 본다(수기 fetch 우회 금지 — api-client README/CLAUDE.md 규약).
     const http = new HttpClient({ baseUrl: apiUrl });

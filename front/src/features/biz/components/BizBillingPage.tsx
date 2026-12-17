@@ -10,7 +10,7 @@ import { ExposureChart } from '@/components/biz/ExposureChart';
 import { BizPaymentCard } from '@/components/biz/BizPaymentCard';
 import { Button } from '@/components/common/Primitives';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
-import { requestTossBillingAuth, paymentProviderForHost } from '@/lib/payments';
+import { requestTossBillingAuth } from '@/lib/payments';
 import {
   PAYMENTS_DISABLED_DESCRIPTION,
   PAYMENTS_DISABLED_TITLE,
@@ -57,17 +57,9 @@ export function BizBillingPage() {
   const ctrReport = reportQuery.data?.status === 200 ? reportQuery.data.data : null;
 
   // 토스 빌링 인증창 → 성공 시 /biz/billing/auth/success으로 authKey와 함께 리다이렉트.
-  // bz(네이버페이) 호스트에서는 정기결제 심사 전이므로 진입을 안내와 함께 막는다.
   const handleRegister = async () => {
     if (!PAYMENTS_ENABLED) {
       toast.error(PAYMENTS_DISABLED_TITLE, PAYMENTS_DISABLED_DESCRIPTION);
-      return;
-    }
-    if (paymentProviderForHost(window.location.hostname) === 'naverpay') {
-      toast.error(
-        '네이버페이 자동결제는 준비 중이에요',
-        '네이버페이 정기결제 심사 완료 후 카드 등록이 열릴 예정이에요',
-      );
       return;
     }
     setRegistering(true);

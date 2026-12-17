@@ -97,7 +97,7 @@ vi.mock('@/lib/api-error', () => ({
   apiErrorMessage: (_: unknown, fallback: string) => fallback,
 }));
 
-vi.mock('@/lib/payments', () => ({ requestBizPayment: mocks.requestPayment }));
+vi.mock('@/lib/kcp', () => ({ requestKcpNaverPayPayment: mocks.requestPayment }));
 
 vi.mock('@/components/common/Toast', () => ({
   useToast: () => ({ success: mocks.toastSuccess, error: mocks.toastError }),

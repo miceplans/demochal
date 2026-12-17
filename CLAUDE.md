@@ -29,7 +29,7 @@ pnpm 모노레포(pnpm 12, Node 20). 워크스페이스: `front`(Next.js 16 App 
 ## 아키텍처 규칙(준수 필수)
 
 - **Outbox 패턴**: DB 트랜잭션과 외부 부수효과(메시지 발송, 알림 등)를 묶어야 하는 경우 `outbox_events` + `OutboxService.enqueue(tx, ...)`를 사용하고, 발송은 워커의 `OutboxRelayService`가 맡는다(이메일/알림 이벤트가 적용 사례). 트랜잭션 밖 fire-and-forget 발송을 새로 추가하지 않는다.
-- **결제(공통)**: 결제 수단은 Toss(챌린지 신청 단건, biz 단건·빌링키), NHN KCP 표준결제창 네이버페이(bz 광고 상품, `kcp.client.ts`), 네이버페이 결제형(`naverpay.client.ts`)이다. 새 결제 시작은 서버 `PAYMENTS_ENABLED` / 프론트 `NEXT_PUBLIC_PAYMENTS_ENABLED` 스위치 하나로만 열고 닫으며(`payments-enabled.ts`, `front/src/lib/payments-gate.ts`), 결제 수단별 임시 스위치를 새로 만들지 않는다. 운영에서는 Toss live 키·`KCP_PRODUCTION=true`가 아니면 스위치와 무관하게 막힌다. 웹훅 정산·환불은 스위치와 무관하게 동작한다.
+- **결제(공통)**: 결제 수단은 Toss(챌린지 신청 단건, biz 빌링키), NHN KCP 표준결제창 네이버페이(biz 광고 상품, `kcp.client.ts`), 네이버페이 결제형(`naverpay.client.ts`)이다. 새 결제 시작은 서버 `PAYMENTS_ENABLED` / 프론트 `NEXT_PUBLIC_PAYMENTS_ENABLED` 스위치 하나로만 열고 닫으며(`payments-enabled.ts`, `front/src/lib/payments-gate.ts`), 결제 수단별 임시 스위치를 새로 만들지 않는다. 운영에서는 Toss live 키·`KCP_PRODUCTION=true`가 아니면 스위치와 무관하게 막힌다. 웹훅 정산·환불은 스위치와 무관하게 동작한다.
 - **결제(Toss Payments)**: Toss 웹훅은 서명이 없으므로 수신 즉시 신뢰하지 않고 반드시 Toss API(`GET /v1/payments/{paymentKey}`)로 재조회해 대사한다. 클라이언트 승인(`POST /payments/confirm`)과 웹훅(DONE/CANCELED/EXPIRED/ABORTED/PARTIAL_CANCELED)은 금액-주문 대사·멱등 처리·`payments` 영속화를 갖췄고, 정산 불가 주문은 자동 환불(실패 시 `refund_pending` + 워커 재시도)한다. 미처리 상태를 조용히 스킵하지 말고 TODO로 명시한다.
 - **개인정보(사업자등록증 등)**: 민감 문서는 반드시 private 버킷(`S3_PRIVATE_BUCKET`)에만 저장하고 presigned PUT(5분)으로만 접근한다(`modules/files/files.service.ts`). 공개/비공개 버킷 분리를 없애지 않는다. OCR/진위확인 결과(`ocrResult` 등)와 사업자번호를 로그에 남기지 않는다.
 - **청소년 보호**: 현재는 `front/src/app/youth/` 정적 안내 페이지만 존재하며 정책 강제 로직은 없다. 연령 확인·보호 관련 코드를 추가할 경우 별도 검토를 거치고, 개인정보 수집 최소화 원칙을 적용한다.

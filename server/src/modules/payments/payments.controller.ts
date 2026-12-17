@@ -34,7 +34,7 @@ export class PaymentsController {
     return this.paymentsService.confirmPayment(user.id, dto);
   }
 
-  // KCP 네이버페이(bz) 모바일 결제창 호출 전 거래등록. 본인 pending 주문의 approvalKey·PayUrl을
+  // KCP 네이버페이 모바일 결제창 호출 전 거래등록. 본인 pending 주문의 approvalKey·PayUrl을
   // 내리고, 금액은 서버 주문 금액으로 고정한다 — 상세 계약은 PaymentsService.registerKcpTransaction.
   @Post('kcp/register')
   @HttpCode(200)

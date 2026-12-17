@@ -12,7 +12,7 @@ const apiProxyTarget = (process.env.API_PROXY_TARGET ?? 'http://localhost:3001')
 
 // CSP 허용 목록은 코드베이스에서 실제 로드하는 외부 호스트만 담는다:
 // - 토스페이먼츠 SDK: js.tosspayments.com(스크립트), *.tosspayments.com(결제창 연결/iframe)
-// - KCP 표준결제창 네이버페이(bz 서브도메인 결제): spay.kcp.co.kr(허브 JS·결제창 iframe),
+// - KCP 표준결제창 네이버페이(biz 광고 상품 결제): spay.kcp.co.kr(허브 JS·결제창 iframe),
 //   테스트 허브 testspay.kcp.co.kr은 개발 빌드와 테스트 사이트코드(T0000) 환경에서만 허용한다.
 //   모바일 결제창은 폼 제출로 *.kcp.co.kr로 이동하고 KCP 네이버페이 인증 중 *.pay.naver.com로 연결된다
 // - 구글 폰트(Material Symbols): fonts.googleapis.com(CSS), fonts.gstatic.com(폰트 파일)
@@ -96,8 +96,16 @@ const nextConfig: NextConfig = {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
   async redirects() {
-    // 목업 데모 상세(가짜 공모전 정보)였던 경로 — 검색엔진에 색인된 주소가 404가 되지 않게 탐색으로 보낸다.
+    // 종료한 bz 도메인은 biz로 보낸다. permanent(308)는 POST와 본문을 유지하므로 KCP 모바일 결제
+    // Ret_URL(KCP_MOBILE_RETURN_URL)이 아직 bz로 설정돼 있어도 결제 결과가 biz에서 처리된다.
     return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'bz.semochall.com' }],
+        destination: 'https://biz.semochall.com/:path*',
+        permanent: true,
+      },
+      // 목업 데모 상세(가짜 공모전 정보)였던 경로 — 검색엔진에 색인된 주소가 404가 되지 않게 탐색으로 보낸다.
       { source: '/contests/public-data', destination: '/explore', permanent: true },
       { source: '/contests/public-data/teams', destination: '/explore', permanent: true },
     ];

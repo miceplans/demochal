@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildContentSecurityPolicy, contentSecurityPolicy } from '../../next.config';
+import nextConfig, { buildContentSecurityPolicy, contentSecurityPolicy } from '../../next.config';
 
 describe('security headers', () => {
   afterEach(() => {
@@ -10,7 +10,7 @@ describe('security headers', () => {
     expect(contentSecurityPolicy).toContain("form-action 'self' https://*.tosspayments.com");
   });
 
-  it('allows the KCP Naver Pay window for the bz subdomain checkout', () => {
+  it('allows the KCP Naver Pay window for the biz ad checkout', () => {
     // 테스트 환경(NODE_ENV=test)은 개발과 같이 KCP 테스트 허브를 허용한다.
     expect(contentSecurityPolicy).toContain('https://testspay.kcp.co.kr');
     expect(contentSecurityPolicy).toContain('https://spay.kcp.co.kr');
@@ -46,5 +46,16 @@ describe('security headers', () => {
     const stagingCsp = buildContentSecurityPolicy('production');
 
     expect(stagingCsp).toContain('https://testspay.kcp.co.kr');
+  });
+});
+
+describe('retired bz host', () => {
+  it('redirects every bz path to biz with a method-preserving 308', async () => {
+    expect(await nextConfig.redirects?.()).toContainEqual({
+      source: '/:path*',
+      has: [{ type: 'host', value: 'bz.semochall.com' }],
+      destination: 'https://biz.semochall.com/:path*',
+      permanent: true,
+    });
   });
 });
