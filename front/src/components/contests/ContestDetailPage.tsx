@@ -460,6 +460,7 @@ export function ContestDetailPage({
                 {/* 공유·신고는 세로 점(⋮) 메뉴 안에 둔다. 공유 다이얼로그 상태는 ShareMenu가 유지한다. */}
                 <ShareMenu
                   title={detail.title}
+                  imageUrl={posterUrl}
                   renderTrigger={(openShare) => (
                     <MoreMenu
                       onShare={openShare}

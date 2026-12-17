@@ -6,10 +6,13 @@ import { Button, Icon } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { kakaoJsKey, loadKakao, sendKakaoShare } from '@/lib/kakao-share';
+import type { KakaoSdk } from '@/types/kakao';
 
-// TODO: 카카오톡 공유는 Kakao JS SDK 앱 키가 필요해 보류 — https://developers.kakao.com/docs/latest/ko/kakaotalk-share/js
 interface ShareMenuProps {
   title: string;
+  /** 카카오톡 공유 카드 이미지. 없으면 사이트 기본 공유 이미지를 쓴다. */
+  imageUrl?: string | null;
   /** 기본 '공유' 버튼 대신 쓸 트리거(화면별 디자인). 받은 open을 클릭 핸들러로 연결한다. */
   renderTrigger?: (open: () => void) => ReactNode;
 }
@@ -80,12 +83,14 @@ const targetStyle = {
 } as const;
 const TargetButton = styled.button(targetStyle);
 const TargetLink = styled.a(targetStyle);
-export function ShareMenu({ title, renderTrigger }: ShareMenuProps) {
+export function ShareMenu({ title, imageUrl, renderTrigger }: ShareMenuProps) {
   const toast = useToast();
   const titleId = useId();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [canNativeShare, setCanNativeShare] = useState(false);
+  const [kakaoSdk, setKakaoSdk] = useState<KakaoSdk | null>(null);
+  const kakaoKey = kakaoJsKey();
 
   useEffect(() => {
     if (!open) return;
@@ -100,6 +105,13 @@ export function ShareMenu({ title, renderTrigger }: ShareMenuProps) {
     setUrl(window.location.href);
     setCanNativeShare(typeof navigator.share === 'function');
     setOpen(true);
+    // 클릭 직후 공유창(팝업)을 열어야 차단되지 않으므로 SDK는 다이얼로그를 열 때 미리 받는다.
+    if (kakaoKey) {
+      loadKakao(kakaoKey).then(
+        (kakao) => setKakaoSdk(kakao),
+        () => undefined, // 실패 안내는 카카오톡 버튼을 눌렀을 때 한다.
+      );
+    }
   };
   const close = () => setOpen(false);
 
@@ -110,6 +122,17 @@ export function ShareMenu({ title, renderTrigger }: ShareMenuProps) {
       close();
     } catch {
       toast.error('링크 복사 실패', '주소창의 링크를 복사해주세요');
+    }
+  };
+
+  const kakaoShare = async () => {
+    try {
+      // 이미 받은 SDK는 await 없이 써서 클릭 동작 안에서 공유창을 연다.
+      const kakao = kakaoSdk ?? (await loadKakao(kakaoKey));
+      sendKakaoShare(kakao, { title, url, imageUrl });
+      close();
+    } catch {
+      toast.error('카카오톡 공유 실패', '링크 복사로 공유해주세요');
     }
   };
 
@@ -161,6 +184,15 @@ export function ShareMenu({ title, renderTrigger }: ShareMenuProps) {
                 </CloseButton>
               </Header>
               <Targets>
+                {kakaoKey && (
+                  <TargetButton type="button" onClick={kakaoShare}>
+                    {/* 카카오 브랜드 색 — 로그인 버튼과 같은 값. */}
+                    <span className="circle" style={{ background: '#fee500' }}>
+                      <Icon src="/assets/oauth/kakao-logo.webp" size={24} alt="" />
+                    </span>
+                    카카오톡
+                  </TargetButton>
+                )}
                 <TargetButton type="button" onClick={copyLink}>
                   <span className="circle">
                     <Icon src="/assets/icons/share/copy-link.svg" size={24} alt="" />

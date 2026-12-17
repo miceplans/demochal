@@ -21,6 +21,15 @@ describe('security headers', () => {
     );
   });
 
+  it('allows the KakaoTalk share SDK, its API and the share window', () => {
+    const csp = buildContentSecurityPolicy('production');
+    const directive = (name: string) => csp.split('; ').find((x) => x.startsWith(`${name} `));
+
+    expect(directive('script-src')).toContain('https://t1.kakaocdn.net');
+    expect(directive('connect-src')).toContain('https://kapi.kakao.com');
+    expect(directive('form-action')).toContain('https://sharer.kakao.com');
+  });
+
   it('excludes the KCP test hub from the production CSP', () => {
     vi.stubEnv('NEXT_PUBLIC_KCP_SITE_CD', '');
 
