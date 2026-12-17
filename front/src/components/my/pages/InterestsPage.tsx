@@ -85,6 +85,8 @@ export function InterestsPage() {
           void queryClient.invalidateQueries({
             queryKey: generated.getListRecommendedChallengesQueryKey(),
           });
+          // 합격확률순 목록도 관심분야로 순서를 정하므로 다시 받는다.
+          void queryClient.invalidateQueries({ queryKey: generated.getListChallengesQueryKey() });
         },
         onError: () => toast.error('관심분야를 저장하지 못했어요. 다시 시도해주세요.'),
       },

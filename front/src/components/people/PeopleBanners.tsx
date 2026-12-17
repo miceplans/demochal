@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import styled from '@emotion/styled';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
-import { PASS_RATE_EXPLORE_HREF } from './PeopleRecommendations';
+import { PASS_RATE_HREF } from '@/components/contests/explore-queries';
 
 // Figma 1331:22665 — 사람찾기 목록 상단 배너 2개(팀원 추천 / 공모전 추천).
 // 배너 배경색은 이미지 소재에 맞춘 값이라 디자인 토큰에 없다.
@@ -171,7 +171,7 @@ export function PeopleBanners() {
         {/* 레이더 로딩 후 나와 맞는 사람 목록을 보여주는 전용 페이지(PeopleMatchPage)로 이동한다. */}
         <UseButton href="/people/match">지금 사용하기</UseButton>
       </TeamBanner>
-      <ContestBanner href={PASS_RATE_EXPLORE_HREF} aria-label="합격 확률 높은 공모전 추천">
+      <ContestBanner href={PASS_RATE_HREF} aria-label="합격 확률 높은 공모전 추천">
         <Layer style={{ left: -13, top: -717.5, width: 632, height: 1122, opacity: 0.12 }}>
           <Image
             src="/assets/people/banner-contest-bg.webp"
