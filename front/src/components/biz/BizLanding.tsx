@@ -12,6 +12,7 @@ import {
 } from '@/components/biz/BizShell';
 import { BizOperationsPage } from '@/features/biz/components/BizOperationsPage';
 import { DriftWall, type DriftWallItem } from '@/components/biz/DriftWall';
+import { OperationsIntro } from '@/components/biz/OperationsIntro';
 import { WeDidGrid, WeDidHeading } from '@/components/biz/WeDidPosters';
 import { operationSteps, serviceCards } from '@/data/biz-design';
 
@@ -94,6 +95,10 @@ const Inquiry = styled.section({
   alignItems: 'stretch',
   '& > *': { minWidth: 0 },
   [mobile]: { padding: '80px 16px' },
+});
+const AgencyIntro = styled.section({
+  padding: '0 80px 120px',
+  [mobile]: { padding: '0 16px 80px' },
 });
 const WeDid = styled.section({
   padding: '0 80px 120px',
@@ -389,6 +394,9 @@ export function BizLanding() {
           </div>
         </RevealOnScroll>
       </Inquiry>
+      <AgencyIntro>
+        <OperationsIntro />
+      </AgencyIntro>
       <WeDid>
         <RevealOnScroll>
           <div data-reveal-item>
