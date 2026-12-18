@@ -40,7 +40,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          RETENTION_HOURS: '24'
-          SCAN_WINDOW_DAYS: '30'
+          RETENTION_HOURS: '168'
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: node scripts/merged-branch-cleanup.mjs
