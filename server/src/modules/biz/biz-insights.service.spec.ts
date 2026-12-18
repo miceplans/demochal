@@ -48,7 +48,11 @@ describe('buildInsights', () => {
         { challengeId: 'a', day: '2026-12-17', status: 'pending', total: 3 },
         { challengeId: 'b', day: '2026-12-01', status: 'accepted', total: 1 },
       ],
-      bookmarks: [{ challengeId: 'a', total: 2 }],
+      bookmarks: [{ challengeId: 'a', day: '2026-12-18', total: 2 }],
+      viewHours: [
+        { hour: 9, total: 4 },
+        { hour: 21, total: 2 },
+      ],
     });
 
     expect(result.kpis).toEqual({
@@ -58,7 +62,12 @@ describe('buildInsights', () => {
       weeklyViews: { value: 4, deltaPercent: 100 },
     });
     expect(result.trend.daily).toHaveLength(30);
-    expect(result.trend.daily.at(-1)).toEqual({ date: '2026-12-18', views: 4, applications: 0 });
+    expect(result.trend.daily.at(-1)).toEqual({
+      date: '2026-12-18',
+      views: 4,
+      applications: 0,
+      bookmarks: 2,
+    });
     // 빈 달(11월)도 0으로 채운다.
     expect(result.trend.monthly.map((m) => [m.label, m.views, m.applications])).toEqual([
       ['10월', 9, 0],
@@ -74,6 +83,22 @@ describe('buildInsights', () => {
       ['e', 0],
     ]);
     expect(result.deadlines.map((p) => p.id)).toEqual(['b']);
+    // 공고별 추이는 기간(최근 30일) 안 조회만 — b의 10월 조회는 빠진다.
+    expect(result.postingTrend.map((p) => [p.id, p.views.reduce((x, y) => x + y, 0)])).toEqual([
+      ['a', 6],
+    ]);
+    expect(result.postingTrend[0]?.views).toHaveLength(30);
+    // 12/18 금(4), 12/10 목(3) — 월요일부터 센다.
+    expect(result.breakdown.weekday).toEqual([0, 0, 0, 2, 4, 0, 0]);
+    expect(result.breakdown.hour[9]).toBe(4);
+    expect(result.breakdown.hour[21]).toBe(2);
+    expect(result.breakdown.hour).toHaveLength(24);
+    expect(result.breakdown.applicationStatus).toEqual({
+      pending: 3,
+      reviewing: 0,
+      accepted: 1,
+      rejected: 0,
+    });
   });
 });
 
@@ -122,11 +147,11 @@ describe('buildInsights trend range', () => {
     expect(result.trend.from).toBe('2026-12-01');
     expect(result.trend.to).toBe('2026-12-05');
     expect(result.trend.daily).toEqual([
-      { date: '2026-12-01', views: 0, applications: 0 },
-      { date: '2026-12-02', views: 3, applications: 2 },
-      { date: '2026-12-03', views: 0, applications: 0 },
-      { date: '2026-12-04', views: 0, applications: 0 },
-      { date: '2026-12-05', views: 1, applications: 0 },
+      { date: '2026-12-01', views: 0, applications: 0, bookmarks: 0 },
+      { date: '2026-12-02', views: 3, applications: 2, bookmarks: 0 },
+      { date: '2026-12-03', views: 0, applications: 0, bookmarks: 0 },
+      { date: '2026-12-04', views: 0, applications: 0, bookmarks: 0 },
+      { date: '2026-12-05', views: 1, applications: 0, bookmarks: 0 },
     ]);
     // 기간 밖 조회도 누적 TOP·퍼널에는 그대로 들어간다.
     expect(result.funnel.views).toBe(11);

@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, between, count, eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
 import { applications, bookmarks, challengeViews, challenges } from '../../db/schema.js';
 import { effectiveApplicationCondition } from '../applications/effective-application.js';
@@ -13,8 +13,16 @@ const DEADLINE_DAYS = 7;
 const TOP_LIMIT = 5;
 
 /** timestamp(UTC 저장) → 'YYYY-MM-DD' (Asia/Seoul). 집계 경계를 서비스 기준 시간대로 맞춘다. */
-const kstDay = (column: typeof challengeViews.createdAt | typeof applications.createdAt) =>
+type CreatedAt =
+  typeof challengeViews.createdAt | typeof applications.createdAt | typeof bookmarks.createdAt;
+const kstDay = (column: CreatedAt) =>
   sql<string>`to_char((${column} at time zone 'UTC') at time zone 'Asia/Seoul', 'YYYY-MM-DD')`;
+const kstHour = (column: CreatedAt) =>
+  sql<number>`extract(hour from (${column} at time zone 'UTC') at time zone 'Asia/Seoul')::int`;
+
+/** 신청 상태 분포에 보여주는 상태(신청자 응답 화면의 카드와 같은 구분). */
+export const APPLICATION_STATUSES = ['pending', 'reviewing', 'accepted', 'rejected'] as const;
+const POSTING_TREND_LIMIT = 5;
 
 function seoulToday(now: Date) {
   return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
@@ -69,7 +77,9 @@ export class BizInsightsService {
     const trendRange = resolveTrendRange(range, now);
     const viewDay = kstDay(challengeViews.createdAt);
     const applicationDay = kstDay(applications.createdAt);
-    const [postings, viewRows, applicationRows, bookmarkRows] = await Promise.all([
+    const bookmarkDay = kstDay(bookmarks.createdAt);
+    const viewHour = kstHour(challengeViews.createdAt);
+    const [postings, viewRows, applicationRows, bookmarkRows, hourRows] = await Promise.all([
       this.db
         .select({
           id: challenges.id,
@@ -98,11 +108,23 @@ export class BizInsightsService {
         .where(and(eq(challenges.businessId, businessId), effectiveApplicationCondition))
         .groupBy(applications.challengeId, applicationDay, applications.status),
       this.db
-        .select({ challengeId: bookmarks.challengeId, total: count() })
+        .select({ challengeId: bookmarks.challengeId, day: bookmarkDay, total: count() })
         .from(bookmarks)
         .innerJoin(challenges, eq(bookmarks.challengeId, challenges.id))
         .where(eq(challenges.businessId, businessId))
-        .groupBy(bookmarks.challengeId),
+        .groupBy(bookmarks.challengeId, bookmarkDay),
+      // 시간대별 조회는 일 단위 집계로 만들 수 없어 기간 안의 조회만 시간(KST)으로 따로 센다.
+      this.db
+        .select({ hour: viewHour, total: count() })
+        .from(challengeViews)
+        .innerJoin(challenges, eq(challengeViews.challengeId, challenges.id))
+        .where(
+          and(
+            eq(challenges.businessId, businessId),
+            between(viewDay, trendRange.from, trendRange.to),
+          ),
+        )
+        .groupBy(viewHour),
     ]);
     return buildInsights({
       now,
@@ -111,6 +133,7 @@ export class BizInsightsService {
       views: viewRows.map((row) => ({ ...row, total: Number(row.total) })),
       applications: applicationRows.map((row) => ({ ...row, total: Number(row.total) })),
       bookmarks: bookmarkRows.map((row) => ({ ...row, total: Number(row.total) })),
+      viewHours: hourRows.map((row) => ({ hour: Number(row.hour), total: Number(row.total) })),
     });
   }
 }
@@ -122,7 +145,9 @@ export function buildInsights(input: {
   postings: { id: string; title: string; status: string; startDate: Date; endDate: Date }[];
   views: DayCount[];
   applications: (DayCount & { status: string })[];
-  bookmarks: { challengeId: string; total: number }[];
+  bookmarks: DayCount[];
+  /** 추이 기간 안 조회의 KST 시(0~23)별 합계. */
+  viewHours?: { hour: number; total: number }[];
 }) {
   const { now, postings } = input;
   const today = seoulToday(now);
@@ -132,21 +157,30 @@ export function buildInsights(input: {
 
   const viewsByPosting = new Map<string, number>();
   const applicationsByPosting = new Map<string, number>();
-  const bookmarksByPosting = new Map(input.bookmarks.map((row) => [row.challengeId, row.total]));
-  const daily = new Map<string, { views: number; applications: number }>();
-  const monthly = new Map<string, { views: number; applications: number }>();
+  const bookmarksByPosting = new Map<string, number>();
+  type Metrics = { views: number; applications: number; bookmarks: number };
+  const empty = (): Metrics => ({ views: 0, applications: 0, bookmarks: 0 });
+  const daily = new Map<string, Metrics>();
+  const monthly = new Map<string, Metrics>();
+  // 기간 안 공고별 일별 조회(공고별 추이 그래프용)
+  const postingDaily = new Map<string, Map<string, number>>();
+  const statusCounts = Object.fromEntries(APPLICATION_STATUSES.map((st) => [st, 0])) as Record<
+    (typeof APPLICATION_STATUSES)[number],
+    number
+  >;
   const week = { views: 0, prevViews: 0, applications: 0, prevApplications: 0 };
   let pendingReview = 0;
   let accepted = 0;
 
-  const bump = (day: string, key: 'views' | 'applications', total: number) => {
-    if (day >= trendStart && day <= trendEnd) {
-      const entry = daily.get(day) ?? { views: 0, applications: 0 };
+  const inRange = (day: string) => day >= trendStart && day <= trendEnd;
+  const bump = (day: string, key: keyof Metrics, total: number) => {
+    if (inRange(day)) {
+      const entry = daily.get(day) ?? empty();
       entry[key] += total;
       daily.set(day, entry);
     }
     const month = day.slice(0, 7);
-    const entry = monthly.get(month) ?? { views: 0, applications: 0 };
+    const entry = monthly.get(month) ?? empty();
     entry[key] += total;
     monthly.set(month, entry);
   };
@@ -154,6 +188,11 @@ export function buildInsights(input: {
   for (const row of input.views) {
     viewsByPosting.set(row.challengeId, (viewsByPosting.get(row.challengeId) ?? 0) + row.total);
     bump(row.day, 'views', row.total);
+    if (inRange(row.day)) {
+      const days = postingDaily.get(row.challengeId) ?? new Map<string, number>();
+      days.set(row.day, (days.get(row.day) ?? 0) + row.total);
+      postingDaily.set(row.challengeId, days);
+    }
     if (row.day >= weekStart) week.views += row.total;
     else if (row.day >= prevWeekStart) week.prevViews += row.total;
   }
@@ -168,6 +207,15 @@ export function buildInsights(input: {
     // pending = 접수 후 아직 기관이 검토를 시작하지 않은 신청(신청자 응답의 '검토 대기')
     if (row.status === 'pending') pendingReview += row.total;
     if (row.status === 'accepted') accepted += row.total;
+    if (row.status in statusCounts)
+      statusCounts[row.status as keyof typeof statusCounts] += row.total;
+  }
+  for (const row of input.bookmarks) {
+    bookmarksByPosting.set(
+      row.challengeId,
+      (bookmarksByPosting.get(row.challengeId) ?? 0) + row.total,
+    );
+    bump(row.day, 'bookmarks', row.total);
   }
 
   const sum = (values: Iterable<number>) => [...values].reduce((a, b) => a + b, 0);
@@ -179,14 +227,37 @@ export function buildInsights(input: {
   );
 
   const months = [...monthly.keys()].sort();
-  const monthlyTrend: { month: string; label: string; views: number; applications: number }[] = [];
+  const monthlyTrend: ({ month: string; label: string } & Metrics)[] = [];
   for (let month = months[0]; month && month <= today.slice(0, 7); month = nextMonth(month)) {
     monthlyTrend.push({
       month,
       label: `${Number(month.slice(5))}월`,
-      ...(monthly.get(month) ?? { views: 0, applications: 0 }),
+      ...(monthly.get(month) ?? empty()),
     });
   }
+
+  const trendDates = Array.from({ length: daysBetween(trendStart, trendEnd) + 1 }, (_, i) =>
+    addDays(trendStart, i),
+  );
+  // 요일 분포는 월요일부터(0=월 … 6=일).
+  const weekday = Array.from({ length: 7 }, () => 0);
+  for (const date of trendDates) {
+    const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
+    weekday[(dow + 6) % 7]! += daily.get(date)?.views ?? 0;
+  }
+  const hour = Array.from({ length: 24 }, () => 0);
+  for (const row of input.viewHours ?? [])
+    if (row.hour >= 0 && row.hour < 24) hour[row.hour]! += row.total;
+  const titleOf = new Map(postings.map((p) => [p.id, p.title]));
+  const postingTrend = [...postingDaily.entries()]
+    .map(([id, days]) => ({ id, total: sum(days.values()), days }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, POSTING_TREND_LIMIT)
+    .map(({ id, days }) => ({
+      id,
+      title: titleOf.get(id) ?? '',
+      views: trendDates.map((date) => days.get(date) ?? 0),
+    }));
 
   const summary = (p: (typeof postings)[number]) => ({
     id: p.id,
@@ -210,12 +281,11 @@ export function buildInsights(input: {
     trend: {
       from: trendStart,
       to: trendEnd,
-      daily: Array.from({ length: daysBetween(trendStart, trendEnd) + 1 }, (_, i) => {
-        const date = addDays(trendStart, i);
-        return { date, ...(daily.get(date) ?? { views: 0, applications: 0 }) };
-      }),
+      daily: trendDates.map((date) => ({ date, ...(daily.get(date) ?? empty()) })),
       monthly: monthlyTrend,
     },
+    postingTrend,
+    breakdown: { weekday, hour, applicationStatus: statusCounts },
     funnel: {
       views: sum(viewsByPosting.values()),
       bookmarks: sum(bookmarksByPosting.values()),

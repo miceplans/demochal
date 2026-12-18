@@ -5766,7 +5766,7 @@ components:
           description: 공고 노출수 영역차트 겸 월별 바차트 (chartMonths/chartBars와 동일 형태)
     BizDashboard:
       type: object
-      required: [paymentTotal, activeAds, kpis, trend, funnel, topPostings, deadlines, adDaily]
+      required: [paymentTotal, activeAds, kpis, trend, funnel, topPostings, deadlines, adDaily, postingTrend, breakdown]
       description: 기업 대시보드(`/biz/dashboard`) 위젯 데이터 묶음
       properties:
         recentPosting:
@@ -5812,25 +5812,59 @@ components:
             to: { type: string, format: date, description: 적용된 추이 종료일(KST) }
             daily:
               type: array
-              description: from~to 일별 조회수·신청수 (KST, 빈 날은 0)
+              description: from~to 일별 조회수·신청수·북마크 (KST, 빈 날은 0)
               items:
                 type: object
-                required: [date, views, applications]
+                required: [date, views, applications, bookmarks]
                 properties:
                   date: { type: string, format: date }
                   views: { type: integer }
                   applications: { type: integer }
+                  bookmarks: { type: integer }
             monthly:
               type: array
               description: 첫 활동 달부터 이번 달까지 월별 조회수·신청수 (빈 달은 0)
               items:
                 type: object
-                required: [month, label, views, applications]
+                required: [month, label, views, applications, bookmarks]
                 properties:
                   month: { type: string, description: YYYY-MM }
                   label: { type: string }
                   views: { type: integer }
                   applications: { type: integer }
+                  bookmarks: { type: integer }
+        postingTrend:
+          type: array
+          description: 추이 기간 안 조회수 상위 5개 공고의 일별 조회수 (views[i]는 trend.daily[i] 날짜)
+          items:
+            type: object
+            required: [id, title, views]
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              views: { type: array, items: { type: integer } }
+        breakdown:
+          type: object
+          required: [weekday, hour, applicationStatus]
+          description: 조회·신청 분포
+          properties:
+            weekday:
+              type: array
+              items: { type: integer }
+              description: 추이 기간 안 요일별 조회수 7개 (월요일부터, KST)
+            hour:
+              type: array
+              items: { type: integer }
+              description: 추이 기간 안 시간대(0~23시, KST)별 조회수 24개
+            applicationStatus:
+              type: object
+              description: 전체 신청의 상태별 건수 (미결제 시도 제외)
+              required: [pending, reviewing, accepted, rejected]
+              properties:
+                pending: { type: integer }
+                reviewing: { type: integer }
+                accepted: { type: integer }
+                rejected: { type: integer }
         funnel:
           type: object
           required: [views, bookmarks, applications, accepted]
