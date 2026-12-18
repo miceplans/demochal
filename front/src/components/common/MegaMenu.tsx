@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { CHALLENGE_THEMES, themeHref } from '@/components/categories/challenge-themes';
+import { PASS_RATE_HREF } from '@/components/contests/explore-queries';
 import { regionGroups, roles } from '@/data/user-design';
 import { colors as c, shadows as s } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -35,7 +36,7 @@ const TABS: { key: MegaMenuTab; label: string; groups: MenuGroup[] }[] = [
           {
             label: '합격 확률 높은 공모전',
             description: '합격 가능성이 높은 순으로 보여드려요',
-            href: '/explore?sort=passRate',
+            href: PASS_RATE_HREF,
           },
         ],
       },
@@ -110,7 +111,7 @@ const TABS: { key: MegaMenuTab; label: string; groups: MenuGroup[] }[] = [
           { label: '마감임박', href: '/explore?sort=deadline' },
           { label: '최신', href: '/explore?sort=latest' },
           { label: '인기', href: '/explore?sort=popular' },
-          { label: '합격확률', href: '/explore?sort=passRate' },
+          { label: '합격확률', href: PASS_RATE_HREF },
         ],
       },
     ],

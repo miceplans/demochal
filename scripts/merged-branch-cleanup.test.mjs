@@ -62,7 +62,7 @@ function defaultHandlers(overrides = {}) {
       200,
       { commit: { committer: { date: COMMIT_BEFORE_MERGE } } },
     ],
-    'DELETE /repos/octo/demo/git/ref/heads/feat/old': [204],
+    'DELETE /repos/octo/demo/git/refs/heads/feat/old': [204],
     'POST /repos/octo/demo/issues/10/comments': [201, {}],
     ...overrides,
   };
@@ -88,13 +88,27 @@ test('deletes inactive merged branches and comments on the PR', async () => {
   assert.equal(summary.scanned, 2);
   assert.deepEqual(summary.deleted, ['feat/old']);
   assert.deepEqual(summary.wouldDelete, []);
-  assert.ok(fetchImpl.has('DELETE', '/git/ref/heads/feat/old'));
+  assert.ok(fetchImpl.has('DELETE', '/git/refs/heads/feat/old'));
   const comment = fetchImpl.calls.find(
     (call) => call.key === 'POST /repos/octo/demo/issues/10/comments',
   );
   assert.ok(comment, 'expected an audit comment on PR #10');
   assert.match(comment.body.body, /feat\/old/);
   assert.ok(!fetchImpl.has('GET', '/pulls/11'), 'recently merged PR must not be inspected');
+});
+
+test('encodes issue branches for both lookup and deletion', async () => {
+  const { cleaner } = makeCleaner(
+    defaultHandlers({
+      'GET /repos/octo/demo/pulls/10': [
+        200,
+        { head: { ref: 'fix/#123', sha: 'aaaa', repo: { full_name: 'octo/demo' } } },
+      ],
+      'GET /repos/octo/demo/git/ref/heads/fix/%23123': [200, { object: { sha: 'aaaa' } }],
+      'DELETE /repos/octo/demo/git/refs/heads/fix/%23123': [204],
+    }),
+  );
+  assert.deepEqual((await cleaner.run()).deleted, ['fix/#123']);
 });
 
 test('keeps branches merged within the retention window', async () => {
@@ -202,7 +216,7 @@ test('continues after a refused delete and records the failure', async () => {
         ],
       },
     ],
-    'DELETE /repos/octo/demo/git/ref/heads/feat/old': [422, { message: 'protected' }],
+    'DELETE /repos/octo/demo/git/refs/heads/feat/old': [422, { message: 'protected' }],
     'GET /repos/octo/demo/pulls/12': [
       200,
       { head: { ref: 'feat/other', sha: 'eeee', repo: { full_name: 'octo/demo' } } },
@@ -212,7 +226,7 @@ test('continues after a refused delete and records the failure', async () => {
       200,
       { commit: { committer: { date: COMMIT_BEFORE_MERGE } } },
     ],
-    'DELETE /repos/octo/demo/git/ref/heads/feat/other': [204],
+    'DELETE /repos/octo/demo/git/refs/heads/feat/other': [204],
     'POST /repos/octo/demo/issues/12/comments': [201, {}],
   });
   const { cleaner } = makeCleaner(handlers);

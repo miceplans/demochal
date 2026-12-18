@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { generated } from '@semochal/api-client';
-import { PASS_RATE_EXPLORE_HREF, RecommendedContests } from './PeopleRecommendations';
+import { RecommendedContests } from './PeopleRecommendations';
 
 vi.mock('@/components/contests/ResponsiveContestCard', () => ({
   ResponsiveContestCard: ({ contest }: { contest: { title: string } }) => (
@@ -41,7 +41,7 @@ it('합격확률순 공모전을 홈 인기 섹션처럼 5개씩 넘겨 보고 �
     within(section)
       .getByRole('link', { name: /더보기/ })
       .getAttribute('href'),
-  ).toBe(PASS_RATE_EXPLORE_HREF);
+  ).toBe('/explore/pass-rate');
   // 데스크톱 그리드 5장 + 모바일 레일 12장.
   expect(within(section).getAllByTestId('contest-card')).toHaveLength(17);
   expect(within(section).getAllByText('공모전 p6')).toHaveLength(1);

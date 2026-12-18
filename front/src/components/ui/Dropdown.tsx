@@ -21,6 +21,10 @@ interface DropdownProps {
   placeholder?: string;
   size?: DropdownSize;
   width?: number | string;
+  /** 옵션이 많을 때: 목록을 버튼 폭의 한 줄짜리로 두고 안에서 스크롤한다. */
+  scrollable?: boolean;
+  /** scrollable 목록을 끝 가까이 내렸을 때. 옵션을 이어서 불러올 때 쓴다. */
+  onReachEnd?: () => void;
   disabled?: boolean;
   onChange?: (value: string) => void;
   style?: CSSProperties;
@@ -101,7 +105,7 @@ const TriggerLabel = styled.span`
   white-space: nowrap;
 `;
 
-const Listbox = styled.ul<{ $columns: number }>`
+const Listbox = styled.ul<{ $columns: number; $scrollable: boolean }>`
   position: absolute;
   top: calc(100% + 9px);
   left: 0;
@@ -121,6 +125,22 @@ const Listbox = styled.ul<{ $columns: number }>`
     background: ${theme.colors.background};
     border-radius: 8px;
     overflow: hidden;
+    box-shadow: 0 4px 2px rgb(0 0 0 / 10%);
+    & > li {
+      border-radius: 0;
+      box-shadow: none;
+    }
+  `
+      : ''}
+  ${({ $scrollable, theme }) =>
+    $scrollable
+      ? `
+    width: 100%;
+    max-height: 320px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: ${theme.colors.background};
+    border-radius: 8px;
     box-shadow: 0 4px 2px rgb(0 0 0 / 10%);
     & > li {
       border-radius: 0;
@@ -181,6 +201,8 @@ export function Dropdown({
   placeholder = '요소를 선택하세요',
   size = 'L',
   width = '100%',
+  scrollable = false,
+  onReachEnd,
   disabled = false,
   onChange,
   style,
@@ -191,7 +213,7 @@ export function Dropdown({
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
-  const columns = options.length > TWO_COLUMN_THRESHOLD ? 2 : 1;
+  const columns = !scrollable && options.length > TWO_COLUMN_THRESHOLD ? 2 : 1;
 
   const selectedValue = value !== undefined ? value : internalValue;
   const selectedIndex = options.findIndex((option) => option.value === selectedValue);
@@ -205,6 +227,14 @@ export function Dropdown({
     document.addEventListener('mousedown', onMouseDown);
     return () => document.removeEventListener('mousedown', onMouseDown);
   }, [open]);
+
+  // 키보드로 옮긴 항목이 스크롤 영역 밖이면 보이게 한다.
+  useEffect(() => {
+    if (!open || !scrollable) return;
+    document
+      .getElementById(`${listboxId}-option-${activeIndex}`)
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, scrollable, activeIndex, listboxId]);
 
   const openListbox = () => {
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
@@ -300,7 +330,20 @@ export function Dropdown({
         <Chevron aria-hidden="true" $open={open} />
       </Trigger>
       {open && options.length > 0 ? (
-        <Listbox id={listboxId} role="listbox" aria-label={ariaLabel} $columns={columns}>
+        <Listbox
+          id={listboxId}
+          role="listbox"
+          aria-label={ariaLabel}
+          $columns={columns}
+          $scrollable={scrollable}
+          onScroll={
+            scrollable && onReachEnd
+              ? ({ currentTarget: list }) => {
+                  if (list.scrollHeight - list.scrollTop - list.clientHeight < 80) onReachEnd();
+                }
+              : undefined
+          }
+        >
           {options.map((option, index) => (
             <Option
               key={option.value}

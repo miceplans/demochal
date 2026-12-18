@@ -99,8 +99,10 @@ export function createCleaner({
         continue;
       }
 
-      const refPath = `/repos/${repo}/git/ref/heads/${encodeRef(head.ref)}`;
-      const ref = await request('GET', refPath, { allowedErrors: [404] });
+      const branchRef = `heads/${encodeRef(head.ref)}`;
+      const ref = await request('GET', `/repos/${repo}/git/ref/${branchRef}`, {
+        allowedErrors: [404],
+      });
       if (!ref.ok) {
         skip('branch already deleted');
         continue;
@@ -122,7 +124,9 @@ export function createCleaner({
         continue;
       }
 
-      const deleted = await request('DELETE', refPath, { allowedErrors: [409, 422] });
+      const deleted = await request('DELETE', `/repos/${repo}/git/refs/${branchRef}`, {
+        allowedErrors: [409, 422],
+      });
       if (!deleted.ok) {
         summary.failed.push({ pr: item.number, branch: head.ref, status: deleted.status });
         log(`delete refused for ${head.ref} (PR #${item.number}): HTTP ${deleted.status}`);

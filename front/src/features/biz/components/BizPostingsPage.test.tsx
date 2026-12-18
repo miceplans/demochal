@@ -1,47 +1,87 @@
-import { act, within, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ThemeProvider } from '@emotion/react';
+import {
+  act,
+  within,
+  cleanup,
+  fireEvent,
+  render as renderRaw,
+  screen,
+} from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { theme } from '@/styles/theme';
 import { BizPostingsPage } from './BizPostingsPage';
 
 const mocks = vi.hoisted(() => ({
   stats: vi.fn(),
   hasPosting: true,
   postingsPending: false,
+  paging: {} as Record<string, boolean>,
+  fetchNextPage: vi.fn(),
   hrefOf: vi.fn((path: string) => `/biz${path}`),
 }));
 
+let triggerIntersect = () => {};
+vi.stubGlobal(
+  'IntersectionObserver',
+  class {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      triggerIntersect = () => callback([{ isIntersecting: true }]);
+    }
+    observe() {}
+    disconnect() {
+      triggerIntersect = () => {};
+    }
+  },
+);
+const render = (ui: ReactElement) =>
+  renderRaw(ui, {
+    wrapper: ({ children }) => <ThemeProvider theme={theme}>{children}</ThemeProvider>,
+  });
+const pickPosting = (name: RegExp) => {
+  fireEvent.click(screen.getByRole('combobox', { name: '통계 공고 선택' }));
+  fireEvent.click(screen.getByRole('option', { name }));
+};
+
 vi.mock('@semochal/api-client', () => ({
   generated: {
-    useListMyChallenges: () => ({
+    useListMyChallengesInfinite: () => ({
+      ...mocks.paging,
+      fetchNextPage: mocks.fetchNextPage,
       data:
         mocks.postingsPending || !mocks.hasPosting
           ? undefined
           : {
-              status: 200,
-              data: {
-                items: [
-                  {
-                    id: 'ch-1',
-                    title: '해커톤',
-                    organizer: '세모챌',
-                    startDate: new Date(Date.now() - 86_400_000).toISOString(),
-                    endDate: new Date(Date.now() + 86_400_000).toISOString(),
-                    thumbnailUrl: '/thumb.jpg',
-                    host: '주최사',
-                    prizeAmount: 500,
-                    price: 0,
-                    homepageUrl: 'https://example.com/',
-                    recruitUrl: 'javascript:void(0)',
-                    posterUrl: '/poster.jpg',
+              pages: [
+                {
+                  status: 200,
+                  data: {
+                    items: [
+                      {
+                        id: 'ch-1',
+                        title: '해커톤',
+                        organizer: '세모챌',
+                        startDate: new Date(Date.now() - 86_400_000).toISOString(),
+                        endDate: new Date(Date.now() + 86_400_000).toISOString(),
+                        thumbnailUrl: '/thumb.jpg',
+                        host: '주최사',
+                        prizeAmount: 500,
+                        price: 0,
+                        homepageUrl: 'https://example.com/',
+                        recruitUrl: 'javascript:void(0)',
+                        posterUrl: '/poster.jpg',
+                      },
+                      {
+                        id: 'ch-2',
+                        title: '디자인',
+                        organizer: '세모챌',
+                        startDate: '2025-01-01',
+                        endDate: '2025-02-01',
+                      },
+                    ],
                   },
-                  {
-                    id: 'ch-2',
-                    title: '디자인',
-                    organizer: '세모챌',
-                    startDate: '2025-01-01',
-                    endDate: '2025-02-01',
-                  },
-                ],
-              },
+                },
+              ],
             },
       isPending: mocks.postingsPending,
       isError: false,
@@ -71,6 +111,28 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     mocks.hasPosting = true;
     mocks.postingsPending = false;
     mocks.hrefOf.mockClear();
+    mocks.paging = {};
+    mocks.fetchNextPage.mockReset();
+  });
+
+  it('목록 끝에 닿으면 다음 공고를 이어서 불러온다', () => {
+    mocks.paging = { hasNextPage: true };
+    render(<BizPostingsPage />);
+    expect(
+      within(screen.getByRole('region', { name: '운영중인 공고' })).getByText('1+'),
+    ).toBeTruthy();
+    act(() => triggerIntersect());
+    expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
+  });
+
+  it('다음 공고를 불러오지 못하면 목록을 유지하고 다시 시도할 수 있다', () => {
+    mocks.paging = { hasNextPage: true, isFetchNextPageError: true };
+    render(<BizPostingsPage />);
+    act(() => triggerIntersect());
+    expect(mocks.fetchNextPage).not.toHaveBeenCalled();
+    expect(screen.getByRole('region', { name: '내가 게시한 공고' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('alert')).getByText('다시 시도'));
+    expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
   });
 
   it('누락된 집계와 중복 월 라벨을 포함한 응답을 표시한다', () => {
@@ -161,7 +223,7 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     expect(screen.queryByText('1월')).toBeNull();
     expect(screen.getByText('6월')).toBeTruthy();
     expect(screen.getByText('6', { selector: 'g > text[text-anchor=middle]' })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('통계 공고 선택'), { target: { value: 'ch-2' } });
+    pickPosting(/디자인/);
     expect(screen.getByText('공고 수정').getAttribute('href')).toContain('ch-2');
     expect(screen.getByText('0회')).toBeTruthy();
     expect(screen.getByText(/조회가 없습니다/)).toBeTruthy();
@@ -189,7 +251,7 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
       'https://example.com/',
     );
     expect(summary.getByText('javascript:void(0)').closest('a')).toBeNull();
-    fireEvent.change(summary.getByLabelText('통계 공고 선택'), { target: { value: 'ch-2' } });
+    pickPosting(/디자인/);
     expect(summary.queryByText('총 상금')).toBeNull();
     expect(summary.getByText('디')).toBeTruthy();
   });

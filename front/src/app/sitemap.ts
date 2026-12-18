@@ -2,6 +2,7 @@ import { generated } from '@semochal/api-client';
 import type { MetadataRoute } from 'next';
 
 import { CHALLENGE_THEMES, themeHref } from '@/components/categories/challenge-themes';
+import { PASS_RATE_HREF } from '@/components/contests/explore-queries';
 import { contestHref } from '@/components/contests/contest-links';
 import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { configureServerApi } from '@/lib/server-api';
@@ -50,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = [
     { url: `${ORIGIN}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${ORIGIN}/explore`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${ORIGIN}${PASS_RATE_HREF}`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${ORIGIN}/teams`, changeFrequency: 'daily', priority: 0.7 },
     ...CHALLENGE_THEMES.map(({ slug }) => ({
       url: `${ORIGIN}${themeHref(slug)}`,

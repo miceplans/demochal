@@ -29,7 +29,7 @@ export function initialExploreOrganizers(organizer?: string): string[] {
   return organizerTypes.filter((value) => value === organizer);
 }
 
-// 정렬 탭 라벨 ↔ API sort 값. `/explore?sort=passRate`처럼 URL로 들어온 값도 이 표로만 받는다.
+// 정렬 탭 라벨 ↔ API sort 값. `/explore?sort=popular`처럼 URL로 들어온 값도 이 표로만 받는다.
 export const EXPLORE_SORTS = [
   { label: '마감임박', value: 'deadline' },
   { label: '최신', value: 'latest' },
@@ -103,6 +103,22 @@ export function initialExploreChallengeParams(
     sort: DEFAULT_EXPLORE_SORT,
     theme,
   });
+}
+
+/** 합격 확률 높은 공모전 전용 페이지 주소. 메뉴·배너·섹션 '더보기'가 모두 이곳으로 보낸다. */
+export const PASS_RATE_HREF = '/explore/pass-rate';
+
+/** 합격 확률 페이지의 분야·페이지 링크. 기본값(전체·1페이지)은 주소에 남기지 않는다. */
+export function passRateHref(theme?: ListParams['theme'], page = 1): string {
+  const params = new URLSearchParams();
+  if (theme) params.set('theme', theme);
+  if (page > 1) params.set('page', String(page));
+  const search = params.toString();
+  return search ? `${PASS_RATE_HREF}?${search}` : PASS_RATE_HREF;
+}
+
+export function passRateParams(theme: ListParams['theme'], page: number): ListParams {
+  return { theme, sort: 'passRate', includeClosed: false, limit: EXPLORE_PAGE_SIZE, page };
 }
 
 /** 인기 TOP 10. 카테고리가 없으면 전체 공모전에서 뽑는다. */

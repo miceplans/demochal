@@ -1,6 +1,7 @@
 import type { generated } from '@semochal/api-client';
 import { challengeEligibility } from '@/lib/challenge';
 import { splitCategories } from '@/lib/categories';
+import { normalizeTopic } from '@/lib/topics';
 import { formatFeeAccount, hasDirectFeePayment } from './FeePaymentNotice';
 import { formatDate, formatDateTime, toSafeHttpUrl } from './ContestDetailPage.logic';
 
@@ -56,7 +57,7 @@ export function contestFacts(challenge: generated.getChallengeResponse200['data'
                 : '무료',
         },
         { label: '분야', value: challenge.category ?? '-' },
-        { label: '주제', value: (challenge.topics ?? []).join(', ') || '-' },
+        { label: '주제', value: (challenge.topics ?? []).map(normalizeTopic).join(', ') || '-' },
         ...(eventPeriod ? [{ label: '행사 기간', value: eventPeriod }] : []),
         ...(challenge.supervisor ? [{ label: '주관', value: challenge.supervisor }] : []),
         ...(challenge.sponsor ? [{ label: '협찬', value: challenge.sponsor }] : []),

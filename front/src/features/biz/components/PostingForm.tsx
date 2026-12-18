@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
 import { useToast } from '@/components/common/Toast';
+import { normalizeTopic } from '@/lib/topics';
 import { adError } from '@/lib/api-error';
 import { useFileUpload } from '@/lib/upload';
 import { clearFormDraft, readFormDraftEntry, useFormDraftSaver } from '@/lib/form-draft';
@@ -61,18 +62,10 @@ import {
 import type { EditorCommand, ParagraphStyle } from './BizPostingEditor';
 
 const topicChips: string[] = [
-  ['# 비즈니스/스타트업', '# 경제/금융/투자', '# 과학/IT/AI', '# 마케팅/PR'],
-  [
-    '# 사회/역사',
-    '# 인문/심리',
-    '# 문화/예술/디자인',
-    '# 게임',
-    '# 여행/레저',
-    '# 세미나',
-    '# 인턴십',
-  ],
-  ['# 운동/건강/웰빙', '# 자연/환경', '# 가족/육아', '# 동식물/반려동물', '# 음식/음료'],
-  ['# 영화/드라마/미디어', '# 패션/뷰티', '# 자기계발/학습/독서', '# DIY/공예', '# 종교', '# 기타'],
+  ['#비즈니스/스타트업', '#경제/금융/투자', '#과학/IT/AI', '#마케팅/PR'],
+  ['#사회/역사', '#인문/심리', '#문화/예술/디자인', '#게임', '#여행/레저', '#세미나', '#인턴십'],
+  ['#운동/건강/웰빙', '#자연/환경', '#가족/육아', '#동식물/반려동물', '#음식/음료'],
+  ['#영화/드라마/미디어', '#패션/뷰티', '#자기계발/학습/독서', '#DIY/공예', '#종교', '#기타'],
   ['서포터즈/대회활동', '공모전 아이디어', '행사/전시/이벤트', '해외/국제', '강연/강의'],
 ].flat();
 const categoryDropdownOptions: DropdownOption[] = categories.map((x) => ({ value: x, label: x }));
@@ -417,7 +410,7 @@ export function PostingForm({
     setRecruitUrl(draft.recruitUrl);
     setSummary(draft.summary);
     setHashtags(draft.hashtags);
-    setTopics(draft.topics);
+    setTopics(draft.topics.map(normalizeTopic));
     setInquiryContact(draft.inquiryContact);
     setHomepageUrl(draft.homepageUrl ?? initial.homepageUrl ?? '');
     setVisibility(draft.visibility);
