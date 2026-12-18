@@ -76,7 +76,14 @@ export function createCleaner({
     const retentionMs = retentionHours * 3_600_000;
     const meta = await request('GET', `/repos/${repo}`);
     const defaultBranch = meta.body.default_branch;
-    const summary = { scanned: 0, deleted: [], wouldDelete: [], skipped: [], failed: [] };
+    const summary = {
+      scanned: 0,
+      deleted: [],
+      wouldDelete: [],
+      skipped: [],
+      failed: [],
+      commentFailures: 0,
+    };
 
     for (const item of await findMergedPrs()) {
       summary.scanned += 1;
@@ -132,16 +139,22 @@ export function createCleaner({
         log(`delete refused for ${head.ref} (PR #${item.number}): HTTP ${deleted.status}`);
         continue;
       }
-      await request('POST', `/repos/${repo}/issues/${item.number}/comments`, {
-        body: {
-          body:
-            `Merged-branch cleanup: head branch \`${head.ref}\` was deleted after ` +
-            `${retentionHours}h of inactivity following the merge ` +
-            `(merged at ${mergedAt.toISOString()}).`,
-        },
-      });
       summary.deleted.push(head.ref);
       log(`deleted ${head.ref} (PR #${item.number})`);
+      try {
+        await request('POST', `/repos/${repo}/issues/${item.number}/comments`, {
+          body: {
+            body:
+              `Merged-branch cleanup: head branch \`${head.ref}\` was deleted after ` +
+              `${retentionHours}h of inactivity following the merge ` +
+              `(merged at ${mergedAt.toISOString()}).`,
+          },
+        });
+      } catch (error) {
+        summary.commentFailures += 1;
+        const detail = error instanceof GithubApiError ? ` (HTTP ${error.status})` : '';
+        log(`warning: failed to comment on PR #${item.number}${detail}`);
+      }
     }
     return summary;
   }
@@ -179,7 +192,7 @@ async function main() {
   const summary = await cleaner.run();
   console.log(
     `summary: ${summary.deleted.length} deleted, ${summary.wouldDelete.length} pending (dry-run), ` +
-      `${summary.skipped.length} skipped, ${summary.failed.length} failed`,
+      `${summary.skipped.length} skipped, ${summary.failed.length} failed, ${summary.commentFailures} comment failures`,
   );
 }
 
