@@ -899,7 +899,7 @@ export function PostingForm({
           포스터: 원본 세로 이미지(JPG·PNG·WebP, 20MB 이하) · 카드 썸네일 416×415px / 배너 광고: PC
           822×193px, 모바일 350×100px
         </UploadHint>
-        <Uploader>
+        <Uploader hasPoster={Boolean(poster?.previewUrl || existingPosterUrl)}>
           <input
             type="file"
             accept="image/*"
@@ -911,22 +911,22 @@ export function PostingForm({
             }}
           />
           {poster?.previewUrl || existingPosterUrl ? (
-            <>
-              <PosterPreview
-                src={poster?.previewUrl ?? existingPosterUrl ?? ''}
-                alt="포스터 미리보기"
-                cropped={Boolean(poster)}
-              />
-              <UploadText>선택한 썸네일 영역이 표시됩니다</UploadText>
-            </>
+            <PosterPreview
+              src={poster?.previewUrl ?? existingPosterUrl ?? ''}
+              alt="포스터 미리보기"
+              cropped={Boolean(poster)}
+            />
           ) : (
             <>
               <UploadMark src={`${ICON}/fileuploader.webp`} alt="" />
               <UploadText>파일 찾기</UploadText>
             </>
           )}
-          {uploadingPoster && <UploadText>포스터를 업로드하는 중입니다…</UploadText>}
         </Uploader>
+        {(poster?.previewUrl || existingPosterUrl) && (
+          <UploadText>선택한 썸네일 영역이 표시됩니다</UploadText>
+        )}
+        {uploadingPoster && <UploadText>포스터를 업로드하는 중입니다…</UploadText>}
       </UploadSection>
       {pendingPoster ? (
         <ImageCropModal
@@ -1681,11 +1681,10 @@ export function PostingForm({
 const Error = styled.p({ color: c.red, margin: 0, textAlign: 'center' });
 // 업로드 직후에는 크롭된 썸네일을 같은 비율로 표시한다.
 const PosterPreview = styled.img<{ cropped?: boolean }>(({ cropped }) => ({
+  display: 'block',
   width: '100%',
-  ...(cropped
-    ? { aspectRatio: `${POSTER_THUMBNAIL_ASPECT}`, objectFit: 'cover' }
-    : { maxHeight: 640, objectFit: 'contain' }),
-  borderRadius: 14,
+  height: 'auto',
+  ...(cropped ? { aspectRatio: `${POSTER_THUMBNAIL_ASPECT}`, objectFit: 'cover' } : {}),
 }));
 
 const FormWrap = styled.div({
@@ -1721,19 +1720,26 @@ const FullWidthField = styled.div({
   width: '100%',
   '& > *': { width: '100% !important' },
 });
-const Uploader = styled.label({
+// 공고 미리보기(PostingPreviewModal의 Cover)에서 썸네일이 보이는 크기(315px, 416:415)와 맞춘다.
+const Uploader = styled('label', {
+  shouldForwardProp: (prop) => prop !== 'hasPoster',
+})<{ hasPoster: boolean }>(({ hasPoster }) => ({
+  boxSizing: 'border-box',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
   alignItems: 'center',
   gap: 4,
-  minHeight: 282,
-  padding: 8,
+  width: 315,
+  maxWidth: '100%',
+  // 포스터가 있으면 이미지 비율이 높이를 정한다(수정 화면의 원본 포스터는 자르지 않는다).
+  ...(hasPoster ? {} : { aspectRatio: `${POSTER_THUMBNAIL_ASPECT}` }),
+  overflow: 'hidden',
   background: '#f8f8f8',
   border: `2px dashed ${c.lightBlue}`,
   borderRadius: 20,
   cursor: 'pointer',
-});
+}));
 const UploadMark = styled.img({ width: 58, height: 36, objectFit: 'contain' });
 const UploadText = styled.span({ ...textStyle.mInfoText, color: c.gray500 });
 
