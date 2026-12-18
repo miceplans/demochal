@@ -81,6 +81,8 @@ vi.mock('@semochal/api-client', () => ({
     }),
     useUpdateChallenge: () => ({ mutateAsync: mocks.update }),
     getGetMyChallengeQueryKey: (id: string) => ['my-challenge', id],
+    getListMyChallengesQueryKey: () => ['my-challenges'],
+    getListMyChallengesInfiniteQueryKey: () => ['infinite', 'my-challenges'],
     useFindMyBusiness: () => ({
       data: { status: 200, data: { id: 'biz-1' } },
       isPending: false,
@@ -1050,6 +1052,23 @@ describe('BizPostingFormPage', () => {
         recruitMethod: 'external',
         recruitUrl: 'https://example.com/apply',
       });
+      // 공고 관리 목록이 저장 전 모집방법을 캐시에서 보여주지 않게 한다.
+      await waitFor(() =>
+        expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+          queryKey: ['infinite', 'my-challenges'],
+        }),
+      );
+    });
+
+    it("'# 게임'처럼 띄워 저장된 주제도 선택된 칩으로 보이고 붙여서 저장한다", async () => {
+      mocks.challenge = { ...editChallenge(), topics: ['# 게임'] };
+      renderEditPage();
+      expect(screen.getByRole('button', { name: '#게임' }).getAttribute('aria-pressed')).toBe(
+        'true',
+      );
+      fireEvent.click(screen.getByText('수정 저장'));
+      await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+      expect(mocks.update.mock.calls[0]![0].data.topics).toEqual(['#게임']);
     });
 
     it('외부 링크 공고를 세모챌 신청폼 모집으로 바꿔 저장할 수 있다', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { generated } from '@semochal/api-client';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import styled from '@emotion/styled';
@@ -18,10 +18,12 @@ import {
   useBizHref,
 } from '@/components/biz/BizShell';
 import { HeartIcon } from '@/components/common/Primitives';
+import { Dropdown } from '@/components/ui/Dropdown';
 import { apiErrorMessage } from '@/lib/api-error';
 import { contestFacts } from '@/components/contests/contestFacts';
 import { splitCategories } from '@/lib/categories';
 
+const PAGE_SIZE = 40;
 const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
 const subscribeNoop = () => () => {};
 const daysLeft = (endDate: string, now: number) =>
@@ -29,22 +31,40 @@ const daysLeft = (endDate: string, now: number) =>
 
 export function BizPostingsPage() {
   const hrefOf = useBizHref();
-  const challengesQuery = generated.useListMyChallenges();
-  const page = challengesQuery.data?.status === 200 ? challengesQuery.data.data : undefined;
+  const challengesQuery = generated.useListMyChallengesInfinite(
+    { limit: PAGE_SIZE },
+    {
+      query: {
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (last) =>
+          last.status === 200 ? (last.data.nextCursor ?? undefined) : undefined,
+      },
+    },
+  );
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = challengesQuery;
+  const loadedItems = useMemo(
+    () =>
+      (challengesQuery.data?.pages ?? []).flatMap((page) =>
+        page.status === 200 ? (page.data.items ?? []) : [],
+      ),
+    [challengesQuery.data],
+  );
   // 서버와 첫 클라이언트 렌더에서는 시각에 따라 달라지는 분류를 보류한다.
   const mounted = useSyncExternalStore(
     subscribeNoop,
     () => true,
     () => false,
   );
-  const items = mounted ? (page?.items ?? []) : [];
+  const items = mounted ? loadedItems : [];
   const loading = !mounted || challengesQuery.isPending;
-  const error = challengesQuery.isError
-    ? apiErrorMessage(
-        challengesQuery.error,
-        '공고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.',
-      )
-    : null;
+  // 다음 페이지만 실패했으면 이미 받은 목록은 그대로 두고 목록 끝에서 다시 시도하게 한다.
+  const error =
+    challengesQuery.isError && !challengesQuery.data
+      ? apiErrorMessage(
+          challengesQuery.error,
+          '공고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.',
+        )
+      : null;
   const [selectedId, setSelectedId] = useState('');
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
   const [now, setNow] = useState(() => Date.now());
@@ -52,6 +72,21 @@ export function BizPostingsPage() {
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
     return () => window.clearInterval(timer);
   }, []);
+  // 목록 끝에 가까워지면 다음 공고를 이어서 불러온다. 실패하면 멈추고 '다시 시도'를 보여준다.
+  const listEndRef = useRef<HTMLDivElement>(null);
+  const canLoadMore = mounted && hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
+  useEffect(() => {
+    const end = listEndRef.current;
+    if (!end || !canLoadMore) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: '800px 0px' },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [canLoadMore, fetchNextPage]);
   const groups = [
     {
       key: 'open',
@@ -111,17 +146,20 @@ export function BizPostingsPage() {
           <section aria-label="공고 성과 요약">
             <Picker>
               공고별 통계
-              <select
+              <Dropdown
                 aria-label="통계 공고 선택"
+                scrollable
+                width="min(100%, 340px)"
                 value={selected.id}
-                onChange={(event) => setSelectedId(event.target.value)}
-              >
-                {items.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title} · {formatDate(item.startDate)}
-                  </option>
-                ))}
-              </select>
+                options={items.map((item) => ({
+                  value: item.id,
+                  label: `${item.title} · ${formatDate(item.startDate)}`,
+                }))}
+                onChange={setSelectedId}
+                onReachEnd={() => {
+                  if (canLoadMore) void fetchNextPage();
+                }}
+              />
             </Picker>
             <HeaderRow>
               <Thumb aria-hidden>
@@ -176,7 +214,12 @@ export function BizPostingsPage() {
               g.items.length === 0 && g.key !== 'open' ? null : (
                 <PostingGroup key={g.key} aria-label={g.label}>
                   <GroupTitle>
-                    {g.label} <GroupCount>{g.items.length}</GroupCount>
+                    {g.label}{' '}
+                    <GroupCount>
+                      {g.items.length}
+                      {/* 아직 다 불러오지 않았으면 전체 개수가 아니라는 뜻으로 +를 붙인다. */}
+                      {hasNextPage && '+'}
+                    </GroupCount>
                   </GroupTitle>
                   {g.items.length === 0 ? (
                     <Message>{g.label} 공고가 없습니다.</Message>
@@ -190,7 +233,11 @@ export function BizPostingsPage() {
                           <CardBox key={item.id} href={`/postings/${item.id}`}>
                             <CardThumb closed={closed}>
                               {(item.thumbnailUrl ?? item.posterUrl) && (
-                                <PosterImg src={item.thumbnailUrl ?? item.posterUrl ?? ''} alt="" />
+                                <PosterImg
+                                  src={item.thumbnailUrl ?? item.posterUrl ?? ''}
+                                  alt=""
+                                  loading="lazy"
+                                />
                               )}
                               {closed && <CardClosedLabel>마감된 공고입니다.</CardClosedLabel>}
                             </CardThumb>
@@ -219,6 +266,16 @@ export function BizPostingsPage() {
                 </PostingGroup>
               ),
             )}
+            <div ref={listEndRef} />
+            {isFetchingNextPage && <Message role="status">공고를 더 불러오는 중입니다.</Message>}
+            {isFetchNextPageError && !isFetchingNextPage && (
+              <Message role="alert">
+                공고를 더 불러오지 못했습니다.{' '}
+                <RetryButton type="button" onClick={() => void fetchNextPage()}>
+                  다시 시도
+                </RetryButton>
+              </Message>
+            )}
           </section>
         </>
       )}
@@ -245,6 +302,13 @@ const HeaderRow = styled.div({
   gap: 24,
   alignItems: 'stretch',
   width: '100%',
+});
+const RetryButton = styled.button({
+  border: 0,
+  background: 'none',
+  color: c.primary,
+  cursor: 'pointer',
+  font: 'inherit',
 });
 const PosterImg = styled.img({
   position: 'absolute',
@@ -398,7 +462,7 @@ const CardBottom = styled.div({
   justifyContent: 'space-between',
 });
 
-const Picker = styled.label({
+const Picker = styled.div({
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
@@ -406,14 +470,4 @@ const Picker = styled.label({
   gap: 12,
   marginBottom: 20,
   ...textStyle.h3_2,
-  select: {
-    maxWidth: '100%',
-    width: 340,
-    padding: 10,
-    fontSize: mobileFontSize(14),
-    border: '1px solid ' + c.gray200,
-    borderRadius: 10,
-    color: c.gray900,
-    background: c.white,
-  },
 });

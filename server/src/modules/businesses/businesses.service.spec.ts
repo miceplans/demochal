@@ -205,7 +205,27 @@ describe('BusinessesService.listMyChallenges pagination', () => {
     await expect(service.listMyChallenges('user-1', 'not-a-date', 20)).rejects.toThrow(
       BadRequestException,
     );
+    await expect(
+      service.listMyChallenges('user-1', '2026-10-01T00:00:00.000Z|not-a-uuid', 20),
+    ).rejects.toThrow(BadRequestException);
     expect(limit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '2026-10-01T00:00:00.000Z|11111111-1111-4111-8111-111111111111',
+    '2026-10-01T00:00:00.000Z', // 배포 전 화면이 보내는 이전 형식
+  ])('accepts the cursor %s', async (cursor) => {
+    const limit = vi.fn().mockResolvedValue([challengeRow('c-1')]);
+    const service = new BusinessesService(
+      createListDb(limit),
+      { notify: vi.fn() } as any,
+      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      ntsStub as any,
+    );
+
+    await expect(service.listMyChallenges('user-1', cursor, 20)).resolves.toMatchObject({
+      nextCursor: null,
+    });
   });
 
   it('clamps a NaN/invalid limit to the default for LIMIT, slice, and hasMore', async () => {
@@ -238,7 +258,7 @@ describe('BusinessesService.listMyChallenges pagination', () => {
 
     expect(limit).toHaveBeenCalledWith(101);
     expect(result.items).toHaveLength(100);
-    expect(result.nextCursor).toBe('2026-10-01T00:00:00.000Z');
+    expect(result.nextCursor).toBe('2026-10-01T00:00:00.000Z|c-99');
   });
 });
 

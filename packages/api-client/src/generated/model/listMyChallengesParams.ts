@@ -19,7 +19,7 @@
 
 export type ListMyChallengesParams = {
 /**
- * 이전 페이지의 nextCursor (ISO 8601)
+ * 이전 페이지의 nextCursor를 그대로 전달 (`생성시각|공고 id`)
  */
 cursor?: string;
 limit?: number;
