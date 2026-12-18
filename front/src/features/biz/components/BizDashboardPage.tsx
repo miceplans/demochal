@@ -206,7 +206,7 @@ export function BizDashboardPage() {
               ariaLabel={`${trendPeriod} 조회수·신청수 추이`}
               labels={trendRows.map((row) => row.label)}
               series={[
-                { label: '조회수', kind: 'bar', values: trendRows.map((row) => row.views) },
+                { label: '조회수', kind: 'line', values: trendRows.map((row) => row.views) },
                 {
                   label: '신청수',
                   kind: 'line',
