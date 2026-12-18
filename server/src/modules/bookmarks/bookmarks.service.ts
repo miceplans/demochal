@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { bookmarks, challenges, users } from '../../db/schema.js';
+import { bookmarks, challenges, teams, users } from '../../db/schema.js';
 import { FilesService } from '../files/files.service.js';
 
 export type BookmarkSort = 'deadline' | 'latest' | 'popular';
@@ -70,11 +70,39 @@ export class BookmarksService {
     const thumbnailUrls = await this.filesService.resolveThumbnailUrls(
       rows.map((row) => row.challenge),
     );
+    const { bookmarkCounts, teamCounts } = await this.cardCounts(
+      rows.map((row) => row.challenge.id),
+    );
     return rows.map(({ challenge }, index) => ({
       ...challenge,
       posterUrl: challenge.posterFileId ? (posterUrls.get(challenge.posterFileId) ?? null) : null,
       thumbnailUrl: thumbnailUrls[index] ?? null,
+      bookmarkCount: bookmarkCounts.get(challenge.id) ?? 0,
+      teamCount: teamCounts.get(challenge.id) ?? 0,
     }));
+  }
+
+  /** 공개 목록 카드와 같은 기준의 하트 수·모집 중 팀 수를 챌린지별로 집계한다. */
+  private async cardCounts(challengeIds: string[]) {
+    if (challengeIds.length === 0) {
+      return { bookmarkCounts: new Map<string, number>(), teamCounts: new Map<string, number>() };
+    }
+    const [bookmarkRows, teamRows] = await Promise.all([
+      this.db
+        .select({ challengeId: bookmarks.challengeId, total: count() })
+        .from(bookmarks)
+        .where(inArray(bookmarks.challengeId, challengeIds))
+        .groupBy(bookmarks.challengeId),
+      this.db
+        .select({ challengeId: teams.challengeId, total: count() })
+        .from(teams)
+        .where(and(inArray(teams.challengeId, challengeIds), eq(teams.status, 'recruiting')))
+        .groupBy(teams.challengeId),
+    ]);
+    return {
+      bookmarkCounts: new Map(bookmarkRows.map((row) => [row.challengeId, Number(row.total)])),
+      teamCounts: new Map(teamRows.map((row) => [row.challengeId, Number(row.total)])),
+    };
   }
 
   async toggle(userId: string, challengeId: string, bookmarked: boolean) {
