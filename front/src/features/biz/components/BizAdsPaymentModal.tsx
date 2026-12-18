@@ -47,6 +47,7 @@ function BizAdsPaymentPopup({
     handleRangeSelect,
     draftContent,
     setNameModalPlacement,
+    setContestPickerOpen,
     submitting,
     submitReservation,
   } = controller;
@@ -66,6 +67,9 @@ function BizAdsPaymentPopup({
             <h2 id="biz-payment-popup-title" style={{ margin: 0, ...textStyle.h1_2 }}>
               광고 계약 신청
             </h2>
+            {selectedAd.contest && (
+              <p style={{ margin: 0 }}>광고할 공모전: {selectedAd.contest.title}</p>
+            )}
             <p style={{ margin: 0 }}>
               새 계약 하루 광고비 {selectedAd.product.dailyPrice.toLocaleString()}원 · 종료일 포함{' '}
               {paymentDays}일
@@ -102,6 +106,10 @@ function BizAdsPaymentPopup({
                     mode="range"
                     disabled={[
                       { before: new Date(`${toDateKey(new Date())}T00:00:00`) },
+                      // 공모전 광고는 접수 마감일까지만 게재한다.
+                      ...(selectedAd.contest
+                        ? [{ after: new Date(selectedAd.contest.endDate) }]
+                        : []),
                       ...reserved.map((period) => ({
                         from: new Date(`${period.startDate.slice(0, 10)}T00:00:00`),
                         to: new Date(`${period.endDate.slice(0, 10)}T00:00:00`),
@@ -142,6 +150,18 @@ function BizAdsPaymentPopup({
               }}
             >
               광고 정보 수정
+            </PopupAction>
+          )}
+          {selectedAd.contest && (
+            <PopupAction
+              type="button"
+              secondary
+              onClick={() => {
+                setPaymentOpen(false);
+                setContestPickerOpen(true);
+              }}
+            >
+              공모전 변경
             </PopupAction>
           )}
           <PaymentConsentCheck
