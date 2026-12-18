@@ -35,7 +35,7 @@ import {
 
 // 광고 관리 화면의 상태·쿼리·액션을 한곳에 모은 컨트롤러 훅.
 // 화면(목록/상품/결제/광고명) 컴포넌트는 이 훅이 돌려주는 값만 받아 렌더링한다.
-export function useBizAdsController() {
+export function useBizAdsController({ adId }: { adId?: string } = {}) {
   // 광고 목록은 TanStack Query가 한 번만 불러오고, 실패 시 재시도는 refetch로만 한다.
   // 오류 토스트는 전역 QueryCache onError가 담당한다(401은 제외).
   const queryClient = useQueryClient();
@@ -119,7 +119,8 @@ export function useBizAdsController() {
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => new Date());
   const datePickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const draft = readAdPaymentDraft();
+    // 결제 초안은 새 광고 신청용이라 목록에서만 복원한다. 광고별 상세는 새 신청을 시작하지 않는다.
+    const draft = adId ? null : readAdPaymentDraft();
     if (!draft) return;
     // Defer restoration until after hydration so the server and first browser render match.
     queueMicrotask(() => {
@@ -130,7 +131,7 @@ export function useBizAdsController() {
       setNameModalPlacement(draft.placement);
       setScreen('products');
     });
-  }, []);
+  }, [adId]);
   // 미리보기 툴팁 가격을 서버 상품 가격과 맞춘다. 실패 시 미리보기의 fallback 가격을 쓴다.
   const productsQuery = generated.useListAdProducts();
   const dailyPrices: Partial<Record<AdPlacement, number>> = {};
@@ -189,13 +190,13 @@ export function useBizAdsController() {
     return placement === 'hero' || placement === 'gallery' ? placement : null;
   };
 
-  const openProducts = () => {
+  // 작성 중이던 업로드·광고명·결제 상태를 비운다. 늦게 끝난 요청은 generation으로 무시한다.
+  const resetEditor = () => {
     draftGeneration.current += 1;
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
     previewUrls.current.clear();
     setContentAd(null);
     setDraftContent(null);
-    clearAdPaymentDraft();
     setUploadPlacement(null);
     setUploadedImages({});
     setUploadedFileIds({});
@@ -206,15 +207,28 @@ export function useBizAdsController() {
     setPaymentOpen(false);
     setDatePickerOpen(false);
     setPendingRange(undefined);
+  };
+
+  const openProducts = () => {
+    resetEditor();
+    clearAdPaymentDraft();
     setScreen('products');
   };
 
-  // 결제 완료 후 이미지·광고명 등록 단계로 들어간다.
+  // 결제 완료 광고의 이미지·광고명 등록/수정 단계로 들어간다. 새 계약·결제는 만들지 않는다.
   const startContent = (ad: Ad) => {
     const placement = placementOfAd(ad);
     if (!placement) return;
+    resetEditor();
     setContentAd(ad);
     setUploadPlacement(placement);
+    if (ad.imageFileId && ad.imageUrl) {
+      // 이미 등록된 광고는 기존 내용을 채워, 이미지를 다시 올리지 않고도 광고명·링크를 바꿀 수 있다.
+      setUploadedFileIds({ [placement]: ad.imageFileId });
+      setAdName(ad.title);
+      setAdLink(ad.landingUrl ?? '');
+      setNameModalPlacement(placement);
+    }
     setScreen('products');
   };
 
@@ -263,8 +277,11 @@ export function useBizAdsController() {
         '업로드 되었습니다',
         `성공적으로 업로드 되었습니다. (${formatBytes(image.originalSize)} → ${formatBytes(image.compressedSize)})`,
       );
-      setAdName('');
-      setAdLink('');
+      // 등록된 광고의 이미지를 바꾸는 중이면 기존 광고명·링크를 유지한다.
+      if (!contentAd?.imageUrl) {
+        setAdName('');
+        setAdLink('');
+      }
       setNameModalPlacement(placement);
     } catch {
       if (image) URL.revokeObjectURL(image.previewUrl);
@@ -422,9 +439,10 @@ export function useBizAdsController() {
   const isEnded = (ad: Ad) => isAdEnded(ad, toDateKey(new Date()));
   const needsContent = (ad: Ad) => adNeedsContent(ad, placementOfAd(ad), toDateKey(new Date()));
   const statusLabel = (ad: Ad) => adStatusLabel(ad, needsContent(ad), toDateKey(new Date()));
-  const currentAd =
-    contracts.find((ad) => ad.status === 'active' && ad.imageUrl) ??
-    contracts.find((ad) => ad.imageUrl);
+  const canEdit = (ad: Ad) =>
+    (ad.status === 'active' || ad.status === 'paused') &&
+    !isEnded(ad) &&
+    placementOfAd(ad) !== null;
 
   return {
     // 목록 화면
@@ -433,7 +451,7 @@ export function useBizAdsController() {
     contractsError,
     refetchContracts: contractsQuery.refetch,
     priceNotices,
-    currentAd,
+    canEdit,
     pausingId,
     deletingId,
     pauseAd,

@@ -51,6 +51,7 @@ vi.mock('@semochal/api-client', () => ({
     useSaveInterests: () => ({ mutate: mocks.saveInterestsMutate, isPending: false }),
     getGetInterestsQueryKey: () => ['interests'],
     getListRecommendedChallengesQueryKey: () => ['recommendedChallenges'],
+    getListChallengesQueryKey: () => ['challenges'],
     useUpdateMyProfile: () => ({ mutateAsync: mocks.mutateAsync }),
     useRequestPresignedUpload: () => ({ mutateAsync: vi.fn() }),
     useFinalizeUpload: () => ({ mutateAsync: vi.fn() }),

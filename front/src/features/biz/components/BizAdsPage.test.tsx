@@ -15,6 +15,8 @@ type TestAd = {
   productId?: string;
   status: 'active' | 'paused' | 'preparing';
   imageUrl: string | null;
+  imageFileId?: string;
+  landingUrl?: string;
 };
 
 const mocks = vi.hoisted(() => ({
@@ -152,12 +154,12 @@ vi.mock('@/components/ads/AdPlacementPreview', () => ({
   ),
 }));
 
-function renderPage() {
+function renderPage(adId?: string) {
   const queryClient = new QueryClient();
   return render(
     <ThemeProvider theme={theme}>
       <QueryClientProvider client={queryClient}>
-        <BizAdsPage />
+        <BizAdsPage adId={adId} />
       </QueryClientProvider>
     </ThemeProvider>,
   );
@@ -570,27 +572,135 @@ describe('BizAdsPage 결제 완료 후 이미지·광고명 등록', () => {
   });
 });
 
-describe('BizAdsPage 현재 나의 광고 빈 상태', () => {
-  beforeEach(() => {
-    mocks.ads = [];
-    mocks.createAd.mockReset();
-    mocks.toastSuccess.mockReset();
-    mocks.toastError.mockReset();
-  });
+describe('BizAdsPage 목록 → 광고별 상세', () => {
+  const HERO: TestAd = {
+    ...PAID_NO_IMAGE,
+    id: 'ad-hero',
+    title: '히어로 광고',
+    imageUrl: 'https://cdn.example.com/hero.webp',
+    imageFileId: 'file-hero',
+    landingUrl: 'https://example.com/hero',
+  };
+  const GALLERY: TestAd = {
+    ...HERO,
+    id: 'ad-gallery',
+    productId: 'gallery',
+    title: '갤러리 광고',
+    imageUrl: 'https://cdn.example.com/gallery.webp',
+    imageFileId: 'file-gallery',
+  };
 
+  beforeEach(() => {
+    resetMocks();
+    mocks.ads = [HERO, GALLERY];
+  });
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
-  it('광고가 없으면 빈 상태 이미지와 안내 문구를 표시한다', () => {
+  it('목록은 광고마다 상세 링크를 보여준다', () => {
     renderPage();
 
-    const section = screen.getByRole('heading', { name: '현재 나의 광고' }).closest('section');
-    expect(section).not.toBeNull();
-    // 장식 이미지(alt="")는 role=img가 아니므로 alt로 직접 찾는다.
-    const emptyImage = within(section as HTMLElement).getByAltText('');
-    expect((emptyImage as HTMLImageElement).src).toContain('/assets/empty-contents.webp');
-    expect(screen.getByText('광고가 없어요')).not.toBeNull();
+    expect(screen.getByRole('link', { name: '히어로 광고' }).getAttribute('href')).toBe(
+      '/ads/ad-hero',
+    );
+    expect(screen.getByRole('link', { name: '갤러리 광고' }).getAttribute('href')).toBe(
+      '/ads/ad-gallery',
+    );
+    expect(screen.queryByRole('heading', { name: '현재 나의 광고' })).toBeNull();
+  });
+
+  it('상세는 선택한 광고만 보여주고 새 광고 신청 버튼을 두지 않는다', () => {
+    renderPage('ad-gallery');
+
+    expect(screen.getByRole('heading', { name: '현재 나의 광고' })).toBeTruthy();
+    expect((screen.getByAltText('갤러리 광고') as HTMLImageElement).src).toBe(GALLERY.imageUrl);
+    expect(screen.queryByText('히어로 광고')).toBeNull();
+    expect(screen.queryByRole('button', { name: '광고 추가' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '리포트 보기' }));
+    expect(mocks.routerPush).toHaveBeenCalledWith('/reports?adId=ad-gallery');
+  });
+
+  it('수정하기는 새 계약 없이 기존 이미지로 광고명·링크를 바꾼다', async () => {
+    renderPage('ad-hero');
+    fireEvent.click(screen.getByRole('button', { name: '수정하기' }));
+
+    const dialog = await screen.findByRole('dialog', { name: '광고명' });
+    expect((within(dialog).getByLabelText('광고명') as HTMLInputElement).value).toBe('히어로 광고');
+    fireEvent.change(within(dialog).getByLabelText('광고명'), { target: { value: '새 이름' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '등록하기' }));
+
+    await waitFor(() =>
+      expect(mocks.updateContent).toHaveBeenCalledWith({
+        id: 'ad-hero',
+        data: {
+          imageFileId: 'file-hero',
+          title: '새 이름',
+          landingUrl: 'https://example.com/hero',
+        },
+      }),
+    );
+    expect(mocks.createAd).not.toHaveBeenCalled();
+    expect(mocks.requestPayment).not.toHaveBeenCalled();
+    expect(await screen.findByRole('heading', { name: '현재 나의 광고' })).toBeTruthy();
+  });
+
+  it('수정 중 이미지를 바꿔도 기존 광고명·링크를 유지한다', async () => {
+    renderPage('ad-hero');
+    fireEvent.click(screen.getByRole('button', { name: '수정하기' }));
+    fireEvent.click(await screen.findByRole('button', { name: '취소' }));
+    fireEvent.click(screen.getByRole('button', { name: 'hero 업로드' }));
+    const dialog = await screen.findByRole('dialog', { name: '광고명' });
+    fireEvent.click(within(dialog).getByRole('button', { name: '등록하기' }));
+
+    await waitFor(() =>
+      expect(mocks.updateContent).toHaveBeenCalledWith({
+        id: 'ad-hero',
+        data: {
+          imageFileId: 'file-1',
+          title: '히어로 광고',
+          landingUrl: 'https://example.com/hero',
+        },
+      }),
+    );
+  });
+
+  it('결제 전 광고는 수정할 수 없다', () => {
+    mocks.ads = [{ ...HERO, status: 'preparing' }];
+    renderPage('ad-hero');
+
+    expect((screen.getByRole('button', { name: '수정하기' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it('상세에서는 남아 있는 새 광고 결제 초안을 복원하지 않는다', async () => {
+    localStorage.setItem(
+      'semochal:biz-ad-payment-draft:v1',
+      JSON.stringify({ placement: 'hero', imageFileId: 'file-x', title: '초안' }),
+    );
+    renderPage('ad-hero');
+    await Promise.resolve();
+
+    expect(screen.queryByRole('dialog', { name: '광고명' })).toBeNull();
+    expect(screen.getByRole('heading', { name: '현재 나의 광고' })).toBeTruthy();
+  });
+
+  it('없는 광고면 안내와 목록으로 돌아가는 버튼을 보여준다', () => {
+    renderPage('unknown');
+
+    expect(screen.getByText('광고를 찾을 수 없어요.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '광고 관리로 돌아가기' }));
+    expect(mocks.routerPush).toHaveBeenCalledWith('/ads');
+  });
+
+  it('광고가 없으면 목록에 안내 문구를 표시한다', () => {
+    mocks.ads = [];
+    renderPage();
+
+    expect(screen.getByText('등록된 광고가 없어요. 광고를 추가해보세요.')).toBeTruthy();
   });
 });
 
