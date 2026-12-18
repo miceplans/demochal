@@ -30,6 +30,7 @@ function mockFetch(handlers) {
     const key = `${init.method ?? 'GET'} ${new URL(url).pathname}`;
     const handler = handlers[key];
     if (!handler) throw new Error(`no mock handler for ${key}`);
+    if (handler instanceof Error) throw handler;
     const [status, body] = handler;
     calls.push({ key, body: init.body ? JSON.parse(init.body) : undefined });
     return jsonResponse(body ?? {}, status);
@@ -205,8 +206,8 @@ test('skips branches that are already deleted', async () => {
   assert.ok(!fetchImpl.has('DELETE', 'feat/old'));
 });
 
-test('continues after a refused delete and records the failure', async () => {
-  const handlers = defaultHandlers({
+function twoBranchHandlers() {
+  return defaultHandlers({
     'GET /search/issues': [
       200,
       {
@@ -216,7 +217,6 @@ test('continues after a refused delete and records the failure', async () => {
         ],
       },
     ],
-    'DELETE /repos/octo/demo/git/refs/heads/feat/old': [422, { message: 'protected' }],
     'GET /repos/octo/demo/pulls/12': [
       200,
       { head: { ref: 'feat/other', sha: 'eeee', repo: { full_name: 'octo/demo' } } },
@@ -229,6 +229,48 @@ test('continues after a refused delete and records the failure', async () => {
     'DELETE /repos/octo/demo/git/refs/heads/feat/other': [204],
     'POST /repos/octo/demo/issues/12/comments': [201, {}],
   });
+}
+
+test('continues after a forbidden comment and counts both deletions', async () => {
+  const handlers = twoBranchHandlers();
+  handlers['POST /repos/octo/demo/issues/10/comments'] = [403];
+  const logs = [];
+  const { cleaner, fetchImpl } = makeCleaner(handlers, { log: (line) => logs.push(line) });
+  const summary = await cleaner.run();
+
+  assert.deepEqual(summary.deleted, ['feat/old', 'feat/other']);
+  assert.deepEqual(summary.failed, []);
+  assert.equal(summary.commentFailures, 1);
+  assert.ok(logs.some((line) => line.includes('PR #10') && line.includes('HTTP 403')));
+  assert.ok(fetchImpl.has('POST', '/issues/12/comments'));
+});
+
+test('does not log raw comment transport errors', async () => {
+  const handlers = defaultHandlers({
+    'POST /repos/octo/demo/issues/10/comments': new TypeError('private details'),
+  });
+  const logs = [];
+  const { cleaner } = makeCleaner(handlers, { log: (line) => logs.push(line) });
+  const summary = await cleaner.run();
+
+  assert.equal(summary.commentFailures, 1);
+  assert.deepEqual(summary.deleted, ['feat/old']);
+  assert.ok(!logs.some((line) => line.includes('private details')));
+});
+
+test('still propagates a forbidden delete', async () => {
+  const { cleaner, fetchImpl } = makeCleaner(
+    defaultHandlers({
+      'DELETE /repos/octo/demo/git/refs/heads/feat/old': [403],
+    }),
+  );
+  await assert.rejects(cleaner.run(), /403/);
+  assert.equal(fetchImpl.count('POST'), 0);
+});
+
+test('continues after a refused delete and records the failure', async () => {
+  const handlers = twoBranchHandlers();
+  handlers['DELETE /repos/octo/demo/git/refs/heads/feat/old'] = [422, { message: 'protected' }];
   const { cleaner } = makeCleaner(handlers);
   const summary = await cleaner.run();
 
