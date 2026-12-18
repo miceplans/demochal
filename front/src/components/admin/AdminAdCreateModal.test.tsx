@@ -15,7 +15,19 @@ vi.mock('@semochal/api-client', () => ({
       data: { data: { items: [{ id: 'biz-1', org: '세모 기관' }] } },
     }),
     useListAdProducts: () => ({
-      data: { data: [{ id: 'hero', name: '홈 히어로 배너', placement: 'hero' }] },
+      data: {
+        data: [
+          { id: 'hero', name: '홈 히어로 배너', placement: 'hero' },
+          { id: 'recommend', name: 'AI 추천 맨 앞 공모전', placement: 'recommend' },
+        ],
+      },
+    }),
+    useListChallenges: () => ({
+      data: {
+        data: {
+          items: [{ id: 'c-1', title: '공공데이터 공모전', endDate: '2099-01-01T00:00:00Z' }],
+        },
+      },
     }),
     useRequestPresignedUpload: () => ({ mutateAsync: presign }),
     useFinalizeUpload: () => ({ mutateAsync: finalize }),
@@ -78,5 +90,34 @@ describe('AdminAdCreateModal', () => {
         imageFileId: 'file-1',
       }),
     });
+  });
+
+  it('AI 추천 맨 앞 광고는 기관·이미지 없이 고른 공모전으로 등록한다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ToastProvider>
+          <AdminAdCreateModal onClose={vi.fn()} onCreated={vi.fn()} />
+        </ToastProvider>
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: '위치' }));
+    fireEvent.click(screen.getByRole('option', { name: 'AI 추천 맨 앞 공모전' }));
+
+    expect(screen.queryByRole('combobox', { name: '기관' })).toBeNull();
+    expect(screen.queryByLabelText('광고 이미지')).toBeNull();
+    const submit = screen.getByRole('button', { name: '추가' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('radio', { name: '공공데이터 공모전' }));
+    fireEvent.click(submit);
+
+    const { data } = create.mock.calls[0]![0];
+    expect(data).toMatchObject({
+      productId: 'recommend',
+      challengeId: 'c-1',
+      title: '공공데이터 공모전',
+    });
+    expect(data).not.toHaveProperty('businessId');
+    expect(data).not.toHaveProperty('imageFileId');
   });
 });

@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(63);
+    expect(journal.entries).toHaveLength(64);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -55,6 +55,18 @@ describe('baseline schema migration', () => {
     ]) {
       expect(sql).toContain(foreignKey);
     }
+  });
+});
+
+describe('0063_ads_challenge_id migration', () => {
+  it('adds a nullable challenge reference to ads without destructive DDL', () => {
+    const tag = journal.entries[63]?.tag;
+    expect(tag).toBe('0063_ads_challenge_id');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain(
+      'ADD COLUMN IF NOT EXISTS "challenge_id" uuid REFERENCES "challenges"("id");',
+    );
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });
 
@@ -750,8 +762,10 @@ describe('0047_core_foreign_key_indexes migration', () => {
 
     expect(foreignKeyColumns.length).toBeGreaterThan(0);
     expect(indexedColumns.sort()).toEqual(foreignKeyColumns);
+    // 0047 이후 추가된 외래 키(ads.challenge_id)는 해당 마이그레이션에서 인덱스를 만든다.
+    const later = readFileSync(resolve(drizzleDirectory, '0063_ads_challenge_id.sql'), 'utf8');
     for (const column of foreignKeyColumns) {
-      expect(sql()).toContain(
+      expect(sql() + later).toContain(
         `CREATE INDEX IF NOT EXISTS "${name}_${column}_idx" ON "${name}" ("${column}");`,
       );
     }

@@ -25,6 +25,8 @@ export type CreateAdBody = {
      */
   expectedDailyPrice?: number;
   imageFileId?: string;
+  /** recommend 상품 필수 — 노출할 내 공모전. 접수 중인 공개 공모전만 가능하고 광고 종료일은 접수 마감일을 넘을 수 없다. */
+  challengeId?: string;
   /** http/https 스킴만 허용. */
   landingUrl?: string;
   startDate: string;

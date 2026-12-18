@@ -15,6 +15,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { Public } from '../auth/public.decorator.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
+import { ChallengesService } from '../challenges/challenges.service.js';
 import { AdsService } from './ads.service.js';
 import { AdReportQueryDto } from './dto/ad-report-query.dto.js';
 import { CreateAdDto } from './dto/create-ad.dto.js';
@@ -27,6 +28,7 @@ export class AdsController {
   constructor(
     private readonly adsService: AdsService,
     private readonly businessesService: BusinessesService,
+    private readonly challengesService: ChallengesService,
   ) {}
 
   @Public()
@@ -42,6 +44,19 @@ export class AdsController {
       throw new BadRequestException('placement must be hero or gallery');
     }
     return this.adsService.listPublic(placement);
+  }
+
+  /** 홈 AI 추천 맨 앞 공모전 광고. 접수가 끝났거나 비공개로 바뀐 공모전은 빠진다. */
+  @Public()
+  @Get('recommended')
+  async listRecommended() {
+    const active = await this.adsService.listActiveRecommendAds();
+    const cards = await this.challengesService.listOpenCards(active.map((ad) => ad.challengeId));
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    return active.flatMap(({ adId, challengeId }) => {
+      const challenge = byId.get(challengeId);
+      return challenge ? [{ adId, challenge }] : [];
+    });
   }
 
   @Get()

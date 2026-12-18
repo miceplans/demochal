@@ -21,12 +21,17 @@ export const revalidate = 300;
 // 공모전 카드(상세 링크)가 서버 HTML에 담기도록 홈 목록 쿼리 캐시를 미리 채운다(크롤러용, 실패 시 클라이언트 조회).
 // 캐시된 HTML의 D-day와 하이드레이션 결과가 어긋나지 않게 렌더 시각(renderedAt)을 함께 넘긴다.
 async function loadHomeQueries() {
-  const state = await prefetchServerQueries(
-    Object.values(HOME_CHALLENGE_LISTS).map((params) => ({
+  const state = await prefetchServerQueries([
+    ...Object.values(HOME_CHALLENGE_LISTS).map((params) => ({
       queryKey: generated.getListChallengesQueryKey(params),
       fetch: (signal: AbortSignal) => generated.listChallenges(params, { signal }),
     })),
-  );
+    // AI 추천 맨 앞 광고: 늦게 도착해 첫 카드가 밀리지 않게 함께 채운다.
+    {
+      queryKey: generated.getListRecommendedAdsQueryKey(),
+      fetch: (signal: AbortSignal) => generated.listRecommendedAds({ signal }),
+    },
+  ]);
   return { state, renderedAt: Date.now() };
 }
 

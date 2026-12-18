@@ -173,6 +173,7 @@ import type {
   PublishAdminChallenge200,
   PushConfig,
   PushSubscriptionState,
+  RecommendedAd,
   RecordChallengeView200,
   RefundRequest,
   RefundRequestResult,
@@ -12604,7 +12605,7 @@ export const getListAdProductsUrl = () => {
 /**
  * 광고 추가 플로우(`/biz/ads`)의 노출 위치 선택(AdPlacementPreview, PC/모바일 뷰 토글).
  * placement 종류: `hero`(홈 상단 대형 배너), `gallery`(홈 중간 이미지 갤러리),
- * `team`(팀 탐색 페이지 배너). 각 상품은 관리자가 설정한 일일 단가(`dailyPrice`)로
+ * `team`(팀 탐색 페이지 배너), `recommend`(홈 AI 추천 맨 앞 공모전). 각 상품은 관리자가 설정한 일일 단가(`dailyPrice`)로
  * 단가 × 기간 일수 = 결제 금액(일일 5,000원 × N일 형태의 단기 결제 팝업)을 계산한다.
  * @summary 광고 상품(노출 위치) 목록 조회
  */
@@ -12814,6 +12815,120 @@ export function useListPublicAds<TData = Awaited<ReturnType<typeof listPublicAds
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListPublicAdsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listRecommendedAdsResponse200 = {
+  data: RecommendedAd[]
+  status: 200
+}
+
+export type listRecommendedAdsResponseSuccess = (listRecommendedAdsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listRecommendedAdsResponse = (listRecommendedAdsResponseSuccess)
+
+export const getListRecommendedAdsUrl = () => {
+
+
+
+
+  return `/ads/recommended`
+}
+
+/**
+ * 인증 없이 홈 AI 추천 목록 맨 앞에 보여줄 게재 중 공모전 광고를 시작일 순으로 반환한다. 접수가 끝났거나 비공개인 공모전은 포함하지 않는다. 노출·클릭은 `adId`로 `/ads/{id}/impressions`·`/clicks`에 기록한다.
+ * @summary 홈 AI 추천 맨 앞 공모전 광고 조회
+ */
+export const listRecommendedAds = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listRecommendedAdsResponse> => {
+
+  return apiFetch<listRecommendedAdsResponse>(getListRecommendedAdsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecommendedAdsQueryKey = () => {
+    return [
+    `/ads/recommended`
+    ] as const;
+    }
+
+
+export const getListRecommendedAdsQueryOptions = <TData = Awaited<ReturnType<typeof listRecommendedAds>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecommendedAds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecommendedAdsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecommendedAds>>> = ({ signal }) => listRecommendedAds({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecommendedAds>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRecommendedAdsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecommendedAds>>>
+export type ListRecommendedAdsQueryError = unknown
+
+
+export function useListRecommendedAds<TData = Awaited<ReturnType<typeof listRecommendedAds>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecommendedAds>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecommendedAds>>,
+          TError,
+          Awaited<ReturnType<typeof listRecommendedAds>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecommendedAds<TData = Awaited<ReturnType<typeof listRecommendedAds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecommendedAds>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecommendedAds>>,
+          TError,
+          Awaited<ReturnType<typeof listRecommendedAds>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecommendedAds<TData = Awaited<ReturnType<typeof listRecommendedAds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecommendedAds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 홈 AI 추천 맨 앞 공모전 광고 조회
+ */
+
+export function useListRecommendedAds<TData = Awaited<ReturnType<typeof listRecommendedAds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecommendedAds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRecommendedAdsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -15578,6 +15693,7 @@ export const getCreateAdminAdUrl = () => {
  * 광고 관리(`/admin/ad-pricing`)의 광고 추가. 주문·결제를 만들지 않고 바로 `active`, `paidAmount=0`으로 생성한다.
  * 이미지는 호출한 관리자 본인이 `POST /files/presign`(bucket=public) → S3 PUT → finalize로 올린 파일이어야 한다(다른 사용자가 올린 파일은 400).
  * 같은 기관·상품의 기존 광고 기간과 겹치면 400, 기관·상품이 없으면 404.
+ * `recommend` 상품은 `businessId`·`imageFileId` 대신 `challengeId`(접수 중인 공개 공모전)를 받고, 공모전을 등록한 기관의 광고로 만든다. 그 밖의 상품은 `businessId`·`imageFileId`가 필수다.
  * @summary 관리자 광고 직접 등록 (결제 없음)
  */
 export const createAdminAd = async (createAdminAdBody: CreateAdminAdBody, options?: Parameters<typeof apiFetch>[1]): Promise<createAdminAdResponse> => {

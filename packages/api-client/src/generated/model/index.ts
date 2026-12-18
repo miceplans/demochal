@@ -283,6 +283,7 @@ export * from './publishAdminChallenge200';
 export * from './publishAdminChallenge200Status';
 export * from './pushConfig';
 export * from './pushSubscriptionState';
+export * from './recommendedAd';
 export * from './recordChallengeView200';
 export * from './refundRequest';
 export * from './refundRequestResult';

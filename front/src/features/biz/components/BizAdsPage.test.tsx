@@ -52,6 +52,27 @@ const products = [
     dailyPrice: 50000,
     reservedPeriods: [],
   },
+  {
+    id: 'recommend',
+    name: 'AI 추천 맨 앞 공모전',
+    placement: 'recommend',
+    dailyPrice: 30000,
+    reservedPeriods: [],
+  },
+];
+
+const FUTURE = '2099-01-01T00:00:00.000Z';
+const myChallenges = [
+  { id: 'c-open', title: '접수 중 공모전', status: 'published', endDate: FUTURE },
+  { id: 'c-draft', title: '임시 저장 공모전', status: 'draft', endDate: FUTURE },
+  {
+    id: 'c-private',
+    title: '비공개 공모전',
+    status: 'published',
+    visibility: 'private',
+    endDate: FUTURE,
+  },
+  { id: 'c-closed', title: '마감 공모전', status: 'published', endDate: '2020-01-01T00:00:00Z' },
 ];
 
 vi.mock('@semochal/api-client', () => ({
@@ -80,6 +101,13 @@ vi.mock('@semochal/api-client', () => ({
     listAdProducts: mocks.listAdProducts,
     getListMyAdsQueryKey: () => ['my-ads'],
     useGetAdReport: () => ({ data: undefined }),
+    useGetChallenge: () => ({ data: undefined }),
+    useListMyChallengesInfinite: () => ({
+      data: { pages: [{ status: 200, data: { items: myChallenges, nextCursor: null } }] },
+      isPending: false,
+      isError: false,
+      hasNextPage: false,
+    }),
   },
 }));
 
@@ -125,12 +153,15 @@ vi.mock('@/components/ads/AdPlacementPreview', () => ({
     processing,
     uploadedImages,
   }: {
-    onSelect?: (placement: 'hero' | 'gallery') => void;
+    onSelect?: (placement: 'hero' | 'gallery' | 'recommend') => void;
     onImagePicked?: (placement: 'hero' | 'gallery', file: File) => void;
     processing?: boolean;
     uploadedImages?: Partial<Record<'hero' | 'gallery', string>>;
   }) => (
     <>
+      <button type="button" onClick={() => onSelect?.('recommend')}>
+        recommend 선택
+      </button>
       {(['hero', 'gallery'] as const).map((placement) => (
         <span key={placement}>
           {uploadedImages?.[placement] ? (
@@ -281,6 +312,31 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     expect(mocks.requestPayment).toHaveBeenCalledWith(
       expect.objectContaining({ orderId: 'order-1', amount: 100000, flow: 'ad' }),
     );
+  });
+
+  it('AI 추천 맨 앞 광고는 접수 중인 내 공모전을 골라 이미지 없이 결제한다', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '광고 추가' }));
+    fireEvent.click(screen.getByRole('button', { name: 'recommend 선택' }));
+
+    const dialog = await screen.findByRole('dialog', { name: '광고할 공모전' });
+    // 게시 전·비공개·마감 공모전은 고를 수 없다.
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('radio', { name: '접수 중 공모전' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '기간 선택하기' }));
+
+    await screen.findByText('광고할 공모전: 접수 중 공모전');
+    agreePayment();
+    fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
+    await waitFor(() => expect(mocks.createAd).toHaveBeenCalled());
+    const { data } = mocks.createAd.mock.calls[0][0];
+    expect(data).toMatchObject({
+      productId: 'recommend',
+      challengeId: 'c-open',
+      title: '접수 중 공모전',
+      expectedDailyPrice: 30000,
+    });
+    expect(data).not.toHaveProperty('imageFileId');
   });
 
   it('결제창을 연 직후에는 결제가 확정되지 않았으므로 완료 화면으로 넘어가지 않는다', async () => {

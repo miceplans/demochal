@@ -18,6 +18,12 @@ import { useAdminHref } from './AdminShell';
 import { ScrollRail } from '@/components/ui/ScrollRail';
 
 type PreviewView = 'mobile' | 'pc';
+// 이 화면에서 단가를 고치는 광고 자리.
+type PricingSlot = 'hero' | 'recommend';
+const SLOT_LABEL: Record<PricingSlot, { short: string; product: string }> = {
+  hero: { short: '빅배너', product: '홈 상단 배너' },
+  recommend: { short: 'AI 추천 맨 앞 공모전', product: 'AI 추천 맨 앞 공모전' },
+};
 
 const HERO_IMAGE = '/assets/figma-ads/home-hero.png';
 const GALLERY_IMAGE = '/assets/figma-ads/home-gallery.webp';
@@ -239,6 +245,24 @@ const Rail = styled.div({
 });
 const MobileRail = styled(Rail)({ '& > *': { flex: '0 0 240px' } });
 
+// AI 추천 목록 첫 카드 자리. 나머지 목업 카드(StaticContent)와 달리 눌러서 단가를 고친다.
+const RecommendCard = styled.button({
+  display: 'flex',
+  minHeight: 240,
+  padding: 20,
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  justifyContent: 'center',
+  gap: 6,
+  border: `2px dashed ${c.primary}`,
+  borderRadius: 12,
+  background: c.lightBlue,
+  cursor: 'pointer',
+  pointerEvents: 'auto',
+  textAlign: 'left',
+  '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: -4 },
+});
+
 const GalleryViewport = styled.div({ overflow: 'hidden' });
 const GalleryItem = styled.div({
   position: 'relative',
@@ -375,6 +399,7 @@ function SectionHeading({ title }: { title: string }) {
 export function AdminAdPricingScreen() {
   const [view, setView] = useState<PreviewView>('pc');
   const [detailAd, setDetailAd] = useState<number | null>(null);
+  const [detailSlot, setDetailSlot] = useState<PricingSlot>('hero');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const toast = useToast();
@@ -384,7 +409,15 @@ export function AdminAdPricingScreen() {
 
   const pricingQuery = generated.useGetAdPricing({ query: { meta: LOCAL_ERROR_TOAST_META } });
   const hero = pricingQuery.data?.data.find((item) => item.slot === 'hero');
-  const dailyPrice = hero?.dailyPrice ?? 0;
+  const recommend = pricingQuery.data?.data.find((item) => item.slot === 'recommend');
+  // 상세·수정 다이얼로그가 다루는 자리.
+  const current = detailSlot === 'recommend' ? recommend : hero;
+  const priceLabel = (item: typeof hero) =>
+    item
+      ? `${(item.dailyPrice ?? 0).toLocaleString()}원`
+      : pricingQuery.isError
+        ? '단가 불러오기 실패'
+        : '단가 확인 중';
 
   useEffect(() => {
     if (!pricingQuery.isError) return;
@@ -400,7 +433,7 @@ export function AdminAdPricingScreen() {
         setDetailAd(null);
         toast.success(
           '광고비가 수정되었습니다',
-          `빅배너 하루 광고비 ${nextPrice.toLocaleString()}원`,
+          `${SLOT_LABEL[detailSlot].short} 하루 광고비 ${nextPrice.toLocaleString()}원`,
         );
       },
       onError: () => toast.error('광고비 수정 실패', '잠시 후 다시 시도해주세요'),
@@ -420,12 +453,13 @@ export function AdminAdPricingScreen() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [dialogOpen, editing]);
 
-  const openDetail = (adNumber: number) => {
+  const openDetail = (adNumber: number, slot: PricingSlot = 'hero') => {
     setEditing(false);
+    setDetailSlot(slot);
     setDetailAd(adNumber);
   };
   const startEditing = () => {
-    setDraft(String(dailyPrice));
+    setDraft(String(current?.dailyPrice ?? 0));
     setEditing(true);
   };
   const savePrice = () => {
@@ -435,7 +469,7 @@ export function AdminAdPricingScreen() {
       toast.error('광고비를 확인해주세요', '0원보다 큰 금액을 입력해 주세요');
       return;
     }
-    updatePricingMutation.mutate({ data: [{ slot: 'hero', dailyPrice: nextPrice }] });
+    updatePricingMutation.mutate({ data: [{ slot: detailSlot, dailyPrice: nextPrice }] });
   };
 
   const renderDots = (activeIndex: number, label: string, goTo: (index: number) => void) => (
@@ -461,14 +495,19 @@ export function AdminAdPricingScreen() {
       aria-label={`홈 상단 배너 광고 ${adNumber}번 자리`}
     >
       <HeroLabel compact={compact}>하루 광고비</HeroLabel>
-      <HeroPrice compact={compact}>
-        {hero
-          ? `${dailyPrice.toLocaleString()}원`
-          : pricingQuery.isError
-            ? '단가 불러오기 실패'
-            : '단가 확인 중'}
-      </HeroPrice>
+      <HeroPrice compact={compact}>{priceLabel(hero)}</HeroPrice>
     </HeroCard>
+  );
+
+  const recommendSlot = (
+    <RecommendCard
+      type="button"
+      onClick={() => openDetail(1, 'recommend')}
+      aria-label="AI 추천 맨 앞 공모전 광고 자리"
+    >
+      <HeroLabel compact>맨 앞 공모전 · 하루 광고비</HeroLabel>
+      <HeroPrice compact>{priceLabel(recommend)}</HeroPrice>
+    </RecommendCard>
   );
 
   const railSlots = (loopIndexes: number[]) =>
@@ -574,7 +613,8 @@ export function AdminAdPricingScreen() {
                   <Section>
                     <SectionHeading title="지영님에게 맞는 AI 추천" />
                     <ScrollRail as={Rail} aria-label="지영님에게 맞는 AI 추천 목록">
-                      {desktopContests.slice(0, 6).map((contest) => (
+                      {recommendSlot}
+                      {desktopContests.slice(0, 5).map((contest) => (
                         <ContestCard key={contest.id} contest={contest} />
                       ))}
                     </ScrollRail>
@@ -664,7 +704,8 @@ export function AdminAdPricingScreen() {
                 <Section>
                   <SectionHeading title="지영님에게 맞는 AI 추천" />
                   <ScrollRail as={MobileRail} aria-label="지영님에게 맞는 AI 추천 목록">
-                    {desktopContests.slice(0, 6).map((contest) => (
+                    {recommendSlot}
+                    {desktopContests.slice(0, 5).map((contest) => (
                       <ContestCard key={contest.id} contest={contest} />
                     ))}
                   </ScrollRail>
@@ -744,8 +785,8 @@ export function AdminAdPricingScreen() {
                 <DialogBody>
                   <DialogTitle id={titleId}>광고비 수정</DialogTitle>
                   <ModalText>
-                    홈 상단 배너 상품의 새 계약에 적용할 하루 광고비를 설정해 주세요. 기존 계약의
-                    결제 금액은 유지됩니다.
+                    {SLOT_LABEL[detailSlot].product} 상품의 새 계약에 적용할 하루 광고비를 설정해
+                    주세요. 기존 계약의 결제 금액은 유지됩니다.
                   </ModalText>
                   <label style={{ display: 'grid', gap: 8 }} htmlFor={inputId}>
                     <span style={{ ...textStyle.subtitle, color: c.gray900 }}>하루 광고비</span>
@@ -768,7 +809,7 @@ export function AdminAdPricingScreen() {
                     <DialogButton
                       type="button"
                       primary
-                      disabled={updatePricingMutation.isPending || !hero}
+                      disabled={updatePricingMutation.isPending || !current}
                       onClick={savePrice}
                     >
                       {updatePricingMutation.isPending ? '저장 중…' : '저장'}
@@ -777,22 +818,26 @@ export function AdminAdPricingScreen() {
                 </DialogBody>
               ) : (
                 <>
-                  <DialogThumb aria-hidden="true" />
+                  {detailSlot === 'hero' && <DialogThumb aria-hidden="true" />}
                   <DialogBody>
-                    <DialogTitle id={titleId}>빅배너 -{detailAd}번 금액</DialogTitle>
+                    <DialogTitle id={titleId}>
+                      {detailSlot === 'hero'
+                        ? `빅배너 -${detailAd}번 금액`
+                        : `${SLOT_LABEL[detailSlot].short} 금액`}
+                    </DialogTitle>
                     <InfoRow>
                       <InfoList>
                         <InfoItem>
                           <InfoLabel>현재 광고사</InfoLabel>
-                          <InfoValue>{hero?.organization ?? '현재 광고 없음'}</InfoValue>
+                          <InfoValue>{current?.organization ?? '현재 광고 없음'}</InfoValue>
                         </InfoItem>
                         <InfoItem>
                           <InfoLabel>광고 기간</InfoLabel>
-                          <InfoValue>{hero?.period ?? '-'}</InfoValue>
+                          <InfoValue>{current?.period ?? '-'}</InfoValue>
                         </InfoItem>
                       </InfoList>
-                      {hero?.currentAdId && (
-                        <ReportLink href={hrefOf(`/analytics?ad=${hero.currentAdId}`)}>
+                      {current?.currentAdId && (
+                        <ReportLink href={hrefOf(`/analytics?ad=${current.currentAdId}`)}>
                           리포트 보기
                         </ReportLink>
                       )}

@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DateRange } from 'react-day-picker';
-import type { AdPlacement, AdPreviewView } from '@/components/ads/AdPlacementPreview';
+import type {
+  AdPlacement,
+  AdPreviewView,
+  AdProductPlacement,
+} from '@/components/ads/AdPlacementPreview';
+import type { AdContest } from '@/components/ads/AdContestList';
 import { generated } from '@semochal/api-client';
 import { toDateKey } from '@/lib/date';
 import { CROPPED_AD_IMAGE_PRESETS, compressToWebP, formatBytes } from '@/lib/image-compression';
@@ -68,6 +73,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   } | null>(null);
   const [processing, setProcessing] = useState(false);
   const [nameModalPlacement, setNameModalPlacement] = useState<AdPlacement | null>(null);
+  // AI 추천 맨 앞 광고는 이미지·광고명 대신 공모전을 고른다.
+  const [contestPickerOpen, setContestPickerOpen] = useState(false);
+  const [adContest, setAdContest] = useState<AdContest | null>(null);
   const [adName, setAdName] = useState('');
   const [adLink, setAdLink] = useState('');
   const previewUrls = useRef<Set<string>>(new Set());
@@ -134,13 +142,16 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   }, [adId]);
   // 미리보기 툴팁 가격을 서버 상품 가격과 맞춘다. 실패 시 미리보기의 fallback 가격을 쓴다.
   const productsQuery = generated.useListAdProducts();
-  const dailyPrices: Partial<Record<AdPlacement, number>> = {};
+  const dailyPrices: Partial<Record<AdProductPlacement, number>> = {};
   for (const product of productsQuery.data?.data ?? []) {
-    if (product.placement === 'hero' || product.placement === 'gallery') {
+    if (product.placement !== 'team') {
       dailyPrices[product.placement] = product.dailyPrice;
     }
   }
-  const openPayment = async (placement: AdPlacement): Promise<boolean> => {
+  const openPayment = async (
+    placement: AdProductPlacement,
+    contest?: AdContest,
+  ): Promise<boolean> => {
     const generation = draftGeneration.current;
     try {
       // 결제창을 열 때는 캐시된 값 대신 최신 단가/예약 현황을 다시 조회한다.
@@ -149,8 +160,17 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       const product = products.find((item) => item.placement === placement);
       if (!product) throw new Error('상품 없음');
       const start = firstAvailableAdStart(product.reservedPeriods, toDateKey(new Date()));
+      // 공모전 광고는 접수 마감일까지만 게재할 수 있다.
+      if (contest && start > toDateKey(new Date(contest.endDate))) {
+        toast.error(
+          '예약할 수 있는 날짜가 없습니다',
+          '공모전 접수 마감일 전에 비어 있는 광고 기간이 없어요.',
+        );
+        return false;
+      }
       setSelectedAd({
         placement,
+        contest,
         // 광고명·이미지·링크는 결제 후에 등록한다. 결제 단계에서는 상품명만 쓴다.
         name: product.name,
         price: product.dailyPrice,
@@ -203,6 +223,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     setAdName('');
     setAdLink('');
     setNameModalPlacement(null);
+    setContestPickerOpen(false);
+    setAdContest(null);
     setSelectedAd(null);
     setPaymentOpen(false);
     setDatePickerOpen(false);
@@ -232,7 +254,12 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     setScreen('products');
   };
 
-  const handleSelectPlacement = (placement: AdPlacement) => {
+  const handleSelectPlacement = (placement: AdProductPlacement) => {
+    if (placement === 'recommend') {
+      // 결제 완료 광고의 이미지를 등록하는 중에는 새 상품을 고르지 않는다.
+      if (!contentAd) setContestPickerOpen(true);
+      return;
+    }
     // 새 광고는 이미지·광고명을 먼저 입력하고, 결제 완료 광고는 기존 콘텐츠 등록 흐름을 따른다.
     if (!contentAd) {
       setUploadPlacement(placement);
@@ -241,6 +268,11 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     if (placementOfAd(contentAd) === placement) {
       setUploadPlacement((current) => (current === placement ? null : placement));
     }
+  };
+
+  const submitContest = async (contest: AdContest) => {
+    setAdContest(contest);
+    if (await openPayment('recommend', contest)) setContestPickerOpen(false);
   };
 
   const handleImagePicked = async (placement: AdPlacement, file: File): Promise<void> => {
@@ -360,6 +392,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
           startDate: paymentStart,
           endDate: paymentEnd,
           expectedDailyPrice: selectedAd.product.dailyPrice,
+          ...(selectedAd.contest
+            ? { challengeId: selectedAd.contest.id, title: selectedAd.contest.title }
+            : {}),
           ...(draft
             ? {
                 title: draft.title,
@@ -493,6 +528,11 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     draftContent,
     submitting,
     submitReservation,
+    // 공모전 선택 모달(AI 추천 맨 앞 광고)
+    contestPickerOpen,
+    setContestPickerOpen,
+    adContest,
+    submitContest,
     // 광고명 모달
     nameModalPlacement,
     setNameModalPlacement,

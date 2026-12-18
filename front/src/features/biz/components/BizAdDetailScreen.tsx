@@ -31,6 +31,13 @@ export function BizAdDetailScreen({
   const reportQuery = generated.useGetAdReport(ad?.id ?? '', undefined, {
     query: { enabled: Boolean(ad && ad.status !== 'preparing'), meta: LOCAL_ERROR_TOAST_META },
   });
+  // AI 추천 맨 앞 광고는 이미지 대신 광고 중인 공모전의 포스터를 보여준다.
+  const contestQuery = generated.useGetChallenge(ad?.challengeId ?? '', {
+    query: { enabled: Boolean(ad?.challengeId), meta: LOCAL_ERROR_TOAST_META },
+  });
+  const contestPoster =
+    contestQuery.data?.status === 200 ? contestQuery.data.data.posterUrl : undefined;
+  const bannerSrc = ad?.imageUrl ?? contestPoster;
   const daily = reportQuery.data?.status === 200 ? reportQuery.data.data.daily : [];
   const backButton = (
     <OutlineButton type="button" onClick={() => router.push(hrefOf('/ads'))}>
@@ -84,10 +91,10 @@ export function BizAdDetailScreen({
             </PrimaryButton>
           </span>
         </HeaderRow>
-        <CurrentBanner>
-          {ad.imageUrl ? (
+        <CurrentBanner contain={Boolean(ad.challengeId)}>
+          {bannerSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={ad.imageUrl} alt={ad.title} />
+            <img src={bannerSrc} alt={ad.title} />
           ) : (
             <CurrentBannerEmpty>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -138,12 +145,14 @@ const weekdayLabel = (date: string) => {
 const EditButton = styled(OutlineButton)({
   '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
 });
-const CurrentBanner = styled.div({
+const CurrentBanner = styled('div', { shouldForwardProp: (prop) => prop !== 'contain' })<{
+  contain: boolean;
+}>(({ contain }) => ({
   height: 236,
   borderRadius: 12,
   overflow: 'hidden',
-  '& > img': { width: '100%', height: '100%', objectFit: 'cover' },
-});
+  '& > img': { width: '100%', height: '100%', objectFit: contain ? 'contain' : 'cover' },
+}));
 const CurrentBannerEmpty = styled.div({
   height: '100%',
   display: 'flex',

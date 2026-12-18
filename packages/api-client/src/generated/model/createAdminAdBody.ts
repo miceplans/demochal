@@ -19,12 +19,14 @@
 
 export type CreateAdminAdBody = {
   /** 광고를 노출할 기관 id */
-  businessId: string;
-  /** 광고 상품 id (hero/gallery/team) */
+  businessId?: string;
+  /** 광고 상품 id (hero/gallery/team/recommend) */
   productId: string;
   /** @maxLength 200 */
   title: string;
-  imageFileId: string;
+  imageFileId?: string;
+  /** recommend 상품이 노출할 공모전 */
+  challengeId?: string;
   landingUrl?: string;
   startDate: string;
   endDate: string;
