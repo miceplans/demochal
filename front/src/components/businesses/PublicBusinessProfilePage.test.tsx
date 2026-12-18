@@ -137,12 +137,10 @@ describe('PublicBusinessProfilePage', () => {
     expect(container.querySelector('img[alt="인증된 기관"]')).not.toBeNull();
   });
 
-  it('저장된 좌표가 있으면 공개 프로필 지도가 그 좌표로 표시된다', () => {
+  it('저장된 좌표가 있어도 구글 지도를 표시하지 않는다', () => {
     mockQuery({ isLoading: false, isError: false, data: { status: 200, data: BUSINESS } });
     const { container } = render(<PublicBusinessProfilePage businessId="biz-1" />);
-    const iframe = container.querySelector('iframe[title="기업 위치 지도"]');
-    expect(iframe).not.toBeNull();
-    expect(iframe!.getAttribute('src')).toContain('q=37.5665%2C126.978');
+    expect(container.querySelector('iframe')).toBeNull();
   });
 
   it('승인이 아니면 인증 체크를 표시하지 않는다', () => {

@@ -1,21 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LocationMapProps } from '@/components/biz/LocationMap';
 import { BizOrgProfile } from './BizOrgProfile';
-
-// 실제 지도 대신 받은 prop을 화면에 찍는 스텁 — 지도 props 전달 계약을 검증한다.
-const mapProps = vi.hoisted(() => ({ latest: null as LocationMapProps | null }));
-vi.mock('@/components/biz/LocationMap', () => ({
-  LocationMap: (props: LocationMapProps) => {
-    mapProps.latest = props;
-    return <div data-testid="location-map" />;
-  },
-}));
 
 describe('BizOrgProfile', () => {
   afterEach(() => {
     cleanup();
-    mapProps.latest = null;
   });
   beforeEach(() => vi.clearAllMocks());
 
@@ -59,29 +48,10 @@ describe('BizOrgProfile', () => {
     expect(screen.queryByText('파일 찾기')).toBeNull();
   });
 
-  it('지도 좌표·주소를 LocationMap에 전달하고 기본은 읽기 전용이다', () => {
-    render(
-      <BizOrgProfile
-        name="세모챌"
-        mapLatitude={37.5665}
-        mapLongitude={126.978}
-        mapAddress="서울시 강남구"
-      />,
-    );
-    expect(mapProps.latest).toMatchObject({
-      latitude: 37.5665,
-      longitude: 126.978,
-      address: '서울시 강남구',
-      editable: false,
-    });
-  });
-
-  it('mapEditable과 onMapChange를 LocationMap에 그대로 연결한다', () => {
-    const onMapChange = vi.fn();
-    render(<BizOrgProfile name="세모챌" mapEditable onMapChange={onMapChange} />);
-    expect(mapProps.latest?.editable).toBe(true);
-    mapProps.latest?.onChange?.(37.1, 127.1);
-    expect(onMapChange).toHaveBeenCalledWith(37.1, 127.1);
+  it('구글 지도를 그리지 않는다', () => {
+    const { container } = render(<BizOrgProfile name="세모챌" address="서울시 강남구" />);
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(screen.getByText('서울시 강남구')).toBeTruthy();
   });
 
   it('프사·기업명이 배너 이미지 위에 그려지도록 Identity가 포지션 레이어에 있다', () => {

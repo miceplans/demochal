@@ -4,11 +4,10 @@ import type { ReactNode } from 'react';
 import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { LocationMap } from '@/components/biz/LocationMap';
 
 const ICON = '/assets/icons';
 
-/** 기업 프로필 미리보기 — 배너 / 로고 / 기업명 / 지도 / 연락처 (Figma 2-대시보드 프로필 · 프로필 수정). */
+/** 기업 프로필 미리보기 — 배너 / 로고 / 기업명 / 연락처 (Figma 2-대시보드 프로필 · 프로필 수정). */
 export function BizOrgProfile({
   bannerUrl,
   logoUrl,
@@ -19,11 +18,6 @@ export function BizOrgProfile({
   action,
   bannerInput,
   logoInput,
-  mapLatitude,
-  mapLongitude,
-  mapAddress,
-  mapEditable = false,
-  onMapChange,
 }: {
   bannerUrl?: string | null;
   logoUrl?: string | null;
@@ -36,13 +30,6 @@ export function BizOrgProfile({
   /** 수정 화면에서 배너/로고를 클릭해 파일을 고를 수 있게 하는 <input type="file"> */
   bannerInput?: ReactNode;
   logoInput?: ReactNode;
-  /** 프로필 지도 핀 좌표 — 없으면 mapAddress(또는 address 원문)로 지도를 표시한다 */
-  mapLatitude?: number | null;
-  mapLongitude?: number | null;
-  mapAddress?: string | null;
-  /** true면 지도 핀 드래그·클릭으로 위치를 조정할 수 있다(편집 화면 전용) */
-  mapEditable?: boolean;
-  onMapChange?: (latitude: number, longitude: number) => void;
 }) {
   return (
     <Root>
@@ -68,15 +55,6 @@ export function BizOrgProfile({
         {action}
       </Identity>
       <Info>
-        <MapBox>
-          <LocationMap
-            latitude={mapLatitude}
-            longitude={mapLongitude}
-            address={mapAddress}
-            editable={mapEditable}
-            onChange={onMapChange}
-          />
-        </MapBox>
         <InfoList>
           <InfoItem>
             {/* eslint-disable-next-line @next/next/no-img-element -- 크기가 CSS로 정해지는 아이콘(경로가 prop·상수로 조합됨)이라 next/image의 고정 크기 계약과 맞지 않는다. */}
@@ -165,13 +143,6 @@ const Logo = styled.div({
 });
 const Name = styled.div({ marginTop: 70, ...textStyle.display, color: '#000' });
 const Info = styled.div({ display: 'flex', alignItems: 'center', gap: 27, marginTop: 32 });
-const MapBox = styled.div({
-  width: 300,
-  height: 184,
-  flexShrink: 0,
-  borderRadius: 8,
-  overflow: 'hidden',
-});
 const InfoList = styled.div({ display: 'flex', flexDirection: 'column', gap: 16 });
 const InfoItem = styled.div({
   display: 'flex',
