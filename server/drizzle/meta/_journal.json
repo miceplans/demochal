@@ -434,6 +434,13 @@
       "when": 1796455672000,
       "tag": "0062_users_profile_private",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796542072000,
+      "tag": "0063_application_emails",
+      "breakpoints": true
     }
   ]
 }

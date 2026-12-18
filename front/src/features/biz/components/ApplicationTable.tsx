@@ -6,6 +6,7 @@ import { ApplicationAnswers } from './ApplicationAnswers';
 import { OutlineButton as ShellOutlineButton } from '@/components/biz/BizShell';
 import type { Application, generated } from '@semochal/api-client';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
+import { formatDateDotKst } from '@/lib/date';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
@@ -24,6 +25,14 @@ export const EVALUATION_LABEL: Record<Application['evaluation'], string> = {
   pass: '합격',
   fail: '불합격',
 };
+
+/** 결과 메일 열 — 가장 최근에 보낸 메일의 발송 상태. */
+export function applicationEmailLabel({ lastEmail }: Pick<Application, 'lastEmail'>) {
+  if (!lastEmail) return '—';
+  if (lastEmail.status === 'failed') return '발송 실패';
+  if (lastEmail.status !== 'sent') return '발송 중';
+  return `${formatDateDotKst(lastEmail.sentAt ?? lastEmail.createdAt)} 발송`;
+}
 
 /** 팀명 열 — 서버가 내려준 실제 팀 이름이 없으면 신청서에 적은 팀원 구성·역할로 대신한다. */
 export function applicationTeamLabel(row: Application) {
@@ -92,6 +101,7 @@ export function ApplicationTable({
   onOpen,
   selectedId,
   challengeTitleOf,
+  showEmailStatus = false,
 }: {
   rows: Application[];
   onUpdate: (id: string, patch: ApplicationPatch) => void;
@@ -100,6 +110,8 @@ export function ApplicationTable({
   selectedId?: string | null;
   /** 주어지면 여러 행사의 지원서를 섞어 보여줄 때 맨 앞에 행사명 열을 둔다. */
   challengeTitleOf?: (row: Application) => string;
+  /** 주어지면 결과 메일 발송 상태 열을 함께 보여준다. */
+  showEmailStatus?: boolean;
 }) {
   return (
     <Box>
@@ -110,6 +122,7 @@ export function ApplicationTable({
         <Cell w={150}>신청 상태</Cell>
         <Cell>담당자 메모</Cell>
         <Cell w={120}>평가상태</Cell>
+        {showEmailStatus && <Cell w={130}>결과 메일</Cell>}
         {onOpen && <Cell w={96}>신청서</Cell>}
       </HeadRow>
       {rows.length === 0 && <Empty>접수된 지원서가 없습니다.</Empty>}
@@ -154,6 +167,7 @@ export function ApplicationTable({
                 }
               />
             </Cell>
+            {showEmailStatus && <Cell w={130}>{applicationEmailLabel(row)}</Cell>}
             {onOpen && (
               <Cell w={96}>
                 <GhostButton

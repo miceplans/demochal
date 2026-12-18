@@ -197,6 +197,8 @@ import type {
   SaveTermsAgreementsBody,
   ScoutQuota,
   SendAdminEmailReply,
+  SendApplicationEmails202,
+  SendApplicationEmailsRequest,
   SetupMfaTotpBody,
   SocialLogin200,
   SocialLoginBody,
@@ -6809,6 +6811,137 @@ export const useApplyChallenge = <TError = unknown,
         TContext
       > => {
       return useMutation(getApplyChallengeMutationOptions(options), queryClient);
+    }
+
+export type sendApplicationEmailsResponse202 = {
+  data: SendApplicationEmails202
+  status: 202
+}
+
+export type sendApplicationEmailsResponse400 = {
+  data: void
+  status: 400
+}
+
+export type sendApplicationEmailsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type sendApplicationEmailsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type sendApplicationEmailsResponse409 = {
+  data: void
+  status: 409
+}
+
+export type sendApplicationEmailsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type sendApplicationEmailsResponseSuccess = (sendApplicationEmailsResponse202) & {
+  headers: Headers;
+};
+export type sendApplicationEmailsResponseError = (sendApplicationEmailsResponse400 | sendApplicationEmailsResponse401 | sendApplicationEmailsResponse404 | sendApplicationEmailsResponse409 | sendApplicationEmailsResponse503) & {
+  headers: Headers;
+};
+
+export type sendApplicationEmailsResponse = (sendApplicationEmailsResponseSuccess | sendApplicationEmailsResponseError)
+
+export const getSendApplicationEmailsUrl = () => {
+
+
+
+
+  return `/applications/emails`
+}
+
+/**
+ * 기업 신청자 응답의 행사 상세(`/biz/applications/{id}`) "결과 메일 보내기". 공고를 소유한 기업만, 접수가 끝난 뒤
+ * (마감일 경과 또는 status=closed) 보낼 수 있다. 제목·본문의 {이름}, {행사명}, {결과}는 지원자별로 치환된다.
+ * 발송은 워커가 비동기로 처리하며 상태는 `GET /applications/managed`의 `lastEmail`로 확인한다.
+ * 같은 requestId로 다시 요청하면 중복 발송하지 않는다.
+ * @summary 지원자에게 결과 메일 발송
+ */
+export const sendApplicationEmails = async (sendApplicationEmailsRequest: SendApplicationEmailsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<sendApplicationEmailsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<sendApplicationEmailsResponse>(getSendApplicationEmailsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sendApplicationEmailsRequest)
+  }
+);}
+
+
+
+
+
+export const getSendApplicationEmailsMutationKey = () => ['sendApplicationEmails'] as const;
+
+export const getSendApplicationEmailsMutationOptions = <TError = void | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendApplicationEmails>>, TError,SendApplicationEmailsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendApplicationEmails>>, TError,SendApplicationEmailsMutationVariables, TContext> => {
+
+const mutationKey = getSendApplicationEmailsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendApplicationEmails>>, SendApplicationEmailsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendApplicationEmails(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendApplicationEmailsMutationResult = NonNullable<Awaited<ReturnType<typeof sendApplicationEmails>>>
+    export type SendApplicationEmailsMutationBody = SendApplicationEmailsRequest
+    export type SendApplicationEmailsMutationError = void | UnauthorizedResponse | NotFoundResponse
+    export type SendApplicationEmailsMutationVariables = {data: SendApplicationEmailsRequest}
+
+    /**
+ * @summary 지원자에게 결과 메일 발송
+ */
+export const useSendApplicationEmails = <TError = void | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendApplicationEmails>>, TError,SendApplicationEmailsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendApplicationEmails>>,
+        TError,
+        SendApplicationEmailsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendApplicationEmailsMutationOptions(options), queryClient);
     }
 
 export type listMyApplicationsResponse200 = {
