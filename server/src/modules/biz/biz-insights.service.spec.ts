@@ -66,15 +66,13 @@ describe('buildInsights', () => {
       ['12월', 6, 4],
     ]);
     expect(result.funnel).toEqual({ views: 15, bookmarks: 2, applications: 4, accepted: 1 });
-    expect(result.topPostings.map((p) => [p.id, p.views])).toEqual(
-      [
-        ['b', 9],
-        ['a', 6],
-        ['c', 0],
-        ['d', 0],
-        ['e', 0],
-      ].slice(0, 5),
-    );
+    expect(result.topPostings.map((p) => [p.id, p.views])).toEqual([
+      ['b', 9],
+      ['a', 6],
+      ['c', 0],
+      ['d', 0],
+      ['e', 0],
+    ]);
     expect(result.deadlines.map((p) => p.id)).toEqual(['b']);
   });
 });
