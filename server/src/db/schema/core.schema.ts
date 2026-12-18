@@ -544,6 +544,8 @@ export const files = pgTable('files', {
   bucket: varchar('bucket', { length: 20 }).notNull(),
   requestedBucket: varchar('requested_bucket', { length: 20 }).notNull(),
   key: text('key').notNull(),
+  // 공개 이미지의 카드용 축소본(WebP) 키. null이면 축소본이 없어 원본을 쓴다.
+  cardKey: text('card_key'),
   contentType: varchar('content_type', { length: 100 }).notNull(),
   // pending | ready | rejected | deleted(보관 기한 경과로 객체 삭제됨)
   uploadStatus: varchar('upload_status', { length: 20 }).notNull().default('pending'),

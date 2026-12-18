@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(63);
+    expect(journal.entries).toHaveLength(64);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -55,6 +55,16 @@ describe('baseline schema migration', () => {
     ]) {
       expect(sql).toContain(foreignKey);
     }
+  });
+});
+
+describe('0063_files_card_key migration', () => {
+  it('adds a nullable card_key column without destructive DDL', () => {
+    const tag = journal.entries[63]?.tag;
+    expect(tag).toBe('0063_files_card_key');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "card_key" text;');
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });
 

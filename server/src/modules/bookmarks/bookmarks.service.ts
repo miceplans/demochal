@@ -67,15 +67,13 @@ export class BookmarksService {
     const posterUrls = await this.filesService.resolvePublicUrls(
       rows.map((row) => row.challenge.posterFileId),
     );
-    const thumbnailUrls = await this.filesService.resolvePublicUrls(
-      rows.map((row) => row.challenge.thumbnailFileId),
+    const thumbnailUrls = await this.filesService.resolveThumbnailUrls(
+      rows.map((row) => row.challenge),
     );
-    return rows.map(({ challenge }) => ({
+    return rows.map(({ challenge }, index) => ({
       ...challenge,
       posterUrl: challenge.posterFileId ? (posterUrls.get(challenge.posterFileId) ?? null) : null,
-      thumbnailUrl: challenge.thumbnailFileId
-        ? (thumbnailUrls.get(challenge.thumbnailFileId) ?? null)
-        : null,
+      thumbnailUrl: thumbnailUrls[index] ?? null,
     }));
   }
 

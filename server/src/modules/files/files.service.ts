@@ -19,7 +19,8 @@ import {
   type PresignedUploadRequest,
 } from './dto/presigned-upload-request.dto.js';
 import { MAX_POSTER_UPLOAD_BYTES, MAX_UPLOAD_BYTES } from './dto/request-upload.dto.js';
-import { buildPublicFileUrl } from './public-file-url.js';
+import { CARD_IMAGE_CACHE_CONTROL, cardImageKey, createCardImage } from './card-image.js';
+import { buildCardImageUrl, buildPublicFileUrl } from './public-file-url.js';
 import { createS3Client } from './s3-client.js';
 
 const EXTENSION_BY_CONTENT_TYPE: Record<AllowedUploadContentType, string> = {
@@ -219,11 +220,17 @@ export class FilesService {
       }
     }
 
+    const cardKey =
+      targetBucket !== env.s3PrivateBucket && file.contentType.startsWith('image/')
+        ? await this.createCardCopy(id, file.key)
+        : null;
+
     const [readyFile] = await this.db
       .update(files)
       .set({
         bucket: file.requestedBucket,
         key: targetKey,
+        cardKey,
         contentType: convertedWebp ? 'image/webp' : file.contentType,
         uploadStatus: 'ready',
       })
@@ -241,6 +248,32 @@ export class FilesService {
       }
     }
     return this.withPublicUrl(readyFile!);
+  }
+
+  // 축소본은 표시 최적화용이라 실패해도 업로드는 성공시킨다 — cardKey가 null이면 원본을 쓴다.
+  private async createCardCopy(id: string, pendingKey: string): Promise<string | null> {
+    try {
+      const source = await this.s3.send(
+        new GetObjectCommand({ Bucket: env.s3PrivateBucket, Key: pendingKey }),
+      );
+      const card = await createCardImage(Buffer.from(await source.Body!.transformToByteArray()));
+      if (!card) return null;
+      const key = cardImageKey(id);
+      await this.s3.send(
+        new PutObjectCommand({
+          Bucket: env.s3PublicBucket,
+          Key: key,
+          Body: card,
+          ContentType: 'image/webp',
+          ContentLength: card.length,
+          CacheControl: CARD_IMAGE_CACHE_CONTROL,
+        }),
+      );
+      return key;
+    } catch (error) {
+      this.logger.warn(`Failed to create card image for file ${id}`, error);
+      return null;
+    }
   }
 
   private async rejectUpload(key: string, id: string) {
@@ -342,6 +375,42 @@ export class FilesService {
         return [id, row ? buildPublicFileUrl(row) : null];
       }),
     );
+  }
+
+  /**
+   * 카드 썸네일 URL을 입력 순서대로 돌려준다. 지정 썸네일(축소본 → 원본) → 포스터 축소본 순이며,
+   * 모두 없으면 null이라 클라이언트가 posterUrl로 폴백한다.
+   */
+  async resolveThumbnailUrls(
+    items: { posterFileId: string | null; thumbnailFileId: string | null }[],
+  ): Promise<(string | null)[]> {
+    const ids = [
+      ...new Set(
+        items
+          .flatMap((item) => [item.thumbnailFileId, item.posterFileId])
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    if (ids.length === 0) return items.map(() => null);
+    const rows = await this.db.select().from(files).where(inArray(files.id, ids));
+    const rowById = new Map(rows.map((file) => [file.id, file]));
+    return items.map(({ posterFileId, thumbnailFileId }) => {
+      const thumbnail = thumbnailFileId ? rowById.get(thumbnailFileId) : undefined;
+      const poster = posterFileId ? rowById.get(posterFileId) : undefined;
+      return (
+        (thumbnail && (buildCardImageUrl(thumbnail) ?? buildPublicFileUrl(thumbnail))) ||
+        (poster && buildCardImageUrl(poster)) ||
+        null
+      );
+    });
+  }
+
+  async resolveThumbnailUrl(item: {
+    posterFileId: string | null;
+    thumbnailFileId: string | null;
+  }): Promise<string | null> {
+    const [url] = await this.resolveThumbnailUrls([item]);
+    return url ?? null;
   }
 
   private async findOwnedFile(id: string, userId: string) {

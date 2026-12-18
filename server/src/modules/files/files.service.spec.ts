@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
-const { sharpMock } = vi.hoisted(() => ({ sharpMock: vi.fn() }));
+const { sharpMock, createCardImageMock } = vi.hoisted(() => ({
+  sharpMock: vi.fn(),
+  createCardImageMock: vi.fn(),
+}));
 vi.mock('sharp', () => ({ default: sharpMock }));
+vi.mock('./card-image.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./card-image.js')>()),
+  createCardImage: createCardImageMock,
+}));
 vi.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: vi.fn().mockResolvedValue('https://signed.example/upload'),
 }));
@@ -19,6 +26,7 @@ type FileRow = {
   bucket: string;
   uploadStatus: string;
   key: string;
+  cardKey?: string | null;
 };
 
 function fileRow(overrides: Partial<FileRow> = {}): FileRow {
@@ -166,6 +174,37 @@ describe('FilesService.resolvePublicUrls', () => {
     expect(result.get('pending')).toBeNull();
     expect(result.get('rejected')).toBeNull();
     expect(db.select).toHaveBeenCalledOnce();
+  });
+});
+
+describe('FilesService.resolveThumbnailUrls', () => {
+  it('prefers the thumbnail, then the poster card copy, in input order with one query', async () => {
+    const { service, db } = createService([
+      fileRow({ id: 'thumb', key: 'uploads/thumb.webp', cardKey: 'uploads/thumb.card.webp' }),
+      fileRow({ id: 'thumb-old', key: 'uploads/thumb-old.webp' }),
+      fileRow({ id: 'poster', key: 'uploads/poster.png', cardKey: 'uploads/poster.card.webp' }),
+      fileRow({ id: 'poster-old', key: 'uploads/poster-old.png' }),
+      fileRow({ id: 'private', bucket: 'private', cardKey: 'uploads/private.card.webp' }),
+    ]);
+
+    await expect(
+      service.resolveThumbnailUrls([
+        { posterFileId: 'poster', thumbnailFileId: 'thumb' },
+        { posterFileId: 'poster', thumbnailFileId: 'thumb-old' },
+        { posterFileId: 'poster', thumbnailFileId: null },
+        { posterFileId: 'poster-old', thumbnailFileId: null },
+        { posterFileId: 'private', thumbnailFileId: null },
+        { posterFileId: null, thumbnailFileId: null },
+      ]),
+    ).resolves.toEqual([
+      'https://cdn.test/uploads/thumb.card.webp',
+      'https://cdn.test/uploads/thumb-old.webp',
+      'https://cdn.test/uploads/poster.card.webp',
+      null,
+      null,
+      null,
+    ]);
+    expect(db.select).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -330,6 +369,7 @@ describe('FilesService.finalizeUpload', () => {
       'GetObjectCommand',
       'GetObjectCommand',
       'PutObjectCommand',
+      'GetObjectCommand',
       'db-update',
       'DeleteObjectCommand',
     ]);
@@ -365,6 +405,41 @@ describe('FilesService.finalizeUpload', () => {
     expect(order).toContain('CopyObjectCommand');
     expect(db.update().set).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'uploads/file-1.png', contentType: 'image/png' }),
+    );
+  });
+
+  function setupPoster() {
+    return setup([[{ ...pending, preserveOriginal: true }]], (cmd) =>
+      cmd.constructor.name === 'HeadObjectCommand'
+        ? { ContentType: 'image/png', ContentLength: png.length }
+        : { Body: { transformToByteArray: async () => png } },
+    );
+  }
+
+  it('stores a card copy next to the original poster', async () => {
+    createCardImageMock.mockResolvedValueOnce(Buffer.from('card'));
+    const { service, order, db } = setupPoster();
+
+    await service.finalizeUpload('file-1', 'user-1');
+
+    expect(order.indexOf('PutObjectCommand')).toBeLessThan(order.indexOf('db-update'));
+    expect(db.update().set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 'uploads/file-1.png',
+        cardKey: 'uploads/file-1.card.webp',
+        uploadStatus: 'ready',
+      }),
+    );
+  });
+
+  it('still completes the upload when the card copy fails', async () => {
+    createCardImageMock.mockRejectedValueOnce(new Error('decode failed'));
+    const { service, db } = setupPoster();
+
+    await service.finalizeUpload('file-1', 'user-1');
+
+    expect(db.update().set).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'uploads/file-1.png', cardKey: null, uploadStatus: 'ready' }),
     );
   });
 

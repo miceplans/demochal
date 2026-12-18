@@ -49,7 +49,7 @@ export class BizService {
         ? {
             ...recentPosting,
             posterUrl: await this.filesService.resolvePublicUrl(recentPosting.posterFileId),
-            thumbnailUrl: await this.filesService.resolvePublicUrl(recentPosting.thumbnailFileId),
+            thumbnailUrl: await this.filesService.resolveThumbnailUrl(recentPosting),
           }
         : null,
       // 광고 노출수(exposure)는 공고 조회수가 아니라 이 기업 광고 전체의 노출 집계다.

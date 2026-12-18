@@ -14,7 +14,7 @@ import { adEventCounters, adProducts, ads, businesses, files, orders } from '../
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
 import { adPeriod, adToday } from './ad-period.js';
-import { buildPublicFileUrl } from '../files/public-file-url.js';
+import { buildCardImageUrl, buildPublicFileUrl } from '../files/public-file-url.js';
 import type { CreateAdDto } from './dto/create-ad.dto.js';
 import type { AdminCreateAdDto } from '../admin/dto/admin-create-ad.dto.js';
 import type { AdReportQueryDto } from './dto/ad-report-query.dto.js';
@@ -142,7 +142,7 @@ export class AdsService implements OnModuleInit {
       )
       .orderBy(asc(ads.startDate), asc(ads.createdAt));
 
-    return (await this.withImageUrls(rows))
+    return (await this.withImageUrls(rows, true))
       .filter((ad): ad is typeof ad & { imageUrl: string } => ad.imageUrl !== null)
       .map(({ id, title, imageUrl, landingUrl, placement: adPlacement }) => ({
         id,
@@ -158,13 +158,19 @@ export class AdsService implements OnModuleInit {
   // know the bucket/CDN layout. Batched to avoid one query per ad.
   private async withImageUrls<T extends { imageFileId: string | null }>(
     rows: T[],
+    preferCardImage = false,
   ): Promise<(T & { imageUrl: string | null })[]> {
     const fileIds = [
       ...new Set(rows.map((row) => row.imageFileId).filter((id): id is string => !!id)),
     ];
     if (fileIds.length === 0) return rows.map((row) => ({ ...row, imageUrl: null }));
     const imageFiles = await this.db.select().from(files).where(inArray(files.id, fileIds));
-    const urlById = new Map(imageFiles.map((file) => [file.id, buildPublicFileUrl(file)]));
+    const urlById = new Map(
+      imageFiles.map((file) => [
+        file.id,
+        (preferCardImage ? buildCardImageUrl(file) : null) ?? buildPublicFileUrl(file),
+      ]),
+    );
     return rows.map((row) => ({
       ...row,
       imageUrl: row.imageFileId ? (urlById.get(row.imageFileId) ?? null) : null,

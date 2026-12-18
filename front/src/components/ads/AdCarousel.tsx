@@ -512,6 +512,8 @@ export function AdCarousel({
                   alt={index === railIndex ? item.alt : ''}
                   width={SLIDE_WIDTH[variant]}
                   height={SLIDE_HEIGHT[variant]}
+                  // 첫 hero 광고는 LCP 요소라 지연 로딩하지 않고 먼저 받는다.
+                  preload={variant === 'hero' && index === pad}
                   // DB 광고 소재는 CloudFront 절대 URL이라 next/image 최적화 대상(remotePatterns)이 아니다.
                   unoptimized={/^https?:/.test(item.src)}
                 />
