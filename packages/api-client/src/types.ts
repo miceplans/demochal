@@ -141,6 +141,13 @@ export interface Application {
   applicantName?: string;
   /** listManagedApplications 응답 전용 — 신청자가 팀장이거나 수락된 팀원인 같은 챌린지의 팀 이름 */
   teamName?: string;
+  /** listManagedApplications 응답 전용 — 가장 최근 결과 메일의 발송 상태(보낸 적 없으면 생략) */
+  lastEmail?: {
+    status: 'queued' | 'sending' | 'sent' | 'failed';
+    result: 'pass' | 'fail' | 'undecided';
+    createdAt: string;
+    sentAt?: string | null;
+  };
 }
 
 export type ApplicationAnswerInput = { questionId: string; value: string | string[] };

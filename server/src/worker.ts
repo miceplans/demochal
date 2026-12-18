@@ -20,6 +20,11 @@ import {
   SUPPORT_EMAIL_EVENT,
   parseSupportEmailJob,
 } from './modules/notifications/email/support-email.js';
+import { ApplicationEmailProcessorService } from './modules/notifications/email/application-email.processor.js';
+import {
+  APPLICATION_EMAIL_EVENT,
+  parseApplicationEmailJob,
+} from './modules/notifications/email/application-email.js';
 import { PaymentsService } from './modules/payments/payments.service.js';
 import { PushDeliveryService } from './modules/notifications/push/push-delivery.service.js';
 import {
@@ -65,6 +70,7 @@ async function bootstrap() {
   const notificationEmailProcessor = app.get(NotificationEmailProcessorService);
   const emailService = app.get(EmailService);
   const supportEmailProcessor = app.get(SupportEmailProcessorService);
+  const applicationEmailProcessor = app.get(ApplicationEmailProcessorService);
   const challengeNotificationScan = app.get(ChallengeNotificationScanService);
   const paymentsService = app.get(PaymentsService);
 
@@ -211,6 +217,9 @@ async function bootstrap() {
     relays.push(() =>
       outboxRelayService.relay(SUPPORT_EMAIL_EVENT, queueUrl, 10, { includeEventId: true }),
     );
+    relays.push(() =>
+      outboxRelayService.relay(APPLICATION_EMAIL_EVENT, queueUrl, 10, { includeEventId: true }),
+    );
     loops.push(
       runQueueConsumer(
         sqsService,
@@ -221,10 +230,12 @@ async function bootstrap() {
             const body = JSON.parse(message.Body ?? '{}');
             const job = parseNotificationEmailJob(body);
             const supportJob = parseSupportEmailJob(body);
+            const applicationJob = parseApplicationEmailJob(body);
             // A malformed body can never succeed; throwing lets it reach the DLQ
             // after maxReceiveCount instead of silently dropping it.
             if (job) await notificationEmailProcessor.process(job);
             else if (supportJob) await supportEmailProcessor.process(supportJob);
+            else if (applicationJob) await applicationEmailProcessor.process(applicationJob);
             else throw new Error(`Malformed email job ${message.MessageId ?? ''}`);
           },
           // Only the error name: SES/DB errors can echo the recipient address.

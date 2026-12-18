@@ -448,6 +448,13 @@
       "when": 1796585272000,
       "tag": "0064_files_card_key",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796628472000,
+      "tag": "0065_application_emails",
+      "breakpoints": true
     }
   ]
 }

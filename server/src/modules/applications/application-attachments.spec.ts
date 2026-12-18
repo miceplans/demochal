@@ -100,6 +100,7 @@ describe('application attachments and answer access', () => {
     const controller = new ApplicationsController(
       { findAttachment } as never,
       { getPrivateReadUrl } as never,
+      {} as never,
     );
     await expect(controller.attachment('app-1', fileId, { id: 'owner' } as never)).resolves.toEqual(
       { url: 'https://example.com/temporary' },

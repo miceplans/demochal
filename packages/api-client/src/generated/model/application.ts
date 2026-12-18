@@ -16,6 +16,7 @@
  *
  * OpenAPI spec version: 0.0.1
  */
+import type { ApplicationEmailStatus } from './applicationEmailStatus';
 import type { ApplicationEvaluation } from './applicationEvaluation';
 import type { ApplicationFormAnswer } from './applicationFormAnswer';
 import type { ApplicationStatus } from './applicationStatus';
@@ -47,4 +48,6 @@ export interface Application {
   applicantName?: string;
   /** listManagedApplications 응답 전용 — 같은 챌린지에서 신청자가 팀장이거나 수락된 팀원인 팀 이름 */
   teamName?: string;
+  /** listManagedApplications 응답 전용 — 가장 최근 결과 메일의 발송 상태(보낸 적 없으면 생략) */
+  lastEmail?: ApplicationEmailStatus;
 }
