@@ -41,6 +41,7 @@ describe('root layout metadata', () => {
     try {
       const entries = await sitemap();
       expect(entries.some((entry) => entry.url.endsWith('/explore'))).toBe(true);
+      expect(entries.some((entry) => entry.url.endsWith('/explore/pass-rate'))).toBe(true);
       expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);
     } finally {
       vi.unstubAllGlobals();
