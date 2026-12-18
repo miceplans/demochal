@@ -228,7 +228,7 @@ const Search = styled.input({
   width: 300,
   height: 43,
   border: 0,
-  background: c.gray50,
+  background: c.gray100,
   borderRadius: 12,
   padding: '0 16px',
   ...textStyle.metaText,
