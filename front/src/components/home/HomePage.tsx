@@ -12,12 +12,14 @@ import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCa
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { TeamCard } from '@/components/teams/TeamCard';
 import { AdCarousel, type AdCarouselItem } from '@/components/ads/AdCarousel';
+import { SponsoredContestCard } from '@/components/ads/SponsoredContestCard';
 import { CategoryIconNav } from '@/components/categories/CategoryIconNav';
 import {
   HOME_GALLERY_AD_VISIBLE,
   fallbackAds,
   fillWithFallback,
 } from '@/components/ads/fallback-ads';
+import type { Contest } from '@/data/user-design';
 import { toTeamCard } from '@/components/teams/team-model';
 import { mobile, colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -102,6 +104,11 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
     { limit: DESKTOP_GRID_COUNT },
     { query: { enabled: isLoggedIn } },
   );
+  // AI 추천 맨 앞 광고: 광고로 고른 공모전을 추천 목록 앞에 붙인다. 실패해도 추천은 그대로 보여준다.
+  const { data: recommendedAdList } = generated.useListRecommendedAds(publicAdsQuery);
+  const sponsoredContests = (recommendedAdList?.status === 200 ? recommendedAdList.data : []).map(
+    ({ adId, challenge }) => ({ adId, contest: challengeToContest(challenge, now) }),
+  );
   const liveRecommendationContests = (recommended?.data.items ?? []).map((challenge) =>
     challengeToContest(challenge, now),
   );
@@ -162,6 +169,14 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
     !recommendedError &&
     !recommendationFallbackError &&
     (waitingForRecommendations || recommendationFallbackPending);
+  // 광고로 나온 공모전이 추천에도 있으면 한 번만 보여주고, 광고를 포함해 전체 카드 수를 유지한다.
+  const sponsoredIds = new Set(sponsoredContests.map(({ contest }) => contest.id));
+  const recommendationCards: { adId?: string; contest: Contest }[] = [
+    ...sponsoredContests,
+    ...recommendationContests
+      .filter((contest) => !sponsoredIds.has(contest.id))
+      .map((contest) => ({ contest })),
+  ].slice(0, DESKTOP_GRID_COUNT);
 
   return (
     <PreviewLock locked={adPreviewPrice !== null}>
@@ -185,7 +200,7 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
             </CategorySlot>
           </HeroSlot>
           <Sections>
-            {recommendationContests.length > 0 ? (
+            {!recommendationPending && recommendationCards.length > 0 ? (
               <section id="ai-recommend">
                 <SectionHeader
                   title={userName ? `${userName}님에게 맞는 AI 추천` : '회원님에게 맞는 AI 추천'}
@@ -193,13 +208,22 @@ export function HomePage({ renderedAt }: { renderedAt?: number } = {}) {
                 />
                 <div style={{ height: 16 }} />
                 <Rail>
-                  {recommendationContests.slice(0, DESKTOP_GRID_COUNT).map((contest, index) => (
-                    <ResponsiveContestCard
-                      key={contest.id}
-                      contest={contest}
-                      desktopOnly={index >= MOBILE_GRID_COUNT}
-                    />
-                  ))}
+                  {recommendationCards.map(({ adId, contest }, index) =>
+                    adId ? (
+                      <SponsoredContestCard
+                        key={adId}
+                        adId={adId}
+                        contest={contest}
+                        desktopOnly={index >= MOBILE_GRID_COUNT}
+                      />
+                    ) : (
+                      <ResponsiveContestCard
+                        key={contest.id}
+                        contest={contest}
+                        desktopOnly={index >= MOBILE_GRID_COUNT}
+                      />
+                    ),
+                  )}
                 </Rail>
               </section>
             ) : recommendationPending ? (

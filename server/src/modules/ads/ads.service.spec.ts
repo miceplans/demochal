@@ -587,6 +587,153 @@ describe('AdsService.createByAdmin', () => {
   });
 });
 
+describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
+  const DAY_MS = 86_400_000;
+  const dateKey = (offset: number) =>
+    new Date(adToday().getTime() + offset * DAY_MS).toISOString().slice(0, 10);
+  const PRODUCT = {
+    id: 'recommend',
+    name: 'AI 추천 맨 앞 공모전',
+    placement: 'recommend',
+    dailyPrice: 50_000,
+  };
+  const CHALLENGE = {
+    id: 'challenge-1',
+    title: '공공데이터 공모전',
+    businessId: 'biz-1',
+    status: 'published',
+    visibility: 'public',
+    endDate: new Date(adToday().getTime() + 5 * DAY_MS),
+  };
+
+  // select 순서(create): 상품(잠금) → 겹치는 예약 → 공모전. (createByAdmin): 상품 → 공모전 → 겹치는 예약.
+  function stub(rows: unknown[][]) {
+    const queue = [...rows];
+    const wheres: unknown[] = [];
+    const values = vi.fn();
+    const db: any = {
+      select: vi.fn(() => {
+        const result = queue.shift() ?? [];
+        const chain: any = Object.assign(Promise.resolve(result), {
+          limit: vi.fn().mockResolvedValue(result),
+          for: vi.fn(() => chain),
+        });
+        return {
+          from: vi.fn(() => ({
+            where: vi.fn((condition: unknown) => {
+              wheres.push(condition);
+              return chain;
+            }),
+          })),
+        };
+      }),
+      insert: vi.fn((table: unknown) => ({
+        values: vi.fn((value: Record<string, unknown>) => {
+          values(table, value);
+          return { returning: vi.fn().mockResolvedValue([{ id: 'new-id', ...value }]) };
+        }),
+      })),
+      transaction: vi.fn((cb: (tx: unknown) => unknown) => cb(db)),
+    };
+    return { db, values, wheres };
+  }
+  const service = (db: unknown) => new AdsService(db as any, createBusinessesStub() as any);
+  const bizDto = (extra: Record<string, unknown> = {}) => ({
+    productId: 'recommend',
+    challengeId: 'challenge-1',
+    startDate: dateKey(1),
+    endDate: dateKey(2),
+    expectedDailyPrice: 50_000,
+    ...extra,
+  });
+
+  it('내 공모전을 연결해 결제 대기 광고와 주문을 만든다', async () => {
+    const { db, values } = stub([[PRODUCT], [], [CHALLENGE]]);
+
+    await service(db).create(bizDto(), 'biz-1', 'user-1');
+
+    expect(values.mock.calls[0]![1]).toMatchObject({
+      challengeId: 'challenge-1',
+      imageFileId: null,
+      title: '공공데이터 공모전',
+      status: 'preparing',
+      paidAmount: 100_000,
+    });
+    expect(values).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['공모전 미선택', bizDto({ challengeId: undefined }), CHALLENGE, '공모전을 선택해'],
+    ['다른 기관 공모전', bizDto(), { ...CHALLENGE, businessId: 'biz-2' }, '우리 기관이 등록한'],
+    ['비공개 공모전', bizDto(), { ...CHALLENGE, visibility: 'private' }, '접수 중인 공개'],
+    ['게시 전 공모전', bizDto(), { ...CHALLENGE, status: 'draft' }, '접수 중인 공개'],
+    ['접수 마감 공모전', bizDto(), { ...CHALLENGE, endDate: new Date(0) }, '접수 중인 공개'],
+    ['접수 마감 뒤까지 광고', bizDto({ endDate: dateKey(9) }), CHALLENGE, '접수 마감일을'],
+  ])('%s이면 주문을 만들지 않고 거부한다', async (_name, dto, challenge, message) => {
+    const { db, values } = stub([[PRODUCT], [], [challenge]]);
+
+    await expect(service(db).create(dto, 'biz-1', 'user-1')).rejects.toThrow(message);
+    expect(values).not.toHaveBeenCalled();
+  });
+
+  it('이미지 배너 상품에는 공모전을 지정할 수 없다', async () => {
+    const { db, values } = stub([[{ ...PRODUCT, id: 'hero', placement: 'hero' }], []]);
+
+    await expect(service(db).create(bizDto(), 'biz-1', 'user-1')).rejects.toThrow(
+      '공모전을 지정할 수 없습니다',
+    );
+    expect(values).not.toHaveBeenCalled();
+  });
+
+  it('관리자는 기관·이미지 없이 공모전만 골라 그 공모전의 기관 광고로 등록한다', async () => {
+    const { db, values, wheres } = stub([[PRODUCT], [CHALLENGE], []]);
+
+    await service(db).createByAdmin(
+      {
+        productId: 'recommend',
+        challengeId: 'challenge-1',
+        title: '추천 광고',
+        startDate: dateKey(0),
+        endDate: dateKey(1),
+      },
+      'admin-1',
+    );
+
+    expect(values.mock.calls[0]![1]).toMatchObject({
+      businessId: 'biz-1',
+      challengeId: 'challenge-1',
+      imageFileId: null,
+      status: 'active',
+      paidAmount: 0,
+    });
+    // 같은 기관의 다른 공모전은 함께 노출할 수 있게 공모전 단위로만 겹침을 막는다.
+    expect(referencesColumn(wheres[2], ads.challengeId)).toBe(true);
+    expect(referencesColumn(wheres[2], ads.businessId)).toBe(false);
+  });
+
+  it('게재 중인 광고에서 공모전이 없거나 중복된 행은 뺀다', async () => {
+    const orderBy = vi.fn().mockResolvedValue([
+      { adId: 'ad-1', challengeId: 'c1' },
+      { adId: 'ad-2', challengeId: null },
+      { adId: 'ad-3', challengeId: 'c1' },
+      { adId: 'ad-4', challengeId: 'c2' },
+    ]);
+    const where = vi.fn((_condition: unknown) => ({ orderBy }));
+    const db = {
+      select: vi.fn(() => ({ from: vi.fn(() => ({ innerJoin: vi.fn(() => ({ where })) })) })),
+    };
+
+    expect(await service(db).listActiveRecommendAds()).toEqual([
+      { adId: 'ad-1', challengeId: 'c1' },
+      { adId: 'ad-4', challengeId: 'c2' },
+    ]);
+    const condition = where.mock.calls[0]![0];
+    expect(hasPairedPredicate(condition, ads.status, '=', (v) => v === 'active')).toBe(true);
+    expect(referencesColumn(condition, ads.startDate)).toBe(true);
+    expect(referencesColumn(condition, ads.endDate)).toBe(true);
+  });
+});
+
 describe('AdsService.listProducts', () => {
   const PRODUCT = { id: 'hero', name: '홈 히어로 배너', placement: 'hero', dailyPrice: 100_000 };
 

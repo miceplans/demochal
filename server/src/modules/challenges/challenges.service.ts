@@ -1022,12 +1022,12 @@ export class ChallengesService {
   }
 
   /** 카드 컬럼·포스터 URL을 주어진 id 순서대로 조회한다. */
-  private async cardsInOrder(ids: string[]) {
+  private async cardsInOrder(ids: string[], condition?: SQL) {
     if (ids.length === 0) return [];
     const rows = await this.db
       .select(cardColumns)
       .from(challenges)
-      .where(inArray(challenges.id, ids));
+      .where(and(inArray(challenges.id, ids), condition));
     const byId = new Map(rows.map((row) => [row.id, row]));
     return this.withPosterUrls(
       ids.flatMap((id) => {
@@ -1068,6 +1068,11 @@ export class ChallengesService {
       limit,
     );
     return { items: await this.withBookmarkCounts(await this.cardsInOrder(recommendedIds)) };
+  }
+
+  /** 주어진 id 중 지금 접수 중인 공개 공모전 카드만 순서대로(홈 AI 추천 맨 앞 광고용). */
+  async listOpenCards(ids: string[]) {
+    return this.withBookmarkCounts(await this.cardsInOrder(ids, this.recommendableCondition()));
   }
 
   /** 추천 후보: 게시 중이고 공개이며 접수가 끝나지 않은 공모전. */

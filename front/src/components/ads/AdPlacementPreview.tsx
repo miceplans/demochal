@@ -14,24 +14,27 @@ import {
   artwork,
   GALLERY_CROP_SPEC,
   HERO_CROP_SPEC,
+  RECOMMEND_SLOT_RECT,
   toPreviewAds,
 } from './AdPlacementPreview.logic';
-import type { AdPlacement, AdPreviewView } from './AdPlacementPreview.logic';
+import type { AdPlacement, AdPreviewView, AdProductPlacement } from './AdPlacementPreview.logic';
 
 export { GALLERY_CROP_SPEC, HERO_CROP_SPEC } from './AdPlacementPreview.logic';
-export type { AdPlacement, AdPreviewView } from './AdPlacementPreview.logic';
+export type { AdPlacement, AdPreviewView, AdProductPlacement } from './AdPlacementPreview.logic';
 
 type Props = {
   view: AdPreviewView;
   price?: number;
   /** 서버 광고 상품(`GET /ads/products`)의 1일 가격. 없으면 fallbackPrice를 쓴다. */
-  dailyPrices?: Partial<Record<AdPlacement, number>>;
-  onSelect?: (placement: AdPlacement) => void;
+  dailyPrices?: Partial<Record<AdProductPlacement, number>>;
+  onSelect?: (placement: AdProductPlacement) => void;
   selectImmediately?: boolean;
   uploadPlacement?: AdPlacement | null;
   uploadedImages?: Partial<Record<AdPlacement, string>>;
   onImagePicked?: (placement: AdPlacement, file: File) => void;
   processing?: boolean;
+  /** AI 추천 맨 앞 광고로 고른 공모전. 첫 카드 자리에 미리 보여준다. */
+  recommendContest?: { title: string; imageUrl?: string | null } | null;
 };
 
 // 게재 중인 광고가 없거나 조회에 실패하면 fallbackAds(홈과 공유) 기본 광고 세트를
@@ -49,10 +52,11 @@ export function AdPlacementPreview({
   uploadedImages = {},
   onImagePicked,
   processing = false,
+  recommendContest = null,
 }: Props) {
-  const [active, setActive] = useState<AdPlacement | null>(null);
+  const [active, setActive] = useState<AdProductPlacement | null>(null);
   const [tooltip, setTooltip] = useState<{
-    placement: AdPlacement;
+    placement: AdProductPlacement;
     top: number;
     left: number;
   } | null>(null);
@@ -82,7 +86,7 @@ export function AdPlacementPreview({
 
   const screen = artwork[view];
   const Slot = view === 'mobile' ? MobileHeroSlot : HeroSlot;
-  const priceOf = (placement: AdPlacement) =>
+  const priceOf = (placement: AdProductPlacement) =>
     price ?? dailyPrices?.[placement] ?? adInfo[placement].fallbackPrice;
   const isPricingPreview = !onSelect;
   // 실제 홈 노출 목록과 같은 광고 수·소재로 미리보기를 구성한다. 업로드한 이미지는
@@ -125,11 +129,11 @@ export function AdPlacementPreview({
     );
   };
   const showTooltip =
-    (placement: AdPlacement, item: number) => (event: SyntheticEvent<HTMLButtonElement>) => {
+    (placement: AdProductPlacement, item: number) => (event: SyntheticEvent<HTMLButtonElement>) => {
       const canvas = canvasRef.current?.getBoundingClientRect();
       const target = event.currentTarget.getBoundingClientRect();
       if (!canvas) return;
-      rememberSlot(placement, item);
+      if (placement !== 'recommend') rememberSlot(placement, item);
       setTooltip({
         placement,
         top: target.bottom - canvas.top + 12,
@@ -142,12 +146,12 @@ export function AdPlacementPreview({
       }, 1400);
     };
   const handleSlotEnter =
-    (placement: AdPlacement, item: number) => (event: SyntheticEvent<HTMLButtonElement>) => {
+    (placement: AdProductPlacement, item: number) => (event: SyntheticEvent<HTMLButtonElement>) => {
       showTooltip(placement, item)(event);
       if (isPricingPreview) setActive(placement);
     };
-  const handleSlotClick = (placement: AdPlacement, item: number) => {
-    rememberSlot(placement, item);
+  const handleSlotClick = (placement: AdProductPlacement, item: number) => {
+    if (placement !== 'recommend') rememberSlot(placement, item);
     setActive(placement);
     if (selectImmediately && onSelect) onSelect(placement);
   };
@@ -251,7 +255,32 @@ export function AdPlacementPreview({
           </HeroViewport>
         )}
       </MovingAds>
-      <Background src={screen.background} alt="" aria-hidden="true" />
+      <BackgroundFrame>
+        <Background src={screen.background} alt="" aria-hidden="true" />
+        <RecommendSlot
+          type="button"
+          view={view}
+          active={active === 'recommend'}
+          filled={Boolean(recommendContest)}
+          onMouseEnter={handleSlotEnter('recommend', 0)}
+          onFocus={showTooltip('recommend', 0)}
+          onBlur={() => setTooltip(null)}
+          onClick={() => handleSlotClick('recommend', 0)}
+          aria-label="AI 추천 맨 앞 공모전 광고 선택"
+        >
+          {recommendContest ? (
+            <>
+              {recommendContest.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
+                <img src={recommendContest.imageUrl} alt="" />
+              ) : null}
+              <RecommendTitle>{recommendContest.title}</RecommendTitle>
+            </>
+          ) : (
+            <RecommendHint>내 공모전 자리</RecommendHint>
+          )}
+        </RecommendSlot>
+      </BackgroundFrame>
       {HOME_GALLERY_AD_VISIBLE && (
         <MovingAds
           key={`gallery-${galleryItems.length}`}
@@ -368,7 +397,11 @@ export function AdPlacementPreview({
                 onSelect(tooltip.placement);
               }}
             >
-              {uploadedImages[tooltip.placement] ? '결제하러 가기 →' : '광고 이미지 업로드 →'}
+              {tooltip.placement === 'recommend'
+                ? '공모전 선택 →'
+                : uploadedImages[tooltip.placement]
+                  ? '결제하러 가기 →'
+                  : '광고 이미지 업로드 →'}
             </PriceAction>
           )}
         </TooltipCard>
@@ -514,6 +547,52 @@ const HeroDot = styled('span', { shouldForwardProp: (prop) => prop !== 'active' 
   background: active ? c.primary : c.gray200,
   transition: 'width 180ms ease, background 180ms ease',
 }));
+const BackgroundFrame = styled.div({ position: 'relative' });
+// 배경 이미지의 'AI 추천' 첫 카드 위에 겹치는 광고 칸.
+const RecommendSlot = styled('button', {
+  shouldForwardProp: (prop) => prop !== 'active' && prop !== 'view' && prop !== 'filled',
+})<{ active: boolean; view: AdPreviewView; filled: boolean }>(({ active, view, filled }) => ({
+  position: 'absolute',
+  ...RECOMMEND_SLOT_RECT[view],
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 8,
+  padding: view === 'mobile' ? 4 : 8,
+  overflow: 'hidden',
+  border: `4px dashed ${active ? c.primary : '#7db2ff'}`,
+  borderRadius: 20,
+  background: filled ? c.white : 'transparent',
+  cursor: 'pointer',
+  transition: 'transform 180ms ease',
+  '& img': {
+    display: 'block',
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+    borderRadius: 12,
+    objectFit: 'cover',
+  },
+  '&:hover': { transform: 'scale(1.02)', zIndex: 2 },
+  '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: 4 },
+}));
+const RecommendTitle = styled.span({
+  width: '100%',
+  overflow: 'hidden',
+  textAlign: 'left',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  color: c.gray900,
+  ...textStyle.bodyStrong,
+});
+const RecommendHint = styled.span({
+  padding: '6px 12px',
+  borderRadius: 99,
+  background: c.primary,
+  color: c.white,
+  ...textStyle.subtitle,
+});
 const Background = styled.img({
   display: 'block',
   width: '100%',

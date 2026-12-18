@@ -10,7 +10,15 @@ import {
 } from '@nestjs/common';
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { adEventCounters, adProducts, ads, businesses, files, orders } from '../../db/schema.js';
+import {
+  adEventCounters,
+  adProducts,
+  ads,
+  businesses,
+  challenges,
+  files,
+  orders,
+} from '../../db/schema.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
 import { adPeriod, adToday } from './ad-period.js';
@@ -50,7 +58,18 @@ const DEFAULT_PRODUCTS = [
     dailyPrice: 30_000,
     description: '팀원 모집 영역 홍보',
   },
+  {
+    id: 'recommend',
+    name: 'AI 추천 맨 앞 공모전',
+    placement: 'recommend',
+    dailyPrice: 50_000,
+    description: '홈 AI 추천 목록 맨 앞에 선택한 공모전 노출',
+  },
 ];
+
+// 이미지 배너가 아니라 공모전 카드를 노출하는 상품의 placement.
+const RECOMMEND_PLACEMENT = 'recommend';
+type AdsTx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 const SEOUL_TIME_ZONE = 'Asia/Seoul';
 const EVENT_WINDOW_MS = 60_000;
@@ -153,6 +172,70 @@ export class AdsService implements OnModuleInit {
       }));
   }
 
+  /** 홈 AI 추천 맨 앞에 게재 중인 광고와 공모전 id(시작일 순). 같은 공모전은 먼저 시작한 광고 하나만 쓴다. */
+  async listActiveRecommendAds(): Promise<{ adId: string; challengeId: string }[]> {
+    const today = adToday();
+    const rows = await this.db
+      .select({ adId: ads.id, challengeId: ads.challengeId })
+      .from(ads)
+      .innerJoin(adProducts, eq(ads.productId, adProducts.id))
+      .where(
+        and(
+          eq(ads.status, 'active'),
+          eq(adProducts.placement, RECOMMEND_PLACEMENT),
+          lte(ads.startDate, today),
+          gte(ads.endDate, today),
+        ),
+      )
+      .orderBy(asc(ads.startDate), asc(ads.createdAt));
+    const seen = new Set<string>();
+    return rows.flatMap(({ adId, challengeId }) => {
+      if (!challengeId || seen.has(challengeId)) return [];
+      seen.add(challengeId);
+      return [{ adId, challengeId }];
+    });
+  }
+
+  /**
+   * recommend 상품이 노출할 공모전을 확인한다. 게시·공개 중이고 접수가 끝나지 않아야 홈에 노출되므로,
+   * 접수 마감(KST 날짜)을 넘는 광고 기간은 받지 않는다. businessId를 주면 그 기관의 공모전만 허용한다.
+   */
+  private async advertisableChallenge(
+    tx: AdsTx,
+    challengeId: string | undefined,
+    adEndDate: Date,
+    businessId?: string,
+  ) {
+    if (!challengeId) throw new BadRequestException('노출할 공모전을 선택해 주세요.');
+    const [challenge] = await tx
+      .select({
+        id: challenges.id,
+        title: challenges.title,
+        businessId: challenges.businessId,
+        status: challenges.status,
+        visibility: challenges.visibility,
+        endDate: challenges.endDate,
+      })
+      .from(challenges)
+      .where(eq(challenges.id, challengeId))
+      .limit(1);
+    if (!challenge) throw new NotFoundException('공모전을 찾을 수 없습니다.');
+    if (businessId && challenge.businessId !== businessId) {
+      throw new ForbiddenException('우리 기관이 등록한 공모전만 광고할 수 있습니다.');
+    }
+    if (
+      challenge.status !== 'published' ||
+      challenge.visibility !== 'public' ||
+      challenge.endDate <= new Date()
+    ) {
+      throw new BadRequestException('접수 중인 공개 공모전만 광고할 수 있습니다.');
+    }
+    if (adEndDate > adToday(challenge.endDate)) {
+      throw new BadRequestException('광고 종료일은 공모전 접수 마감일을 넘을 수 없습니다.');
+    }
+    return challenge;
+  }
+
   // Promoted ad creatives live in the public bucket; resolve imageFileId to a
   // ready CloudFront URL here instead of making every caller (frontend, admin)
   // know the bucket/CDN layout. Batched to avoid one query per ad.
@@ -212,6 +295,14 @@ export class AdsService implements OnModuleInit {
         throw new BadRequestException('선택한 날짜가 이미 예약된 기간과 겹칩니다.');
       }
 
+      const isRecommend = product.placement === RECOMMEND_PLACEMENT;
+      if (!isRecommend && dto.challengeId) {
+        throw new BadRequestException('이 광고 상품에는 공모전을 지정할 수 없습니다.');
+      }
+      const challenge = isRecommend
+        ? await this.advertisableChallenge(tx, dto.challengeId, endDate, businessId)
+        : null;
+
       const paidAmount = days * product.dailyPrice;
 
       const [ad] = await tx
@@ -219,9 +310,11 @@ export class AdsService implements OnModuleInit {
         .values({
           businessId,
           productId: dto.productId,
-          title: dto.title ?? product.name,
-          imageFileId: dto.imageFileId,
-          landingUrl: dto.landingUrl,
+          title: dto.title ?? challenge?.title ?? product.name,
+          // recommend 광고는 공모전 카드가 소재이고 공모전 상세로 이동한다.
+          imageFileId: challenge ? null : dto.imageFileId,
+          challengeId: challenge?.id ?? null,
+          landingUrl: challenge ? null : dto.landingUrl,
           startDate,
           endDate,
           status: 'preparing',
@@ -266,24 +359,18 @@ export class AdsService implements OnModuleInit {
         .limit(1);
       if (!product) throw new NotFoundException('광고 상품을 찾을 수 없습니다.');
 
-      const [business] = await tx
-        .select({ id: businesses.id })
-        .from(businesses)
-        .where(eq(businesses.id, dto.businessId))
-        .limit(1);
-      if (!business) throw new NotFoundException('기관을 찾을 수 없습니다.');
-
-      const [file] = await tx.select().from(files).where(eq(files.id, dto.imageFileId)).limit(1);
-      if (
-        !file ||
-        file.uploaderUserId !== adminUserId ||
-        file.bucket !== 'public' ||
-        file.uploadStatus !== 'ready'
-      ) {
-        throw new BadRequestException('업로드가 완료된 이미지가 아닙니다.');
-      }
-
       const { startDate, endDate } = adPeriod(dto.startDate, dto.endDate);
+
+      const isRecommend = product.placement === RECOMMEND_PLACEMENT;
+      if (!isRecommend && dto.challengeId) {
+        throw new BadRequestException('이 광고 상품에는 공모전을 지정할 수 없습니다.');
+      }
+      // recommend는 공모전을 등록한 기관의 광고로, 그 밖에는 선택한 기관·이미지로 만든다.
+      const challenge = isRecommend
+        ? await this.advertisableChallenge(tx, dto.challengeId, endDate)
+        : null;
+      const businessId =
+        challenge?.businessId ?? (await this.assertBannerCreative(tx, dto, adminUserId));
 
       const reserving = await tx
         .select()
@@ -291,22 +378,26 @@ export class AdsService implements OnModuleInit {
         .where(
           and(
             eq(ads.productId, dto.productId),
-            eq(ads.businessId, dto.businessId),
+            // 한 기관의 여러 공모전을 함께 노출할 수 있으므로 recommend는 같은 공모전끼리만 겹침을 막는다.
+            challenge ? eq(ads.challengeId, challenge.id) : eq(ads.businessId, businessId),
             this.reservingCondition(),
           ),
         );
       if (reserving.some((ad) => ad.startDate <= endDate && ad.endDate >= startDate)) {
-        throw new BadRequestException('선택한 날짜가 이 기관의 기존 광고 기간과 겹칩니다.');
+        throw new BadRequestException(
+          `선택한 날짜가 이 ${challenge ? '공모전' : '기관'}의 기존 광고 기간과 겹칩니다.`,
+        );
       }
 
       const [ad] = await tx
         .insert(ads)
         .values({
-          businessId: dto.businessId,
+          businessId,
           productId: dto.productId,
           title: dto.title.trim(),
-          imageFileId: dto.imageFileId,
-          landingUrl: dto.landingUrl ?? null,
+          imageFileId: challenge ? null : dto.imageFileId,
+          challengeId: challenge?.id ?? null,
+          landingUrl: challenge ? null : (dto.landingUrl ?? null),
           startDate,
           endDate,
           status: 'active',
@@ -318,6 +409,29 @@ export class AdsService implements OnModuleInit {
     });
     const [withUrl] = await this.withImageUrls([created]);
     return withUrl;
+  }
+
+  /** 관리자 이미지 배너 광고의 기관·이미지를 확인하고 기관 id를 돌려준다. */
+  private async assertBannerCreative(tx: AdsTx, dto: AdminCreateAdDto, adminUserId: string) {
+    if (!dto.businessId) throw new BadRequestException('기관을 선택해 주세요.');
+    if (!dto.imageFileId) throw new BadRequestException('광고 이미지를 업로드해 주세요.');
+    const [business] = await tx
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.id, dto.businessId))
+      .limit(1);
+    if (!business) throw new NotFoundException('기관을 찾을 수 없습니다.');
+
+    const [file] = await tx.select().from(files).where(eq(files.id, dto.imageFileId)).limit(1);
+    if (
+      !file ||
+      file.uploaderUserId !== adminUserId ||
+      file.bucket !== 'public' ||
+      file.uploadStatus !== 'ready'
+    ) {
+      throw new BadRequestException('업로드가 완료된 이미지가 아닙니다.');
+    }
+    return dto.businessId;
   }
 
   async findById(id: string) {
@@ -333,6 +447,9 @@ export class AdsService implements OnModuleInit {
     const business = await this.businessesService.findByOwner(user.id);
     if (!business || business.id !== ad.businessId) {
       throw new ForbiddenException('해당 기업만 광고를 변경할 수 있습니다.');
+    }
+    if (ad.challengeId) {
+      throw new BadRequestException('공모전 광고에는 이미지를 등록할 수 없습니다.');
     }
     // 이미 등록된 이미지를 그대로 두고 광고명·링크만 바꾸는 경우는 업로더를 다시 확인하지 않는다
     // (관리자가 등록한 광고는 이미지 업로더가 소유 기업이 아니다).

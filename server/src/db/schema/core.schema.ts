@@ -414,6 +414,7 @@ export const adProducts = pgTable('ad_products', {
   id: varchar('id', { length: 50 }).primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   description: text('description'),
+  // 유효값: hero | gallery | team | recommend(홈 AI 추천 맨 앞 공모전)
   placement: varchar('placement', { length: 20 }).notNull(),
   dailyPrice: integer('daily_price').notNull(),
   previewImageUrl: text('preview_image_url'),
@@ -432,6 +433,8 @@ export const ads = pgTable(
       .references(() => adProducts.id),
     title: varchar('title', { length: 200 }).notNull(),
     imageFileId: uuid('image_file_id'),
+    // AI 추천 맨 앞(placement 'recommend') 광고가 노출할 공모전. 이미지 배너 광고는 null.
+    challengeId: uuid('challenge_id').references(() => challenges.id),
     landingUrl: text('landing_url'),
     startDate: timestamp('start_date').notNull(),
     endDate: timestamp('end_date').notNull(),
@@ -445,6 +448,7 @@ export const ads = pgTable(
   (table) => [
     index('ads_business_id_idx').on(table.businessId),
     index('ads_product_id_idx').on(table.productId),
+    index('ads_challenge_id_idx').on(table.challengeId),
   ],
 );
 export const orders = pgTable(

@@ -6,6 +6,7 @@ import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { AdContestList, type AdContest } from '@/components/ads/AdContestList';
 import { useToast } from '@/components/common/Toast';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { DatePickerField } from '@/components/ui/DatePickerField';
@@ -33,6 +34,7 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
   const [image, setImage] = useState<{ fileId: string; name: string } | null>(null);
+  const [contest, setContest] = useState<AdContest | null>(null);
   const [uploading, setUploading] = useState(false);
   // 업로드 도중 위치를 바꾸면 이전 위치 규격으로 압축된 결과가 늦게 도착한다. 세대 번호로 버린다.
   const uploadGeneration = useRef(0);
@@ -45,6 +47,9 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
   const businesses = businessesQuery.data?.data.items ?? [];
   const products = productsQuery.data?.data ?? [];
   const product = products.find((item) => item.id === productId);
+
+  // AI 추천 맨 앞 광고는 기관·링크·이미지 대신 공모전을 고른다(기관은 공모전을 등록한 곳으로 자동 지정).
+  const isRecommend = product?.placement === 'recommend';
 
   const createMutation = generated.useCreateAdminAd({
     mutation: {
@@ -71,6 +76,13 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
     uploadGeneration.current += 1;
     setUploading(false);
     setImage(null);
+    setContest(null);
+  };
+
+  const pickContest = (next: AdContest) => {
+    // 광고명을 직접 고치지 않았으면 고른 공모전 이름으로 채운다.
+    if (!title.trim() || title === contest?.title) setTitle(next.title);
+    setContest(next);
   };
 
   const handleImage = async (file: File) => {
@@ -100,10 +112,9 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
   };
 
   const canSubmit =
-    !!businessId &&
     !!productId &&
     !!title.trim() &&
-    !!image &&
+    (isRecommend ? !!contest : !!businessId && !!image) &&
     !!startDate &&
     !!endDate &&
     startDate <= endDate &&
@@ -111,14 +122,18 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
     !createMutation.isPending;
 
   const submit = () => {
-    if (!canSubmit || !image) return;
+    if (!canSubmit) return;
     createMutation.mutate({
       data: {
-        businessId,
         productId,
         title: title.trim(),
-        imageFileId: image.fileId,
-        landingUrl: landingUrl.trim() || undefined,
+        ...(isRecommend
+          ? { challengeId: contest?.id }
+          : {
+              businessId,
+              imageFileId: image?.fileId,
+              landingUrl: landingUrl.trim() || undefined,
+            }),
         startDate,
         endDate,
       },
@@ -145,19 +160,21 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
         <DialogTitle id={titleId}>광고 추가</DialogTitle>
         <ModalText>결제 없이 바로 진행중 광고로 등록돼요.</ModalText>
 
-        <Field>
-          <FieldLabel>기관</FieldLabel>
-          <Dropdown
-            aria-label="기관"
-            placeholder="기관 선택"
-            options={businesses.map((business) => ({
-              value: business.id ?? '',
-              label: business.org ?? '',
-            }))}
-            value={businessId}
-            onChange={setBusinessId}
-          />
-        </Field>
+        {!isRecommend && (
+          <Field>
+            <FieldLabel>기관</FieldLabel>
+            <Dropdown
+              aria-label="기관"
+              placeholder="기관 선택"
+              options={businesses.map((business) => ({
+                value: business.id ?? '',
+                label: business.org ?? '',
+              }))}
+              value={businessId}
+              onChange={setBusinessId}
+            />
+          </Field>
+        )}
 
         <Field>
           <FieldLabel>위치</FieldLabel>
@@ -169,6 +186,8 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
             onChange={changeProduct}
           />
         </Field>
+
+        {isRecommend && <ContestField value={contest} onChange={pickContest} />}
 
         <Field as="label">
           <FieldLabel>광고명</FieldLabel>
@@ -183,18 +202,20 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
           </InputBox>
         </Field>
 
-        <Field as="label">
-          <FieldLabel>링크 (선택)</FieldLabel>
-          <InputBox>
-            <Input
-              aria-label="링크"
-              type="url"
-              value={landingUrl}
-              onChange={(event) => setLandingUrl(event.target.value)}
-              placeholder="https://"
-            />
-          </InputBox>
-        </Field>
+        {!isRecommend && (
+          <Field as="label">
+            <FieldLabel>링크 (선택)</FieldLabel>
+            <InputBox>
+              <Input
+                aria-label="링크"
+                type="url"
+                value={landingUrl}
+                onChange={(event) => setLandingUrl(event.target.value)}
+                placeholder="https://"
+              />
+            </InputBox>
+          </Field>
+        )}
 
         <Field>
           <FieldLabel>기간</FieldLabel>
@@ -218,18 +239,20 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
           </DateRow>
         </Field>
 
-        <Field>
-          <FieldLabel>이미지</FieldLabel>
-          <FileUploader
-            aria-label="광고 이미지"
-            accept="image/*"
-            label={uploaderLabel}
-            disabled={!product || uploading}
-            onFiles={([file]) => {
-              if (file) void handleImage(file);
-            }}
-          />
-        </Field>
+        {!isRecommend && (
+          <Field>
+            <FieldLabel>이미지</FieldLabel>
+            <FileUploader
+              aria-label="광고 이미지"
+              accept="image/*"
+              label={uploaderLabel}
+              disabled={!product || uploading}
+              onFiles={([file]) => {
+                if (file) void handleImage(file);
+              }}
+            />
+          </Field>
+        )}
 
         <DialogActions>
           <DialogButton type="button" onClick={onClose}>
@@ -245,6 +268,58 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
   );
 }
 
+const CONTEST_SEARCH_DELAY_MS = 300;
+
+// 접수 중인 공개 공모전 전체에서 검색해 고른다.
+function ContestField({
+  value,
+  onChange,
+}: {
+  value: AdContest | null;
+  onChange: (contest: AdContest) => void;
+}) {
+  const [keyword, setKeyword] = useState('');
+  const [searched, setSearched] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSearched(keyword.trim()), CONTEST_SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [keyword]);
+  const query = generated.useListChallenges({
+    q: searched || undefined,
+    includeClosed: false,
+    limit: 20,
+  });
+  const found = query.data?.data.items ?? [];
+  // 다시 검색해도 이미 고른 공모전은 목록 맨 위에 남긴다.
+  const contests = value ? [value, ...found.filter((item) => item.id !== value.id)] : found;
+  return (
+    <Field>
+      <FieldLabel>공모전</FieldLabel>
+      <InputBox>
+        <Input
+          type="search"
+          aria-label="공모전 검색"
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          placeholder="공모전 이름으로 검색"
+        />
+      </InputBox>
+      <AdContestList
+        contests={contests}
+        value={value?.id ?? ''}
+        onChange={onChange}
+        message={
+          query.isPending
+            ? '공모전을 불러오는 중이에요.'
+            : query.isError
+              ? '공모전을 불러오지 못했어요. 잠시 후 다시 시도해주세요.'
+              : '검색 결과가 없어요.'
+        }
+      />
+    </Field>
+  );
+}
+
 // 다이얼로그 틀·버튼은 AdminAdPricingScreen의 광고비 수정 다이얼로그와 같은 값이다.
 const Backdrop = styled.div({
   position: 'fixed',
@@ -257,6 +332,9 @@ const Backdrop = styled.div({
 });
 const Dialog = styled.div({
   width: 'min(100%, 606px)',
+  // 공모전 목록까지 펼쳐도 작은 화면에서 버튼에 닿을 수 있게 안에서 스크롤한다.
+  maxHeight: 'calc(100dvh - 48px)',
+  overflowY: 'auto',
   padding: 30,
   borderRadius: 9,
   background: c.white,

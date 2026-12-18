@@ -5,6 +5,7 @@ import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { BizContent, OutlineButton } from '@/components/biz/BizShell';
 import { AdPlacementPreview } from '@/components/ads/AdPlacementPreview';
+import { BizAdsContestModal } from './BizAdsContestModal';
 import { BizAdsNameModal } from './BizAdsNameModal';
 import { BizAdsPaymentModal } from './BizAdsPaymentModal';
 import { HeaderRow } from './BizAdsPage.styles';
@@ -22,6 +23,7 @@ export function BizAdsProductsScreen({ controller }: { controller: BizAdsControl
     uploadedImages,
     handleImagePicked,
     processing,
+    adContest,
   } = controller;
   return (
     <BizContent style={{ maxWidth: 1220, gap: 32, alignItems: 'center' }}>
@@ -58,8 +60,15 @@ export function BizAdsProductsScreen({ controller }: { controller: BizAdsControl
         uploadedImages={uploadedImages}
         onImagePicked={handleImagePicked}
         processing={processing}
+        recommendContest={
+          adContest && {
+            title: adContest.title,
+            imageUrl: adContest.thumbnailUrl ?? adContest.posterUrl,
+          }
+        }
       />
       <BizAdsPaymentModal controller={controller} />
+      <BizAdsContestModal controller={controller} />
       <BizAdsNameModal controller={controller} />
     </BizContent>
   );
