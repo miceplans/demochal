@@ -349,6 +349,30 @@ describe('AdsService.updateContent', () => {
     expect(set).toHaveBeenCalled();
   });
 
+  it('등록된 이미지를 그대로 두면 업로더가 달라도 광고명·링크를 바꿀 수 있다', async () => {
+    const rows = [
+      [futureAd({ imageFileId: 'file-visible' })],
+      [{ id: 'order-1', status: 'paid' }],
+      [futureAd({ imageFileId: 'file-visible' })],
+    ];
+    const { db, set } = stub(undefined);
+    db.select = vi.fn(() => {
+      const result = rows.shift() ?? [];
+      const where = vi.fn(() =>
+        Object.assign(Promise.resolve(result), {
+          limit: vi.fn().mockResolvedValue(result),
+          for: vi.fn().mockResolvedValue(result),
+        }),
+      );
+      return { from: vi.fn(() => ({ where })) };
+    });
+    const service = new AdsService(db, createBusinessesStub({ id: 'biz-1' }) as any);
+
+    await service.updateContent('ad-1', DTO, OWNER);
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ title: '봄 이벤트' }));
+  });
+
   it('다른 기업의 광고는 403', async () => {
     const { db } = stub(futureAd(), { id: 'order-1', status: 'paid' }, FILE);
     const service = new AdsService(db, createBusinessesStub({ id: 'biz-2' }) as any);
@@ -431,6 +455,41 @@ describe('AdsService.create', () => {
     ).rejects.toThrow('광고 상품을 찾을 수 없습니다.');
 
     expect(limit).toHaveBeenCalledWith(1);
+  });
+
+  it('다른 업체가 같은 위치에 광고 중인 기간이면 주문을 만들지 않고 거부한다', async () => {
+    const product = { id: 'hero', name: '홈 히어로 배너', placement: 'hero', dailyPrice: 100_000 };
+    const day = adToday();
+    const overlapWhere = vi.fn((_condition: unknown) =>
+      Promise.resolve([{ businessId: 'biz-other', startDate: day, endDate: day }]),
+    );
+    const db: any = {
+      transaction: vi.fn((callback: (tx: unknown) => unknown) => callback(db)),
+      select: vi
+        .fn()
+        .mockImplementationOnce(() => ({
+          from: vi.fn(() => ({
+            where: vi.fn(() => ({
+              for: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([product]) })),
+            })),
+          })),
+        }))
+        .mockImplementationOnce(() => ({ from: vi.fn(() => ({ where: overlapWhere })) })),
+      insert: vi.fn(),
+    };
+    const service = new AdsService(db, createBusinessesStub() as any);
+    const today = day.toISOString().slice(0, 10);
+
+    await expect(
+      service.create(
+        { productId: 'hero', startDate: today, endDate: today, expectedDailyPrice: 100_000 },
+        'biz-1',
+        'user-1',
+      ),
+    ).rejects.toThrow('이미 예약된 기간과 겹칩니다');
+
+    expect(referencesColumn(overlapWhere.mock.calls[0]![0], ads.businessId)).toBe(false);
+    expect(db.insert).not.toHaveBeenCalled();
   });
 });
 
@@ -528,26 +587,15 @@ describe('AdsService.createByAdmin', () => {
 describe('AdsService.listProducts', () => {
   const PRODUCT = { id: 'hero', name: '홈 히어로 배너', placement: 'hero', dailyPrice: 100_000 };
 
-  it('returns empty reservedPeriods without querying ads when there is no business', async () => {
-    const adsWhere = vi.fn();
-    const db: any = {
-      select: vi.fn(() => ({ from: vi.fn(() => Promise.resolve([PRODUCT])), where: adsWhere })),
-    };
-    const service = new AdsService(db, createBusinessesStub() as any);
-
-    const products = await service.listProducts();
-
-    expect(products).toEqual([{ ...PRODUCT, reservedPeriods: [] }]);
-    expect(db.select).toHaveBeenCalledTimes(1);
-  });
-
-  it("lists only the requesting business's reserving periods", async () => {
+  it('모든 업체의 예약 기간을 업체 식별 정보 없이 내려준다', async () => {
     const reservedAd = {
+      businessId: 'biz-other',
+      title: '다른 업체 광고',
       productId: 'hero',
-      startDate: new Date('2026-10-26T00:00:00+09:00'),
-      endDate: new Date('2026-10-30T00:00:00+09:00'),
+      startDate: new Date('2026-10-26T00:00:00Z'),
+      endDate: new Date('2026-10-30T00:00:00Z'),
     };
-    const where = vi.fn().mockResolvedValue([reservedAd]);
+    const where = vi.fn((_condition: unknown) => Promise.resolve([reservedAd]));
     const db: any = {
       select: vi
         .fn()
@@ -556,9 +604,9 @@ describe('AdsService.listProducts', () => {
     };
     const service = new AdsService(db, createBusinessesStub() as any);
 
-    const products = await service.listProducts('biz-1');
+    const products = await service.listProducts();
 
-    expect(where).toHaveBeenCalledTimes(1);
+    expect(referencesColumn(where.mock.calls[0]![0], ads.businessId)).toBe(false);
     expect(products[0]?.reservedPeriods).toEqual([
       { startDate: reservedAd.startDate.toISOString(), endDate: reservedAd.endDate.toISOString() },
     ]);
