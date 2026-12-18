@@ -167,7 +167,7 @@ export interface Challenge {
      */
   thumbnailFileId?: string | null;
   /**
-     * 카드 썸네일 공개 URL(public+ready 파일). 없으면 클라이언트는 posterUrl로 폰백
+     * 카드 썸네일 공개 URL. 지정 썸네일이 없거나 공개 상태가 아니면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 posterUrl로 폰백)
      * @nullable
      */
   thumbnailUrl?: string | null;

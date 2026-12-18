@@ -22,11 +22,15 @@ function createDeps(overrides: {
   adTotals?: Map<string, { impressions: number; clicks: number }>;
   insights?: Record<string, unknown>;
   posterUrl?: string | null;
+  thumbnailUrl?: string | null;
 }) {
   return {
     businessesService: { findByOwner: vi.fn().mockResolvedValue(overrides.business) },
     challengesService: { getStatsForOwner: vi.fn().mockResolvedValue(overrides.stats) },
-    filesService: { resolvePublicUrl: vi.fn().mockResolvedValue(overrides.posterUrl ?? null) },
+    filesService: {
+      resolvePublicUrl: vi.fn().mockResolvedValue(overrides.posterUrl ?? null),
+      resolveThumbnailUrl: vi.fn().mockResolvedValue(overrides.thumbnailUrl ?? null),
+    },
     billingHistoryService: {
       forBusiness: vi.fn().mockResolvedValue(overrides.history ?? { items: [], total: 0 }),
     },
@@ -116,6 +120,7 @@ describe('BizService', () => {
       adTotals: new Map([['ad-1', { impressions: 118, clicks: 3 }]]),
       insights,
       posterUrl: 'https://cdn.example.com/uploads/poster-1.webp',
+      thumbnailUrl: 'https://cdn.example.com/uploads/poster-1.card.webp',
     });
     const service = new BizService(
       db,
@@ -132,8 +137,7 @@ describe('BizService', () => {
     expect(dashboard.recentPosting).toEqual({
       ...recent,
       posterUrl: 'https://cdn.example.com/uploads/poster-1.webp',
-      // 썸네일 파일이 없는 공고는 썸네일 URL도 같은 스텁 값이지만 null이 아닌 한 함께 남는다.
-      thumbnailUrl: 'https://cdn.example.com/uploads/poster-1.webp',
+      thumbnailUrl: 'https://cdn.example.com/uploads/poster-1.card.webp',
     });
     expect(deps.filesService.resolvePublicUrl).toHaveBeenCalledWith('poster-1');
     expect(deps.challengesService.getStatsForOwner).toHaveBeenCalledWith('ch-1', OWNER.id);

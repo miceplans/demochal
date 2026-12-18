@@ -67,6 +67,10 @@ function createFilesStub(overrides: Record<string, unknown> = {}) {
     assertReadyPublic: vi.fn().mockResolvedValue({ id: 'file-1' }),
     resolvePublicUrl: vi.fn().mockResolvedValue(null),
     resolvePublicUrls: vi.fn().mockResolvedValue(new Map()),
+    resolveThumbnailUrl: vi.fn().mockResolvedValue(null),
+    resolveThumbnailUrls: vi.fn(async (items: unknown[]): Promise<(string | null)[]> =>
+      items.map(() => null),
+    ),
     ...overrides,
   };
 }
@@ -125,10 +129,12 @@ describe('ChallengesService.listRecommended', () => {
     const withoutPoster = { ...challenge('no-poster', '디자인', '2029-01-02'), posterFileId: null };
     const { service, files } = createService({ interests: [] }, [withPoster, withoutPoster]);
     files.resolvePublicUrls.mockResolvedValue(
-      new Map([
-        ['file-p', 'https://cdn.example.com/p.webp'],
-        ['file-t', 'https://cdn.example.com/t.webp'],
-      ]),
+      new Map([['file-p', 'https://cdn.example.com/p.webp']]),
+    );
+    files.resolveThumbnailUrls.mockImplementation(async (items) =>
+      (items as { thumbnailFileId: string | null }[]).map((item) =>
+        item.thumbnailFileId === 'file-t' ? 'https://cdn.example.com/t.webp' : null,
+      ),
     );
 
     const result = await service.listRecommended('user-1');
@@ -1345,13 +1351,8 @@ describe('ChallengesService.findById', () => {
 
   it('attaches the resolved posterUrl and thumbnailUrl next to the challenge row', async () => {
     const files = createFilesStub({
-      resolvePublicUrl: vi.fn((id: string | null | undefined) =>
-        Promise.resolve(
-          id === 'file-thumb'
-            ? 'https://cdn.example.com/uploads/thumb.webp'
-            : 'https://cdn.example.com/uploads/poster.webp',
-        ),
-      ),
+      resolvePublicUrl: vi.fn().mockResolvedValue('https://cdn.example.com/uploads/poster.webp'),
+      resolveThumbnailUrl: vi.fn().mockResolvedValue('https://cdn.example.com/uploads/thumb.webp'),
     });
     const service = createDetailService(
       [{ id: 'ch-1', posterFileId: 'file-poster', thumbnailFileId: 'file-thumb' }],
@@ -1366,6 +1367,9 @@ describe('ChallengesService.findById', () => {
       thumbnailUrl: 'https://cdn.example.com/uploads/thumb.webp',
     });
     expect(files.resolvePublicUrl).toHaveBeenCalledWith('file-poster');
+    expect(files.resolveThumbnailUrl).toHaveBeenCalledWith(
+      expect.objectContaining({ posterFileId: 'file-poster', thumbnailFileId: 'file-thumb' }),
+    );
   });
 
   it('attaches the organizing business name as organizer', async () => {

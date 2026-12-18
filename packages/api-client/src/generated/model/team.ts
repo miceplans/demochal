@@ -69,7 +69,7 @@ export interface Team {
      */
   challengeThumbnailFileId?: string | null;
   /**
-     * 챌린지 썸네일 공개 URL. 없으면 클라이언트는 challengePosterUrl로 폰백
+     * 챌린지 썸네일 공개 URL. 지정 썸네일이 없거나 공개 상태가 아니면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 challengePosterUrl로 폰백)
      * @nullable
      */
   challengeThumbnailUrl?: string | null;

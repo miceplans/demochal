@@ -49,7 +49,10 @@ describe('BusinessesService', () => {
     const service = new BusinessesService(
       db,
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
 
@@ -80,7 +83,10 @@ describe('BusinessesService', () => {
     const service = new BusinessesService(
       db,
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
 
@@ -97,7 +103,10 @@ describe('BusinessesService', () => {
     const service = new BusinessesService(
       db,
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
 
@@ -132,7 +141,10 @@ describe('BusinessesService.findById access control', () => {
     const service = new BusinessesService(
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
     await expect(service.findById('biz-1', owner)).resolves.toMatchObject({
@@ -146,7 +158,10 @@ describe('BusinessesService.findById access control', () => {
     const service = new BusinessesService(
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
     await expect(service.findById('biz-1', admin)).resolves.toMatchObject({ id: 'biz-1' });
@@ -156,7 +171,10 @@ describe('BusinessesService.findById access control', () => {
     const service = new BusinessesService(
       createFindDb(businessRow),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
     await expect(service.findById('biz-1', stranger)).rejects.toThrow(ForbiddenException);
@@ -166,7 +184,10 @@ describe('BusinessesService.findById access control', () => {
     const service = new BusinessesService(
       createFindDb(undefined),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
     await expect(service.findById('biz-x', admin)).rejects.toThrow(NotFoundException);
@@ -198,7 +219,10 @@ describe('BusinessesService.listMyChallenges pagination', () => {
     const service = new BusinessesService(
       createListDb(limit),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
 
@@ -219,7 +243,10 @@ describe('BusinessesService.listMyChallenges pagination', () => {
     const service = new BusinessesService(
       createListDb(limit),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
 
@@ -233,7 +260,10 @@ describe('BusinessesService.listMyChallenges pagination', () => {
     const service = new BusinessesService(
       createListDb(limit),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
 
@@ -250,7 +280,10 @@ describe('BusinessesService.listMyChallenges pagination', () => {
     const service = new BusinessesService(
       createListDb(limit),
       { notify: vi.fn() } as any,
-      { resolvePublicUrls: vi.fn(async () => new Map()) } as any,
+      {
+        resolvePublicUrls: vi.fn(async () => new Map()),
+        resolveThumbnailUrls: vi.fn(async () => []),
+      } as any,
       ntsStub as any,
     );
 

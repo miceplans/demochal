@@ -24,6 +24,14 @@ function createFilesStub(urls: Record<string, string | null> = {}) {
         ids.filter((id): id is string => Boolean(id)).map((id) => [id, urls[id] ?? null]),
       );
     }),
+    resolveThumbnailUrl: vi.fn(async ({ thumbnailFileId }: { thumbnailFileId: string | null }) =>
+      thumbnailFileId ? (urls[thumbnailFileId] ?? null) : null,
+    ),
+    resolveThumbnailUrls: vi.fn(async (items: { thumbnailFileId: string | null }[]) =>
+      items.map(({ thumbnailFileId }) =>
+        thumbnailFileId ? (urls[thumbnailFileId] ?? null) : null,
+      ),
+    ),
   };
 }
 
@@ -875,7 +883,9 @@ describe('TeamsService', () => {
       businessName: '한국데이터산업진흥원',
     });
     expect(files.resolvePublicUrls).toHaveBeenCalledWith(['file-poster-1']);
-    expect(files.resolvePublicUrls).toHaveBeenCalledWith(['file-thumb-1']);
+    expect(files.resolveThumbnailUrls).toHaveBeenCalledWith([
+      { posterFileId: 'file-poster-1', thumbnailFileId: 'file-thumb-1' },
+    ]);
     expect(result[0]?.members).toHaveLength(1);
     expect(result[0]?.members[0]).toMatchObject({ id: 'member-1', name: 'Applicant' });
   });
@@ -933,14 +943,9 @@ describe('TeamsService', () => {
 
     const result = await service.listManaged(leader.id);
 
-    expect(files.resolvePublicUrls).toHaveBeenCalledTimes(2);
+    expect(files.resolvePublicUrls).toHaveBeenCalledTimes(1);
+    expect(files.resolveThumbnailUrls).toHaveBeenCalledTimes(1);
     expect(files.resolvePublicUrls).toHaveBeenCalledWith(['ready', 'unavailable', null, 'ready']);
-    expect(files.resolvePublicUrls).toHaveBeenCalledWith([
-      'thumb-ready',
-      'thumb-missing',
-      null,
-      'thumb-ready',
-    ]);
     expect(result.map((team) => team.challengePosterUrl)).toEqual([
       'https://cdn.example.com/poster.webp',
       null,

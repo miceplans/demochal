@@ -108,11 +108,17 @@ export class TeamsService {
     const posterUrls = await this.filesService.resolvePublicUrls(
       matched.map(({ challengePosterFileId }) => challengePosterFileId),
     );
-    const thumbnailUrls = await this.filesService.resolvePublicUrls(
-      matched.map(({ challengeThumbnailFileId }) => challengeThumbnailFileId),
+    const thumbnailUrls = await this.filesService.resolveThumbnailUrls(
+      matched.map(({ challengePosterFileId, challengeThumbnailFileId }) => ({
+        posterFileId: challengePosterFileId,
+        thumbnailFileId: challengeThumbnailFileId,
+      })),
     );
     return matched.map(
-      ({ team, challengeTitle, challengePosterFileId, challengeThumbnailFileId, leaderName }) => ({
+      (
+        { team, challengeTitle, challengePosterFileId, challengeThumbnailFileId, leaderName },
+        index,
+      ) => ({
         ...team,
         challengeTitle,
         challengePosterFileId,
@@ -120,9 +126,7 @@ export class TeamsService {
         challengePosterUrl: challengePosterFileId
           ? (posterUrls.get(challengePosterFileId) ?? null)
           : null,
-        challengeThumbnailUrl: challengeThumbnailFileId
-          ? (thumbnailUrls.get(challengeThumbnailFileId) ?? null)
-          : null,
+        challengeThumbnailUrl: thumbnailUrls[index] ?? null,
         leaderName,
         filledRoles: accepted
           .filter((member) => member.teamId === team.id)
@@ -276,7 +280,10 @@ export class TeamsService {
       challengePosterFileId: row.challengePosterFileId,
       challengeThumbnailFileId: row.challengeThumbnailFileId,
       challengePosterUrl: await this.filesService.resolvePublicUrl(row.challengePosterFileId),
-      challengeThumbnailUrl: await this.filesService.resolvePublicUrl(row.challengeThumbnailFileId),
+      challengeThumbnailUrl: await this.filesService.resolveThumbnailUrl({
+        posterFileId: row.challengePosterFileId,
+        thumbnailFileId: row.challengeThumbnailFileId,
+      }),
       leaderName: row.leaderName,
       members: visibleMembers,
     };
@@ -360,17 +367,17 @@ export class TeamsService {
     const posterUrls = await this.filesService.resolvePublicUrls(
       myTeams.map(({ challengePosterFileId }) => challengePosterFileId),
     );
-    const thumbnailUrls = await this.filesService.resolvePublicUrls(
-      myTeams.map(({ challengeThumbnailFileId }) => challengeThumbnailFileId),
+    const thumbnailUrls = await this.filesService.resolveThumbnailUrls(
+      myTeams.map(({ challengePosterFileId, challengeThumbnailFileId }) => ({
+        posterFileId: challengePosterFileId,
+        thumbnailFileId: challengeThumbnailFileId,
+      })),
     );
     return myTeams.map(
-      ({
-        team,
-        challengeTitle,
-        challengePosterFileId,
-        challengeThumbnailFileId,
-        businessName,
-      }) => ({
+      (
+        { team, challengeTitle, challengePosterFileId, challengeThumbnailFileId, businessName },
+        index,
+      ) => ({
         ...team,
         challengeTitle,
         challengePosterFileId,
@@ -378,9 +385,7 @@ export class TeamsService {
         challengePosterUrl: challengePosterFileId
           ? (posterUrls.get(challengePosterFileId) ?? null)
           : null,
-        challengeThumbnailUrl: challengeThumbnailFileId
-          ? (thumbnailUrls.get(challengeThumbnailFileId) ?? null)
-          : null,
+        challengeThumbnailUrl: thumbnailUrls[index] ?? null,
         businessName,
         members: members.filter((member) => member.teamId === team.id),
       }),
