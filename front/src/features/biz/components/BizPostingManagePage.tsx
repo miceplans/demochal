@@ -19,7 +19,6 @@ import { DeltaText } from '@/components/biz/BizUi';
 import { formatDateDotKst } from '@/lib/date';
 import { ApplicationTable, type ApplicationPatch } from './ApplicationTable';
 import { challengeEligibility } from '@/lib/challenge';
-import { ChallengeAwardsPanel } from './ChallengeAwardsPanel';
 
 export function BizPostingManagePage() {
   const { id } = useParams<{ id: string }>();
@@ -148,7 +147,6 @@ export function BizPostingManagePage() {
           if (target) void updateApplication(target, patch);
         }}
       />
-      {challenge.id && <ChallengeAwardsPanel challengeId={challenge.id} />}
     </BizContent>
   );
 }
