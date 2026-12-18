@@ -1,15 +1,19 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BizDashboardPage } from './BizDashboardPage';
 
 const mocks = vi.hoisted(() => ({
   dashboard: {} as Record<string, unknown>,
   cards: [] as { id: string; cardName?: string; maskedNumber: string }[],
+  params: [] as unknown[],
 }));
 
 vi.mock('@semochal/api-client', () => ({
   generated: {
-    useGetBizDashboard: () => ({ data: { data: mocks.dashboard }, isError: false }),
+    useGetBizDashboard: (params: unknown) => {
+      mocks.params.push(params);
+      return { data: { data: mocks.dashboard }, isError: false };
+    },
     useListPaymentCards: () => ({ data: { data: mocks.cards } }),
   },
 }));
@@ -43,6 +47,8 @@ const baseDashboard = {
     weeklyViews: { value: 37, deltaPercent: -12.5 },
   },
   trend: {
+    from: '2026-11-01',
+    to: '2026-11-30',
     daily: Array.from({ length: 30 }, (_, i) => ({
       date: `2026-11-${String(i + 1).padStart(2, '0')}`,
       views: i,
@@ -87,11 +93,49 @@ describe('BizDashboardPage', () => {
     expect(screen.getByText('신규').dataset.tone).toBe('flat');
   });
 
-  it('추이 그래프는 기본 30일 일별 데이터를 쓴다', () => {
+  it('추이는 기본 최근 30일 일별 데이터와 기간 합계를 보여준다', () => {
     mocks.dashboard = baseDashboard;
     render(<BizDashboardPage />);
-    const chart = screen.getByLabelText('30일 조회수·신청수 추이');
+    expect(mocks.params.at(-1)).toMatchObject({ from: expect.any(String), to: expect.any(String) });
+    const chart = screen.getByLabelText('2026.11.01 ~ 2026.11.30 조회수·신청수 추이');
     expect(chart.textContent?.split(',')).toHaveLength(30);
+    // 0+1+…+29 = 435회, 30일 평균 14.5회
+    const summary = within(screen.getByLabelText('기간 합계'));
+    expect(summary.getByText('435회')).toBeTruthy();
+    expect(summary.getByText('14.5회')).toBeTruthy();
+  });
+
+  it('일별 표로 날짜별 조회수를 최신순으로 볼 수 있다', () => {
+    mocks.dashboard = baseDashboard;
+    render(<BizDashboardPage />);
+    fireEvent.click(screen.getByRole('button', { name: '일별 표' }));
+    const rows = within(
+      screen.getByRole('table', { name: '2026.11.01 ~ 2026.11.30 일별 조회수·신청수' }),
+    ).getAllByRole('row');
+    expect(rows).toHaveLength(31);
+    expect(rows[1]?.textContent).toBe('2026.11.30290');
+  });
+
+  it('직접 설정한 기간은 올바를 때만 조회에 반영한다', () => {
+    mocks.dashboard = baseDashboard;
+    render(<BizDashboardPage />);
+    fireEvent.click(screen.getByRole('button', { name: '직접 설정' }));
+    fireEvent.change(screen.getByLabelText('시작일'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('종료일'), { target: { value: '2026-11-01' } });
+    expect(screen.getByRole('alert').textContent).toContain('시작일이 종료일보다 늦어요');
+    expect(mocks.params.at(-1)).not.toMatchObject({ to: '2026-11-01' });
+    fireEvent.change(screen.getByLabelText('시작일'), { target: { value: '2026-10-01' } });
+    expect(mocks.params.at(-1)).toEqual({ from: '2026-10-01', to: '2026-11-01' });
+  });
+
+  it('전체는 월별 추이를 쓰고 기간 파라미터를 보내지 않는다', () => {
+    mocks.dashboard = baseDashboard;
+    render(<BizDashboardPage />);
+    fireEvent.click(screen.getByRole('button', { name: '전체(월별)' }));
+    expect(mocks.params.at(-1)).toBeUndefined();
+    expect(screen.getByLabelText('첫 활동 달부터 이번 달까지 조회수·신청수 추이').textContent).toBe(
+      '10월,11월,12월',
+    );
   });
 
   it('결제수단이 없으면 대시보드에서 바로 등록할 수 있다', () => {

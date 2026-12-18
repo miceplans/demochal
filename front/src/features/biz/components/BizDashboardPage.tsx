@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import styled from '@emotion/styled';
+import { keepPreviousData } from '@tanstack/react-query';
 import { LoadingState } from '@/components/common/LoadingState';
 import { generated } from '@semochal/api-client';
 import { BizChart } from '@/components/biz/BizChart';
@@ -17,6 +18,7 @@ import {
   KpiValue,
   Segments,
   TextLink,
+  BIZ_CONTROL_RADIUS,
   bizBorder,
 } from '@/components/biz/BizUi';
 import { won } from '@/data/biz-design';
@@ -24,12 +26,26 @@ import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
 import { useRegisterBillingCard } from '../useRegisterBillingCard';
+import {
+  type DashboardPreset,
+  type DateRange,
+  kstToday,
+  lastDays,
+  rangeDays,
+  rangeError,
+} from '../dashboardRange';
 
-type Range = '7' | '30' | 'all';
-const RANGE_OPTIONS: { value: Range; label: string }[] = [
+const RANGE_OPTIONS: { value: DashboardPreset; label: string }[] = [
   { value: '7', label: '7일' },
   { value: '30', label: '30일' },
-  { value: 'all', label: '전체' },
+  { value: '90', label: '90일' },
+  { value: 'all', label: '전체(월별)' },
+  { value: 'custom', label: '직접 설정' },
+];
+type TrendView = 'chart' | 'table';
+const VIEW_OPTIONS: { value: TrendView; label: string }[] = [
+  { value: 'chart', label: '그래프' },
+  { value: 'table', label: '일별 표' },
 ];
 const DAY_MS = 86_400_000;
 const monthDay = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
@@ -42,10 +58,24 @@ const conversion = (to: number, from: number) =>
   from > 0 ? `${Math.round((to / from) * 1000) / 10}%` : '—';
 
 export function BizDashboardPage() {
-  const dashboardQuery = generated.useGetBizDashboard();
+  const [range, setRange] = useState<DashboardPreset>('30');
+  const [view, setView] = useState<TrendView>('chart');
+  const [draft, setDraft] = useState<DateRange>(() => lastDays(30));
+  // 직접 설정은 올바른 기간일 때만 조회에 반영한다(입력 중 잘못된 값으로 화면이 비지 않게).
+  const [applied, setApplied] = useState<DateRange>(draft);
+  const draftError = range === 'custom' ? rangeError(draft) : null;
+  const params =
+    range === 'all' ? undefined : range === 'custom' ? applied : lastDays(Number(range));
+  const dashboardQuery = generated.useGetBizDashboard(params, {
+    query: { placeholderData: keepPreviousData },
+  });
   const cardsQuery = generated.useListPaymentCards();
   const { register, registering } = useRegisterBillingCard();
-  const [range, setRange] = useState<Range>('30');
+  const changeDraft = (patch: Partial<DateRange>) => {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    if (!rangeError(next)) setApplied(next);
+  };
   const data = dashboardQuery.data?.data;
   const card = cardsQuery.data?.data[0];
 
@@ -66,10 +96,18 @@ export function BizDashboardPage() {
 
   const kpis = data.kpis;
   const trendDaily = data.trend?.daily ?? [];
-  const trendRows =
-    range === 'all'
-      ? (data.trend?.monthly ?? [])
-      : trendDaily.slice(-Number(range)).map((d) => ({ label: monthDay(d.date), ...d }));
+  const monthlyView = range === 'all';
+  const trendRows = monthlyView
+    ? (data.trend?.monthly ?? [])
+    : trendDaily.map((d) => ({ label: monthDay(d.date), ...d }));
+  const totalViews = trendRows.reduce((sum, row) => sum + row.views, 0);
+  const totalApplications = trendRows.reduce((sum, row) => sum + row.applications, 0);
+  const trendPeriod = monthlyView
+    ? '첫 활동 달부터 이번 달까지'
+    : data.trend
+      ? `${data.trend.from.replaceAll('-', '.')} ~ ${data.trend.to.replaceAll('-', '.')}`
+      : '';
+  const dayCount = data.trend && !monthlyView ? rangeDays(data.trend) : 0;
   const funnel = data.funnel;
   const funnelSteps = funnel
     ? [
@@ -117,25 +155,88 @@ export function BizDashboardPage() {
       </KpiGrid>
 
       <MainGrid>
-        <BizCard aria-labelledby="trend-title">
+        <BizCard aria-labelledby="trend-title" aria-busy={dashboardQuery.isFetching}>
           <CardHeader>
             <CardTitle id="trend-title">조회수·신청수 추이</CardTitle>
-            <Segments label="기간" options={RANGE_OPTIONS} value={range} onChange={setRange} />
+            <Segments label="보기" options={VIEW_OPTIONS} value={view} onChange={setView} />
           </CardHeader>
-          <BizChart
-            ariaLabel={`${RANGE_OPTIONS.find((o) => o.value === range)?.label} 조회수·신청수 추이`}
-            labels={trendRows.map((row) => row.label)}
-            series={[
-              { label: '조회수', kind: 'bar', values: trendRows.map((row) => row.views) },
-              {
-                label: '신청수',
-                kind: 'line',
-                axis: 'right',
-                values: trendRows.map((row) => row.applications),
-              },
-            ]}
-            height={240}
-          />
+          <RangeBar>
+            <Segments label="기간" options={RANGE_OPTIONS} value={range} onChange={setRange} />
+            {range === 'custom' && (
+              <DateFields>
+                <DateInput
+                  type="date"
+                  aria-label="시작일"
+                  value={draft.from}
+                  max={draft.to || kstToday()}
+                  onChange={(e) => changeDraft({ from: e.target.value })}
+                />
+                <span aria-hidden>~</span>
+                <DateInput
+                  type="date"
+                  aria-label="종료일"
+                  value={draft.to}
+                  min={draft.from}
+                  max={kstToday()}
+                  onChange={(e) => changeDraft({ to: e.target.value })}
+                />
+              </DateFields>
+            )}
+          </RangeBar>
+          {draftError && <ErrorText role="alert">{draftError}</ErrorText>}
+          <PeriodSummary aria-label="기간 합계">
+            <span>{trendPeriod}</span>
+            <span>
+              조회 <strong>{totalViews.toLocaleString()}회</strong>
+            </span>
+            <span>
+              신청 <strong>{totalApplications.toLocaleString()}건</strong>
+            </span>
+            {dayCount > 0 && (
+              <span>
+                일평균 조회{' '}
+                <strong>
+                  {(Math.round((totalViews / dayCount) * 10) / 10).toLocaleString()}회
+                </strong>
+              </span>
+            )}
+          </PeriodSummary>
+          {view === 'chart' ? (
+            <BizChart
+              ariaLabel={`${trendPeriod} 조회수·신청수 추이`}
+              labels={trendRows.map((row) => row.label)}
+              series={[
+                { label: '조회수', kind: 'bar', values: trendRows.map((row) => row.views) },
+                {
+                  label: '신청수',
+                  kind: 'line',
+                  axis: 'right',
+                  values: trendRows.map((row) => row.applications),
+                },
+              ]}
+              height={240}
+            />
+          ) : (
+            <DailyTable
+              role="table"
+              aria-label={`${trendPeriod} ${monthlyView ? '월별' : '일별'} 조회수·신청수`}
+            >
+              <DailyRow role="row" data-head>
+                <span role="columnheader">{monthlyView ? '월' : '날짜'}</span>
+                <span role="columnheader">조회수</span>
+                <span role="columnheader">신청수</span>
+              </DailyRow>
+              {[...trendRows].reverse().map((row) => (
+                <DailyRow role="row" key={'date' in row ? row.date : row.month}>
+                  <span role="cell">
+                    {'date' in row ? row.date.replaceAll('-', '.') : row.label}
+                  </span>
+                  <span role="cell">{row.views.toLocaleString()}</span>
+                  <span role="cell">{row.applications.toLocaleString()}</span>
+                </DailyRow>
+              ))}
+            </DailyTable>
+          )}
         </BizCard>
         <BizCard aria-labelledby="todo-title">
           <CardTitle id="todo-title">오늘 할 일</CardTitle>
@@ -406,6 +507,53 @@ const TableRow = styled.div({
   '&[data-head]': { minHeight: 40, background: c.gray50, ...textStyle.overline, color: c.gray700 },
   '&[data-ads]': { gridTemplateColumns: 'minmax(0, 1fr) 64px 64px 56px 56px' },
   a: { color: 'inherit' },
+});
+const RangeBar = styled.div({ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' });
+const DateFields = styled.div({ display: 'flex', alignItems: 'center', gap: 6, color: c.gray500 });
+const DateInput = styled.input({
+  height: 36,
+  padding: '0 10px',
+  border: bizBorder,
+  borderRadius: BIZ_CONTROL_RADIUS,
+  background: c.white,
+  ...textStyle.caption,
+  color: c.gray900,
+  '&:focus': { outline: 'none', borderColor: c.primary },
+});
+const ErrorText = styled.p({ margin: 0, ...textStyle.metaText, color: c.red });
+const PeriodSummary = styled.div({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '4px 16px',
+  ...textStyle.caption,
+  color: c.gray700,
+  strong: { color: c.gray900 },
+});
+const DailyTable = styled.div({
+  border: bizBorder,
+  borderRadius: 8,
+  maxHeight: 280,
+  overflowY: 'auto',
+});
+const DailyRow = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) 96px 96px',
+  alignItems: 'center',
+  gap: 8,
+  minHeight: 40,
+  padding: '6px 14px',
+  ...textStyle.caption,
+  color: c.gray900,
+  fontVariantNumeric: 'tabular-nums',
+  '& > span:not(:first-of-type)': { textAlign: 'right' },
+  '& + &': { borderTop: `1px solid ${c.gray100}` },
+  '&[data-head]': {
+    position: 'sticky',
+    top: 0,
+    background: c.gray50,
+    ...textStyle.overline,
+    color: c.gray700,
+  },
 });
 const Funnel = styled.ol({
   listStyle: 'none',
