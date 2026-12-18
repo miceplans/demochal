@@ -23,8 +23,6 @@ interface DropdownProps {
   width?: number | string;
   /** 옵션이 많을 때: 목록을 버튼 폭의 한 줄짜리로 두고 안에서 스크롤한다. */
   scrollable?: boolean;
-  /** scrollable 목록을 끝 가까이 내렸을 때. 옵션을 이어서 불러올 때 쓴다. */
-  onReachEnd?: () => void;
   disabled?: boolean;
   onChange?: (value: string) => void;
   style?: CSSProperties;
@@ -202,7 +200,6 @@ export function Dropdown({
   size = 'L',
   width = '100%',
   scrollable = false,
-  onReachEnd,
   disabled = false,
   onChange,
   style,
@@ -336,13 +333,6 @@ export function Dropdown({
           aria-label={ariaLabel}
           $columns={columns}
           $scrollable={scrollable}
-          onScroll={
-            scrollable && onReachEnd
-              ? ({ currentTarget: list }) => {
-                  if (list.scrollHeight - list.scrollTop - list.clientHeight < 80) onReachEnd();
-                }
-              : undefined
-          }
         >
           {options.map((option, index) => (
             <Option
