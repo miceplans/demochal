@@ -6,27 +6,19 @@ import { LoadingState } from '@/components/common/LoadingState';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { BizContent, SectionTitle } from '@/components/biz/BizShell';
-import { ExposureChart } from '@/components/biz/ExposureChart';
 import { BizPaymentCard } from '@/components/biz/BizPaymentCard';
 import { Button } from '@/components/common/Primitives';
-import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
-import { requestTossBillingAuth } from '@/lib/payments';
-import {
-  PAYMENTS_DISABLED_DESCRIPTION,
-  PAYMENTS_DISABLED_TITLE,
-  PAYMENTS_ENABLED,
-} from '@/lib/payments-gate';
+import { useToast } from '@/components/common/Toast';
+import { BIZ_RADIUS, bizBorder } from '@/components/biz/BizUi';
+import { useRegisterBillingCard } from '../useRegisterBillingCard';
 import { apiErrorMessage } from '@/lib/api-error';
 import { won } from '@/data/biz-design';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const weekdayLabel = (date: string) => WEEKDAYS[new Date(date).getDay()] ?? date;
-
 export function BizBillingPage() {
   const toast = useToast();
-  const [registering, setRegistering] = useState(false);
+  const { register: handleRegister, registering } = useRegisterBillingCard();
   const cardsQuery = generated.useListPaymentCards();
   const historyQuery = generated.useListPaymentHistory();
   const cards = cardsQuery.data?.data ?? [];
@@ -48,40 +40,6 @@ export function BizBillingPage() {
         queryClient.invalidateQueries({ queryKey: generated.getListPaymentHistoryQueryKey() }),
     },
   });
-  // 가장 최근 광고의 일별 클릭률로 클릭률 차트를 그린다. 차트는 보조 정보라 실패해도 토스트를 띄우지 않는다.
-  const myAdsQuery = generated.useListMyAds(undefined, { query: { meta: LOCAL_ERROR_TOAST_META } });
-  const latestAdId = myAdsQuery.data?.status === 200 ? myAdsQuery.data.data[0]?.id : undefined;
-  const reportQuery = generated.useGetAdReport(latestAdId ?? '', undefined, {
-    query: { enabled: Boolean(latestAdId), meta: LOCAL_ERROR_TOAST_META },
-  });
-  const ctrReport = reportQuery.data?.status === 200 ? reportQuery.data.data : null;
-
-  // 토스 빌링 인증창 → 성공 시 /biz/billing/auth/success으로 authKey와 함께 리다이렉트.
-  const handleRegister = async () => {
-    if (!PAYMENTS_ENABLED) {
-      toast.error(PAYMENTS_DISABLED_TITLE, PAYMENTS_DISABLED_DESCRIPTION);
-      return;
-    }
-    setRegistering(true);
-    try {
-      const { data } = await generated.getBillingCustomerKey();
-      const started = await requestTossBillingAuth(data.customerKey);
-      if (!started) {
-        toast.error(
-          '카드 등록을 시작할 수 없어요',
-          'NEXT_PUBLIC_TOSS_CLIENT_KEY가 설정되지 않았어요',
-        );
-      }
-    } catch (error) {
-      toast.error(
-        '카드 등록을 시작하지 못했어요',
-        apiErrorMessage(error, '잠시 후 다시 시도해주세요'),
-      );
-    } finally {
-      setRegistering(false);
-    }
-  };
-
   return (
     <BizContent style={{ gap: 40 }}>
       <TopRow>
@@ -105,21 +63,6 @@ export function BizBillingPage() {
             {registering ? '처리 중…' : '카드 등록'}
           </Button>
         </Column>
-        <ChartColumn>
-          <ChartHeader>
-            <SectionTitle>광고 클릭률</SectionTitle>
-            {ctrReport && <CtrBadge>{ctrReport.totals.ctr}%</CtrBadge>}
-          </ChartHeader>
-          <ExposureChart
-            bars={(ctrReport?.daily ?? []).slice(-7).map((row) => ({
-              label: weekdayLabel(row.date),
-              value: row.ctr,
-            }))}
-            width={640}
-            height={160}
-            smooth={false}
-          />
-        </ChartColumn>
       </TopRow>
       <Column style={{ width: '100%' }}>
         <SectionHeader>
@@ -198,19 +141,6 @@ const Column = styled.div({
   gap: 32,
   alignItems: 'flex-start',
 });
-const ChartColumn = styled.div({
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-});
-const ChartHeader = styled.div({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-});
-const CtrBadge = styled.strong({ ...textStyle.h1_2, color: c.gray900 });
 const SectionHeader = styled.div({
   width: '100%',
   display: 'flex',
@@ -225,8 +155,8 @@ const PaymentList = styled.ul({
   margin: 0,
   padding: 0,
   listStyle: 'none',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 12,
+  border: bizBorder,
+  borderRadius: BIZ_RADIUS,
   overflow: 'hidden',
   ...textStyle.bodyLarge,
 });
@@ -238,7 +168,7 @@ const PaymentItem = styled.li({
   gap: 16,
   padding: '0 16px',
   background: c.white,
-  '& + &': { borderTop: `0.5px solid ${c.gray200}` },
+  '& + &': { borderTop: `1px solid ${c.gray100}` },
 });
 const Ellipsis = styled.span({
   overflow: 'hidden',

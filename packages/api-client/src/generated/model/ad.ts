@@ -46,6 +46,11 @@ export interface Ad {
      * @nullable
      */
   bookmarks?: number | null;
+  /**
+     * 누적 클릭수 (대시보드 진행중인 광고)
+     * @nullable
+     */
+  clicks?: number | null;
   /** 결제 금액 (원) */
   paidAmount: number;
   /** 생성 직후 Toss 결제창을 열기 위한 pending 주문 정보 */

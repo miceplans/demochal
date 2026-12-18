@@ -77,6 +77,7 @@ vi.mock('@semochal/api-client', () => ({
     useListAdProducts: () => ({ data: { status: 200, data: products } }),
     listAdProducts: mocks.listAdProducts,
     getListMyAdsQueryKey: () => ['my-ads'],
+    useGetAdReport: () => ({ data: undefined }),
   },
 }));
 
@@ -100,6 +101,7 @@ vi.mock('@/lib/api-error', () => ({
 vi.mock('@/lib/kcp', () => ({ requestKcpNaverPayPayment: mocks.requestPayment }));
 
 vi.mock('@/components/common/Toast', () => ({
+  LOCAL_ERROR_TOAST_META: {},
   useToast: () => ({ success: mocks.toastSuccess, error: mocks.toastError }),
 }));
 

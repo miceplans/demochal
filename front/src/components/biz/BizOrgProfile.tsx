@@ -110,7 +110,7 @@ const Banner = styled.div({
   cursor: 'inherit',
   position: 'relative',
   height: 276,
-  borderRadius: 19,
+  borderRadius: 12,
   background: c.gray100,
   overflow: 'hidden',
   '& > img': { width: '100%', height: '100%', objectFit: 'cover' },
@@ -159,7 +159,9 @@ const Logo = styled.div({
   background: c.gray100,
   overflow: 'hidden',
   alignSelf: 'flex-start',
-  '& img': { width: '100%', height: '100%', objectFit: 'cover' },
+  border: `1px solid ${c.gray200}`,
+  // 로고를 원형으로 꽉 채워 자르면(cover) 로고 가장자리(화살표 등)가 잘리고 번져 보인다 — 전체가 보이게 맞춘다.
+  '& img': { width: '100%', height: '100%', objectFit: 'contain', background: c.white },
 });
 const Name = styled.div({ marginTop: 70, ...textStyle.display, color: '#000' });
 const Info = styled.div({ display: 'flex', alignItems: 'center', gap: 27, marginTop: 32 });

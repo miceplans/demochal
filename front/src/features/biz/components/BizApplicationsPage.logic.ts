@@ -9,6 +9,8 @@ export type ApplicationStat = {
 /** 신청자 응답 요약 카드 — key는 상태별 응답 목록 주소(`/applications/responses/:key`)로도 쓴다. */
 export const APPLICATION_STATS: ApplicationStat[] = [
   { key: 'all', label: '전체 응답 수', match: () => true },
+  // pending = 접수됐지만 아직 검토를 시작하지 않은 신청. 이 카드가 없으면 전체와 나머지 합이 맞지 않는다.
+  { key: 'pending', label: '검토 대기', match: (r) => r.status === 'pending' },
   { key: 'submitted', label: '제출 완료 수', match: (r) => r.status !== 'pending' },
   { key: 'reviewing', label: '검토 중', match: (r) => r.status === 'reviewing' },
   { key: 'accepted', label: '선정', match: (r) => r.status === 'accepted' },

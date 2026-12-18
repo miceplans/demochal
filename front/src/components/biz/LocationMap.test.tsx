@@ -89,6 +89,7 @@ vi.mock('@/lib/google-maps', () => {
   return {
     loadGoogleMaps: vi.fn(async () => mapsApi),
     geocodeAddress: vi.fn(async () => null),
+    onGoogleMapsAuthFailure: vi.fn(() => () => {}),
   };
 });
 

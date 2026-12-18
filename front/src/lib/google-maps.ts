@@ -25,6 +25,28 @@ export function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
   return cached;
 }
 
+const authFailureListeners = new Set<() => void>();
+let authFailed = false;
+
+/**
+ * 키 제한·결제 미설정 등 인증 실패는 스크립트 로드도, 타일 로드도 성공한 채로 구글이 오류창을
+ * 띄운다. 구글은 이때 전역 `gm_authFailure`를 호출하므로 이를 받아 지도 컴포넌트가 폰백하게 한다.
+ * https://developers.google.com/maps/documentation/javascript/events#auth-errors
+ */
+export function onGoogleMapsAuthFailure(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (authFailed) {
+    listener();
+    return () => {};
+  }
+  (window as Window & { gm_authFailure?: () => void }).gm_authFailure = () => {
+    authFailed = true;
+    for (const notify of authFailureListeners) notify();
+  };
+  authFailureListeners.add(listener);
+  return () => authFailureListeners.delete(listener);
+}
+
 // Geocoder 콜백을 프로미스로 감싼다. 실패(Zero Results 등)는 null을 돌려 호출부가 폰백하게 한다.
 export function geocodeAddress(maps: GoogleMapsApi, address: string): Promise<GoogleLatLng | null> {
   return new Promise((resolve) => {

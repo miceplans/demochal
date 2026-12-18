@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import styled from '@emotion/styled';
+import { formatDateDotKst } from '@/lib/date';
 import type { Application } from '@semochal/api-client';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -59,7 +60,7 @@ export function ApplicationResponsePanel({
         <Summary>
           <Chip>신청 상태 · {STATUS_LABEL[application.status]}</Chip>
           <Chip>평가 · {EVALUATION_LABEL[application.evaluation]}</Chip>
-          <Chip>제출일 · {application.createdAt.slice(0, 10).replaceAll('-', '.')}</Chip>
+          <Chip>제출일 · {formatDateDotKst(application.createdAt)}</Chip>
         </Summary>
         {application.managerMemo && <Memo>담당자 메모: {application.managerMemo}</Memo>}
         <ApplicationAnswerList applicationId={application.id} answers={application.formAnswers} />

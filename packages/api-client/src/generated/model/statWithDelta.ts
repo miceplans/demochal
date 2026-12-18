@@ -24,6 +24,9 @@
  */
 export interface StatWithDelta {
   value: number;
-  /** 전주 대비 증감률 (%) — 음수면 감소 */
-  deltaPercent?: number;
+  /**
+     * 전주 대비 증감률 (%) — 음수면 감소. 비교 기준값이 0이면 null(신규)
+     * @nullable
+     */
+  deltaPercent?: number | null;
 }

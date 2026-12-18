@@ -108,6 +108,9 @@ export function BizInquiryForm() {
       {restored ? (
         <DraftSaver draftKey={INQUIRY_DRAFT_KEY} value={draftValue} baseline={EMPTY_INQUIRY} />
       ) : null}
+      <RequiredNote>
+        <Required aria-hidden>*</Required> 표시는 필수 입력 항목이에요.
+      </RequiredNote>
       <Form
         id="operations-inquiry"
         onSubmit={handleSubmit(submitInquiry, showValidationErrors)}
@@ -189,21 +192,33 @@ function DraftSaver({
 const Wrap = styled.div({
   display: 'flex',
   flexDirection: 'column',
-  gap: 8,
+  gap: 16,
   alignItems: 'center',
   width: '100%',
 });
 const Form = styled.form({
   display: 'flex',
   flexDirection: 'column',
-  gap: 8,
+  gap: 20,
   width: '100%',
 });
 const FieldGroup = styled.div({ display: 'flex', flexDirection: 'column', gap: 8 });
-const FieldLabel = styled.label({ ...textStyle.bodyLarge, color: c.gray900 });
+// 필수 표시(*)는 가상 요소로 붙여 라벨의 접근 가능한 이름은 그대로 둔다(입력의 required가 의미를 전달).
+const FieldLabel = styled.label({
+  ...textStyle.h3,
+  color: c.gray900,
+  '&::after': { content: '" *"', color: c.primary },
+});
+const Required = styled.span({ color: c.primary });
+const RequiredNote = styled.p({
+  alignSelf: 'flex-end',
+  margin: 0,
+  ...textStyle.metaText,
+  color: c.gray500,
+});
 const TextInput = styled.input({
   height: 40,
-  border: `0.5px solid ${c.gray200}`,
+  border: `1px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '0 14px',
   background: c.white,
@@ -212,7 +227,7 @@ const TextInput = styled.input({
 });
 const TextArea = styled.textarea({
   height: 118,
-  border: `0.5px solid ${c.gray200}`,
+  border: `1px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '14px',
   resize: 'none',
@@ -221,5 +236,5 @@ const TextArea = styled.textarea({
   '&::placeholder': { color: c.gray500 },
   '&:focus': { outline: 'none', borderColor: c.primary },
 });
-const SubmitButton = styled(PrimaryButton)({ width: 183, height: 37 });
+const SubmitButton = styled(PrimaryButton)({ width: 183, height: 40, marginTop: 8 });
 const Status = styled.p({ minHeight: 20, margin: 0, color: c.gray700, ...textStyle.metaText });

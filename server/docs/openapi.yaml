@@ -2738,7 +2738,8 @@ paths:
       description: |
         기업 대시보드(`/biz/dashboard`)의 모든 위젯을 한 번에 반환한다.
         - `recentPosting` + `stats`: 나의 가장 최근 공고 카드와 클릭수/북마크 StatBox (실집계, `GET /challenges/{id}/stats`와 동일 소스)
-        - `monthlyAdExposure`: 광고 노출수 월별 바차트 (라벨 + 값) — 임프레션 비콘이 없어 정직하게 0으로 채워진다 (`GET /ads/{id}/report` 참고)
+        - `kpis` / `trend` / `funnel` / `topPostings` / `deadlines`: 기업의 모든 공고 기준 성과 집계 (KST)
+        - `adExposure` / `monthlyAdExposure` / `adDaily`: 기업 광고 전체 노출·클릭 집계 (`GET /ads/{id}/report`와 같은 소스). `stats.exposure`도 광고 노출수다
         - `payments` + `paymentTotal`: 결제 내역(최근 3건, 광고 결제는 음수) — 충전/환불 플로우는 스펙 어디에도
           엔드포인트가 없어 아직 발생할 수 없으므로 항상 음수만 나타난다
         - `activeAds`: 진행중인 광고 테이블
@@ -4582,7 +4583,16 @@ components:
             type: integer,
             description: 공개 목록(GET /challenges) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다,
           }
-        viewCount: { type: integer, description: 누적 조회수 — 공개 상세 조회마다 1씩 증가한다 }
+        viewCount:
+          {
+            type: integer,
+            description: 누적 조회수 — 공개 상세 조회마다 1씩 증가한다. 내 공고 목록(listMyChallenges)은 조회 이력(challenge_views) 집계로 대시보드·통계와 같은 값을 준다,
+          }
+        applicationCount:
+          {
+            type: integer,
+            description: 누적 신청수(미결제 신청 시도 제외) — 내 공고 목록(listMyChallenges)에서만 채워진다,
+          }
         bookmarkCount:
           {
             type: integer,
@@ -5641,6 +5651,7 @@ components:
           }
         impressions: { type: integer, nullable: true, description: 누적 노출수 (준비중이면 null) }
         bookmarks: { type: integer, nullable: true, description: 누적 북마크수 (준비중이면 null) }
+        clicks: { type: integer, nullable: true, description: 누적 클릭수 (대시보드 진행중인 광고) }
         paidAmount: { type: integer, description: 결제 금액 (원) }
         order:
           nullable: true
@@ -5719,7 +5730,12 @@ components:
         서버는 원시 수치와 퍼센트를 남기고, 화면에서 '8,341번' 형태로 포맷팅.
       properties:
         value: { type: integer }
-        deltaPercent: { type: number, description: '전주 대비 증감률 (%) — 음수면 감소' }
+        deltaPercent:
+          {
+            type: number,
+            nullable: true,
+            description: '전주 대비 증감률 (%) — 음수면 감소. 비교 기준값이 0이면 null(신규)',
+          }
     ChallengeStats:
       type: object
       required: [clicks, bookmarks]
@@ -5742,7 +5758,7 @@ components:
           description: 공고 노출수 영역차트 겸 월별 바차트 (chartMonths/chartBars와 동일 형태)
     BizDashboard:
       type: object
-      required: [paymentTotal, activeAds]
+      required: [paymentTotal, activeAds, kpis, trend, funnel, topPostings, deadlines, adDaily]
       description: 기업 대시보드(`/biz/dashboard`) 위젯 데이터 묶음
       properties:
         recentPosting:
@@ -5756,16 +5772,87 @@ components:
             clicks: { $ref: '#/components/schemas/StatWithDelta' }
             bookmarks: { $ref: '#/components/schemas/StatWithDelta' }
             exposure: { $ref: '#/components/schemas/StatWithDelta' }
+        adExposure:
+          allOf: [{ $ref: '#/components/schemas/StatWithDelta' }]
+          description: 기업 광고 전체 누적 노출수 + 최근 7일 vs 직전 7일 증감
         monthlyAdExposure:
           type: array
           items: { $ref: '#/components/schemas/MonthlyBar' }
-          description: 광고 노출수 월별 바차트 (chartMonths/chartBars와 동일 형태)
+          description: 광고 노출수 월별 값 — 첫 노출 달부터 이번 달까지 빈 달은 0으로 채운다
+        adDaily:
+          type: array
+          items: { $ref: '#/components/schemas/DailyMetric' }
+          description: 기업 광고 전체의 최근 14일 일별 노출·클릭·클릭률 (KST)
+        kpis:
+          type: object
+          required: [activePostings, newApplications, pendingReview, weeklyViews]
+          properties:
+            activePostings: { type: integer, description: 운영 중(게시·마감 전) 공고 수 }
+            newApplications:
+              allOf: [{ $ref: '#/components/schemas/StatWithDelta' }]
+              description: 최근 7일 새 신청 수 (직전 7일 대비)
+            pendingReview: { type: integer, description: 검토 대기(pending) 신청 수 }
+            weeklyViews:
+              allOf: [{ $ref: '#/components/schemas/StatWithDelta' }]
+              description: 최근 7일 공고 조회수 (직전 7일 대비)
+        trend:
+          type: object
+          required: [daily, monthly]
+          properties:
+            daily:
+              type: array
+              description: 최근 30일 일별 조회수·신청수 (KST)
+              items:
+                type: object
+                required: [date, views, applications]
+                properties:
+                  date: { type: string, format: date }
+                  views: { type: integer }
+                  applications: { type: integer }
+            monthly:
+              type: array
+              description: 첫 활동 달부터 이번 달까지 월별 조회수·신청수 (빈 달은 0)
+              items:
+                type: object
+                required: [month, label, views, applications]
+                properties:
+                  month: { type: string, description: YYYY-MM }
+                  label: { type: string }
+                  views: { type: integer }
+                  applications: { type: integer }
+        funnel:
+          type: object
+          required: [views, bookmarks, applications, accepted]
+          description: 모든 공고 합계 조회 → 북마크 → 신청 → 선정 전환 퍼널
+          properties:
+            views: { type: integer }
+            bookmarks: { type: integer }
+            applications: { type: integer }
+            accepted: { type: integer }
+        topPostings:
+          type: array
+          description: 누적 조회수 상위 5개 공고
+          items: { $ref: '#/components/schemas/BizPostingSummary' }
+        deadlines:
+          type: array
+          description: 7일 안에 마감되는 운영 중 공고 (마감 순, 최대 5개)
+          items: { $ref: '#/components/schemas/BizPostingSummary' }
         payments:
           type: array
           items: { $ref: '#/components/schemas/PaymentHistoryItem' }
           description: 최근 결제 내역 (대시보드는 상위 3건)
         paymentTotal: { type: integer, description: 잔액 합계 (원) }
         activeAds: { type: array, items: { $ref: '#/components/schemas/Ad' } }
+    BizPostingSummary:
+      type: object
+      required: [id, title, endDate, views, applications, bookmarks]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        endDate: { type: string, format: date-time }
+        views: { type: integer }
+        applications: { type: integer }
+        bookmarks: { type: integer }
     DailyMetric:
       type: object
       required: [date, impressions, clicks, ctr]

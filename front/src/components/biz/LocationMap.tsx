@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
-import { geocodeAddress, loadGoogleMaps } from '@/lib/google-maps';
+import { geocodeAddress, loadGoogleMaps, onGoogleMapsAuthFailure } from '@/lib/google-maps';
 import type { GoogleMap, GoogleMarker } from '@/types/google-maps';
 import { colors as c, mobileFontSize } from '@/styles/design';
 
@@ -94,6 +94,10 @@ function GoogleMapView({
     const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
     if (!element || !apiKey) return;
     let cancelled = false;
+    // 인증 실패(키 제한·결제 미설정)면 구글 오류창 대신 키 없는 embed로 바꾼다.
+    const stopAuthWatch = onGoogleMapsAuthFailure(() => {
+      if (!cancelled) onScriptError();
+    });
 
     loadGoogleMaps(apiKey)
       .then(async (maps) => {
@@ -150,6 +154,7 @@ function GoogleMapView({
 
     return () => {
       cancelled = true;
+      stopAuthWatch();
     };
     // 지도 인스턴스는 마운트 시 한 번만 만든다 — 이후 좌표 변경은 아래 effect가 반영한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps

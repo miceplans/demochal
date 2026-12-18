@@ -1,4 +1,5 @@
-import { ExposureChart } from '@/components/biz/ExposureChart';
+import { BizChart } from '@/components/biz/BizChart';
+import { BIZ_RADIUS, bizBorder } from '@/components/biz/BizUi';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { useState } from 'react';
@@ -50,11 +51,12 @@ export function PostingStats({ id }: { id: string }) {
             ))}
           </Periods>
         </Row>
-        {months.some((m) => (m.value ?? 0) > 0) ? (
-          <ExposureChart variant="bar" bars={months} />
-        ) : (
-          <p>최근 {period}개월 동안 조회가 없습니다.</p>
-        )}
+        <BizChart
+          ariaLabel={`최근 ${period}개월 월별 조회수`}
+          labels={months.map((m) => m.label ?? '')}
+          series={[{ label: '조회수', kind: 'bar', values: months.map((m) => m.value ?? 0) }]}
+          emptyText={`최근 ${period}개월 동안 조회가 없습니다.`}
+        />
       </Panel>
       <Panel aria-label="지원자 분포">
         <h3>지원자 분포</h3>
@@ -86,8 +88,8 @@ const Grid = styled.div({
 });
 const Panel = styled.section({
   padding: 20,
-  border: '1px solid ' + c.gray200,
-  borderRadius: 18,
+  border: bizBorder,
+  borderRadius: BIZ_RADIUS,
   color: c.gray900,
   fontSize: mobileFontSize(14),
   minWidth: 0,

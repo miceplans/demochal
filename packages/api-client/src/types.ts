@@ -107,7 +107,7 @@ export interface Challenge {
 
 export interface StatWithDelta {
   value: number;
-  deltaPercent: number;
+  deltaPercent: number | null;
 }
 
 export interface LabelValue {

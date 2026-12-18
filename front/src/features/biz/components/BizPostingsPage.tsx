@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'reac
 import { generated } from '@semochal/api-client';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import styled from '@emotion/styled';
+import { formatDateDotKst } from '@/lib/date';
 import { siteHref } from '@/lib/biz';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -17,14 +18,15 @@ import {
   SectionTitle,
   useBizHref,
 } from '@/components/biz/BizShell';
-import { HeartIcon } from '@/components/common/Primitives';
+import { FilterBar, SearchInput, Segments, BIZ_RADIUS } from '@/components/biz/BizUi';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { apiErrorMessage } from '@/lib/api-error';
 import { contestFacts } from '@/components/contests/contestFacts';
 import { splitCategories } from '@/lib/categories';
 
 const PAGE_SIZE = 40;
-const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
+// 접수 기간은 KST 날짜로 표시한다(UTC로 자르면 자정 무렵 하루가 어긋난다).
+const formatDate = (iso: string) => formatDateDotKst(iso);
 const subscribeNoop = () => () => {};
 const daysLeft = (endDate: string, now: number) =>
   Math.ceil((new Date(endDate).getTime() - now) / 86_400_000);
@@ -66,6 +68,8 @@ export function BizPostingsPage() {
         )
       : null;
   const [selectedId, setSelectedId] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -108,6 +112,13 @@ export function BizPostingsPage() {
       ),
     },
   ];
+  const term = keyword.trim().toLowerCase();
+  const visibleGroups = groups
+    .filter((g) => groupFilter === 'all' || g.key === groupFilter)
+    .map((g) => ({
+      ...g,
+      items: term ? g.items.filter((i) => i.title.toLowerCase().includes(term)) : g.items,
+    }));
   const facts = contestFacts(selected);
   const poster = selected?.posterUrl ?? selected?.thumbnailUrl;
   return (
@@ -210,8 +221,23 @@ export function BizPostingsPage() {
                 </PrimaryButton>
               </HeaderActions>
             </SectionHeader>
-            {groups.map((g) =>
-              g.items.length === 0 && g.key !== 'open' ? null : (
+            <FilterBar style={{ marginBottom: 24 }}>
+              <SearchInput
+                type="search"
+                aria-label="공고 검색"
+                placeholder="공고명으로 검색"
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+              />
+              <Segments
+                label="공고 상태"
+                options={GROUP_FILTERS}
+                value={groupFilter}
+                onChange={setGroupFilter}
+              />
+            </FilterBar>
+            {visibleGroups.map((g) =>
+              g.items.length === 0 && g.key !== 'open' && groupFilter !== g.key ? null : (
                 <PostingGroup key={g.key} aria-label={g.label}>
                   <GroupTitle>
                     {g.label}{' '}
@@ -222,7 +248,11 @@ export function BizPostingsPage() {
                     </GroupCount>
                   </GroupTitle>
                   {g.items.length === 0 ? (
-                    <Message>{g.label} 공고가 없습니다.</Message>
+                    <Message>
+                      {term
+                        ? `'${keyword.trim()}'에 맞는 ${g.label}가 없습니다.`
+                        : `${g.label}가 없습니다.`}
+                    </Message>
                   ) : (
                     <PostingsGrid>
                       {g.items.map((item) => {
@@ -255,7 +285,8 @@ export function BizPostingsPage() {
                                 )}
                               </CardMeta>
                               <CardBottom>
-                                <HeartIcon filled={false} size={16} />
+                                <span>조회 {(item.viewCount ?? 0).toLocaleString()}</span>
+                                <span>신청 {(item.applicationCount ?? 0).toLocaleString()}</span>
                               </CardBottom>
                             </CardBody>
                           </CardBox>
@@ -282,6 +313,14 @@ export function BizPostingsPage() {
     </BizContent>
   );
 }
+
+type GroupFilter = 'all' | 'open' | 'upcoming' | 'closed';
+const GROUP_FILTERS: { value: GroupFilter; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'open', label: '운영중' },
+  { value: 'upcoming', label: '오픈 예정' },
+  { value: 'closed', label: '마감' },
+];
 
 const Message = styled.p({ color: c.gray500, padding: '48px 0', textAlign: 'center' });
 const EmptyState = styled.section({
@@ -310,12 +349,14 @@ const RetryButton = styled.button({
   cursor: 'pointer',
   font: 'inherit',
 });
+// 포스터는 제목이 위쪽에 있는 경우가 많아 가운데가 아니라 위를 기준으로 자른다.
 const PosterImg = styled.img({
   position: 'absolute',
   inset: 0,
   width: '100%',
   height: '100%',
   objectFit: 'cover',
+  objectPosition: 'top',
 });
 
 const Cover = styled.img({ display: 'block', width: '100%', height: 'auto' });
@@ -326,7 +367,7 @@ const Thumb = styled.div({
   placeItems: 'center',
   alignSelf: 'flex-start',
   overflow: 'hidden',
-  borderRadius: 18,
+  borderRadius: BIZ_RADIUS,
   background: c.gray100,
   fontSize: mobileFontSize(56),
   fontWeight: 700,
@@ -386,10 +427,12 @@ const PostingGroup = styled.section({
   marginBottom: 40,
 });
 // 로딩 중 공고 카드(PostingsGrid·CardBox)와 같은 치수의 스켈레톤 그리드.
-const PostingsSkeletonGrid = styled.div({ display: 'flex', gap: 16, flexWrap: 'wrap' });
+const PostingsSkeletonGrid = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+  gap: 16,
+});
 const PostingSkeletonCard = styled.div({
-  width: 416,
-  flexShrink: 0,
   borderRadius: 12,
   overflow: 'hidden',
   background: c.gray100,
@@ -400,11 +443,15 @@ const PostingSkeletonCard = styled.div({
 });
 const GroupTitle = styled.h3({ margin: 0, ...textStyle.h3_2, color: c.gray900 });
 const GroupCount = styled.span({ color: c.primary });
-const PostingsGrid = styled.div({ display: 'flex', gap: 16, flexWrap: 'wrap' });
+// 고정 폭 카드는 1100px 안에서 오른쪽에 한 칸이 비었다 — 폭을 나눠 채우는 그리드로 둔다.
+const PostingsGrid = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+  gap: 16,
+});
 const CardBox = styled(BizLink)({
-  width: 416,
-  flexShrink: 0,
-  borderRadius: 12,
+  minWidth: 0,
+  borderRadius: BIZ_RADIUS,
   overflow: 'hidden',
   background: c.gray100,
   display: 'block',
@@ -441,7 +488,14 @@ const CardBody = styled.div({
   padding: 14,
   background: c.gray100,
 });
-const CardTitle = styled.p({ margin: 0, ...textStyle.h3_2, color: c.gray900 });
+const CardTitle = styled.p({
+  margin: 0,
+  ...textStyle.h3_2,
+  color: c.gray900,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
 const CardMeta = styled.div({
   display: 'flex',
   alignItems: 'center',
@@ -459,7 +513,9 @@ const Dday = styled.span({ color: c.primary, ...textStyle.overline });
 const CardBottom = styled.div({
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'space-between',
+  gap: 12,
+  ...textStyle.metaText,
+  color: c.gray700,
 });
 
 const Picker = styled.div({

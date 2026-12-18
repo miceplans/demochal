@@ -1174,8 +1174,9 @@ export class ChallengesService {
 
     const value = Number(totalRows[0]?.value ?? 0);
     const beforeValue = Number(beforeRows[0]?.value ?? 0);
-    const deltaPercent =
-      beforeValue === 0 ? (value > 0 ? 100 : 0) : ((value - beforeValue) / beforeValue) * 100;
+    // 7일 전 누적이 0이면 비교 기준이 없다 — +100%로 부풀리지 않고 null(화면에서 '신규')로 돌린다.
+    if (beforeValue === 0) return { value, deltaPercent: value > 0 ? null : 0 };
+    const deltaPercent = ((value - beforeValue) / beforeValue) * 100;
     return { value, deltaPercent: Math.round(deltaPercent * 10) / 10 };
   }
 

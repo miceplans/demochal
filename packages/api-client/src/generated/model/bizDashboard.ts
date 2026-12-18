@@ -17,10 +17,16 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { Ad } from './ad';
+import type { BizDashboardFunnel } from './bizDashboardFunnel';
+import type { BizDashboardKpis } from './bizDashboardKpis';
 import type { BizDashboardStats } from './bizDashboardStats';
+import type { BizDashboardTrend } from './bizDashboardTrend';
+import type { BizPostingSummary } from './bizPostingSummary';
 import type { Challenge } from './challenge';
+import type { DailyMetric } from './dailyMetric';
 import type { MonthlyBar } from './monthlyBar';
 import type { PaymentHistoryItem } from './paymentHistoryItem';
+import type { StatWithDelta } from './statWithDelta';
 
 /**
  * 기업 대시보드(`/biz/dashboard`) 위젯 데이터 묶음
@@ -29,8 +35,20 @@ export interface BizDashboard {
   /** 최근 게시 공고. posterUrl은 공개 준비된 포스터의 URL이며 없으면 null이다. */
   recentPosting?: Challenge | null;
   stats?: BizDashboardStats;
-  /** 광고 노출수 월별 바차트 (chartMonths/chartBars와 동일 형태) */
+  /** 기업 광고 전체 누적 노출수 + 최근 7일 vs 직전 7일 증감 */
+  adExposure?: StatWithDelta;
+  /** 광고 노출수 월별 값 — 첫 노출 달부터 이번 달까지 빈 달은 0으로 채운다 */
   monthlyAdExposure?: MonthlyBar[];
+  /** 기업 광고 전체의 최근 14일 일별 노출·클릭·클릭률 (KST) */
+  adDaily: DailyMetric[];
+  kpis: BizDashboardKpis;
+  trend: BizDashboardTrend;
+  /** 모든 공고 합계 조회 → 북마크 → 신청 → 선정 전환 퍼널 */
+  funnel: BizDashboardFunnel;
+  /** 누적 조회수 상위 5개 공고 */
+  topPostings: BizPostingSummary[];
+  /** 7일 안에 마감되는 운영 중 공고 (마감 순, 최대 5개) */
+  deadlines: BizPostingSummary[];
   /** 최근 결제 내역 (대시보드는 상위 3건) */
   payments?: PaymentHistoryItem[];
   /** 잔액 합계 (원) */

@@ -12022,7 +12022,8 @@ export const getGetBizDashboardUrl = () => {
 /**
  * 기업 대시보드(`/biz/dashboard`)의 모든 위젯을 한 번에 반환한다.
  * - `recentPosting` + `stats`: 나의 가장 최근 공고 카드와 클릭수/북마크 StatBox (실집계, `GET /challenges/{id}/stats`와 동일 소스)
- * - `monthlyAdExposure`: 광고 노출수 월별 바차트 (라벨 + 값) — 임프레션 비콘이 없어 정직하게 0으로 채워진다 (`GET /ads/{id}/report` 참고)
+ * - `kpis` / `trend` / `funnel` / `topPostings` / `deadlines`: 기업의 모든 공고 기준 성과 집계 (KST)
+ * - `adExposure` / `monthlyAdExposure` / `adDaily`: 기업 광고 전체 노출·클릭 집계 (`GET /ads/{id}/report`와 같은 소스). `stats.exposure`도 광고 노출수다
  * - `payments` + `paymentTotal`: 결제 내역(최근 3건, 광고 결제는 음수) — 충전/환불 플로우는 스펙 어디에도
  *   엔드포인트가 없어 아직 발생할 수 없으므로 항상 음수만 나타난다
  * - `activeAds`: 진행중인 광고 테이블

@@ -5,7 +5,8 @@ import { LoadingState } from '@/components/common/LoadingState';
 import { useRouter, useSearchParams } from 'next/navigation';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { ExposureChart } from '@/components/biz/ExposureChart';
+import { BizChart } from '@/components/biz/BizChart';
+import { BIZ_RADIUS, bizBorder } from '@/components/biz/BizUi';
 import { BizContent, useBizHref } from '@/components/biz/BizShell';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { colors as c } from '@/styles/design';
@@ -120,9 +121,26 @@ export function BizReportsPage() {
       </Banner>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <Heading>{period}까지의 리포트</Heading>
-        <ChartCard>
-          <ChartTitle>{report.totals.clicks.toLocaleString()} 클릭수</ChartTitle>
-          <ExposureChart bars={report.monthlyClicks} width={1000} height={160} />
+        <ChartCard aria-label="일별 노출과 클릭률">
+          <ChartTitle>
+            노출 {report.totals.impressions.toLocaleString()}회 · 클릭{' '}
+            {report.totals.clicks.toLocaleString()}회 · 클릭률 {report.totals.ctr}%
+          </ChartTitle>
+          <BizChart
+            ariaLabel="일별 광고 노출수와 클릭률"
+            labels={report.daily.map((row) => formatMonthDay(row.date))}
+            series={[
+              { label: '노출', kind: 'bar', values: report.daily.map((row) => row.impressions) },
+              {
+                label: '클릭률',
+                kind: 'line',
+                axis: 'right',
+                values: report.daily.map((row) => row.ctr),
+                format: (value) => `${value}%`,
+              },
+            ]}
+            height={240}
+          />
         </ChartCard>
       </section>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -143,7 +161,17 @@ export function BizReportsPage() {
         />
       </section>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <Heading>시간 리포트</Heading>
+        <Heading>시간대별 노출</Heading>
+        <ChartCard aria-label="시간대별 노출">
+          <BizChart
+            ariaLabel="시간대별 광고 노출수"
+            labels={report.hourly.map((row) => `${row.hour}시`)}
+            series={[
+              { label: '노출', kind: 'bar', values: report.hourly.map((row) => row.impressions) },
+            ]}
+            height={220}
+          />
+        </ChartCard>
         <ReportTable
           labelHeader="시간"
           totals={report.totals}
@@ -156,7 +184,7 @@ export function BizReportsPage() {
 
 const Banner = styled.div({
   height: 236,
-  borderRadius: 12,
+  borderRadius: BIZ_RADIUS,
   background: c.gray100,
   overflow: 'hidden',
   '& img': { width: '100%', height: '100%', objectFit: 'cover' },
@@ -167,18 +195,18 @@ const HeadingRow = styled.div({
   justifyContent: 'space-between',
   alignItems: 'center',
 });
-const ChartCard = styled.div({
+const ChartCard = styled.section({
   display: 'flex',
   flexDirection: 'column',
   gap: 8,
   padding: 20,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 12,
+  border: bizBorder,
+  borderRadius: BIZ_RADIUS,
 });
 const ChartTitle = styled.span({ ...textStyle.bodyStrong, color: c.gray900 });
 const Table = styled.div({
-  border: `0.5px solid ${c.gray100}`,
-  borderRadius: 12,
+  border: bizBorder,
+  borderRadius: BIZ_RADIUS,
   overflow: 'hidden',
 });
 const Row = styled.div<{ head?: boolean }>(({ head }) => ({
