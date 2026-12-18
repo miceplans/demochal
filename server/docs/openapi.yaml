@@ -4612,7 +4612,7 @@ components:
         teamCount:
           {
             type: integer,
-            description: 공개 목록(GET /challenges) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다,
+            description: 공개 목록(GET /challenges)·내 북마크 목록(GET /bookmarks) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다,
           }
         viewCount:
           {
@@ -4627,7 +4627,7 @@ components:
         bookmarkCount:
           {
             type: integer,
-            description: 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지 응답에 포함된다,
+            description: 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지·내 북마크 목록 응답에 포함된다,
           }
         organizer: { type: string }
         hashtags: { type: array, items: { type: string } }
