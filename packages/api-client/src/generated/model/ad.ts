@@ -31,6 +31,11 @@ export interface Ad {
      * @nullable
      */
   imageUrl?: string | null;
+  /**
+     * recommend 상품이 노출하는 공모전 (이미지 배너 광고는 null)
+     * @nullable
+     */
+  challengeId?: string | null;
   landingUrl?: string;
   startDate: string;
   endDate: string;

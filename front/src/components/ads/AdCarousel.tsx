@@ -12,6 +12,7 @@ import Image from 'next/image';
 import styled from '@emotion/styled';
 import { colors as c, mobile, shadows, mobileFontSize } from '@/styles/design';
 import { generated } from '@semochal/api-client';
+import { sendAdBeacon } from './ad-beacon';
 
 export type AdCarouselItem = {
   alt: string;
@@ -22,15 +23,6 @@ export type AdCarouselItem = {
   /** DB 광고에만 설정한다. 정적/미리보기 슬라이드는 계측하지 않는다. */
   adId?: string;
 };
-
-// 계측 비콘은 useMutation을 쓰지 않는다. 실패가 전역 MutationCache 토스트로
-// 방문자에게 노출되면 안 되므로 조용히 버린다.
-function sendAdBeacon(
-  send: (id: string, event: { eventId: string }) => Promise<unknown>,
-  adId: string,
-) {
-  void send(adId, { eventId: crypto.randomUUID() }).catch(() => undefined);
-}
 
 type AdCarouselProps = {
   ariaLabel: string;

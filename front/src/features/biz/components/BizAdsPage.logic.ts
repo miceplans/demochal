@@ -1,18 +1,21 @@
 import { generated } from '@semochal/api-client';
 import { apiErrorMessage } from '@/lib/api-error';
-import type { AdPlacement } from '@/components/ads/AdPlacementPreview';
+import type { AdContest } from '@/components/ads/AdContestList';
+import type { AdPlacement, AdProductPlacement } from '@/components/ads/AdPlacementPreview';
 
 type Ad = Awaited<ReturnType<typeof generated.listMyAds>>['data'][number];
 type AdProduct = Awaited<ReturnType<typeof generated.listAdProducts>>['data'][number];
 
 type AdsScreen = 'manage' | 'products' | 'complete';
 type SelectedAd = {
-  placement: AdPlacement;
+  placement: AdProductPlacement;
   name: string;
   landingUrl?: string;
   price: number;
   period: string;
   product: AdProduct;
+  /** recommend 상품이 노출할 공모전. 이미지 배너 상품은 없다. */
+  contest?: AdContest;
 };
 
 function formatSlash(dateKey: string) {

@@ -27,6 +27,11 @@ vi.mock('@/components/teams/TeamCard', () => ({
   ),
 }));
 vi.mock('@/components/ads/AdCarousel', () => ({ AdCarousel: () => null }));
+vi.mock('@/components/ads/SponsoredContestCard', () => ({
+  SponsoredContestCard: ({ contest }: { contest: { title: string } }) => (
+    <article data-testid="contest-card">광고 {contest.title}</article>
+  ),
+}));
 const mocks = vi.hoisted(() => ({
   authUser: undefined as { name?: string } | undefined,
 }));
@@ -40,6 +45,7 @@ vi.mock('@semochal/api-client', async (importOriginal) => {
     ...actual,
     generated: {
       useListPublicAds: vi.fn(),
+      useListRecommendedAds: vi.fn(),
       useListTeams: vi.fn(),
       useListRecommendedChallenges: vi.fn(),
       useListChallenges: vi.fn(),
@@ -91,6 +97,7 @@ function mockTeams(state: { items: unknown[]; pending?: boolean }) {
 }
 
 function mockCommon() {
+  vi.mocked(generated.useListRecommendedAds).mockReturnValue({ data: undefined } as never);
   vi.mocked(generated.useListPublicAds).mockReturnValue({ data: undefined } as never);
   vi.mocked(generated.useListRecommendedChallenges).mockReturnValue({
     data: undefined,
@@ -275,6 +282,30 @@ describe('HomePage 섹션 배치와 인기 페이지네이션', () => {
       '취준생에게 딱 맞는 부트 캠프!',
     ]);
     expect(HOME_CHALLENGE_LISTS.popular.limit).toBe(12);
+  });
+
+  it('광고로 고른 공모전을 AI 추천 맨 앞에 한 번만 보여주고 전체 카드 수는 유지한다', () => {
+    mockTeams({ items: [] });
+    vi.mocked(generated.useListRecommendedAds).mockReturnValue({
+      data: { status: 200, data: [{ adId: 'ad-1', challenge: challengeItem('r3') }] },
+    } as never);
+    mockChallenges({
+      recommendationFallback: {
+        items: Array.from({ length: 8 }, (_, index) => challengeItem(`r${index + 1}`)),
+      },
+      deadline: { items: [] },
+      popular: { items: [] },
+      popularEventsFirstTheme: { items: [] },
+      bootcamp: { items: [] },
+      latest: { items: [] },
+    });
+
+    render(<HomePage />);
+
+    expect(screen.getAllByTestId('contest-card').map((card) => card.textContent)).toEqual([
+      '광고 공모전 r3',
+      ...['r1', 'r2', 'r4', 'r5', 'r6', 'r7', 'r8'].map((id) => `공모전 ${id}`),
+    ]);
   });
 
   it('데스크톱에서도 팀원모집 제목과 /teams 더보기 링크를 보여준다', () => {
