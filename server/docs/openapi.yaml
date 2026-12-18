@@ -4584,7 +4584,7 @@ components:
           {
             type: string,
             nullable: true,
-            description: 카드 썸네일 공개 URL. 지정 썸네일이 없으면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 posterUrl로 폰백),
+            description: 카드 썸네일 공개 URL. 지정 썸네일이 없거나 공개 상태가 아니면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 posterUrl로 폰백),
           }
         teamCount:
           {
@@ -4945,7 +4945,7 @@ components:
           {
             type: string,
             nullable: true,
-            description: 챌린지 썸네일 공개 URL. 지정 썸네일이 없으면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 challengePosterUrl로 폰백),
+            description: 챌린지 썸네일 공개 URL. 지정 썸네일이 없거나 공개 상태가 아니면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 challengePosterUrl로 폰백),
           }
         leaderName: { type: string, description: 목록·상세 응답에 포함 }
         businessName:

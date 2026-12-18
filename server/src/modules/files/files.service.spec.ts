@@ -369,7 +369,6 @@ describe('FilesService.finalizeUpload', () => {
       'GetObjectCommand',
       'GetObjectCommand',
       'PutObjectCommand',
-      'GetObjectCommand',
       'db-update',
       'DeleteObjectCommand',
     ]);

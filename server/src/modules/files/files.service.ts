@@ -174,6 +174,7 @@ export class FilesService {
 
     const targetBucket =
       file.requestedBucket === 'public' ? env.s3PublicBucket : env.s3PrivateBucket;
+    let sourceBytes: Buffer | undefined;
     let convertedWebp: Buffer | undefined;
     if (
       targetBucket !== env.s3PrivateBucket &&
@@ -181,10 +182,7 @@ export class FilesService {
       !file.preserveOriginal
     ) {
       try {
-        const source = await this.s3.send(
-          new GetObjectCommand({ Bucket: env.s3PrivateBucket, Key: file.key }),
-        );
-        const sourceBytes = Buffer.from(await source.Body!.transformToByteArray());
+        sourceBytes = await this.downloadPending(file.key);
         convertedWebp = await sharp(sourceBytes).webp().toBuffer();
       } catch (error) {
         await this.rejectUpload(file.key, id);
@@ -222,7 +220,7 @@ export class FilesService {
 
     const cardKey =
       targetBucket !== env.s3PrivateBucket && file.contentType.startsWith('image/')
-        ? await this.createCardCopy(id, file.key)
+        ? await this.createCardCopy(id, file.key, sourceBytes)
         : null;
 
     const [readyFile] = await this.db
@@ -251,12 +249,13 @@ export class FilesService {
   }
 
   // 축소본은 표시 최적화용이라 실패해도 업로드는 성공시킨다 — cardKey가 null이면 원본을 쓴다.
-  private async createCardCopy(id: string, pendingKey: string): Promise<string | null> {
+  private async createCardCopy(
+    id: string,
+    pendingKey: string,
+    sourceBytes?: Buffer,
+  ): Promise<string | null> {
     try {
-      const source = await this.s3.send(
-        new GetObjectCommand({ Bucket: env.s3PrivateBucket, Key: pendingKey }),
-      );
-      const card = await createCardImage(Buffer.from(await source.Body!.transformToByteArray()));
+      const card = await createCardImage(sourceBytes ?? (await this.downloadPending(pendingKey)));
       if (!card) return null;
       const key = cardImageKey(id);
       await this.s3.send(
@@ -274,6 +273,13 @@ export class FilesService {
       this.logger.warn(`Failed to create card image for file ${id}`, error);
       return null;
     }
+  }
+
+  private async downloadPending(key: string): Promise<Buffer> {
+    const object = await this.s3.send(
+      new GetObjectCommand({ Bucket: env.s3PrivateBucket, Key: key }),
+    );
+    return Buffer.from(await object.Body!.transformToByteArray());
   }
 
   private async rejectUpload(key: string, id: string) {
