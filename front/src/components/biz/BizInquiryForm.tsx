@@ -108,9 +108,6 @@ export function BizInquiryForm() {
       {restored ? (
         <DraftSaver draftKey={INQUIRY_DRAFT_KEY} value={draftValue} baseline={EMPTY_INQUIRY} />
       ) : null}
-      <RequiredNote>
-        <Required aria-hidden>*</Required> 표시는 필수 입력 항목이에요.
-      </RequiredNote>
       <Form
         id="operations-inquiry"
         onSubmit={handleSubmit(submitInquiry, showValidationErrors)}
@@ -208,13 +205,6 @@ const FieldLabel = styled.label({
   ...textStyle.h3,
   color: c.gray900,
   '&::after': { content: '" *"', color: c.primary },
-});
-const Required = styled.span({ color: c.primary });
-const RequiredNote = styled.p({
-  alignSelf: 'flex-end',
-  margin: 0,
-  ...textStyle.metaText,
-  color: c.gray500,
 });
 const TextInput = styled.input({
   height: 40,
