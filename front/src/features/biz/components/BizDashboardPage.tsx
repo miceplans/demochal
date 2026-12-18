@@ -48,6 +48,15 @@ const VIEW_OPTIONS: { value: TrendView; label: string }[] = [
   { value: 'table', label: '일별 표' },
 ];
 const DAY_MS = 86_400_000;
+const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const HOURS = Array.from({ length: 24 }, (_, h) => `${h}시`);
+const STATUS_LABELS = [
+  { key: 'pending', label: '검토 대기' },
+  { key: 'reviewing', label: '검토 중' },
+  { key: 'accepted', label: '선정' },
+  { key: 'rejected', label: '미선정' },
+] as const;
+const shortTitle = (title: string) => (title.length > 14 ? `${title.slice(0, 14)}…` : title);
 const monthDay = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 const percent = (value: number) => `${value}%`;
 const daysLeftLabel = (endDate: string) => {
@@ -108,6 +117,14 @@ export function BizDashboardPage() {
       ? `${data.trend.from.replaceAll('-', '.')} ~ ${data.trend.to.replaceAll('-', '.')}`
       : '';
   const dayCount = data.trend && !monthlyView ? rangeDays(data.trend) : 0;
+  // 공고별·요일·시간대 그래프는 항상 일 단위 기간(전체(월별)일 때는 기본 최근 30일)을 쓴다.
+  const dailyPeriod = data.trend
+    ? `${data.trend.from.replaceAll('-', '.')} ~ ${data.trend.to.replaceAll('-', '.')}`
+    : '';
+  const dailyLabels = trendDaily.map((d) => monthDay(d.date));
+  const postingTrend = data.postingTrend ?? [];
+  const breakdown = data.breakdown;
+  const statusCounts = breakdown?.applicationStatus;
   const funnel = data.funnel;
   const funnelSteps = funnel
     ? [
@@ -213,6 +230,12 @@ export function BizDashboardPage() {
                   axis: 'right',
                   values: trendRows.map((row) => row.applications),
                 },
+                {
+                  label: '북마크',
+                  kind: 'line',
+                  axis: 'right',
+                  values: trendRows.map((row) => row.bookmarks),
+                },
               ]}
               height={240}
             />
@@ -225,6 +248,7 @@ export function BizDashboardPage() {
                 <span role="columnheader">{monthlyView ? '월' : '날짜'}</span>
                 <span role="columnheader">조회수</span>
                 <span role="columnheader">신청수</span>
+                <span role="columnheader">북마크</span>
               </DailyRow>
               {[...trendRows].reverse().map((row) => (
                 <DailyRow role="row" key={'date' in row ? row.date : row.month}>
@@ -233,6 +257,7 @@ export function BizDashboardPage() {
                   </span>
                   <span role="cell">{row.views.toLocaleString()}</span>
                   <span role="cell">{row.applications.toLocaleString()}</span>
+                  <span role="cell">{row.bookmarks.toLocaleString()}</span>
                 </DailyRow>
               ))}
             </DailyTable>
@@ -272,6 +297,72 @@ export function BizDashboardPage() {
           )}
         </BizCard>
       </MainGrid>
+
+      <BizCard aria-labelledby="posting-trend-title">
+        <CardHeader>
+          <CardTitle id="posting-trend-title">공고별 일별 조회수</CardTitle>
+          <Muted>{dailyPeriod} · 조회 상위 5개</Muted>
+        </CardHeader>
+        {postingTrend.length === 0 ? (
+          <EmptyNote>이 기간에 조회된 공고가 없어요.</EmptyNote>
+        ) : (
+          <BizChart
+            ariaLabel={`${dailyPeriod} 공고별 일별 조회수`}
+            labels={dailyLabels}
+            series={postingTrend.map((posting) => ({
+              label: shortTitle(posting.title),
+              kind: 'line' as const,
+              values: posting.views,
+            }))}
+            height={240}
+          />
+        )}
+      </BizCard>
+
+      <ThirdGrid>
+        <BizCard aria-labelledby="weekday-title">
+          <CardHeader>
+            <CardTitle id="weekday-title">요일별 조회수</CardTitle>
+            <Muted>{dailyPeriod}</Muted>
+          </CardHeader>
+          <BizChart
+            ariaLabel={`${dailyPeriod} 요일별 조회수`}
+            labels={WEEKDAYS}
+            series={[{ label: '조회수', kind: 'bar', values: breakdown?.weekday ?? [] }]}
+            emptyText="이 기간에 조회 기록이 없어요."
+          />
+        </BizCard>
+        <BizCard aria-labelledby="hour-title">
+          <CardHeader>
+            <CardTitle id="hour-title">시간대별 조회수</CardTitle>
+            <Muted>{dailyPeriod}</Muted>
+          </CardHeader>
+          <BizChart
+            ariaLabel={`${dailyPeriod} 시간대별 조회수`}
+            labels={HOURS}
+            series={[{ label: '조회수', kind: 'bar', values: breakdown?.hour ?? [] }]}
+            emptyText="이 기간에 조회 기록이 없어요."
+          />
+        </BizCard>
+        <BizCard aria-labelledby="status-title">
+          <CardHeader>
+            <CardTitle id="status-title">신청 상태</CardTitle>
+            <Muted>전체 신청</Muted>
+          </CardHeader>
+          <BizChart
+            ariaLabel="신청 상태별 건수"
+            labels={STATUS_LABELS.map((s) => s.label)}
+            series={[
+              {
+                label: '신청',
+                kind: 'bar',
+                values: STATUS_LABELS.map((s) => statusCounts?.[s.key] ?? 0),
+              },
+            ]}
+            emptyText="아직 신청이 없어요."
+          />
+        </BizCard>
+      </ThirdGrid>
 
       <HalfGrid>
         <BizCard aria-labelledby="top-title">
@@ -449,6 +540,12 @@ const MainGrid = styled.div({
   gap: 16,
   '@media (max-width: 960px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
 });
+const ThirdGrid = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: 16,
+  '@media (max-width: 960px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+});
 const HalfGrid = styled.div({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
@@ -537,7 +634,7 @@ const DailyTable = styled.div({
 });
 const DailyRow = styled.div({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) 96px 96px',
+  gridTemplateColumns: 'minmax(0, 1fr) 80px 80px 80px',
   alignItems: 'center',
   gap: 8,
   minHeight: 40,

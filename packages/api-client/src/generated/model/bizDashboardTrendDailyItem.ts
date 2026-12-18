@@ -21,4 +21,5 @@ export type BizDashboardTrendDailyItem = {
   date: string;
   views: number;
   applications: number;
+  bookmarks: number;
 };

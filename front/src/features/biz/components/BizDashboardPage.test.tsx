@@ -53,12 +53,25 @@ const baseDashboard = {
       date: `2026-11-${String(i + 1).padStart(2, '0')}`,
       views: i,
       applications: 0,
+      bookmarks: 0,
     })),
     monthly: [
       { month: '2026-10', label: '10월', views: 10, applications: 0 },
       { month: '2026-11', label: '11월', views: 0, applications: 0 },
       { month: '2026-12', label: '12월', views: 5, applications: 1 },
     ],
+  },
+  postingTrend: [
+    {
+      id: 'p1',
+      title: '아주 긴 제목의 조회 많은 공고입니다',
+      views: Array.from({ length: 30 }, () => 1),
+    },
+  ],
+  breakdown: {
+    weekday: [1, 2, 3, 4, 5, 6, 7],
+    hour: Array.from({ length: 24 }, (_, h) => h),
+    applicationStatus: { pending: 5, reviewing: 0, accepted: 1, rejected: 2 },
   },
   funnel: { views: 100, bookmarks: 10, applications: 5, accepted: 1 },
   topPostings: [
@@ -113,7 +126,7 @@ describe('BizDashboardPage', () => {
       screen.getByRole('table', { name: '2026.11.01 ~ 2026.11.30 일별 조회수·신청수' }),
     ).getAllByRole('row');
     expect(rows).toHaveLength(31);
-    expect(rows[1]?.textContent).toBe('2026.11.30290');
+    expect(rows[1]?.textContent).toBe('2026.11.302900');
   });
 
   it('직접 설정한 기간은 올바를 때만 조회에 반영한다', () => {
@@ -136,6 +149,30 @@ describe('BizDashboardPage', () => {
     expect(screen.getByLabelText('첫 활동 달부터 이번 달까지 조회수·신청수 추이').textContent).toBe(
       '10월,11월,12월',
     );
+  });
+
+  it('공고별 일별 조회수·요일·시간대·신청 상태 그래프를 보여준다', () => {
+    mocks.dashboard = baseDashboard;
+    render(<BizDashboardPage />);
+    const period = '2026.11.01 ~ 2026.11.30';
+    expect(
+      screen.getByLabelText(`${period} 공고별 일별 조회수`).textContent?.split(','),
+    ).toHaveLength(30);
+    expect(screen.getByLabelText(`${period} 요일별 조회수`).textContent).toBe(
+      '월,화,수,목,금,토,일',
+    );
+    expect(screen.getByLabelText(`${period} 시간대별 조회수`).textContent?.split(',')).toHaveLength(
+      24,
+    );
+    expect(screen.getByLabelText('신청 상태별 건수').textContent).toBe(
+      '검토 대기,검토 중,선정,미선정',
+    );
+  });
+
+  it('기간에 조회된 공고가 없으면 공고별 그래프 대신 안내를 보여준다', () => {
+    mocks.dashboard = { ...baseDashboard, postingTrend: [] };
+    render(<BizDashboardPage />);
+    expect(screen.getByText('이 기간에 조회된 공고가 없어요.')).toBeTruthy();
   });
 
   it('결제수단이 없으면 대시보드에서 바로 등록할 수 있다', () => {

@@ -23,4 +23,5 @@ export type BizDashboardTrendMonthlyItem = {
   label: string;
   views: number;
   applications: number;
+  bookmarks: number;
 };

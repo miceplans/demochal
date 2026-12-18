@@ -5766,7 +5766,19 @@ components:
           description: 공고 노출수 영역차트 겸 월별 바차트 (chartMonths/chartBars와 동일 형태)
     BizDashboard:
       type: object
-      required: [paymentTotal, activeAds, kpis, trend, funnel, topPostings, deadlines, adDaily, postingTrend, breakdown]
+      required:
+        [
+          paymentTotal,
+          activeAds,
+          kpis,
+          trend,
+          funnel,
+          topPostings,
+          deadlines,
+          adDaily,
+          postingTrend,
+          breakdown,
+        ]
       description: 기업 대시보드(`/biz/dashboard`) 위젯 데이터 묶음
       properties:
         recentPosting:

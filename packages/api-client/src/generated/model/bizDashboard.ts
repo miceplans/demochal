@@ -17,8 +17,10 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { Ad } from './ad';
+import type { BizDashboardBreakdown } from './bizDashboardBreakdown';
 import type { BizDashboardFunnel } from './bizDashboardFunnel';
 import type { BizDashboardKpis } from './bizDashboardKpis';
+import type { BizDashboardPostingTrendItem } from './bizDashboardPostingTrendItem';
 import type { BizDashboardStats } from './bizDashboardStats';
 import type { BizDashboardTrend } from './bizDashboardTrend';
 import type { BizPostingSummary } from './bizPostingSummary';
@@ -43,6 +45,10 @@ export interface BizDashboard {
   adDaily: DailyMetric[];
   kpis: BizDashboardKpis;
   trend: BizDashboardTrend;
+  /** 추이 기간 안 조회수 상위 5개 공고의 일별 조회수 (views[i]는 trend.daily[i] 날짜) */
+  postingTrend: BizDashboardPostingTrendItem[];
+  /** 조회·신청 분포 */
+  breakdown: BizDashboardBreakdown;
   /** 모든 공고 합계 조회 → 북마크 → 신청 → 선정 전환 퍼널 */
   funnel: BizDashboardFunnel;
   /** 누적 조회수 상위 5개 공고 */

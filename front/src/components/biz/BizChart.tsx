@@ -25,7 +25,8 @@ const TICKS = 4;
 export const MIN_CHART_POINTS = 4;
 
 const BAR_COLORS = [c.lightBlue, c.paleBlue];
-const LINE_COLORS = [c.primaryDark, c.amber];
+// 여러 공고를 겹쳐 그릴 때를 위해 5색까지 둔다(앞 두 색은 기존 조회·신청 조합 그대로).
+const LINE_COLORS = [c.primaryDark, c.amber, c.green, c.red, c.gray500];
 
 /** 눈금 4칸이 깔끔한 배수로 떨어지는 최소 상한. 정수 데이터는 눈금도 정수로 둔다. */
 export function niceMax(value: number) {
@@ -251,7 +252,8 @@ function ChartNumbers({ labels, series }: { labels: string[]; series: ChartSerie
 const Wrap = styled.div({ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 });
 const Legend = styled.div({
   display: 'flex',
-  gap: 12,
+  flexWrap: 'wrap',
+  gap: '4px 12px',
   ...textStyle.finePrint,
   color: c.gray700,
   span: { display: 'inline-flex', alignItems: 'center', gap: 6 },
