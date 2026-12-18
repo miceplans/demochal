@@ -4,11 +4,8 @@ import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'reac
 import { generated } from '@semochal/api-client';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import styled from '@emotion/styled';
-import { formatDateDotKst } from '@/lib/date';
-import { siteHref } from '@/lib/biz';
-import { colors as c, mobile, mobileFontSize } from '@/styles/design';
+import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { PostingStats } from './PostingStats';
 import {
   BizContent,
   BizLink,
@@ -19,14 +16,10 @@ import {
   useBizHref,
 } from '@/components/biz/BizShell';
 import { FilterBar, SearchInput, Segments, BIZ_RADIUS } from '@/components/biz/BizUi';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { apiErrorMessage } from '@/lib/api-error';
-import { contestFacts } from '@/components/contests/contestFacts';
 import { splitCategories } from '@/lib/categories';
 
 const PAGE_SIZE = 40;
-// 접수 기간은 KST 날짜로 표시한다(UTC로 자르면 자정 무렵 하루가 어긋난다).
-const formatDate = (iso: string) => formatDateDotKst(iso);
 const subscribeNoop = () => () => {};
 const daysLeft = (endDate: string, now: number) =>
   Math.ceil((new Date(endDate).getTime() - now) / 86_400_000);
@@ -67,10 +60,8 @@ export function BizPostingsPage() {
           '공고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.',
         )
       : null;
-  const [selectedId, setSelectedId] = useState('');
   const [keyword, setKeyword] = useState('');
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
-  const selected = items.find((item) => item.id === selectedId) ?? items[0];
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
@@ -119,8 +110,6 @@ export function BizPostingsPage() {
       ...g,
       items: term ? g.items.filter((i) => i.title.toLowerCase().includes(term)) : g.items,
     }));
-  const facts = contestFacts(selected);
-  const poster = selected?.posterUrl ?? selected?.thumbnailUrl;
   return (
     <BizContent>
       {loading && (
@@ -139,7 +128,7 @@ export function BizPostingsPage() {
         </SkeletonStatus>
       )}
       {error && <Message role="alert">{error}</Message>}
-      {!loading && !error && !selected && (
+      {!loading && !error && items.length === 0 && (
         <EmptyState aria-label="등록 공고 없음">
           <Message>등록된 공고가 없습니다.</Message>
           <EmptyActions>
@@ -152,63 +141,8 @@ export function BizPostingsPage() {
           </EmptyActions>
         </EmptyState>
       )}
-      {selected && (
+      {items.length > 0 && (
         <>
-          <section aria-label="공고 성과 요약">
-            <Picker>
-              공고별 통계
-              <Dropdown
-                aria-label="통계 공고 선택"
-                scrollable
-                width="min(100%, 340px)"
-                value={selected.id}
-                options={items.map((item) => ({
-                  value: item.id,
-                  label: `${item.title} · ${formatDate(item.startDate)}`,
-                }))}
-                onChange={setSelectedId}
-                onReachEnd={() => {
-                  if (canLoadMore) void fetchNextPage();
-                }}
-              />
-            </Picker>
-            <HeaderRow>
-              <Thumb aria-hidden>
-                {poster ? <Cover src={poster} alt="" /> : <span>{facts.title.slice(0, 1)}</span>}
-              </Thumb>
-              <HeaderInfo>
-                <div style={{ display: 'grid', gap: 10 }}>
-                  <PostingTitle>{facts.title}</PostingTitle>
-                  <PostingOrg>{facts.org}</PostingOrg>
-                </div>
-                <Facts>
-                  {facts.factRows.map(({ label, value, href }) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>
-                        {href ? (
-                          <a href={href} target="_blank" rel="noopener noreferrer">
-                            {value}
-                          </a>
-                        ) : (
-                          value
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                </Facts>
-                <ActionRow>
-                  <EditLink href={`/postings/${selected.id}`}>공고 수정</EditLink>
-                  <ViewLink href={siteHref(`/contests/${selected.publicNo ?? selected.id}`)}>
-                    자세히 보기
-                  </ViewLink>
-                </ActionRow>
-              </HeaderInfo>
-            </HeaderRow>
-          </section>
-
-          <PostingStats id={selected.id} />
-
           <section aria-label="내가 게시한 공고">
             <SectionHeader style={{ marginBottom: 28 }}>
               <SectionTitle>내가 게시한 공고</SectionTitle>
@@ -335,13 +269,6 @@ const EmptyState = styled.section({
 });
 const HeaderActions = styled.span({ display: 'flex', gap: 8, alignItems: 'center' });
 const EmptyActions = styled.div({ display: 'flex', gap: 8, justifyContent: 'center' });
-const HeaderRow = styled.div({
-  [mobile]: { flexDirection: 'column' },
-  display: 'flex',
-  gap: 24,
-  alignItems: 'stretch',
-  width: '100%',
-});
 const RetryButton = styled.button({
   border: 0,
   background: 'none',
@@ -357,67 +284,6 @@ const PosterImg = styled.img({
   height: '100%',
   objectFit: 'cover',
   objectPosition: 'top',
-});
-
-const Cover = styled.img({ display: 'block', width: '100%', height: 'auto' });
-const Thumb = styled.div({
-  width: 'min(40%,316px)',
-  minHeight: 221,
-  display: 'grid',
-  placeItems: 'center',
-  alignSelf: 'flex-start',
-  overflow: 'hidden',
-  borderRadius: BIZ_RADIUS,
-  background: c.gray100,
-  fontSize: mobileFontSize(56),
-  fontWeight: 700,
-  color: c.white,
-  [mobile]: { width: '100%', minHeight: 160 },
-});
-const HeaderInfo = styled.div({
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-  overflowWrap: 'anywhere',
-});
-const PostingTitle = styled.h2({ margin: 0, fontSize: mobileFontSize(22), color: c.gray900 });
-const PostingOrg = styled.span({ ...textStyle.body, color: c.gray700 });
-const Facts = styled.dl({
-  display: 'grid',
-  gap: 8,
-  margin: 'auto 0 0',
-  ...textStyle.bodySmall,
-  '>div': { display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0 },
-  dt: { fontWeight: 600, color: c.gray900, flexShrink: 0 },
-  dd: { margin: 0, color: c.gray700, minWidth: 0 },
-  a: { color: c.primary, textDecoration: 'underline' },
-});
-const ActionRow = styled.div({ display: 'flex', gap: 9, width: '100%' });
-const EditLink = styled(BizLink)({
-  flex: 1,
-  height: 37,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: c.white,
-  color: c.gray900,
-  ...textStyle.overline,
-});
-const ViewLink = styled.a({
-  flex: 1,
-  height: 37,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  border: 0,
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
 });
 
 const PostingGroup = styled.section({
@@ -516,14 +382,4 @@ const CardBottom = styled.div({
   gap: 12,
   ...textStyle.metaText,
   color: c.gray700,
-});
-
-const Picker = styled.div({
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 12,
-  marginBottom: 20,
-  ...textStyle.h3_2,
 });

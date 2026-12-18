@@ -1,35 +1,25 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { LoadingState } from '@/components/common/LoadingState';
 import { useQueryClient } from '@tanstack/react-query';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import {
-  BizContent,
-  PrimaryButton,
-  OutlineButton,
-  StatBox,
-  StatValue,
-  useBizHref,
-} from '@/components/biz/BizShell';
-import { colors as c, mobileFontSize } from '@/styles/design';
+import { BizContent, BizLink } from '@/components/biz/BizShell';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { DeltaText } from '@/components/biz/BizUi';
-import { formatDateDotKst } from '@/lib/date';
+import { BIZ_RADIUS } from '@/components/biz/BizUi';
+import { contestFacts } from '@/components/contests/contestFacts';
+import { siteHref } from '@/lib/biz';
+import { PostingStats } from './PostingStats';
 import { ApplicationTable, type ApplicationPatch } from './ApplicationTable';
-import { challengeEligibility } from '@/lib/challenge';
 
 export function BizPostingManagePage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const hrefOf = useBizHref();
   const queryClient = useQueryClient();
 
   const challengeQuery = generated.useGetMyChallenge(id ?? '', { query: { enabled: !!id } });
   const challenge = challengeQuery.data?.status === 200 ? challengeQuery.data.data : undefined;
-  const statsQuery = generated.useGetMyChallengeStats(id ?? '', { query: { enabled: !!id } });
-  const stats = statsQuery.data?.status === 200 ? statsQuery.data.data : undefined;
   const applicationsParams = { challengeId: id ?? '' };
   const applicationsQuery = generated.useListManagedApplications(applicationsParams, {
     query: { enabled: !!id },
@@ -38,14 +28,11 @@ export function BizPostingManagePage() {
   type ManagedApplication = (typeof applications)[number];
   const updateApplicationMutation = generated.useUpdateApplication();
 
-  const loading = challengeQuery.isPending || statsQuery.isPending || applicationsQuery.isPending;
+  const loading = challengeQuery.isPending || applicationsQuery.isPending;
   const loadError =
-    challengeQuery.isError || statsQuery.isError || applicationsQuery.isError
-      ? '공고 정보를 불러오지 못했습니다.'
-      : '';
+    challengeQuery.isError || applicationsQuery.isError ? '공고 정보를 불러오지 못했습니다.' : '';
   const retry = () => {
     void challengeQuery.refetch();
-    void statsQuery.refetch();
     void applicationsQuery.refetch();
   };
 
@@ -88,57 +75,48 @@ export function BizPostingManagePage() {
       </BizContent>
     );
 
+  const facts = contestFacts(challenge);
+  const poster = challenge.posterUrl ?? challenge.thumbnailUrl;
+
   return (
     <BizContent>
-      <Top>
-        <Main>
+      <section aria-label="공고 정보">
+        <HeaderRow>
           <Thumb aria-hidden>
-            {(challenge.thumbnailUrl ?? challenge.posterUrl) && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={challenge.thumbnailUrl ?? challenge.posterUrl ?? ''} alt="" />
-            )}
+            {poster ? <Cover src={poster} alt="" /> : <span>{facts.title.slice(0, 1)}</span>}
           </Thumb>
-          <Info>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <PostingTitle>{challenge.title}</PostingTitle>
-              <PostingOrg>{challenge.organizer ?? challenge.category ?? ''}</PostingOrg>
+          <HeaderInfo>
+            <div style={{ display: 'grid', gap: 10 }}>
+              <PostingTitle>{facts.title}</PostingTitle>
+              <PostingOrg>{facts.org}</PostingOrg>
             </div>
             <Facts>
-              <Fact>
-                <strong>자격 / 대상</strong>
-                <span>{challengeEligibility(challenge)}</span>
-              </Fact>
-              <Fact>
-                <strong>접수기간</strong>
-                <span>
-                  {formatDateDotKst(challenge.startDate)} ~ {formatDateDotKst(challenge.endDate)}
-                </span>
-              </Fact>
+              {facts.factRows.map(({ label, value, href }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {href ? (
+                      <a href={href} target="_blank" rel="noopener noreferrer">
+                        {value}
+                      </a>
+                    ) : (
+                      value
+                    )}
+                  </dd>
+                </div>
+              ))}
             </Facts>
-          </Info>
-        </Main>
-        <Side>
-          <PrimaryButton onClick={() => router.push(hrefOf(`/postings/${challenge.id}/form`))}>
-            신청폼 만들기
-          </PrimaryButton>
-          <OutlineButton
-            type="button"
-            onClick={() => router.push(hrefOf(`/postings/${challenge.id}/edit`))}
-          >
-            챌린지 편집하기
-          </OutlineButton>
-          <SideStat>
-            <StatLabel>조회수</StatLabel>
-            <StatValue>{(stats?.clicks.value ?? 0).toLocaleString()}회</StatValue>
-            <DeltaText percent={stats?.clicks.deltaPercent} />
-          </SideStat>
-          <SideStat>
-            <StatLabel>북마크</StatLabel>
-            <StatValue>{(stats?.bookmarks.value ?? 0).toLocaleString()}개</StatValue>
-            <DeltaText percent={stats?.bookmarks.deltaPercent} />
-          </SideStat>
-        </Side>
-      </Top>
+            <ActionRow>
+              <EditLink href={`/postings/${challenge.id}/edit`}>챌린지 편집하기</EditLink>
+              <EditLink href={`/postings/${challenge.id}/form`}>신청폼 만들기</EditLink>
+              <ViewLink href={siteHref(`/contests/${challenge.publicNo ?? challenge.id}`)}>
+                자세히 보기
+              </ViewLink>
+            </ActionRow>
+          </HeaderInfo>
+        </HeaderRow>
+      </section>
+      <PostingStats id={challenge.id ?? id} />
       {loadError && <Error role="alert">{loadError}</Error>}
       <ApplicationTable
         rows={applications}
@@ -151,50 +129,74 @@ export function BizPostingManagePage() {
   );
 }
 
-const Top = styled.div({ display: 'flex', gap: 32, alignItems: 'flex-start' });
-const Main = styled.div({
+const HeaderRow = styled.div({
+  [mobile]: { flexDirection: 'column' },
+  display: 'flex',
+  gap: 24,
+  alignItems: 'stretch',
+  width: '100%',
+});
+const Cover = styled.img({ display: 'block', width: '100%', height: 'auto' });
+const Thumb = styled.div({
+  width: 'min(40%,316px)',
+  minHeight: 221,
+  display: 'grid',
+  placeItems: 'center',
+  alignSelf: 'flex-start',
+  overflow: 'hidden',
+  borderRadius: BIZ_RADIUS,
+  background: c.gray100,
+  fontSize: mobileFontSize(56),
+  fontWeight: 700,
+  color: c.white,
+  [mobile]: { width: '100%', minHeight: 160 },
+});
+const HeaderInfo = styled.div({
   flex: 1,
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: 24,
+  gap: 16,
+  overflowWrap: 'anywhere',
 });
-const Thumb = styled.div({
-  height: 247,
-  borderRadius: 12,
-  background: c.gray100,
-  overflow: 'hidden',
-  '& img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
-});
-const Info = styled.div({ display: 'flex', justifyContent: 'space-between', gap: 24 });
-const PostingTitle = styled.h1({
-  margin: 0,
-  fontSize: mobileFontSize(22),
-  fontWeight: 700,
-  color: c.gray900,
-});
+const PostingTitle = styled.h1({ margin: 0, fontSize: mobileFontSize(22), color: c.gray900 });
 const PostingOrg = styled.span({ ...textStyle.body, color: c.gray700 });
-const Facts = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
+const Facts = styled.dl({
+  display: 'grid',
   gap: 8,
-  ...textStyle.finePrint,
+  margin: 'auto 0 0',
+  ...textStyle.bodySmall,
+  '>div': { display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0 },
+  dt: { fontWeight: 600, color: c.gray900, flexShrink: 0 },
+  dd: { margin: 0, color: c.gray700, minWidth: 0 },
+  a: { color: c.primary, textDecoration: 'underline' },
 });
-const Fact = styled.div({
+const ActionRow = styled.div({ display: 'flex', gap: 9, width: '100%' });
+const EditLink = styled(BizLink)({
+  flex: 1,
+  height: 37,
   display: 'flex',
-  gap: 9,
-  '& strong': { color: c.gray900, fontWeight: 600 },
-  '& span': { color: c.gray700 },
+  alignItems: 'center',
+  justifyContent: 'center',
+  border: `0.5px solid ${c.gray200}`,
+  borderRadius: 6,
+  background: c.white,
+  color: c.gray900,
+  ...textStyle.overline,
 });
-const Side = styled.div({
-  width: 269,
-  flexShrink: 0,
+const ViewLink = styled.a({
+  flex: 1,
+  height: 37,
   display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
+  alignItems: 'center',
+  justifyContent: 'center',
+  border: 0,
+  borderRadius: 6,
+  background: c.primary,
+  color: c.white,
+  ...textStyle.subtitle,
 });
-const SideStat = styled(StatBox)({ height: 148, marginTop: 8, borderRadius: 12 });
-const StatLabel = styled.span({ ...textStyle.metaText, color: c.gray700 });
+
 const Message = styled.div({
   padding: 40,
   textAlign: 'center',
