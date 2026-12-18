@@ -487,6 +487,5 @@ export const StatBox = styled.div({
   background: c.white,
   minWidth: 0,
 });
-export const StatValue = styled.strong({ fontSize: mobileFontSize(28), fontWeight: 700 });
 export const Delta = styled.span({ ...textStyle.metaText, color: c.green });
 export const StatusTag = styled(BaseBadge)(textStyle.label);

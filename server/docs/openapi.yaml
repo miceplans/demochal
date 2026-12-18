@@ -4641,12 +4641,12 @@ components:
           {
             type: string,
             nullable: true,
-            description: 카드 썸네일 공개 URL(public+ready 파일). 없으면 클라이언트는 posterUrl로 폰백,
+            description: 카드 썸네일 공개 URL. 지정 썸네일이 없거나 공개 상태가 아니면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 posterUrl로 폰백),
           }
         teamCount:
           {
             type: integer,
-            description: 공개 목록(GET /challenges) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다,
+            description: 공개 목록(GET /challenges)·내 북마크 목록(GET /bookmarks) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다,
           }
         viewCount:
           {
@@ -4661,7 +4661,7 @@ components:
         bookmarkCount:
           {
             type: integer,
-            description: 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지 응답에 포함된다,
+            description: 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지·내 북마크 목록 응답에 포함된다,
           }
         organizer: { type: string }
         hashtags: { type: array, items: { type: string } }
@@ -5002,7 +5002,7 @@ components:
           {
             type: string,
             nullable: true,
-            description: 챌린지 썸네일 공개 URL. 없으면 클라이언트는 challengePosterUrl로 폰백,
+            description: 챌린지 썸네일 공개 URL. 지정 썸네일이 없거나 공개 상태가 아니면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 challengePosterUrl로 폰백),
           }
         leaderName: { type: string, description: 목록·상세 응답에 포함 }
         businessName:

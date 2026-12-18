@@ -49,6 +49,20 @@ describe('AdCarousel', () => {
     vi.unstubAllGlobals();
   });
 
+  it('첫 hero 광고만 지연 로딩하지 않는다', () => {
+    const items = [
+      { alt: '첫 광고', src: '/first.png' },
+      { alt: '두 번째 광고', src: '/second.png' },
+    ];
+    const hero = render(<AdCarousel ariaLabel="홈 상단 광고" variant="hero" items={items} />);
+    expect(hero.getByAltText('첫 광고').getAttribute('loading')).toBeNull();
+    expect(hero.container.querySelectorAll('img:not([loading="lazy"])')).toHaveLength(1);
+    hero.unmount();
+
+    const gallery = render(<AdCarousel ariaLabel="갤러리 광고" variant="gallery" items={items} />);
+    expect(gallery.container.querySelectorAll('img:not([loading="lazy"])')).toHaveLength(0);
+  });
+
   it('cancels a resize-reset animation frame when unmounted', () => {
     const { unmount } = render(
       <AdCarousel

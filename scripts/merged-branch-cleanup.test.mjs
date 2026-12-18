@@ -9,10 +9,20 @@ import test from 'node:test';
 import { createCleaner } from './merged-branch-cleanup.mjs';
 
 const NOW = new Date('2026-10-01T12:00:00Z');
-const MERGED_25H_AGO = '2026-09-30T11:00:00Z';
-const MERGED_2H_AGO = '2026-10-01T10:00:00Z';
-const COMMIT_BEFORE_MERGE = '2026-09-30T10:00:00Z';
+const WEEK_AGO = '2026-09-24T12:00:00Z';
+const COMMIT_BEFORE_MERGE = '2026-08-01T10:00:00Z';
 const COMMIT_AFTER_MERGE = '2026-09-30T12:00:00Z';
+const PULLS = 'GET /repos/octo/demo/pulls?state=all&per_page=100&page=';
+const BRANCHES = 'GET /repos/octo/demo/branches?protected=false&per_page=100&page=';
+
+function merged(number = 10, ref = 'feat/old', sha = 'aaaa', merged_at = WEEK_AGO) {
+  return {
+    number,
+    state: 'closed',
+    merged_at,
+    head: { ref, sha, repo: { full_name: 'octo/demo' } },
+  };
+}
 
 function jsonResponse(body, status = 200) {
   const nullBody = status === 204 || status === 205 || status === 304;
@@ -27,7 +37,12 @@ function jsonResponse(body, status = 200) {
 function mockFetch(handlers) {
   const calls = [];
   const fn = async (url, init = {}) => {
-    const key = `${init.method ?? 'GET'} ${new URL(url).pathname}`;
+    const parsed = new URL(url);
+    const query =
+      parsed.pathname.endsWith('/branches') || parsed.pathname.endsWith('/pulls')
+        ? parsed.search
+        : '';
+    const key = `${init.method ?? 'GET'} ${parsed.pathname}${query}`;
     const handler = handlers[key];
     if (!handler) throw new Error(`no mock handler for ${key}`);
     if (handler instanceof Error) throw handler;
@@ -45,19 +60,13 @@ function mockFetch(handlers) {
 function defaultHandlers(overrides = {}) {
   return {
     'GET /repos/octo/demo': [200, { default_branch: 'main' }],
-    'GET /search/issues': [
+    [BRANCHES + 1]: [
       200,
-      {
-        items: [
-          { number: 10, pull_request: { merged_at: MERGED_25H_AGO } },
-          { number: 11, pull_request: { merged_at: MERGED_2H_AGO } },
-        ],
-      },
+      ['feat/old', 'feat/new', 'feat/other', 'fix/#123', 'main', 'feat/fork', 'feat/null-repo'].map(
+        (name) => ({ name, protected: false }),
+      ),
     ],
-    'GET /repos/octo/demo/pulls/10': [
-      200,
-      { head: { ref: 'feat/old', sha: 'aaaa', repo: { full_name: 'octo/demo' } } },
-    ],
+    [PULLS + 1]: [200, [merged(), merged(11, 'feat/new', 'bbbb', '2026-09-30T10:00:00Z')]],
     'GET /repos/octo/demo/git/ref/heads/feat/old': [200, { object: { sha: 'aaaa' } }],
     'GET /repos/octo/demo/commits/aaaa': [
       200,
@@ -101,10 +110,7 @@ test('deletes inactive merged branches and comments on the PR', async () => {
 test('encodes issue branches for both lookup and deletion', async () => {
   const { cleaner } = makeCleaner(
     defaultHandlers({
-      'GET /repos/octo/demo/pulls/10': [
-        200,
-        { head: { ref: 'fix/#123', sha: 'aaaa', repo: { full_name: 'octo/demo' } } },
-      ],
+      [PULLS + 1]: [200, [merged(10, 'fix/#123')]],
       'GET /repos/octo/demo/git/ref/heads/fix/%23123': [200, { object: { sha: 'aaaa' } }],
       'DELETE /repos/octo/demo/git/refs/heads/fix/%23123': [204],
     }),
@@ -114,16 +120,13 @@ test('encodes issue branches for both lookup and deletion', async () => {
 
 test('keeps branches merged within the retention window', async () => {
   const handlers = defaultHandlers({
-    'GET /search/issues': [
-      200,
-      { items: [{ number: 11, pull_request: { merged_at: MERGED_2H_AGO } }] },
-    ],
+    [PULLS + 1]: [200, [merged(11, 'feat/old', 'aaaa', '2026-09-24T12:00:01Z')]],
   });
   const { cleaner, fetchImpl } = makeCleaner(handlers);
   const summary = await cleaner.run();
 
   assert.deepEqual(summary.deleted, []);
-  assert.equal(fetchImpl.calls.filter((call) => call.key.includes('/pulls/')).length, 0);
+  assert.ok(!fetchImpl.has('GET', '/git/ref/'));
 });
 
 test('keeps branches with new commits pushed after the merge', async () => {
@@ -154,10 +157,7 @@ test('keeps branches whose head commit postdates the merge', async () => {
 
 test('never deletes the default branch', async () => {
   const handlers = defaultHandlers({
-    'GET /repos/octo/demo/pulls/10': [
-      200,
-      { head: { ref: 'main', sha: 'aaaa', repo: { full_name: 'octo/demo' } } },
-    ],
+    [PULLS + 1]: [200, [merged(10, 'main')]],
   });
   const { cleaner, fetchImpl } = makeCleaner(handlers);
   const summary = await cleaner.run();
@@ -168,22 +168,12 @@ test('never deletes the default branch', async () => {
 
 test('skips fork PRs and deleted head repositories', async () => {
   const handlers = defaultHandlers({
-    'GET /search/issues': [
+    [PULLS + 1]: [
       200,
-      {
-        items: [
-          { number: 10, pull_request: { merged_at: MERGED_25H_AGO } },
-          { number: 12, pull_request: { merged_at: MERGED_25H_AGO } },
-        ],
-      },
-    ],
-    'GET /repos/octo/demo/pulls/10': [
-      200,
-      { head: { ref: 'feat/fork', sha: 'aaaa', repo: { full_name: 'fork/demo' } } },
-    ],
-    'GET /repos/octo/demo/pulls/12': [
-      200,
-      { head: { ref: 'feat/null-repo', sha: 'dddd', repo: null } },
+      [
+        { ...merged(), head: { ref: 'feat/fork', sha: 'aaaa', repo: { full_name: 'fork/demo' } } },
+        { ...merged(12), head: { ref: 'feat/null-repo', sha: 'dddd', repo: null } },
+      ],
     ],
   });
   const { cleaner, fetchImpl } = makeCleaner(handlers);
@@ -208,19 +198,7 @@ test('skips branches that are already deleted', async () => {
 
 function twoBranchHandlers() {
   return defaultHandlers({
-    'GET /search/issues': [
-      200,
-      {
-        items: [
-          { number: 10, pull_request: { merged_at: MERGED_25H_AGO } },
-          { number: 12, pull_request: { merged_at: MERGED_25H_AGO } },
-        ],
-      },
-    ],
-    'GET /repos/octo/demo/pulls/12': [
-      200,
-      { head: { ref: 'feat/other', sha: 'eeee', repo: { full_name: 'octo/demo' } } },
-    ],
+    [PULLS + 1]: [200, [merged(), merged(12, 'feat/other', 'eeee')]],
     'GET /repos/octo/demo/git/ref/heads/feat/other': [200, { object: { sha: 'eeee' } }],
     'GET /repos/octo/demo/commits/eeee': [
       200,
@@ -296,4 +274,73 @@ test('fails fast on authentication errors', async () => {
   const { cleaner } = makeCleaner(handlers);
 
   await assert.rejects(cleaner.run(), /401/);
+});
+
+test('finds merges older than 30 days across branch and PR pages', async () => {
+  const { cleaner } = makeCleaner(
+    defaultHandlers({
+      [BRANCHES + 1]: [200, Array.from({ length: 100 }, (_, i) => ({ name: 'other/' + i }))],
+      [BRANCHES + 2]: [200, [{ name: 'feat/old', protected: false }]],
+      [PULLS + 1]: [200, Array(100).fill({ ...merged(), merged_at: null })],
+      [PULLS + 2]: [200, [merged(10, 'feat/old', 'aaaa', '2026-08-15T12:00:00Z')]],
+    }),
+  );
+  assert.deepEqual((await cleaner.run()).deleted, ['feat/old']);
+});
+
+test('uses the latest merge of a reused branch regardless of PR order', async () => {
+  const recent = merged(11, 'feat/old', 'aaaa', '2026-09-30T11:00:00Z');
+  for (const pulls of [
+    [merged(), recent],
+    [recent, merged()],
+  ]) {
+    const { cleaner } = makeCleaner(defaultHandlers({ [PULLS + 1]: [200, pulls] }));
+    assert.deepEqual((await cleaner.run()).deleted, []);
+  }
+});
+
+test('protects both sides of open PRs even on later pages', async () => {
+  for (const [head, base] of [
+    ['feat/old', 'main'],
+    ['other', 'feat/old'],
+  ]) {
+    const { cleaner } = makeCleaner(
+      defaultHandlers({
+        [PULLS + 1]: [200, Array(100).fill(merged())],
+        [PULLS + 2]: [
+          200,
+          [{ ...merged(11, head), state: 'open', merged_at: null, base: { ref: base } }],
+        ],
+      }),
+    );
+    assert.deepEqual((await cleaner.run()).deleted, []);
+  }
+});
+
+test('excludes protected branches', async () => {
+  const { cleaner } = makeCleaner(
+    defaultHandlers({ [BRANCHES + 1]: [200, [{ name: 'feat/old', protected: true }]] }),
+  );
+  assert.deepEqual((await cleaner.run()).deleted, []);
+});
+
+test('skips invalid merge timestamps', async () => {
+  const { cleaner, fetchImpl } = makeCleaner(
+    defaultHandlers({
+      [PULLS + 1]: [200, [merged(10, 'feat/old', 'aaaa', 'invalid')]],
+    }),
+  );
+  assert.deepEqual((await cleaner.run()).deleted, []);
+  assert.equal(fetchImpl.count('DELETE'), 0);
+});
+
+test('does not delete anything when the next PR page fails', async () => {
+  const { cleaner, fetchImpl } = makeCleaner(
+    defaultHandlers({
+      [PULLS + 1]: [200, Array(100).fill(merged())],
+      [PULLS + 2]: [503],
+    }),
+  );
+  await assert.rejects(cleaner.run(), /503/);
+  assert.equal(fetchImpl.count('DELETE'), 0);
 });

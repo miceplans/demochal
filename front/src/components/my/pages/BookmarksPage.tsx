@@ -13,9 +13,9 @@ import {
   Muted,
 } from '@/components/common/Primitives';
 import { ContestGrid } from '@/components/contests/ContestCard';
+import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
 import { useBookmarks } from '@/features/bookmarks/useBookmarks';
-import { daysUntil, isPastDeadline } from '@/lib/date';
 import { colors as c, mobile } from '@/styles/design';
 
 export function BookmarksPage() {
@@ -25,17 +25,7 @@ export function BookmarksPage() {
   const { bookmarks, isPending, isError } = useBookmarks(serverSort);
   // D-day 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
   const [now] = useState(() => Date.now());
-  const data = bookmarks.map((challenge) => ({
-    id: challenge.id ?? '',
-    publicNo: challenge.publicNo,
-    title: challenge.title ?? '제목 없음',
-    category: challenge.category ?? '기타',
-    days: daysUntil(challenge.endDate, now),
-    closed: isPastDeadline(challenge.endDate, now),
-    posterUrl: challenge.posterUrl ?? null,
-    thumbnailUrl: challenge.thumbnailUrl ?? null,
-    prizeAmount: challenge.prizeAmount ?? null,
-  }));
+  const data = bookmarks.map((challenge) => challengeToContest(challenge, now));
   return (
     <MyShell title="북마크 챌린지">
       <Stack>

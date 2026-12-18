@@ -167,17 +167,17 @@ export interface Challenge {
      */
   thumbnailFileId?: string | null;
   /**
-     * 카드 썸네일 공개 URL(public+ready 파일). 없으면 클라이언트는 posterUrl로 폰백
+     * 카드 썸네일 공개 URL. 지정 썸네일이 없거나 공개 상태가 아니면 포스터 축소본이며 둘 다 없으면 null(클라이언트는 posterUrl로 폰백)
      * @nullable
      */
   thumbnailUrl?: string | null;
-  /** 공개 목록(GET /challenges) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다 */
+  /** 공개 목록(GET /challenges)·내 북마크 목록(GET /bookmarks) 전용 — 이 챌린지에서 모집 중(status=recruiting)인 팀 수. 다른 응답에는 없다 */
   teamCount?: number;
   /** 누적 조회수 — 공개 상세 조회마다 1씩 증가한다. 내 공고 목록(listMyChallenges)은 조회 이력(challenge_views) 집계로 대시보드·통계와 같은 값을 준다 */
   viewCount?: number;
   /** 누적 신청수(미결제 신청 시도 제외) — 내 공고 목록(listMyChallenges)에서만 채워진다 */
   applicationCount?: number;
-  /** 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지 응답에 포함된다 */
+  /** 하트(북마크) 수. 공개 목록·상세·유사/추천 챌린지·내 북마크 목록 응답에 포함된다 */
   bookmarkCount?: number;
   organizer?: string;
   hashtags?: string[];

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { NotFoundException } from '@nestjs/common';
-import { bookmarks, challenges, users } from '../../db/schema.js';
+import { bookmarks, challenges, teams, users } from '../../db/schema.js';
 import { BookmarksService } from './bookmarks.service.js';
 
 function listChain(rows: unknown[]) {
@@ -20,6 +20,12 @@ function createDbStub() {
   } as any;
 }
 
+function countChain(rows: unknown[]) {
+  const groupBy = vi.fn().mockResolvedValue(rows);
+  const where = vi.fn().mockReturnValue({ groupBy });
+  return { from: vi.fn().mockReturnValue({ where }), where };
+}
+
 const challengeRows = [
   {
     challenge: {
@@ -32,19 +38,19 @@ const challengeRows = [
 ];
 const filesStub = () =>
   ({
-    resolvePublicUrls: vi.fn().mockResolvedValue(
-      new Map([
-        ['file-1', 'https://cdn/p.webp'],
-        ['file-t', 'https://cdn/t.webp'],
-      ]),
-    ),
+    resolvePublicUrls: vi.fn().mockResolvedValue(new Map([['file-1', 'https://cdn/p.webp']])),
+    resolveThumbnailUrls: vi.fn().mockResolvedValue(['https://cdn/t.webp']),
   }) as any;
 
 describe('BookmarksService', () => {
   it('list maps sort=deadline to endDate ascending and returns challenge rows', async () => {
     const db = createDbStub();
     const chain = listChain(challengeRows);
-    db.select.mockReturnValue(chain);
+    const teamChain = countChain([{ challengeId: 'challenge-1', total: 2 }]);
+    db.select
+      .mockReturnValueOnce(chain)
+      .mockReturnValueOnce(countChain([{ challengeId: 'challenge-1', total: '7' }]))
+      .mockReturnValueOnce(teamChain);
     const service = new BookmarksService(db, filesStub());
 
     const result = await service.list('user-1', 'deadline');
@@ -58,14 +64,36 @@ describe('BookmarksService', () => {
         thumbnailFileId: 'file-t',
         posterUrl: 'https://cdn/p.webp',
         thumbnailUrl: 'https://cdn/t.webp',
+        bookmarkCount: 7,
+        teamCount: 2,
       },
     ]);
+    expect(teamChain.where).toHaveBeenCalledWith(
+      and(inArray(teams.challengeId, ['challenge-1']), eq(teams.status, 'recruiting')),
+    );
+  });
+
+  it('list fills zero counts for challenges without aggregates', async () => {
+    const db = createDbStub();
+    db.select.mockReturnValueOnce(listChain(challengeRows)).mockReturnValue(countChain([]));
+
+    const result = await new BookmarksService(db, filesStub()).list('user-1');
+
+    expect(result[0]).toMatchObject({ bookmarkCount: 0, teamCount: 0 });
+  });
+
+  it('list skips the count queries when there are no bookmarks', async () => {
+    const db = createDbStub();
+    db.select.mockReturnValueOnce(listChain([]));
+
+    expect(await new BookmarksService(db, filesStub()).list('user-1')).toEqual([]);
+    expect(db.select).toHaveBeenCalledTimes(1);
   });
 
   it('list maps sort=latest to bookmark createdAt descending', async () => {
     const db = createDbStub();
     const chain = listChain(challengeRows);
-    db.select.mockReturnValue(chain);
+    db.select.mockReturnValueOnce(chain).mockReturnValue(countChain([]));
     const service = new BookmarksService(db, filesStub());
 
     await service.list('user-1', 'latest');
@@ -76,7 +104,7 @@ describe('BookmarksService', () => {
   it('list maps sort=popular to challenge viewCount descending', async () => {
     const db = createDbStub();
     const chain = listChain(challengeRows);
-    db.select.mockReturnValue(chain);
+    db.select.mockReturnValueOnce(chain).mockReturnValue(countChain([]));
     const service = new BookmarksService(db, filesStub());
 
     await service.list('user-1', 'popular');

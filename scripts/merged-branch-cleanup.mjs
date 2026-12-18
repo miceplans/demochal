@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Deletes head branches of merged PRs once they stay inactive for a retention
- * window (default 24h) after the merge. A branch qualifies only when its
+ * window (default 7 days) after the merge. A branch qualifies only when its
  * current ref still points at the PR's merge-time head SHA and the head commit
  * predates the merge, so any push after the merge keeps the branch. The
  * default branch, fork PRs, and already deleted branches are never touched; a
@@ -30,8 +30,7 @@ export function createCleaner({
   token,
   fetchImpl = fetch,
   now = () => new Date(),
-  retentionHours = 24,
-  windowDays = 30,
+  retentionHours = 168,
   dryRun = false,
   log = () => {},
 }) {
@@ -57,19 +56,12 @@ export function createCleaner({
     throw new GithubApiError(res.status, path);
   }
 
-  async function findMergedPrs() {
-    const windowDate = new Date(now().getTime() - windowDays * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-    const query = encodeURIComponent(`repo:${repo} is:pr is:merged merged:>=${windowDate}`);
-    const items = [];
+  async function* list(path) {
     for (let page = 1; ; page += 1) {
-      const search = await request('GET', `/search/issues?q=${query}&per_page=100&page=${page}`);
-      items.push(...search.body.items);
-      if (search.body.items.length < 100) break;
+      const { body } = await request('GET', `/repos/${repo}/${path}&per_page=100&page=${page}`);
+      yield* body;
+      if (body.length < 100) return;
     }
-    log(`found ${items.length} merged PR(s) since ${windowDate}`);
-    return items;
   }
 
   async function run() {
@@ -85,26 +77,49 @@ export function createCleaner({
       commentFailures: 0,
     };
 
-    for (const item of await findMergedPrs()) {
-      summary.scanned += 1;
-      const mergedAt = new Date(item.pull_request.merged_at);
-      if (now().getTime() - mergedAt.getTime() < retentionMs) continue;
+    const branches = new Set();
+    for await (const branch of list('branches?protected=false')) {
+      if (!branch.protected && branch.name !== defaultBranch) branches.add(branch.name);
+    }
 
-      const pr = await request('GET', `/repos/${repo}/pulls/${item.number}`);
-      const head = pr.body.head;
+    // Collect all pages before deleting. A later page may contain an open PR
+    // or a more recent merge of a reused branch.
+    const latest = new Map();
+    for await (const pr of list('pulls?state=all')) {
+      const { head } = pr;
+      if (pr.state === 'open') {
+        branches.delete(pr.base.ref);
+        if (head.repo?.full_name === repo) branches.delete(head.ref);
+        continue;
+      }
+      if (!pr.merged_at || !branches.has(head.ref)) continue;
+      if (head.repo?.full_name !== repo) {
+        summary.skipped.push({
+          pr: pr.number,
+          branch: head.ref,
+          reason: 'fork or missing repository',
+        });
+        continue;
+      }
+      const previous = latest.get(head.ref);
+      if (!previous || pr.merged_at > previous.merged_at) latest.set(head.ref, pr);
+    }
+
+    for (const item of latest.values()) {
+      const { head } = item;
+      if (!branches.has(head.ref)) continue;
+      summary.scanned += 1;
+      const mergedAt = new Date(item.merged_at);
+      if (
+        !Number.isFinite(mergedAt.getTime()) ||
+        now().getTime() - mergedAt.getTime() < retentionMs
+      )
+        continue;
+
       const skip = (reason) => {
         summary.skipped.push({ pr: item.number, branch: head.ref, reason });
         log(`skip ${head.ref} (PR #${item.number}): ${reason}`);
       };
-
-      if (!head.repo || head.repo.full_name !== repo) {
-        skip('head repository is a fork or no longer exists');
-        continue;
-      }
-      if (head.ref === defaultBranch) {
-        skip(`default branch ${defaultBranch} is never deleted`);
-        continue;
-      }
 
       const branchRef = `heads/${encodeRef(head.ref)}`;
       const ref = await request('GET', `/repos/${repo}/git/ref/${branchRef}`, {
@@ -180,8 +195,7 @@ function parseEnv(env) {
   return {
     repo,
     token: env.GITHUB_TOKEN,
-    retentionHours: positiveInt('RETENTION_HOURS', '24'),
-    windowDays: positiveInt('SCAN_WINDOW_DAYS', '30'),
+    retentionHours: positiveInt('RETENTION_HOURS', '168'),
     dryRun: (env.DRY_RUN ?? 'false').toLowerCase() === 'true',
   };
 }

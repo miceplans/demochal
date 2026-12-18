@@ -7,6 +7,9 @@ vi.mock('../files/public-file-url.js', () => ({
   buildPublicFileUrl: vi.fn((file: { id: string }) =>
     file.id === 'file-visible' ? 'https://cdn.example.com/ads/visible.png' : null,
   ),
+  buildCardImageUrl: vi.fn((file: { cardKey?: string | null }) =>
+    file.cardKey ? `https://cdn.example.com/${file.cardKey}` : null,
+  ),
 }));
 
 function createDbStub(
@@ -910,7 +913,9 @@ describe('AdsService.listPublic', () => {
         }))
         .mockImplementationOnce(() => ({
           from: vi.fn(() => ({
-            where: vi.fn().mockResolvedValue([{ id: 'file-visible' }]),
+            where: vi
+              .fn()
+              .mockResolvedValue([{ id: 'file-visible', cardKey: 'ads/visible.card.webp' }]),
           })),
         })),
     };
@@ -920,7 +925,7 @@ describe('AdsService.listPublic', () => {
       {
         id: 'ad-visible',
         title: '진행 중 히어로 광고',
-        imageUrl: expect.any(String),
+        imageUrl: 'https://cdn.example.com/ads/visible.card.webp',
         landingUrl: 'https://example.com/landing',
         placement: 'hero',
       },

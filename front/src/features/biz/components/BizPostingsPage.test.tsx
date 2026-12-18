@@ -13,7 +13,6 @@ import { theme } from '@/styles/theme';
 import { BizPostingsPage } from './BizPostingsPage';
 
 const mocks = vi.hoisted(() => ({
-  stats: vi.fn(),
   hasPosting: true,
   postingsPending: false,
   paging: {} as Record<string, boolean>,
@@ -38,11 +37,6 @@ const render = (ui: ReactElement) =>
   renderRaw(ui, {
     wrapper: ({ children }) => <ThemeProvider theme={theme}>{children}</ThemeProvider>,
   });
-const pickPosting = (name: RegExp) => {
-  fireEvent.click(screen.getByRole('combobox', { name: '통계 공고 선택' }));
-  fireEvent.click(screen.getByRole('option', { name }));
-};
-
 vi.mock('@semochal/api-client', () => ({
   generated: {
     useListMyChallengesInfinite: () => ({
@@ -86,7 +80,6 @@ vi.mock('@semochal/api-client', () => ({
       isPending: mocks.postingsPending,
       isError: false,
     }),
-    useGetMyChallengeStats: (id: string) => mocks.stats(id) ?? { isPending: true },
   },
 }));
 vi.mock('@/components/biz/BizShell', () => ({
@@ -100,14 +93,12 @@ vi.mock('@/components/biz/BizShell', () => ({
   ),
   SectionHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SectionTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-  StatBox: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   useBizHref: () => mocks.hrefOf,
 }));
 
 describe('BizPostingsPage 지원자 관리 진입점', () => {
   afterEach(() => {
     cleanup();
-    mocks.stats.mockReset();
     mocks.hasPosting = true;
     mocks.postingsPending = false;
     mocks.hrefOf.mockClear();
@@ -135,28 +126,6 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
   });
 
-  it('누락된 집계와 중복 월 라벨을 포함한 응답을 표시한다', () => {
-    mocks.stats.mockReturnValue({
-      data: {
-        status: 200,
-        data: {
-          monthlyExposure: [
-            { label: '1월', value: 3 },
-            { label: '1월', value: 5 },
-          ],
-        },
-      },
-    });
-    render(<BizPostingsPage />);
-    expect(
-      within(screen.getByRole('region', { name: '조회 및 북마크' })).getAllByText('—'),
-    ).toHaveLength(2);
-    // 점이 3개 이하면 곡선 대신 숫자로 보여준다.
-    expect(screen.queryByRole('img', { name: /월별 조회수/ })).toBeNull();
-    expect(screen.getByText('3', { selector: 'strong' })).toBeTruthy();
-    expect(screen.getByText('5', { selector: 'strong' })).toBeTruthy();
-    expect(screen.getAllByText('1월')).toHaveLength(2);
-  });
   it('접수 시작을 지나면 분류와 남은 일수가 함께 갱신된다', () => {
     vi.useFakeTimers();
     try {
@@ -203,59 +172,15 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     expect(mocks.hrefOf).toHaveBeenCalledWith('/applications');
   });
 
-  it('공고와 기간에 맞춰 상세 링크와 월별 수치, 지원자 비율을 바꾼다', () => {
-    mocks.stats.mockImplementation((id: string) => ({
-      data: {
-        status: 200,
-        data: {
-          exposure: { value: id === 'ch-1' ? 1234 : 0 },
-          bookmarks: { value: 3 },
-          monthlyExposure:
-            id === 'ch-1' ? [1, 2, 3, 4, 5, 6].map((n) => ({ label: n + '월', value: n })) : [],
-          applicantDistribution:
-            id === 'ch-1' ? [55, 30, 15].map((value) => ({ label: '그룹' + value, value })) : [],
-        },
-      },
-    }));
+  it('통계 없이 목록만 보여주고 카드를 누르면 공고 상세로 이동한다', () => {
     render(<BizPostingsPage />);
-    expect(screen.getByText('1,234회')).toBeTruthy();
-    expect(screen.getByText('3개')).toBeTruthy();
-    for (const pct of ['55%', '30%', '15%']) expect(screen.getByText(pct)).toBeTruthy();
-    expect(screen.getByText('1월')).toBeTruthy();
-    fireEvent.click(screen.getByText('3개월'));
-    expect(screen.queryByText('1월')).toBeNull();
-    expect(screen.getByText('6월')).toBeTruthy();
-    expect(screen.getByText('6', { selector: 'strong' })).toBeTruthy();
-    pickPosting(/디자인/);
-    expect(screen.getByText('공고 수정').getAttribute('href')).toContain('ch-2');
-    expect(screen.getByText('0회')).toBeTruthy();
-    expect(screen.getByText(/조회가 없습니다/)).toBeTruthy();
-    expect(screen.getByText('아직 지원자가 없습니다.')).toBeTruthy();
-  });
-  it('통계 로딩 후 실패하면 통계만 재시도한다', () => {
-    const refetch = vi.fn();
-    const { rerender } = render(<BizPostingsPage />);
-    expect(screen.getByRole('status')).toBeTruthy();
-    mocks.stats.mockReturnValue({ isError: true, refetch });
-    rerender(<BizPostingsPage />);
-    fireEvent.click(screen.getByText('다시 시도'));
-    expect(refetch).toHaveBeenCalledOnce();
-  });
-
-  it('상세처럼 원본 포스터, 주최, 등록 정보와 안전한 링크만 표시한다', () => {
-    render(<BizPostingsPage />);
-    const header = screen.getByRole('region', { name: '공고 성과 요약' });
-    const summary = within(header);
-    expect(header.querySelector('img')?.getAttribute('src')).toBe('/poster.jpg');
-    expect(summary.getByText('주최사')).toBeTruthy();
-    expect(summary.getByText('500만원')).toBeTruthy();
-    expect(summary.getByText('무료')).toBeTruthy();
-    expect(summary.getByRole('link', { name: 'https://example.com/' }).getAttribute('href')).toBe(
-      'https://example.com/',
+    expect(screen.queryByRole('combobox', { name: '통계 공고 선택' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '조회 및 북마크' })).toBeNull();
+    expect(screen.getByRole('link', { name: /해커톤/ }).getAttribute('href')).toBe(
+      '/biz/postings/ch-1',
     );
-    expect(summary.getByText('javascript:void(0)').closest('a')).toBeNull();
-    pickPosting(/디자인/);
-    expect(summary.queryByText('총 상금')).toBeNull();
-    expect(summary.getByText('디')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /디자인/ }).getAttribute('href')).toBe(
+      '/biz/postings/ch-2',
+    );
   });
 });
