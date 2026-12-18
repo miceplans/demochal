@@ -7,6 +7,7 @@ import { BillingHistoryService } from '../billing/billing-history.service.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
 import { ChallengesService } from '../challenges/challenges.service.js';
 import { FilesService } from '../files/files.service.js';
+import { BizInsightsService, type TrendRange } from './biz-insights.service.js';
 
 @Injectable()
 export class BizService {
@@ -17,9 +18,10 @@ export class BizService {
     private readonly filesService: FilesService,
     private readonly billingHistoryService: BillingHistoryService,
     private readonly adsService: AdsService,
+    private readonly insightsService: BizInsightsService,
   ) {}
 
-  async dashboard(userId: string) {
+  async dashboard(userId: string, range: Partial<TrendRange> = {}) {
     const business = await this.businessesService.findByOwner(userId);
     if (!business) throw new ForbiddenException('기업 계정이 필요합니다.');
 
@@ -37,7 +39,11 @@ export class BizService {
       ? await this.challengesService.getStatsForOwner(recentPosting.id, userId)
       : null;
     const history = await this.billingHistoryService.forBusiness(business.id, {});
-    const monthlyAdExposure = await this.adsService.monthlyExposureForBusiness(business.id);
+    const adMetrics = await this.adsService.metricsForBusiness(business.id);
+    const insights = await this.insightsService.forBusiness(business.id, new Date(), range);
+    const activeAds = await this.adsService.listMine(business.id, 'active', {
+      withinServingWindow: true,
+    });
     return {
       recentPosting: recentPosting
         ? {
@@ -46,12 +52,17 @@ export class BizService {
             thumbnailUrl: await this.filesService.resolvePublicUrl(recentPosting.thumbnailFileId),
           }
         : null,
-      stats,
-      monthlyAdExposure,
+      // 광고 노출수(exposure)는 공고 조회수가 아니라 이 기업 광고 전체의 노출 집계다.
+      stats: stats ? { ...stats, exposure: adMetrics.exposure } : null,
+      adExposure: adMetrics.exposure,
+      monthlyAdExposure: adMetrics.monthly,
+      adDaily: adMetrics.daily,
+      ...insights,
       payments: history.items.slice(0, 3),
       paymentTotal: history.total,
-      activeAds: await this.adsService.listMine(business.id, 'active', {
-        withinServingWindow: true,
+      activeAds: activeAds.map((ad) => {
+        const totals = adMetrics.totalsByAd.get(ad.id);
+        return { ...ad, impressions: totals?.impressions ?? 0, clicks: totals?.clicks ?? 0 };
       }),
     };
   }

@@ -9,7 +9,8 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
-import { businesses, challenges, users } from '../../db/schema.js';
+import { applications, businesses, challengeViews, challenges, users } from '../../db/schema.js';
+import { effectiveApplicationCondition } from '../applications/effective-application.js';
 import { AdminAlertsService } from '../admin/admin-alerts.service.js';
 import type { RegisterBusinessDto } from './dto/register-business.dto.js';
 import type { UpdateBusinessDto } from './dto/update-business.dto.js';
@@ -264,14 +265,24 @@ export class BusinessesService {
         : sql`${createdAtMs} < ${beforeIso}::timestamp`;
     }
     const rows = await this.db
-      .select({ challenge: challenges })
+      .select({
+        challenge: challenges,
+        // 공고 관리 카드에 바로 보여줄 누적 조회수·신청수(미결제 신청 시도 제외).
+        // 조회수는 대시보드·공고 통계와 같은 challenge_views 집계를 쓴다.
+        viewCount: sql<number>`(select count(*)::int from ${challengeViews} where ${challengeViews.challengeId} = ${challenges.id})`,
+        applicationCount: sql<number>`(select count(*)::int from ${applications} where ${applications.challengeId} = ${challenges.id} and ${effectiveApplicationCondition})`,
+      })
       .from(challenges)
       .innerJoin(businesses, eq(businesses.id, challenges.businessId))
       .where(and(eq(businesses.ownerUserId, ownerUserId), where))
       .orderBy(desc(createdAtMs), desc(challenges.id))
       .limit(pageSize + 1);
     const hasMore = rows.length > pageSize;
-    const items = rows.slice(0, pageSize).map(({ challenge }) => challenge);
+    const items = rows.slice(0, pageSize).map(({ challenge, viewCount, applicationCount }) => ({
+      ...challenge,
+      viewCount: Number(viewCount ?? 0),
+      applicationCount: Number(applicationCount ?? 0),
+    }));
     const last = items.at(-1);
     const posterUrls = await this.filesService.resolvePublicUrls(
       items.map((item) => item.posterFileId),

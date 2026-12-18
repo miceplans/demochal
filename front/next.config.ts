@@ -16,8 +16,6 @@ const apiProxyTarget = (process.env.API_PROXY_TARGET ?? 'http://localhost:3001')
 //   테스트 허브 testspay.kcp.co.kr은 개발 빌드와 테스트 사이트코드(T0000) 환경에서만 허용한다.
 //   모바일 결제창은 폼 제출로 *.kcp.co.kr로 이동하고 KCP 네이버페이 인증 중 *.pay.naver.com로 연결된다
 // - 구글 폰트(Material Symbols): fonts.googleapis.com(CSS), fonts.gstatic.com(폰트 파일)
-// - 구글 지도(기업 프로필 지도): maps.googleapis.com(JS API 스크립트/XHR), www.google.com·maps.google.com(키 없는 embed iframe).
-//   타일·마커 이미지는 img-src가 https:로 이미 허용돼 별도 항목이 필요 없다
 // - 업로드 이미지(S3/CloudFront): 호스트가 배포 환경(PUBLIC_ASSETS_BASE_URL)마다 달라 img-src만 https: 허용
 // - 카카오톡 공유: t1.kakaocdn.net(SDK), kapi.kakao.com(모바일 메시지 검증), sharer.kakao.com(PC 공유창 폼 제출),
 //   accounts.kakao.com(공유창이 비로그인 사용자를 보내는 로그인 화면)
@@ -40,7 +38,6 @@ export function buildContentSecurityPolicy(nodeEnv: string | undefined) {
   scriptSrc.push(
     'https://js.tosspayments.com',
     'https://spay.kcp.co.kr',
-    'https://maps.googleapis.com',
     'https://t1.kakaocdn.net',
   );
 
@@ -52,7 +49,6 @@ export function buildContentSecurityPolicy(nodeEnv: string | undefined) {
     'https://*.pay.naver.com',
     'https://s3.ap-northeast-2.amazonaws.com',
     'https://*.s3.ap-northeast-2.amazonaws.com',
-    'https://maps.googleapis.com',
     'https://kapi.kakao.com',
   ];
   if (!isProduction) {
@@ -73,7 +69,7 @@ export function buildContentSecurityPolicy(nodeEnv: string | undefined) {
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    'frame-src https://*.tosspayments.com https://*.kcp.co.kr https://*.pay.naver.com https://www.google.com https://maps.google.com',
+    'frame-src https://*.tosspayments.com https://*.kcp.co.kr https://*.pay.naver.com',
     "object-src 'none'",
     "base-uri 'self'",
     // 토스·KCP(네이버페이) 결제 SDK가 현재 탭에서 결제 폼을 결제 도메인으로 제출한다.

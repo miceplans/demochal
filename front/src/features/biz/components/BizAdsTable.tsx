@@ -6,6 +6,7 @@ import styled from '@emotion/styled';
 import { LoadingState } from '@/components/common/LoadingState';
 import { Button } from '@/components/common/Primitives';
 import { useBizHref } from '@/components/biz/BizShell';
+import { AdStatusBadge, BIZ_RADIUS, bizBorder } from '@/components/biz/BizUi';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { Ad } from './BizAdsPage.logic';
@@ -29,9 +30,9 @@ export function BizAdsTable({
     deletingId,
     pauseAd,
     deleteAd,
-    isEnded,
     needsContent,
     statusLabel,
+    productNameOf,
     startContent,
   } = controller;
   const router = useRouter();
@@ -80,13 +81,15 @@ export function BizAdsTable({
               ) : (
                 ad.title
               )}
-              <small style={{ display: 'block' }}>
-                {ad.startDate.slice(0, 10)} ~ {ad.endDate.slice(0, 10)}
-              </small>
+              <RowMeta>
+                {[productNameOf(ad), `${ad.startDate.slice(0, 10)} ~ ${ad.endDate.slice(0, 10)}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </RowMeta>
             </span>
             <span role="cell">{ad.paidAmount.toLocaleString()}원</span>
-            <StatusCell role="cell" ended={isEnded(ad)}>
-              {statusLabel(ad)}
+            <StatusCell role="cell">
+              <AdStatusBadge label={statusLabel(ad)} />
             </StatusCell>
             <ActionCell role="cell">
               {needsContent(ad) && (
@@ -131,8 +134,8 @@ export function BizAdsTable({
 
 const AdsTable = styled.div({
   overflow: 'hidden',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 12,
+  border: bizBorder,
+  borderRadius: BIZ_RADIUS,
 });
 const TableRow = styled('div', { shouldForwardProp: (prop) => prop !== 'clickable' })<{
   clickable?: boolean;
@@ -143,7 +146,7 @@ const TableRow = styled('div', { shouldForwardProp: (prop) => prop !== 'clickabl
   alignItems: 'center',
   minHeight: 56,
   padding: '0 16px',
-  borderTop: `0.5px solid ${c.gray200}`,
+  borderTop: `1px solid ${c.gray200}`,
   ...textStyle.body,
   ...(clickable ? { '&:hover': { background: c.gray100 } } : {}),
 }));
@@ -168,8 +171,5 @@ const TableHead = styled(TableRow)({
   background: c.gray100,
   ...textStyle.h1,
 });
-const StatusCell = styled.span<{ ended: boolean }>(({ ended }) => ({
-  justifySelf: 'end',
-  width: 80,
-  color: ended ? c.red : c.primary,
-}));
+const StatusCell = styled.span({ justifySelf: 'end', width: 80, textAlign: 'right' });
+const RowMeta = styled.small({ display: 'block', ...textStyle.metaText, color: c.gray500 });

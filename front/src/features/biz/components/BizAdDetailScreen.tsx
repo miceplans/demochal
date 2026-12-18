@@ -1,6 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { generated } from '@semochal/api-client';
+import { BizChart } from '@/components/biz/BizChart';
+import { BizCard, CardTitle } from '@/components/biz/BizUi';
+import { LOCAL_ERROR_TOAST_META } from '@/components/common/Toast';
 import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -23,6 +27,11 @@ export function BizAdDetailScreen({
   const router = useRouter();
   const hrefOf = useBizHref();
   const ad = contracts.find((item) => item.id === adId);
+  // 이 광고의 최근 7일 노출·클릭률. 보조 정보라 실패해도 토스트를 띄우지 않는다.
+  const reportQuery = generated.useGetAdReport(ad?.id ?? '', undefined, {
+    query: { enabled: Boolean(ad && ad.status !== 'preparing'), meta: LOCAL_ERROR_TOAST_META },
+  });
+  const daily = reportQuery.data?.status === 200 ? reportQuery.data.data.daily : [];
   const backButton = (
     <OutlineButton type="button" onClick={() => router.push(hrefOf('/ads'))}>
       광고 관리로 돌아가기
@@ -88,6 +97,26 @@ export function BizAdDetailScreen({
           )}
         </CurrentBanner>
       </section>
+      {ad.status !== 'preparing' && (
+        <BizCard aria-labelledby="ad-ctr-title">
+          <CardTitle id="ad-ctr-title">최근 7일 노출·클릭률</CardTitle>
+          <BizChart
+            ariaLabel={`${ad.title} 최근 7일 노출수와 클릭률`}
+            labels={daily.map((row) => weekdayLabel(row.date))}
+            series={[
+              { label: '노출', kind: 'bar', values: daily.map((row) => row.impressions) },
+              {
+                label: '클릭률',
+                kind: 'line',
+                axis: 'right',
+                values: daily.map((row) => row.ctr),
+                format: (value) => `${value}%`,
+              },
+            ]}
+            emptyText="최근 7일 광고 노출이 없어요."
+          />
+        </BizCard>
+      )}
       <ManageSection aria-labelledby="ad-management-title">
         <h2 id="ad-management-title" style={{ margin: 0, ...textStyle.h1_2 }}>
           광고 관리
@@ -98,6 +127,13 @@ export function BizAdDetailScreen({
     </ManageBody>
   );
 }
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+/** 'YYYY-MM-DD'(KST 날짜) → '12/18(금)'. 날짜 문자열 그대로 요일을 계산해 시간대 영향을 받지 않는다. */
+const weekdayLabel = (date: string) => {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}(${WEEKDAYS[day] ?? ''})`;
+};
 
 const EditButton = styled(OutlineButton)({
   '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },

@@ -529,24 +529,59 @@ export class AdsService implements OnModuleInit {
     return { recorded: true };
   }
 
-  async monthlyExposureForBusiness(businessId: string) {
+  /**
+   * 기업 대시보드용 광고 지표(Asia/Seoul 기준).
+   * - monthly: 첫 이벤트가 있는 달부터 이번 달까지 빈 달을 0으로 채운 월별 노출수
+   * - daily: 최근 14일 일별 노출·클릭·클릭률
+   * - exposure: 누적 노출수 + 최근 7일 vs 직전 7일 증감(직전 7일이 0이면 null = 비교값 없음)
+   * - totalsByAd: 광고별 누적 노출·클릭 (진행중인 광고 표)
+   */
+  async metricsForBusiness(businessId: string, now = new Date()) {
     const result = await this.db
       .select({
+        adId: adEventCounters.adId,
         bucketStart: adEventCounters.bucketStart,
         impressions: adEventCounters.impressions,
+        clicks: adEventCounters.clicks,
       })
       .from(adEventCounters)
       .innerJoin(ads, eq(adEventCounters.adId, ads.id))
       .where(eq(ads.businessId, businessId));
     const rows = Array.isArray(result) ? result : [];
+    const today = seoulDateString(now);
+    const dailyStart = addDateString(today, -13);
+    const weekStart = addDateString(today, -6);
+    const prevWeekStart = addDateString(today, -13);
     const byMonth = new Map<string, number>();
+    const byDay = new Map<string, Metric>();
+    const totalsByAd = new Map<string, Metric>();
+    let total = 0;
+    let thisWeek = 0;
+    let lastWeek = 0;
     for (const row of rows) {
-      const month = seoulMonthKey(row.bucketStart);
+      const date = seoulDateString(row.bucketStart);
+      const month = date.slice(0, 7);
       byMonth.set(month, (byMonth.get(month) ?? 0) + row.impressions);
+      if (date >= dailyStart) addMetric(byDay, date, row);
+      addMetric(totalsByAd, row.adId, row);
+      total += row.impressions;
+      if (date >= weekStart) thisWeek += row.impressions;
+      else if (date >= prevWeekStart) lastWeek += row.impressions;
     }
-    return [...byMonth.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([month, value]) => ({ label: `${Number(month.slice(5))}월`, value }));
+    const months = [...byMonth.keys()].sort();
+    const monthly: { label: string; value: number }[] = [];
+    for (let month = months[0]; month && month <= today.slice(0, 7); month = nextMonthKey(month)) {
+      monthly.push({ label: `${Number(month.slice(5))}월`, value: byMonth.get(month) ?? 0 });
+    }
+    return {
+      monthly,
+      daily: enumerateDateStrings(dailyStart, today).map((date) => ({
+        date,
+        ...withCtr(byDay.get(date) ?? emptyMetric()),
+      })),
+      exposure: { value: total, deltaPercent: weekOverWeek(thisWeek, lastWeek) },
+      totalsByAd,
+    };
   }
 
   private async buildReport(id: string, start: string, end: string) {
@@ -692,8 +727,15 @@ function seoulDateString(value: Date) {
   }).format(value);
 }
 
-function seoulMonthKey(value: Date) {
-  return seoulDateString(value).slice(0, 7);
+function nextMonthKey(month: string) {
+  const [year = 0, m = 1] = month.split('-').map(Number);
+  return m === 12 ? `${year + 1}-01` : `${year}-${String(m + 1).padStart(2, '0')}`;
+}
+
+/** 최근 7일 vs 직전 7일 증감률(%). 직전 값이 0이면 비교할 수 없으므로 null(화면에서 '신규'). */
+export function weekOverWeek(current: number, previous: number): number | null {
+  if (previous === 0) return current === 0 ? 0 : null;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
 function seoulHour(value: Date) {

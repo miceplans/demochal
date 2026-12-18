@@ -151,7 +151,10 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     expect(
       within(screen.getByRole('region', { name: '조회 및 북마크' })).getAllByText('—'),
     ).toHaveLength(2);
-    expect(screen.getByRole('img', { name: '월별 조회수 1월 3회, 1월 5회' })).toBeTruthy();
+    // 점이 3개 이하면 곡선 대신 숫자로 보여준다.
+    expect(screen.queryByRole('img', { name: /월별 조회수/ })).toBeNull();
+    expect(screen.getByText('3', { selector: 'strong' })).toBeTruthy();
+    expect(screen.getByText('5', { selector: 'strong' })).toBeTruthy();
     expect(screen.getAllByText('1월')).toHaveLength(2);
   });
   it('접수 시작을 지나면 분류와 남은 일수가 함께 갱신된다', () => {
@@ -222,7 +225,7 @@ describe('BizPostingsPage 지원자 관리 진입점', () => {
     fireEvent.click(screen.getByText('3개월'));
     expect(screen.queryByText('1월')).toBeNull();
     expect(screen.getByText('6월')).toBeTruthy();
-    expect(screen.getByText('6', { selector: 'g > text[text-anchor=middle]' })).toBeTruthy();
+    expect(screen.getByText('6', { selector: 'strong' })).toBeTruthy();
     pickPosting(/디자인/);
     expect(screen.getByText('공고 수정').getAttribute('href')).toContain('ch-2');
     expect(screen.getByText('0회')).toBeTruthy();

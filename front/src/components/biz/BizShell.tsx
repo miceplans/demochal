@@ -240,13 +240,14 @@ const LogoutIcon = styled.button({
   padding: 0,
 });
 
+// 콘솔 업무 메뉴를 먼저 두고, 대행 문의(영업 성격)는 맨 아래에 둔다.
 const BIZ_MENU: [string, string][] = [
-  ['/operations', '챌린지 대행 문의'],
   ['/dashboard', '대시보드'],
   ['/postings', '공고 관리'],
   ['/applications', '신청자 응답'],
   ['/ads', '광고 관리'],
   ['/billing', '결제 내역 관리'],
+  ['/operations', '챌린지 대행 문의'],
 ];
 
 export function BizSidebar() {
@@ -422,7 +423,7 @@ export const SectionHeader = styled.div({
 });
 export const PrimaryButton = styled.button({
   border: 0,
-  borderRadius: 6,
+  borderRadius: 8,
   background: c.primary,
   color: c.white,
   ...textStyle.subtitle,
@@ -431,8 +432,8 @@ export const PrimaryButton = styled.button({
   '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
 });
 export const OutlineButton = styled.button({
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
+  border: `1px solid ${c.gray200}`,
+  borderRadius: 8,
   background: c.white,
   color: c.gray900,
   ...textStyle.overline,
@@ -447,7 +448,7 @@ export const Field = styled.label({
 });
 export const FieldInput = styled.input({
   height: 40,
-  border: `0.5px solid ${c.gray200}`,
+  border: `1px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '0 14px',
   background: c.white,
@@ -455,7 +456,7 @@ export const FieldInput = styled.input({
   '&:focus': { outline: 'none', boxShadow: s.focus },
 });
 export const TableBox = styled.div({
-  border: `0.5px solid ${c.gray100}`,
+  border: `1px solid ${c.gray200}`,
   borderRadius: 12,
   overflow: 'hidden',
 });
@@ -474,15 +475,16 @@ export const TRow = styled.div({
   padding: '18px 16px',
   background: c.white,
   ...textStyle.h1,
-  borderTop: `0.5px solid ${c.gray100}`,
+  borderTop: `1px solid ${c.gray100}`,
 });
 export const StatBox = styled.div({
   display: 'flex',
   flexDirection: 'column',
   gap: 8,
   padding: 20,
-  border: `0.5px solid ${c.gray100}`,
+  border: `1px solid ${c.gray200}`,
   borderRadius: 12,
+  background: c.white,
   minWidth: 0,
 });
 export const StatValue = styled.strong({ fontSize: mobileFontSize(28), fontWeight: 700 });

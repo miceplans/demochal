@@ -11,13 +11,9 @@ import { BizPaymentCard } from '@/components/biz/BizPaymentCard';
 import { Button } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
-import { requestTossBillingAuth } from '@/lib/payments';
-import {
-  PAYMENTS_DISABLED_DESCRIPTION,
-  PAYMENTS_DISABLED_TITLE,
-  PAYMENTS_ENABLED,
-} from '@/lib/payments-gate';
+import { bizBorder } from '@/components/biz/BizUi';
 import { apiErrorMessage } from '@/lib/api-error';
+import { useRegisterBillingCard } from '../useRegisterBillingCard';
 import { won } from '@/data/biz-design';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -33,7 +29,7 @@ const REPORT_DAYS: ReportDays[] = [7, 30];
 
 export function BizBillingPage() {
   const toast = useToast();
-  const [registering, setRegistering] = useState(false);
+  const { register: handleRegister, registering } = useRegisterBillingCard();
   const cardsQuery = generated.useListPaymentCards();
   const historyQuery = generated.useListPaymentHistory();
   const cards = cardsQuery.data?.data ?? [];
@@ -72,32 +68,6 @@ export function BizBillingPage() {
       title: `${monthDayLabel(row.date)} (${weekdayLabel(row.date)})`,
       value: row[metric],
     }));
-
-  // 토스 빌링 인증창 → 성공 시 /biz/billing/auth/success으로 authKey와 함께 리다이렉트.
-  const handleRegister = async () => {
-    if (!PAYMENTS_ENABLED) {
-      toast.error(PAYMENTS_DISABLED_TITLE, PAYMENTS_DISABLED_DESCRIPTION);
-      return;
-    }
-    setRegistering(true);
-    try {
-      const { data } = await generated.getBillingCustomerKey();
-      const started = await requestTossBillingAuth(data.customerKey);
-      if (!started) {
-        toast.error(
-          '카드 등록을 시작할 수 없어요',
-          'NEXT_PUBLIC_TOSS_CLIENT_KEY가 설정되지 않았어요',
-        );
-      }
-    } catch (error) {
-      toast.error(
-        '카드 등록을 시작하지 못했어요',
-        apiErrorMessage(error, '잠시 후 다시 시도해주세요'),
-      );
-    } finally {
-      setRegistering(false);
-    }
-  };
 
   return (
     <BizContent style={{ gap: 40 }}>
@@ -351,7 +321,7 @@ const ChartCard = styled.div({
   flexDirection: 'column',
   gap: 8,
   padding: 20,
-  border: `0.5px solid ${c.gray200}`,
+  border: bizBorder,
   borderRadius: 12,
   background: c.white,
 });
@@ -370,7 +340,7 @@ const PaymentList = styled.ul({
   margin: 0,
   padding: 0,
   listStyle: 'none',
-  border: `0.5px solid ${c.gray200}`,
+  border: bizBorder,
   borderRadius: 12,
   overflow: 'hidden',
   ...textStyle.bodyLarge,
@@ -395,7 +365,7 @@ const RefundButton = styled.button({
   flexShrink: 0,
   height: 32,
   padding: '0 12px',
-  border: `0.5px solid ${c.gray300}`,
+  border: bizBorder,
   borderRadius: 6,
   background: c.white,
   color: c.gray700,
@@ -426,7 +396,7 @@ const RefundTitle = styled.h2({ margin: 0, ...textStyle.h3_2, color: c.gray900 }
 const RefundTextarea = styled.textarea({
   resize: 'vertical',
   padding: '10px 12px',
-  border: `0.5px solid ${c.gray200}`,
+  border: bizBorder,
   borderRadius: 8,
   color: c.gray900,
   ...textStyle.bodySmall,

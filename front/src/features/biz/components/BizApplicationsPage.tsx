@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
+import { formatDateDotKst } from '@/lib/date';
 import { generated } from '@semochal/api-client';
 import { LoadingState } from '@/components/common/LoadingState';
 import { BizContent, StatBox, useBizHref } from '@/components/biz/BizShell';
@@ -11,7 +12,8 @@ import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { APPLICATION_STATS } from './BizApplicationsPage.logic';
 
-const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
+// 접수 기간은 KST 날짜로 표시한다(UTC로 자르면 자정 무렵 하루가 어긋난다).
+const formatDate = (iso: string) => formatDateDotKst(iso);
 
 /** 신청자 응답 — 행사(공고)별 신청 현황 목록. 요약 카드는 상태별 응답 목록, 행사는 해당 행사의 신청서 뷰로 들어간다. */
 export function BizApplicationsPage() {
@@ -126,15 +128,16 @@ export function BizApplicationsPage() {
   );
 }
 
-const Content = styled(BizContent)({ maxWidth: 'none' });
+const Content = styled(BizContent)({});
 const PageHeading = styled.h1({ margin: 0, ...textStyle.display, color: c.gray900 });
-const Stats = styled.div({ display: 'flex', gap: 24, flexWrap: 'wrap' });
+const Stats = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+  gap: 16,
+});
 const Stat = styled(StatBox.withComponent(Link))({
-  flex: 1,
-  border: 0,
-  background: c.gray100,
   transition: 'background 0.15s',
-  '&:hover': { background: c.paleBlue },
+  '&:hover': { background: c.gray50 },
 });
 const StatLabel = styled.span({ ...textStyle.caption, color: c.gray700 });
 const StatValue = styled.strong({
@@ -142,7 +145,7 @@ const StatValue = styled.strong({
   fontWeight: 700,
   color: c.gray900,
 });
-const SectionHeading = styled.h2({ margin: 0, ...textStyle.h1_2 });
+const SectionHeading = styled.h2({ margin: 0, ...textStyle.h2_2 });
 const List = styled.ul({
   listStyle: 'none',
   margin: 0,

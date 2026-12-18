@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
+import { formatDateDotKst } from '@/lib/date';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { Icon } from '@/components/common/Primitives';
@@ -29,7 +30,8 @@ const FILTER_OPTIONS: DropdownOption[] = [
     label: EVALUATION_LABEL[value],
   })),
 ];
-const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
+// 접수 기간은 KST 날짜로 표시한다(UTC로 자르면 자정 무렵 하루가 어긋난다).
+const formatDate = (iso: string) => formatDateDotKst(iso);
 
 /** 신청자 응답 > 행사 상세 — 행사 프리뷰·신청서 편집 버튼과 이 행사의 신청서 뷰(표 + 응답 사이드 패널). */
 export function BizApplicationsEventPage() {

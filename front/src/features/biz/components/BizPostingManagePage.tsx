@@ -11,14 +11,14 @@ import {
   OutlineButton,
   StatBox,
   StatValue,
-  Delta,
   useBizHref,
 } from '@/components/biz/BizShell';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { DeltaText } from '@/components/biz/BizUi';
+import { formatDateDotKst } from '@/lib/date';
 import { ApplicationTable, type ApplicationPatch } from './ApplicationTable';
 import { challengeEligibility } from '@/lib/challenge';
-import { ChallengeAwardsPanel } from './ChallengeAwardsPanel';
 
 export function BizPostingManagePage() {
   const { id } = useParams<{ id: string }>();
@@ -88,7 +88,6 @@ export function BizPostingManagePage() {
       </BizContent>
     );
 
-  const delta = (value?: number) => `${(value ?? 0) >= 0 ? '+' : ''}${value ?? 0}% 전주 대비`;
   return (
     <BizContent>
       <Top>
@@ -112,7 +111,7 @@ export function BizPostingManagePage() {
               <Fact>
                 <strong>접수기간</strong>
                 <span>
-                  {formatDate(challenge.startDate)} ~ {formatDate(challenge.endDate)}
+                  {formatDateDotKst(challenge.startDate)} ~ {formatDateDotKst(challenge.endDate)}
                 </span>
               </Fact>
             </Facts>
@@ -129,14 +128,14 @@ export function BizPostingManagePage() {
             챌린지 편집하기
           </OutlineButton>
           <SideStat>
-            <StatLabel>클릭수</StatLabel>
-            <StatValue>{(stats?.clicks.value ?? 0).toLocaleString()}번</StatValue>
-            <Delta>{delta(stats?.clicks.deltaPercent)}</Delta>
+            <StatLabel>조회수</StatLabel>
+            <StatValue>{(stats?.clicks.value ?? 0).toLocaleString()}회</StatValue>
+            <DeltaText percent={stats?.clicks.deltaPercent} />
           </SideStat>
           <SideStat>
             <StatLabel>북마크</StatLabel>
             <StatValue>{(stats?.bookmarks.value ?? 0).toLocaleString()}개</StatValue>
-            <Delta>{delta(stats?.bookmarks.deltaPercent)}</Delta>
+            <DeltaText percent={stats?.bookmarks.deltaPercent} />
           </SideStat>
         </Side>
       </Top>
@@ -148,14 +147,10 @@ export function BizPostingManagePage() {
           if (target) void updateApplication(target, patch);
         }}
       />
-      {challenge.id && <ChallengeAwardsPanel challengeId={challenge.id} />}
     </BizContent>
   );
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(value));
-}
 const Top = styled.div({ display: 'flex', gap: 32, alignItems: 'flex-start' });
 const Main = styled.div({
   flex: 1,
@@ -166,7 +161,7 @@ const Main = styled.div({
 });
 const Thumb = styled.div({
   height: 247,
-  borderRadius: 18,
+  borderRadius: 12,
   background: c.gray100,
   overflow: 'hidden',
   '& img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },

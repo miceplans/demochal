@@ -8,38 +8,31 @@ import { generated } from '@semochal/api-client';
 import { BizOrgProfile } from '@/components/biz/BizOrgProfile';
 import { BizContent, OutlineButton, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
 import { colors as c, mobileFontSize } from '@/styles/design';
-import { textStyle } from '@/styles/typography';
 import { useToast } from '@/components/common/Toast';
 import { AD_IMAGE_PRESETS, compressToWebP, formatBytes } from '@/lib/image-compression';
 import { apiErrorMessage } from '@/lib/api-error';
 import { clearFormDraft, readFormDraft, useFormDraftSaver } from '@/lib/form-draft';
-import { searchAddress } from '@/lib/google-maps';
 import { useFileUpload } from '@/lib/upload';
 
 type UploadedImage = { fileId: string; previewUrl: string };
 type ImageKind = 'banner' | 'logo';
 
-// 프로필 초안은 텍스트 필드와 지도 좌표만 저장한다 — 이미지는 선택 즉시 업로드되므로 제외한다.
+// 프로필 초안은 텍스트 필드만 저장한다 — 이미지는 선택 즉시 업로드되므로 제외한다.
 type ProfileDraft = {
   name: string;
   address: string;
   phone: string;
   email: string;
-  mapLatitude: number | null;
-  mapLongitude: number | null;
 };
 
 const isProfileDraft = (value: unknown): value is ProfileDraft => {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;
-  const isCoord = (coord: unknown) => coord === null || typeof coord === 'number';
   return (
     typeof v.name === 'string' &&
     typeof v.address === 'string' &&
     typeof v.phone === 'string' &&
-    typeof v.email === 'string' &&
-    isCoord(v.mapLatitude) &&
-    isCoord(v.mapLongitude)
+    typeof v.email === 'string'
   );
 };
 
@@ -57,10 +50,6 @@ export function BizProfileEditPage() {
   const businessLoadError = businessQuery.isError;
 
   const [form, setForm] = useState({ name: '', address: '', phone: '', email: '' });
-  const [mapCoords, setMapCoords] = useState<{
-    latitude: number | null;
-    longitude: number | null;
-  }>({ latitude: null, longitude: null });
   const [initialized, setInitialized] = useState(false);
   const [bannerImage, setBannerImage] = useState<UploadedImage | null>(null);
   const [logoImage, setLogoImage] = useState<UploadedImage | null>(null);
@@ -109,14 +98,6 @@ export function BizProfileEditPage() {
               email: business.email ?? '',
             },
       );
-      setMapCoords(
-        draft
-          ? { latitude: draft.mapLatitude, longitude: draft.mapLongitude }
-          : {
-              latitude: business.mapLatitude ?? null,
-              longitude: business.mapLongitude ?? null,
-            },
-      );
       setInitialized(true);
     }
   }, [business, initialized]);
@@ -130,8 +111,6 @@ export function BizProfileEditPage() {
             address: business.address ?? '',
             phone: business.phone ?? '',
             email: business.email ?? '',
-            mapLatitude: business.mapLatitude ?? null,
-            mapLongitude: business.mapLongitude ?? null,
           }
         : undefined,
     [business],
@@ -142,10 +121,8 @@ export function BizProfileEditPage() {
       address: form.address,
       phone: form.phone,
       email: form.email,
-      mapLatitude: mapCoords.latitude,
-      mapLongitude: mapCoords.longitude,
     }),
-    [form, mapCoords],
+    [form],
   );
 
   const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -188,49 +165,6 @@ export function BizProfileEditPage() {
     }
   };
 
-  // 구글 지도 API 키가 없는 환경에서도 위치 조정이 가능하도록 브라우저 위치 정보를 쓴다.
-  const useCurrentLocation = () => {
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      toast.error('위치 정보 미지원', '이 브라우저는 현재 위치를 가져올 수 없어요');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (position) =>
-        setMapCoords({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        }),
-      () =>
-        toast.error('위치 조회 실패', '현재 위치를 가져오지 못했어요. 잠시 후 다시 시도해주세요'),
-    );
-  };
-
-  // 주소 → 좌표 지오코딩은 JS API 키가 필요하다. 키가 있을 때만 검색 UI를 노출한다.
-  const mapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-  const [addressQuery, setAddressQuery] = useState('');
-  const [searchingAddress, setSearchingAddress] = useState(false);
-  const searchByAddress = async () => {
-    const query = addressQuery.trim();
-    if (!query || searchingAddress || !mapsApiKey) return;
-    setSearchingAddress(true);
-    try {
-      const found = await searchAddress(mapsApiKey, query);
-      if (found) {
-        setMapCoords({ latitude: found.latitude, longitude: found.longitude });
-        // 프로필 주소 입력이 비어 있으면 검색한 주소를 자동으로 채운다(이미 있으면 건드리지 않는다).
-        setForm((current) =>
-          current.address.trim() === '' ? { ...current, address: query } : current,
-        );
-      } else {
-        toast.error('주소 검색 실패', '주소를 찾지 못했어요. 도로명 주소로 다시 시도해주세요');
-      }
-    } catch {
-      toast.error('주소 검색 실패', '지도 서비스를 불러오지 못했어요. 잠시 후 다시 시도해주세요');
-    } finally {
-      setSearchingAddress(false);
-    }
-  };
-
   const save = async () => {
     if (!business) return;
     setSaveError(false);
@@ -239,8 +173,6 @@ export function BizProfileEditPage() {
         id: business.id,
         data: {
           ...form,
-          mapLatitude: mapCoords.latitude,
-          mapLongitude: mapCoords.longitude,
           ...(bannerImage ? { bannerImageFileId: bannerImage.fileId } : {}),
           ...(logoImage ? { logoImageFileId: logoImage.fileId } : {}),
         },
@@ -336,53 +268,7 @@ export function BizProfileEditPage() {
             onChange={update('email')}
           />
         }
-        mapLatitude={mapCoords.latitude}
-        mapLongitude={mapCoords.longitude}
-        mapAddress={form.address}
-        mapEditable
-        onMapChange={(latitude, longitude) => setMapCoords({ latitude, longitude })}
       />
-      <MapSection>
-        <MapSectionTitle>지도 위치</MapSectionTitle>
-        <MapControlRow>
-          {mapsApiKey ? (
-            <>
-              <CoordField>
-                <span>주소로 찾기</span>
-                <SearchInput
-                  aria-label="지도 주소 검색"
-                  value={addressQuery}
-                  placeholder="예: 서울시 강남구 테헤란로 123"
-                  disabled={searchingAddress}
-                  onChange={(event) => setAddressQuery(event.target.value)}
-                  onKeyDown={(event) => {
-                    // 한글 IME 조합 중 Enter(음절 확정)로 검색이 트리거되지 않게 한다.
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      void searchByAddress();
-                    }
-                  }}
-                />
-              </CoordField>
-              <OutlineButton
-                type="button"
-                disabled={searchingAddress || !addressQuery.trim()}
-                onClick={() => void searchByAddress()}
-              >
-                {searchingAddress ? '검색 중…' : '검색'}
-              </OutlineButton>
-            </>
-          ) : null}
-          <OutlineButton type="button" onClick={useCurrentLocation}>
-            현재 위치 사용
-          </OutlineButton>
-        </MapControlRow>
-        <MapHint>
-          {mapsApiKey
-            ? '주소 검색 또는 지도 핀을 드래그해 위치를 지정하세요. 주소 입력이 비어 있으면 검색한 주소가 자동으로 채워져요.'
-            : '현재 위치 사용으로 위치를 지정할 수 있어요.'}
-        </MapHint>
-      </MapSection>
       {saveError && <p role="alert">저장하지 못했습니다.</p>}
     </BizContent>
   );
@@ -414,24 +300,3 @@ const InlineInput = styled.input({
   '&:hover': { background: c.gray50 },
   '&:focus': { outline: 'none', borderColor: c.gray300, background: c.white },
 });
-const MapSection = styled.section({ display: 'flex', flexDirection: 'column', gap: 10 });
-const MapSectionTitle = styled.h2({ margin: 0, ...textStyle.h2, color: c.gray900 });
-const MapControlRow = styled.div({ display: 'flex', alignItems: 'flex-end', gap: 12 });
-const CoordField = styled.label({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  ...textStyle.caption,
-  color: c.gray700,
-});
-const CoordInput = styled.input({
-  width: 160,
-  height: 36,
-  padding: '0 10px',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  font: 'inherit',
-  '&:focus': { outline: 'none', borderColor: c.gray300 },
-});
-const SearchInput = styled(CoordInput)({ width: 280 });
-const MapHint = styled.p({ margin: 0, ...textStyle.metaText, color: c.gray500 });

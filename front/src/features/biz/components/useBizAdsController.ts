@@ -459,6 +459,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     isEnded,
     needsContent,
     statusLabel,
+    productNameOf: (ad: Ad) =>
+      (productsQuery.data?.data ?? []).find((product) => product.id === ad.productId)?.name ?? null,
     // 화면 전환과 상품 선택
     screen,
     setScreen,

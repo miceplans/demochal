@@ -18,6 +18,9 @@ function createDeps(overrides: {
   history?: { items: unknown[]; total: number };
   activeAds?: unknown[];
   monthlyAdExposure?: { label: string; value: number }[];
+  adExposure?: { value: number; deltaPercent: number | null };
+  adTotals?: Map<string, { impressions: number; clicks: number }>;
+  insights?: Record<string, unknown>;
   posterUrl?: string | null;
 }) {
   return {
@@ -29,8 +32,14 @@ function createDeps(overrides: {
     },
     adsService: {
       listMine: vi.fn().mockResolvedValue(overrides.activeAds ?? []),
-      monthlyExposureForBusiness: vi.fn().mockResolvedValue(overrides.monthlyAdExposure ?? []),
+      metricsForBusiness: vi.fn().mockResolvedValue({
+        monthly: overrides.monthlyAdExposure ?? [],
+        daily: [],
+        exposure: overrides.adExposure ?? { value: 0, deltaPercent: 0 },
+        totalsByAd: overrides.adTotals ?? new Map(),
+      }),
     },
+    insightsService: { forBusiness: vi.fn().mockResolvedValue(overrides.insights ?? {}) },
   };
 }
 
@@ -47,6 +56,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     const dashboard = await service.dashboard(OWNER.id);
@@ -73,6 +83,7 @@ describe('BizService', () => {
         deps.filesService as any,
         deps.billingHistoryService as any,
         deps.adsService as any,
+        deps.insightsService as any,
       );
 
       expect((await service.dashboard(OWNER.id)).recentPosting?.posterUrl).toBeNull();
@@ -90,13 +101,20 @@ describe('BizService', () => {
       { id: 'p3', amount: -30 },
       { id: 'p4', amount: -40 },
     ];
-    const activeAds = [{ id: 'ad-1', status: 'active' }];
+    const activeAds = [
+      { id: 'ad-1', status: 'active' },
+      { id: 'ad-2', status: 'active' },
+    ];
+    const insights = { kpis: { activePostings: 2 }, topPostings: [] };
     const deps = createDeps({
       business: { id: 'biz-1' },
       stats,
       history: { items: historyItems, total: -100 },
       activeAds,
       monthlyAdExposure: [{ label: '9월', value: 42 }],
+      adExposure: { value: 118, deltaPercent: null },
+      adTotals: new Map([['ad-1', { impressions: 118, clicks: 3 }]]),
+      insights,
       posterUrl: 'https://cdn.example.com/uploads/poster-1.webp',
     });
     const service = new BizService(
@@ -106,6 +124,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     const dashboard = await service.dashboard(OWNER.id);
@@ -118,9 +137,13 @@ describe('BizService', () => {
     });
     expect(deps.filesService.resolvePublicUrl).toHaveBeenCalledWith('poster-1');
     expect(deps.challengesService.getStatsForOwner).toHaveBeenCalledWith('ch-1', OWNER.id);
-    expect(dashboard.stats).toEqual(stats);
+    // 광고 노출수는 공고 조회수(clicks)가 아니라 광고 노출 집계로 채운다.
+    expect(dashboard.stats).toEqual({ ...stats, exposure: { value: 118, deltaPercent: null } });
+    expect(dashboard.adExposure).toEqual({ value: 118, deltaPercent: null });
     expect(deps.billingHistoryService.forBusiness).toHaveBeenCalledWith('biz-1', {});
-    expect(deps.adsService.monthlyExposureForBusiness).toHaveBeenCalledWith('biz-1');
+    expect(deps.adsService.metricsForBusiness).toHaveBeenCalledWith('biz-1');
+    expect(deps.insightsService.forBusiness).toHaveBeenCalledWith('biz-1', expect.any(Date), {});
+    expect(dashboard).toMatchObject(insights);
     expect(dashboard.monthlyAdExposure).toEqual([{ label: '9월', value: 42 }]);
     // Only the top 3 history items, but the total covers all of them.
     expect(dashboard.payments).toHaveLength(3);
@@ -128,7 +151,10 @@ describe('BizService', () => {
     expect(deps.adsService.listMine).toHaveBeenCalledWith('biz-1', 'active', {
       withinServingWindow: true,
     });
-    expect(dashboard.activeAds).toEqual(activeAds);
+    expect(dashboard.activeAds).toEqual([
+      { id: 'ad-1', status: 'active', impressions: 118, clicks: 3 },
+      { id: 'ad-2', status: 'active', impressions: 0, clicks: 0 },
+    ]);
   });
 
   it('uses owner-scoped stats when the latest posting is a draft', async () => {
@@ -142,6 +168,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     await expect(service.dashboard(OWNER.id)).resolves.toMatchObject({ recentPosting: recent });
@@ -158,6 +185,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     await expect(service.dashboard(OWNER.id)).rejects.toThrow('기업 계정이 필요합니다');
@@ -173,6 +201,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     await service.dashboard(OWNER.id);
@@ -195,6 +224,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     const dashboard = await service.dashboard(OWNER.id);
@@ -214,6 +244,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     await service.dashboard(OWNER.id);
@@ -236,6 +267,7 @@ describe('BizService', () => {
       deps.filesService as any,
       deps.billingHistoryService as any,
       deps.adsService as any,
+      deps.insightsService as any,
     );
 
     const dashboard = await service.dashboard(OWNER.id);
