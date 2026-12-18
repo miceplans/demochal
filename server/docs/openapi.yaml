@@ -2747,6 +2747,14 @@ paths:
         - name: x-user-id
           in: header
           schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          description: 추이(`trend.daily`) 시작일(KST, 포함). 비우면 종료일 기준 30일 전
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: 추이 종료일(KST, 포함). 비우면 오늘. 기간은 최대 366일, 시작 > 종료면 400
+          schema: { type: string, format: date }
       responses:
         '200':
           description: 대시보드 위젯 데이터
@@ -5798,11 +5806,13 @@ components:
               description: 최근 7일 공고 조회수 (직전 7일 대비)
         trend:
           type: object
-          required: [daily, monthly]
+          required: [from, to, daily, monthly]
           properties:
+            from: { type: string, format: date, description: 적용된 추이 시작일(KST) }
+            to: { type: string, format: date, description: 적용된 추이 종료일(KST) }
             daily:
               type: array
-              description: 최근 30일 일별 조회수·신청수 (KST)
+              description: from~to 일별 조회수·신청수 (KST, 빈 날은 0)
               items:
                 type: object
                 required: [date, views, applications]

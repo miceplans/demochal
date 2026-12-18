@@ -104,6 +104,7 @@ import type {
   GetAdminDashboardParams,
   GetApplicationAttachment200,
   GetBillingCustomerKey200,
+  GetBizDashboardParams,
   GetChallengeAttachmentDownload200,
   GetChallengeBookmarkStats200,
   GetInterests200,
@@ -12011,12 +12012,19 @@ export type getBizDashboardResponseSuccess = (getBizDashboardResponse200) & {
 
 export type getBizDashboardResponse = (getBizDashboardResponseSuccess)
 
-export const getGetBizDashboardUrl = () => {
+export const getGetBizDashboardUrl = (params?: GetBizDashboardParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/biz/dashboard`
+  return stringifiedParams.length > 0 ? `/biz/dashboard?${stringifiedParams}` : `/biz/dashboard`
 }
 
 /**
@@ -12029,9 +12037,9 @@ export const getGetBizDashboardUrl = () => {
  * - `activeAds`: 진행중인 광고 테이블
  * @summary 기업 대시보드 종합 조회
  */
-export const getBizDashboard = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getBizDashboardResponse> => {
+export const getBizDashboard = async (params?: GetBizDashboardParams, options?: Parameters<typeof apiFetch>[1]): Promise<getBizDashboardResponse> => {
 
-  return apiFetch<getBizDashboardResponse>(getGetBizDashboardUrl(),
+  return apiFetch<getBizDashboardResponse>(getGetBizDashboardUrl(params),
   {
     ...options,
     method: 'GET'
@@ -12044,23 +12052,23 @@ export const getBizDashboard = async ( options?: Parameters<typeof apiFetch>[1])
 
 
 
-export const getGetBizDashboardQueryKey = () => {
+export const getGetBizDashboardQueryKey = (params?: GetBizDashboardParams,) => {
     return [
-    `/biz/dashboard`
+    `/biz/dashboard`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetBizDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getBizDashboard>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getGetBizDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getBizDashboard>>, TError = unknown>(params?: GetBizDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetBizDashboardQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetBizDashboardQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBizDashboard>>> = ({ signal }) => getBizDashboard({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBizDashboard>>> = ({ signal }) => getBizDashboard(params, { signal, ...requestOptions });
 
 
 
@@ -12074,7 +12082,7 @@ export type GetBizDashboardQueryError = unknown
 
 
 export function useGetBizDashboard<TData = Awaited<ReturnType<typeof getBizDashboard>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>> & Pick<
+ params: undefined |  GetBizDashboardParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getBizDashboard>>,
           TError,
@@ -12084,7 +12092,7 @@ export function useGetBizDashboard<TData = Awaited<ReturnType<typeof getBizDashb
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetBizDashboard<TData = Awaited<ReturnType<typeof getBizDashboard>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>> & Pick<
+ params?: GetBizDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getBizDashboard>>,
           TError,
@@ -12094,7 +12102,7 @@ export function useGetBizDashboard<TData = Awaited<ReturnType<typeof getBizDashb
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetBizDashboard<TData = Awaited<ReturnType<typeof getBizDashboard>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: GetBizDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -12102,11 +12110,11 @@ export function useGetBizDashboard<TData = Awaited<ReturnType<typeof getBizDashb
  */
 
 export function useGetBizDashboard<TData = Awaited<ReturnType<typeof getBizDashboard>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: GetBizDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBizDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetBizDashboardQueryOptions(options)
+  const queryOptions = getGetBizDashboardQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

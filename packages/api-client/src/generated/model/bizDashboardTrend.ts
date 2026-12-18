@@ -20,7 +20,11 @@ import type { BizDashboardTrendDailyItem } from './bizDashboardTrendDailyItem';
 import type { BizDashboardTrendMonthlyItem } from './bizDashboardTrendMonthlyItem';
 
 export type BizDashboardTrend = {
-  /** 최근 30일 일별 조회수·신청수 (KST) */
+  /** 적용된 추이 시작일(KST) */
+  from: string;
+  /** 적용된 추이 종료일(KST) */
+  to: string;
+  /** from~to 일별 조회수·신청수 (KST, 빈 날은 0) */
   daily: BizDashboardTrendDailyItem[];
   /** 첫 활동 달부터 이번 달까지 월별 조회수·신청수 (빈 달은 0) */
   monthly: BizDashboardTrendMonthlyItem[];

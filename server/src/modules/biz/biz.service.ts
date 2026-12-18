@@ -7,7 +7,7 @@ import { BillingHistoryService } from '../billing/billing-history.service.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
 import { ChallengesService } from '../challenges/challenges.service.js';
 import { FilesService } from '../files/files.service.js';
-import { BizInsightsService } from './biz-insights.service.js';
+import { BizInsightsService, type TrendRange } from './biz-insights.service.js';
 
 @Injectable()
 export class BizService {
@@ -21,7 +21,7 @@ export class BizService {
     private readonly insightsService: BizInsightsService,
   ) {}
 
-  async dashboard(userId: string) {
+  async dashboard(userId: string, range: Partial<TrendRange> = {}) {
     const business = await this.businessesService.findByOwner(userId);
     if (!business) throw new ForbiddenException('기업 계정이 필요합니다.');
 
@@ -40,7 +40,7 @@ export class BizService {
       : null;
     const history = await this.billingHistoryService.forBusiness(business.id, {});
     const adMetrics = await this.adsService.metricsForBusiness(business.id);
-    const insights = await this.insightsService.forBusiness(business.id);
+    const insights = await this.insightsService.forBusiness(business.id, new Date(), range);
     const activeAds = await this.adsService.listMine(business.id, 'active', {
       withinServingWindow: true,
     });

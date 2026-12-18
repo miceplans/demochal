@@ -165,6 +165,7 @@ export * from './getAdminDashboardRange';
 export * from './getAdReportParams';
 export * from './getApplicationAttachment200';
 export * from './getBillingCustomerKey200';
+export * from './getBizDashboardParams';
 export * from './getChallengeAttachmentDownload200';
 export * from './getChallengeBookmarkStats200';
 export * from './getChallengeBookmarkStats200Stats';

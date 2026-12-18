@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { and, count, eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
 import { applications, bookmarks, challengeViews, challenges } from '../../db/schema.js';
@@ -7,6 +7,8 @@ import { weekOverWeek } from '../ads/ads.service.js';
 
 const DAY_MS = 86_400_000;
 const TREND_DAYS = 30;
+/** 추이 기간 최대 길이(일). 일별 표·차트가 감당할 수 있는 1년. */
+export const MAX_TREND_DAYS = 366;
 const DEADLINE_DAYS = 7;
 const TOP_LIMIT = 5;
 
@@ -28,6 +30,31 @@ function nextMonth(month: string) {
 }
 
 type DayCount = { challengeId: string; day: string; total: number };
+export type TrendRange = { from: string; to: string };
+
+function isRealDate(date: string) {
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === date;
+}
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+/**
+ * 추이 기간을 확정한다(KST 날짜, 양 끝 포함). 비우면 오늘까지 최근 30일, 한쪽만 주면 그쪽 기준 30일.
+ * 시작 > 종료, 존재하지 않는 날짜, 366일 초과는 400.
+ */
+export function resolveTrendRange(range: Partial<TrendRange>, now: Date): TrendRange {
+  const today = seoulToday(now);
+  const to = range.to ?? (range.from ? addDays(range.from, TREND_DAYS - 1) : today);
+  const from = range.from ?? addDays(to, -(TREND_DAYS - 1));
+  if (!isRealDate(from) || !isRealDate(to))
+    throw new BadRequestException('올바른 날짜가 아닙니다.');
+  if (from > to) throw new BadRequestException('시작일이 종료일보다 늦을 수 없습니다.');
+  if (daysBetween(from, to) + 1 > MAX_TREND_DAYS)
+    throw new BadRequestException(`기간은 최대 ${MAX_TREND_DAYS}일까지 조회할 수 있습니다.`);
+  return { from, to };
+}
 
 /**
  * 기업 대시보드(`GET /biz/dashboard`)의 공고 성과 집계 — 기업이 가진 모든 공고 기준.
@@ -38,7 +65,8 @@ type DayCount = { challengeId: string; day: string; total: number };
 export class BizInsightsService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  async forBusiness(businessId: string, now = new Date()) {
+  async forBusiness(businessId: string, now = new Date(), range: Partial<TrendRange> = {}) {
+    const trendRange = resolveTrendRange(range, now);
     const viewDay = kstDay(challengeViews.createdAt);
     const applicationDay = kstDay(applications.createdAt);
     const [postings, viewRows, applicationRows, bookmarkRows] = await Promise.all([
@@ -78,6 +106,7 @@ export class BizInsightsService {
     ]);
     return buildInsights({
       now,
+      range: trendRange,
       postings,
       views: viewRows.map((row) => ({ ...row, total: Number(row.total) })),
       applications: applicationRows.map((row) => ({ ...row, total: Number(row.total) })),
@@ -88,6 +117,8 @@ export class BizInsightsService {
 
 export function buildInsights(input: {
   now: Date;
+  /** 일별 추이 기간. 생략하면 오늘까지 최근 30일. */
+  range?: TrendRange;
   postings: { id: string; title: string; status: string; startDate: Date; endDate: Date }[];
   views: DayCount[];
   applications: (DayCount & { status: string })[];
@@ -97,7 +128,7 @@ export function buildInsights(input: {
   const today = seoulToday(now);
   const weekStart = addDays(today, -6);
   const prevWeekStart = addDays(today, -13);
-  const trendStart = addDays(today, -(TREND_DAYS - 1));
+  const { from: trendStart, to: trendEnd } = input.range ?? resolveTrendRange({}, now);
 
   const viewsByPosting = new Map<string, number>();
   const applicationsByPosting = new Map<string, number>();
@@ -109,7 +140,7 @@ export function buildInsights(input: {
   let accepted = 0;
 
   const bump = (day: string, key: 'views' | 'applications', total: number) => {
-    if (day >= trendStart && day <= today) {
+    if (day >= trendStart && day <= trendEnd) {
       const entry = daily.get(day) ?? { views: 0, applications: 0 };
       entry[key] += total;
       daily.set(day, entry);
@@ -177,7 +208,9 @@ export function buildInsights(input: {
       weeklyViews: { value: week.views, deltaPercent: weekOverWeek(week.views, week.prevViews) },
     },
     trend: {
-      daily: Array.from({ length: TREND_DAYS }, (_, i) => {
+      from: trendStart,
+      to: trendEnd,
+      daily: Array.from({ length: daysBetween(trendStart, trendEnd) + 1 }, (_, i) => {
         const date = addDays(trendStart, i);
         return { date, ...(daily.get(date) ?? { views: 0, applications: 0 }) };
       }),

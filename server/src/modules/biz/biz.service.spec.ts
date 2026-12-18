@@ -142,7 +142,7 @@ describe('BizService', () => {
     expect(dashboard.adExposure).toEqual({ value: 118, deltaPercent: null });
     expect(deps.billingHistoryService.forBusiness).toHaveBeenCalledWith('biz-1', {});
     expect(deps.adsService.metricsForBusiness).toHaveBeenCalledWith('biz-1');
-    expect(deps.insightsService.forBusiness).toHaveBeenCalledWith('biz-1');
+    expect(deps.insightsService.forBusiness).toHaveBeenCalledWith('biz-1', expect.any(Date), {});
     expect(dashboard).toMatchObject(insights);
     expect(dashboard.monthlyAdExposure).toEqual([{ label: '9월', value: 42 }]);
     // Only the top 3 history items, but the total covers all of them.

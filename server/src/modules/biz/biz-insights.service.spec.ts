@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { weekOverWeek } from '../ads/ads.service.js';
-import { buildInsights } from './biz-insights.service.js';
+import { buildInsights, resolveTrendRange } from './biz-insights.service.js';
 
 // 2026-12-18 12:00 KST
 const NOW = new Date('2026-12-18T03:00:00.000Z');
@@ -74,5 +74,61 @@ describe('buildInsights', () => {
       ['e', 0],
     ]);
     expect(result.deadlines.map((p) => p.id)).toEqual(['b']);
+  });
+});
+
+describe('resolveTrendRange', () => {
+  it('defaults to the last 30 KST days and fills one missing end', () => {
+    expect(resolveTrendRange({}, NOW)).toEqual({ from: '2026-11-19', to: '2026-12-18' });
+    expect(resolveTrendRange({ from: '2026-12-01' }, NOW)).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-30',
+    });
+    expect(resolveTrendRange({ to: '2026-06-30' }, NOW)).toEqual({
+      from: '2026-06-01',
+      to: '2026-06-30',
+    });
+  });
+
+  it('rejects reversed, impossible or over-366-day ranges', () => {
+    expect(() => resolveTrendRange({ from: '2026-12-10', to: '2026-12-01' }, NOW)).toThrow(
+      '시작일',
+    );
+    expect(() => resolveTrendRange({ from: '2026-02-30', to: '2026-03-01' }, NOW)).toThrow(
+      '올바른 날짜',
+    );
+    expect(() => resolveTrendRange({ from: '2025-01-01', to: '2026-01-02' }, NOW)).toThrow('366');
+    expect(resolveTrendRange({ from: '2025-01-01', to: '2026-01-01' }, NOW)).toEqual({
+      from: '2025-01-01',
+      to: '2026-01-01',
+    });
+  });
+});
+
+describe('buildInsights trend range', () => {
+  it('returns one row per day of the chosen range, zero-filled', () => {
+    const result = buildInsights({
+      now: NOW,
+      range: { from: '2026-12-01', to: '2026-12-05' },
+      postings: [posting('a')],
+      views: [
+        { challengeId: 'a', day: '2026-11-30', total: 7 },
+        { challengeId: 'a', day: '2026-12-02', total: 3 },
+        { challengeId: 'a', day: '2026-12-05', total: 1 },
+      ],
+      applications: [{ challengeId: 'a', day: '2026-12-02', status: 'pending', total: 2 }],
+      bookmarks: [],
+    });
+    expect(result.trend.from).toBe('2026-12-01');
+    expect(result.trend.to).toBe('2026-12-05');
+    expect(result.trend.daily).toEqual([
+      { date: '2026-12-01', views: 0, applications: 0 },
+      { date: '2026-12-02', views: 3, applications: 2 },
+      { date: '2026-12-03', views: 0, applications: 0 },
+      { date: '2026-12-04', views: 0, applications: 0 },
+      { date: '2026-12-05', views: 1, applications: 0 },
+    ]);
+    // 기간 밖 조회도 누적 TOP·퍼널에는 그대로 들어간다.
+    expect(result.funnel.views).toBe(11);
   });
 });
