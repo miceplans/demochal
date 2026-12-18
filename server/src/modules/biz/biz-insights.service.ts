@@ -141,7 +141,11 @@ export function buildInsights(input: {
 
   const sum = (values: Iterable<number>) => [...values].reduce((a, b) => a + b, 0);
   const nowMs = now.getTime();
-  const live = postings.filter((p) => p.status === 'published' && p.endDate.getTime() >= nowMs);
+  // 공고 관리의 '운영중' 분류와 같은 기준: 게시됐고 접수 기간 안(시작 ≤ 지금 ≤ 마감)인 공고.
+  const live = postings.filter(
+    (p) =>
+      p.status === 'published' && p.startDate.getTime() <= nowMs && p.endDate.getTime() >= nowMs,
+  );
 
   const months = [...monthly.keys()].sort();
   const monthlyTrend: { month: string; label: string; views: number; applications: number }[] = [];

@@ -4,7 +4,10 @@ import { buildInsights } from './biz-insights.service.js';
 
 // 2026-12-18 12:00 KST
 const NOW = new Date('2026-12-18T03:00:00.000Z');
-const posting = (id: string, overrides: Partial<{ status: string; endDate: Date }> = {}) => ({
+const posting = (
+  id: string,
+  overrides: Partial<{ status: string; startDate: Date; endDate: Date }> = {},
+) => ({
   id,
   title: `공고 ${id}`,
   status: 'published',
@@ -30,6 +33,11 @@ describe('buildInsights', () => {
         posting('b', { endDate: new Date('2026-12-20T14:59:00.000Z') }),
         posting('c', { status: 'draft' }),
         posting('d', { endDate: new Date('2026-12-01T00:00:00.000Z') }),
+        // 오픈 예정(시작 전) 공고는 운영 중·마감 임박에 넣지 않는다.
+        posting('e', {
+          startDate: new Date('2026-12-19T00:00:00.000Z'),
+          endDate: new Date('2026-12-21T00:00:00.000Z'),
+        }),
       ],
       views: [
         { challengeId: 'a', day: '2026-12-18', total: 4 },
@@ -58,12 +66,15 @@ describe('buildInsights', () => {
       ['12월', 6, 4],
     ]);
     expect(result.funnel).toEqual({ views: 15, bookmarks: 2, applications: 4, accepted: 1 });
-    expect(result.topPostings.map((p) => [p.id, p.views])).toEqual([
-      ['b', 9],
-      ['a', 6],
-      ['c', 0],
-      ['d', 0],
-    ]);
+    expect(result.topPostings.map((p) => [p.id, p.views])).toEqual(
+      [
+        ['b', 9],
+        ['a', 6],
+        ['c', 0],
+        ['d', 0],
+        ['e', 0],
+      ].slice(0, 5),
+    );
     expect(result.deadlines.map((p) => p.id)).toEqual(['b']);
   });
 });

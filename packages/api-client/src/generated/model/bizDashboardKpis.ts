@@ -19,7 +19,7 @@
 import type { StatWithDelta } from './statWithDelta';
 
 export type BizDashboardKpis = {
-  /** 운영 중(게시·마감 전) 공고 수 */
+  /** 운영 중(게시됨, 접수 시작 ≤ 지금 ≤ 마감) 공고 수 */
   activePostings: number;
   /** 최근 7일 새 신청 수 (직전 7일 대비) */
   newApplications: StatWithDelta;
