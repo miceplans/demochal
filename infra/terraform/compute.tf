@@ -212,8 +212,12 @@ data "aws_iam_policy_document" "worker_task" {
     # identity and the approved From addresses. The API task has no SES access.
     for_each = local.ses_enabled && length([for address in [var.ses_from_email, var.ses_support_from_email, var.ses_promotion_from_email] : address if address != ""]) > 0 ? [1] : []
     content {
-      actions   = ["ses:SendEmail"]
-      resources = [local.ses_identity_arn]
+      actions = ["ses:SendEmail"]
+      # identity에 기본 설정 세트가 연결돼 있으면 SES가 설정 세트 권한도 함께 검사한다.
+      resources = compact([
+        local.ses_identity_arn,
+        var.ses_configuration_set_name == null || var.ses_configuration_set_name == "" ? "" : "arn:${data.aws_partition.current.partition}:ses:${var.aws_region}:${data.aws_caller_identity.current.account_id}:configuration-set/${var.ses_configuration_set_name}",
+      ])
       condition {
         test     = "StringEquals"
         variable = "ses:FromAddress"
