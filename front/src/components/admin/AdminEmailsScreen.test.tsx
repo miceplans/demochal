@@ -12,6 +12,7 @@ import {
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   automated: vi.fn(),
+  promotions: vi.fn(),
   detail: vi.fn(),
   send: vi.fn(),
   create: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('@semochal/api-client', () => ({
   generated: {
     useListAdminEmails: mocks.list,
     useListAdminAutomatedEmails: mocks.automated,
+    useListAdminPromotionEmails: mocks.promotions,
     useGetAdminEmail: mocks.detail,
     useSendAdminEmailReply: mocks.send,
     useCreateAdminEmail: mocks.create,
@@ -263,6 +265,37 @@ describe('AdminEmailsScreen', () => {
     expect(mocks.list).toHaveBeenCalled();
     for (const [params] of mocks.list.mock.calls) expect(params.mailbox).toBe('promotion');
     expect(screen.queryByRole('button', { name: '+ 새 메일' })).toBeNull();
+  });
+
+  it('shows sent promotion emails and opens the mail', async () => {
+    mocks.promotions.mockReturnValue({
+      data: {
+        status: 200,
+        data: [
+          {
+            id: 'p1',
+            threadId: 'thread-9',
+            recipient: 'host@example.com',
+            theme: 'it',
+            subject: '(광고) 안내',
+            deliveryStatus: 'FAILED',
+            sentAt: '2026-12-21T05:00:00Z',
+            replied: true,
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+    });
+    const user = userEvent.setup();
+    render(<AdminEmailsScreen initialMailbox="promotion" />);
+    expect(screen.queryByText('host@example.com')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '보낸 메일' }));
+    expect(screen.getByText('IT/과학')).toBeTruthy();
+    expect(screen.getByText('발송 실패')).toBeTruthy();
+    expect(screen.getByText('회신 옴')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /host@example\.com/ }));
+    expect(mocks.push).toHaveBeenCalledWith('/admin/emails/thread-9');
   });
 
   it('renders the html body in an isolated frame without scripts', async () => {

@@ -55,6 +55,7 @@ import type {
   AdminEmailMessage,
   AdminEmailThread,
   AdminEmailThreadDetail,
+  AdminPromotionEmail,
   AdminRefundRequest,
   AdminRejectResult,
   AdminSettings,
@@ -128,6 +129,7 @@ import type {
   ListAdminContentsParams,
   ListAdminEmailsParams,
   ListAdminPortfolioBadgeRequests200Item,
+  ListAdminPromotionEmailsParams,
   ListAdminRefundRequestsParams,
   ListAdminReportsParams,
   ListAdminUsersParams,
@@ -14408,6 +14410,133 @@ export function useListAdminAutomatedEmails<TData = Awaited<ReturnType<typeof li
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListAdminAutomatedEmailsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listAdminPromotionEmailsResponse200 = {
+  data: AdminPromotionEmail[]
+  status: 200
+}
+
+export type listAdminPromotionEmailsResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type listAdminPromotionEmailsResponseSuccess = (listAdminPromotionEmailsResponse200) & {
+  headers: Headers;
+};
+export type listAdminPromotionEmailsResponseError = (listAdminPromotionEmailsResponse403) & {
+  headers: Headers;
+};
+
+export type listAdminPromotionEmailsResponse = (listAdminPromotionEmailsResponseSuccess | listAdminPromotionEmailsResponseError)
+
+export const getListAdminPromotionEmailsUrl = (params?: ListAdminPromotionEmailsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/admin/emails/promotions?${stringifiedParams}` : `/admin/emails/promotions`
+}
+
+/**
+ * @summary news@로 보낸 홍보 메일 내역(읽기 전용)
+ */
+export const listAdminPromotionEmails = async (params?: ListAdminPromotionEmailsParams, options?: Parameters<typeof apiFetch>[1]): Promise<listAdminPromotionEmailsResponse> => {
+
+  return apiFetch<listAdminPromotionEmailsResponse>(getListAdminPromotionEmailsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminPromotionEmailsQueryKey = (params?: ListAdminPromotionEmailsParams,) => {
+    return [
+    `/admin/emails/promotions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminPromotionEmailsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError = ForbiddenResponse>(params?: ListAdminPromotionEmailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminPromotionEmailsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminPromotionEmails>>> = ({ signal }) => listAdminPromotionEmails(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminPromotionEmailsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminPromotionEmails>>>
+export type ListAdminPromotionEmailsQueryError = ForbiddenResponse
+
+
+export function useListAdminPromotionEmails<TData = Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError = ForbiddenResponse>(
+ params: undefined |  ListAdminPromotionEmailsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminPromotionEmails>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminPromotionEmails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminPromotionEmails<TData = Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError = ForbiddenResponse>(
+ params?: ListAdminPromotionEmailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminPromotionEmails>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminPromotionEmails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminPromotionEmails<TData = Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError = ForbiddenResponse>(
+ params?: ListAdminPromotionEmailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary news@로 보낸 홍보 메일 내역(읽기 전용)
+ */
+
+export function useListAdminPromotionEmails<TData = Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError = ForbiddenResponse>(
+ params?: ListAdminPromotionEmailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminPromotionEmails>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminPromotionEmailsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

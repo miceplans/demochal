@@ -3256,6 +3256,23 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/AdminAutomatedEmail' } }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/emails/promotions:
+    get:
+      tags: [Admin]
+      summary: news@로 보낸 홍보 메일 내역(읽기 전용)
+      operationId: listAdminPromotionEmails
+      x-impl-status: implemented
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 보낸 홍보 메일 내역
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminPromotionEmail' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /admin/emails/{id}:
     get:
       tags: [Admin]
@@ -4193,6 +4210,18 @@ components:
           description: 안전하게 표시할 자동 발송 메일의 텍스트 본문
         status: { type: string, enum: [sent] }
         sentAt: { type: string, format: date-time, nullable: true }
+    AdminPromotionEmail:
+      type: object
+      required: [id, threadId, recipient, theme, subject, deliveryStatus, sentAt, replied]
+      properties:
+        id: { type: string, format: uuid }
+        threadId: { type: string, format: uuid }
+        recipient: { type: string, format: email }
+        theme: { type: string, description: 공고 분야 slug }
+        subject: { type: string, nullable: true }
+        deliveryStatus: { type: string, enum: [QUEUED, SENDING, SENT, FAILED] }
+        sentAt: { type: string, format: date-time, nullable: true, description: 발송 요청 시각 }
+        replied: { type: boolean, description: 회신이 왔는지 여부 }
     AdminEmailThreadDetail:
       allOf:
         - $ref: '#/components/schemas/AdminEmailThread'

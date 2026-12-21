@@ -49,6 +49,11 @@ export class AdminController {
     return this.emailService.listAutomated({ q });
   }
 
+  @Get('emails/promotions')
+  listPromotionEmails(@Query('q') q?: string) {
+    return this.emailService.listPromotions({ q });
+  }
+
   @Post('emails')
   sendNewEmail(@Body() dto: SendNewEmailDto) {
     return this.emailService.sendNewEmail(dto.to, dto.subject, dto.text, dto.html);

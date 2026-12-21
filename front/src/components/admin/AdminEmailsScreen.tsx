@@ -8,6 +8,7 @@ import { generated } from '@semochal/api-client';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
+import { findTheme } from '@/components/categories/challenge-themes';
 import { EmailHtmlBody } from './EmailHtmlBody';
 import {
   AdminInlineNotice,
@@ -81,11 +82,101 @@ export function AdminEmailsScreen({ initialMailbox = 'support' }: { initialMailb
       <Panel role="tabpanel" id="mailbox-panel" aria-labelledby={`mailbox-tab-${mailbox}`}>
         {mailbox === 'noreply' ? (
           <AutomatedMailbox />
+        ) : mailbox === 'promotion' ? (
+          <PromotionMailbox />
         ) : (
           <ThreadMailbox key={mailbox} mailbox={mailbox} />
         )}
       </Panel>
     </Screen>
+  );
+}
+
+const PROMOTION_VIEWS = [
+  { key: 'replies', label: '받은 회신' },
+  { key: 'sent', label: '보낸 메일' },
+] as const;
+const deliveryLabel: Record<string, { label: string; tone: 'red' | 'blue' | 'green' }> = {
+  QUEUED: { label: '발송 대기', tone: 'blue' },
+  SENDING: { label: '발송 중', tone: 'blue' },
+  SENT: { label: '발송 완료', tone: 'green' },
+  FAILED: { label: '발송 실패', tone: 'red' },
+};
+
+function PromotionMailbox() {
+  const [view, setView] = useState<(typeof PROMOTION_VIEWS)[number]['key']>('replies');
+  return (
+    <>
+      <ChipRow role="group" aria-label="홍보 메일 구분">
+        {PROMOTION_VIEWS.map((item) => (
+          <StatusChip
+            key={item.key}
+            type="button"
+            aria-pressed={view === item.key}
+            active={view === item.key}
+            onClick={() => setView(item.key)}
+          >
+            {item.label}
+          </StatusChip>
+        ))}
+      </ChipRow>
+      {view === 'sent' ? <SentPromotions /> : <ThreadMailbox mailbox="promotion" />}
+    </>
+  );
+}
+
+function SentPromotions() {
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const list = generated.useListAdminPromotionEmails({ q: query || undefined });
+  const rows = list.data?.status === 200 ? list.data.data : [];
+  return (
+    <>
+      <FilterBar>
+        <SearchFilter
+          placeholder="제목 또는 수신자 검색"
+          label="제목 또는 수신자 검색"
+          value={query}
+          onChange={setQuery}
+        />
+        <ListSummary>{rows.length}건</ListSummary>
+      </FilterBar>
+      {list.isPending ? (
+        <AdminInlineNotice>발송 내역을 불러오는 중이에요.</AdminInlineNotice>
+      ) : null}
+      {list.isError ? (
+        <AdminInlineNotice role="alert">
+          발송 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+        </AdminInlineNotice>
+      ) : null}
+      {list.data?.status === 200 && !rows.length ? (
+        <AdminInlineNotice>보낸 홍보 메일이 없어요.</AdminInlineNotice>
+      ) : null}
+      {rows.length ? (
+        <MailList role="list">
+          {rows.map((row) => {
+            const delivery = deliveryLabel[row.deliveryStatus];
+            return (
+              <MailItem key={row.id} role="listitem">
+                <MailRow type="button" onClick={() => router.push(`/admin/emails/${row.threadId}`)}>
+                  <StatusDot tone="done" aria-hidden />
+                  <Sender>{row.recipient}</Sender>
+                  <Summary>
+                    <Subject>{row.subject || '(제목 없음)'}</Subject>
+                    <TypeTag>{findTheme(row.theme)?.label ?? row.theme}</TypeTag>
+                    {row.replied ? <TypeTag>회신 옴</TypeTag> : null}
+                  </Summary>
+                  <Badge tone={delivery?.tone ?? 'gray'}>
+                    {delivery?.label ?? row.deliveryStatus}
+                  </Badge>
+                  <TimeCell>{formatTime(row.sentAt ?? undefined)}</TimeCell>
+                </MailRow>
+              </MailItem>
+            );
+          })}
+        </MailList>
+      ) : null}
+    </>
   );
 }
 
