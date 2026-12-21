@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(67);
+    expect(journal.entries).toHaveLength(68);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -55,6 +55,17 @@ describe('baseline schema migration', () => {
     ]) {
       expect(sql).toContain(foreignKey);
     }
+  });
+});
+
+describe('0067_promotion_mailbox_backfill migration', () => {
+  it('moves only support threads received at news@ to the promotion mailbox', () => {
+    const tag = journal.entries[67]?.tag;
+    expect(tag).toBe('0067_promotion_mailbox_backfill');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain(`SET "mailbox" = 'promotion'`);
+    expect(sql).toContain('news@semochall');
+    expect(sql).not.toMatch(/DROP|DELETE/);
   });
 });
 

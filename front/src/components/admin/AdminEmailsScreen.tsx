@@ -8,6 +8,7 @@ import { generated } from '@semochal/api-client';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
+import { EmailHtmlBody } from './EmailHtmlBody';
 import {
   AdminInlineNotice,
   AdminPageTitle,
@@ -559,9 +560,11 @@ function ThreadDetail({
                   {new Date(message.sentAt ?? message.receivedAt ?? '').toLocaleString('ko-KR')}
                 </HeadValue>
               </MailHead>
-              <MessageBody>
-                {message.textBody || '(HTML 본문은 안전을 위해 텍스트 fallback으로 표시됩니다.)'}
-              </MessageBody>
+              {message.htmlBody ? (
+                <EmailHtmlBody html={message.htmlBody} />
+              ) : (
+                <MessageBody>{message.textBody || '(본문이 없는 메일입니다.)'}</MessageBody>
+              )}
               {message.attachments?.length ? (
                 <AttachmentList>
                   {message.attachments.map((attachment) => (
@@ -813,14 +816,7 @@ const ComposeFooter = styled.div({
   marginTop: 2,
 });
 const CharacterCount = styled.span({ color: c.gray500, fontSize: mobileFontSize(12) });
-const Detail = styled.section({
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
-  padding: 24,
-  minWidth: 0,
-  overflow: 'auto',
-});
+const Detail = styled.section({ minWidth: 0 });
 const ThreadHeader = styled.div({
   display: 'flex',
   alignItems: 'flex-start',
@@ -855,14 +851,11 @@ const CopyButton = styled.button({
 const Timeline = styled.div({
   display: 'flex',
   flexDirection: 'column',
-  gap: 14,
+  gap: 24,
   marginTop: 24,
 });
 const MailCard = styled.article({
-  padding: 20,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
+  '& + &': { paddingTop: 24, borderTop: `0.5px solid ${c.gray200}` },
 });
 const MailHead = styled.div({
   display: 'grid',
@@ -905,11 +898,9 @@ const ReplyBox = styled.div({
   display: 'flex',
   flexDirection: 'column',
   gap: 10,
-  marginTop: 14,
-  padding: 20,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
+  marginTop: 24,
+  paddingTop: 24,
+  borderTop: `0.5px solid ${c.gray200}`,
 });
 const ReplyActions = styled.div({ display: 'flex', justifyContent: 'flex-end' });
 const Error = styled.p({ margin: 0, color: c.red, ...textStyle.caption2 });
