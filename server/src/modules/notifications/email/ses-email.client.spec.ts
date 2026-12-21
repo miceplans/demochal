@@ -93,6 +93,18 @@ describe('SesEmailClient', () => {
     await new SesEmailClient().sendPromotionEmail(email);
     const command = send.mock.calls[0]?.[0] as SendEmailCommand;
     expect(command.input.FromEmailAddress).toBe('=?UTF-8?B?7IS466qo7LGM?= <news@semochall.com>');
+    expect(command.input.Content?.Simple?.Headers).toEqual([
+      {
+        Name: 'List-Unsubscribe',
+        Value: '<mailto:mice@miceplans.com?subject=%EC%88%98%EC%8B%A0%EA%B1%B0%EB%B6%80>',
+      },
+    ]);
+
+    await new SesEmailClient().sendPromotionEmail({ ...email, inReplyTo: '<reply-1@example.com>' });
+    const reply = send.mock.calls[1]?.[0] as SendEmailCommand;
+    expect(reply.input.Content?.Simple?.Headers).toEqual([
+      { Name: 'In-Reply-To', Value: '<reply-1@example.com>' },
+    ]);
 
     env.sesPromotionFromEmail = '';
     await expect(new SesEmailClient().sendPromotionEmail(email)).rejects.toThrow('not configured');

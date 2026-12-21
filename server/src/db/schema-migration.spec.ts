@@ -65,6 +65,7 @@ describe('0067_promotion_mailbox_backfill migration', () => {
     const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
     expect(sql).toContain(`SET "mailbox" = 'promotion'`);
     expect(sql).toContain('news@semochall');
+    expect(sql).toContain(`"created_at" >= '2026-12-21 00:00:00'`);
     expect(sql).not.toMatch(/DROP|DELETE/);
   });
 });
