@@ -16,6 +16,7 @@
  *
  * OpenAPI spec version: 0.0.1
  */
+import type { ListAdminEmailsMailbox } from './listAdminEmailsMailbox';
 import type { ListAdminEmailsStatus } from './listAdminEmailsStatus';
 
 export type ListAdminEmailsParams = {
@@ -24,4 +25,8 @@ export type ListAdminEmailsParams = {
  */
 q?: string;
 status?: ListAdminEmailsStatus;
+/**
+ * 메일함. support=help@, promotion=news@(회신이 온 대화만)
+ */
+mailbox?: ListAdminEmailsMailbox;
 };

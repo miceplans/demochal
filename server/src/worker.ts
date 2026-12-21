@@ -80,7 +80,8 @@ async function bootstrap() {
   const signal = shutdown.signal;
 
   const emailEnabled = Boolean(
-    env.sqsEmailsQueueUrl && (env.sesFromEmail || env.sesSupportFromEmail),
+    env.sqsEmailsQueueUrl &&
+    (env.sesFromEmail || env.sesSupportFromEmail || env.sesPromotionFromEmail),
   );
   logger.log(
     `Worker started (email queue: ${emailEnabled ? 'on' : 'off — SES_FROM_EMAIL/SQS_EMAILS_QUEUE_URL unset'}, ` +

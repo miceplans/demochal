@@ -6,10 +6,12 @@ import { SesEmailClient } from './ses-email.client.js';
 describe('SesEmailClient', () => {
   const originalFrom = env.sesFromEmail;
   const originalSupportFrom = env.sesSupportFromEmail;
+  const originalPromotionFrom = env.sesPromotionFromEmail;
 
   afterEach(() => {
     env.sesFromEmail = originalFrom;
     env.sesSupportFromEmail = originalSupportFrom;
+    env.sesPromotionFromEmail = originalPromotionFrom;
     vi.restoreAllMocks();
   });
 
@@ -80,6 +82,20 @@ describe('SesEmailClient', () => {
       { Name: 'In-Reply-To', Value: '<customer-1@example.com>' },
       { Name: 'References', Value: '<customer-1@example.com>' },
     ]);
+  });
+
+  it('sends promotion mail from news with an encoded sender name', async () => {
+    env.sesPromotionFromEmail = 'news@semochall.com';
+    const send = vi
+      .spyOn(SESv2Client.prototype, 'send')
+      .mockResolvedValue({ MessageId: 'ses-1' } as never);
+    const email = { to: 'host@example.com', subject: 's', text: 't', html: 'h' };
+    await new SesEmailClient().sendPromotionEmail(email);
+    const command = send.mock.calls[0]?.[0] as SendEmailCommand;
+    expect(command.input.FromEmailAddress).toBe('=?UTF-8?B?7IS466qo7LGM?= <news@semochall.com>');
+
+    env.sesPromotionFromEmail = '';
+    await expect(new SesEmailClient().sendPromotionEmail(email)).rejects.toThrow('not configured');
   });
 
   it('does not send support mail when help is not configured', async () => {

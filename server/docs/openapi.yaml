@@ -3210,6 +3210,10 @@ paths:
         - name: status
           in: query
           schema: { type: string, enum: [open, pending, resolved] }
+        - name: mailbox
+          in: query
+          description: 메일함. support=help@, promotion=news@(회신이 온 대화만)
+          schema: { type: string, enum: [support, promotion], default: support }
       responses:
         '200':
           description: 메일 thread 목록
@@ -4173,6 +4177,7 @@ components:
         subject: { type: string, nullable: true }
         customerEmail: { type: string, format: email }
         status: { type: string, enum: [open, pending, resolved] }
+        mailbox: { type: string, enum: [support, promotion] }
         lastMessage: { type: string }
         lastMessageAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }

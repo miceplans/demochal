@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { env } from '../../../config/env.js';
 import { DRIZZLE, type Database } from '../../../db/drizzle.provider.js';
 import { emailMessages } from '../../../db/schema.js';
+import { PROMOTION_EMAIL } from '../../email/email.types.js';
 import { SesEmailClient } from './ses-email.client.js';
 import type { SupportEmailJobMessage } from './support-email.js';
 
@@ -30,7 +31,7 @@ export class SupportEmailProcessorService {
     if (!claimed) return 'already_claimed';
 
     try {
-      const result = await this.ses.sendSupportEmail({
+      const outgoing = {
         to: message.toAddresses[0] ?? '',
         subject: message.subject ?? '',
         text: message.textBody ?? '',
@@ -41,7 +42,11 @@ export class SupportEmailProcessorService {
           .filter(Boolean)
           .map((value) => `<${value.replace(/^<|>$/g, '')}>`)
           .join(' '),
-      });
+      };
+      const result =
+        message.fromAddress === PROMOTION_EMAIL
+          ? await this.ses.sendPromotionEmail(outgoing)
+          : await this.ses.sendSupportEmail(outgoing);
       await this.db
         .update(emailMessages)
         .set({

@@ -1,4 +1,4 @@
-type Mailbox = 'support' | 'noreply';
+type Mailbox = 'support' | 'promotion' | 'noreply';
 type EmailStatus = 'open' | 'pending' | 'resolved';
 type EmailStatusRecord = { id?: string; status?: string };
 
@@ -19,6 +19,7 @@ type EmailThreadDetail = {
   subject?: string | null;
   customerEmail?: string;
   status?: string;
+  mailbox?: string;
   messages?: EmailMessage[];
 };
 

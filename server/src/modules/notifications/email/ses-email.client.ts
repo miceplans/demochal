@@ -22,7 +22,8 @@ export interface OutgoingEmail {
 export class SesEmailClient {
   private readonly client = new SESv2Client({ region: env.awsRegion });
 
-  isConfigured(from: 'noreply' | 'support' = 'noreply'): boolean {
+  isConfigured(from: 'noreply' | 'support' | 'promotion' = 'noreply'): boolean {
+    if (from === 'promotion') return Boolean(env.sesPromotionFromEmail);
     return Boolean(from === 'support' ? env.sesSupportFromEmail : env.sesFromEmail);
   }
 
@@ -55,5 +56,15 @@ export class SesEmailClient {
   ): Promise<{ sesMessageId?: string }> {
     if (!this.isConfigured('support')) throw new Error('Support email sender is not configured');
     return this.send({ ...email, fromEmail: env.sesSupportFromEmail });
+  }
+
+  async sendPromotionEmail(
+    email: Omit<OutgoingEmail, 'fromEmail'>,
+  ): Promise<{ sesMessageId?: string }> {
+    if (!this.isConfigured('promotion'))
+      throw new Error('Promotion email sender is not configured');
+    // 한글 발신자 이름은 RFC 2047 encoded-word로 넣어야 SES가 받는다.
+    const name = `=?UTF-8?B?${Buffer.from('세모챌').toString('base64')}?=`;
+    return this.send({ ...email, fromEmail: `${name} <${env.sesPromotionFromEmail}>` });
   }
 }

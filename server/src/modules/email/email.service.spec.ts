@@ -352,6 +352,19 @@ describe('EmailService.ingestInbound', () => {
     expect(tx.insert).toHaveBeenCalled();
   });
 
+  it('puts a new thread received at news@ in the promotion mailbox', async () => {
+    const { db, tx } = createIngestDb([]);
+    const values = vi.fn(() => ({ returning: async () => [{ id: 'thread-9' }] }));
+    tx.insert = vi.fn(() => ({ values }));
+    await new EmailService(db, {} as never).ingestInbound({
+      ...inbound,
+      inReplyTo: undefined,
+      references: [],
+      to: '세모챌 <news@semochall.com>',
+    });
+    expect(values).toHaveBeenNthCalledWith(1, { subject: '문의', mailbox: 'promotion' });
+  });
+
   it('acknowledges a duplicate messageId without touching threads or messages', async () => {
     const tx: any = { update: vi.fn(), insert: vi.fn() };
     const db: any = {

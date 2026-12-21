@@ -225,7 +225,7 @@ describe('AdminEmailsScreen', () => {
     expect(chip.textContent).toContain('1');
     await user.click(chip);
     expect(chip.getAttribute('aria-pressed')).toBe('true');
-    expect(mocks.list).toHaveBeenCalledWith({ q: undefined, status: 'open' });
+    expect(mocks.list).toHaveBeenCalledWith({ q: undefined, status: 'open', mailbox: 'support' });
   });
 
   it('switches between help@ and no-reply@ mailboxes', async () => {
@@ -252,6 +252,17 @@ describe('AdminEmailsScreen', () => {
     expect(item.getAttribute('aria-expanded')).toBe('true');
     await user.click(item);
     expect(screen.queryByText(/사업자 인증이 승인되었습니다/)).toBeNull();
+  });
+
+  it('lists only promotion threads in the 홍보 tab', async () => {
+    const user = userEvent.setup();
+    render(<AdminEmailsScreen />);
+    expect(mocks.list).toHaveBeenCalledWith(expect.objectContaining({ mailbox: 'support' }));
+    mocks.list.mockClear();
+    await user.click(screen.getByRole('tab', { name: /news@semochall\.com/ }));
+    expect(mocks.list).toHaveBeenCalled();
+    for (const [params] of mocks.list.mock.calls) expect(params.mailbox).toBe('promotion');
+    expect(screen.queryByRole('button', { name: '+ 새 메일' })).toBeNull();
   });
 
   it('shows the recipient and a Re: subject in the reply form', () => {
