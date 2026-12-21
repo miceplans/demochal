@@ -10,6 +10,7 @@ import {
   emailThreads,
   notifications,
   outboxEvents,
+  promotionEmails,
   users,
 } from '../../db/schema.js';
 import { OutboxService } from '../../outbox/outbox.service.js';
@@ -177,6 +178,40 @@ export class EmailService {
         (row) =>
           !q ||
           row.subject.toLocaleLowerCase('ko-KR').includes(q) ||
+          row.recipient.toLocaleLowerCase('ko-KR').includes(q),
+      );
+  }
+
+  /** news@로 보낸 홍보 메일 내역. 회신 여부와 무관하게 최신순으로 모두 보여준다. */
+  async listPromotions(query?: { q?: string }) {
+    const sent = await this.db
+      .select({
+        id: promotionEmails.id,
+        threadId: emailMessages.threadId,
+        recipient: promotionEmails.recipientEmail,
+        theme: promotionEmails.theme,
+        subject: emailMessages.subject,
+        deliveryStatus: emailMessages.deliveryStatus,
+        sentAt: emailMessages.sentAt,
+      })
+      .from(promotionEmails)
+      .innerJoin(emailMessages, eq(emailMessages.id, promotionEmails.messageId))
+      .orderBy(desc(promotionEmails.createdAt));
+    const replies = sent.length
+      ? await this.db
+          .selectDistinct({ threadId: emailMessages.threadId })
+          .from(emailMessages)
+          .innerJoin(emailThreads, eq(emailThreads.id, emailMessages.threadId))
+          .where(and(eq(emailThreads.mailbox, 'promotion'), eq(emailMessages.direction, 'INBOUND')))
+      : [];
+    const replied = new Set(replies.map((row) => row.threadId));
+    const q = query?.q?.trim().toLocaleLowerCase('ko-KR');
+    return sent
+      .map((row) => ({ ...row, replied: replied.has(row.threadId) }))
+      .filter(
+        (row) =>
+          !q ||
+          row.subject?.toLocaleLowerCase('ko-KR').includes(q) ||
           row.recipient.toLocaleLowerCase('ko-KR').includes(q),
       );
   }
