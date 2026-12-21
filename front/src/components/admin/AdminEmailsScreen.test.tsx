@@ -265,7 +265,16 @@ describe('AdminEmailsScreen', () => {
     expect(screen.queryByRole('button', { name: '+ 새 메일' })).toBeNull();
   });
 
-  it('renders the html body in an isolated frame without scripts', () => {
+  it('renders the html body in an isolated frame without scripts', async () => {
+    // jsdom에는 ResizeObserver가 없다. iframe load 뒤 본문을 관찰하는 것까지 확인한다.
+    const observe = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = observe;
+        disconnect = vi.fn();
+      },
+    );
     const detail = mocks.detail().data;
     mocks.detail.mockReturnValue({
       data: {
@@ -299,6 +308,9 @@ describe('AdminEmailsScreen', () => {
     expect(srcDoc).toContain('width:600px');
     expect(srcDoc).not.toMatch(/<script|onerror/);
     expect(screen.queryByText('> 깨진 인용문')).toBeNull();
+    await waitFor(() => expect(observe).toHaveBeenCalled());
+    cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('shows the recipient and a Re: subject in the reply form', () => {
