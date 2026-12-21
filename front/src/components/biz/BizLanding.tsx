@@ -104,6 +104,8 @@ const WeDid = styled.section({
   padding: '0 80px 120px',
   [mobile]: { padding: '0 16px 80px' },
 });
+// 바로 위 OperationsIntro 이미지와 좌우 폭을 맞춘다.
+const WeDidInner = styled.div({ maxWidth: 1100, margin: '0 auto' });
 const OpsTitle = styled.h2(textStyle.display);
 const OpsGrid = styled.div({
   display: 'grid',
@@ -398,13 +400,15 @@ export function BizLanding() {
         <OperationsIntro />
       </AgencyIntro>
       <WeDid>
-        <RevealOnScroll>
-          <div data-reveal-item>
-            <WeDidHeading />
-          </div>
-        </RevealOnScroll>
-        {/* 그리드가 화면보다 훨씬 길어 노출 비율 임계값을 못 넘길 수 있으므로 등장 효과 밖에 둔다. */}
-        <WeDidGrid />
+        <WeDidInner>
+          <RevealOnScroll>
+            <div data-reveal-item>
+              <WeDidHeading />
+            </div>
+          </RevealOnScroll>
+          {/* 그리드가 화면보다 훨씬 길어 노출 비율 임계값을 못 넘길 수 있으므로 등장 효과 밖에 둔다. */}
+          <WeDidGrid />
+        </WeDidInner>
       </WeDid>
       <BizFooter />
     </>
