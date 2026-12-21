@@ -127,7 +127,7 @@ export function AdminRefundsScreen() {
               </button>
             </Empty>
           ) : rows.length === 0 ? (
-            <Empty>해당 상태의 환불 요청이 없습니다.</Empty>
+            <Empty>환불 요청이 없습니다.</Empty>
           ) : null}
         </List>
       </ListBox>
