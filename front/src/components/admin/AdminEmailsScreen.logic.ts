@@ -9,6 +9,7 @@ type EmailMessage = {
   toAddresses?: string[];
   messageId?: string;
   textBody?: string | null;
+  htmlBody?: string | null;
   sentAt?: string | null;
   receivedAt?: string | null;
   references?: string[];

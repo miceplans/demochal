@@ -462,6 +462,13 @@
       "when": 1796671672000,
       "tag": "0066_promotion_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796714872000,
+      "tag": "0067_promotion_mailbox_backfill",
+      "breakpoints": true
     }
   ]
 }

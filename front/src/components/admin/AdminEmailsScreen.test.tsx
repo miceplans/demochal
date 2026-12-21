@@ -265,6 +265,54 @@ describe('AdminEmailsScreen', () => {
     expect(screen.queryByRole('button', { name: '+ 새 메일' })).toBeNull();
   });
 
+  it('renders the html body in an isolated frame without scripts', async () => {
+    // jsdom에는 ResizeObserver가 없다. iframe load 뒤 본문을 관찰하는 것까지 확인한다.
+    const observe = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = observe;
+        disconnect = vi.fn();
+      },
+    );
+    const detail = mocks.detail().data;
+    mocks.detail.mockReturnValue({
+      data: {
+        ...detail,
+        data: {
+          ...detail.data,
+          messages: [
+            {
+              id: 'html-1',
+              direction: 'inbound',
+              fromAddress: 'customer@example.com',
+              textBody: '> 깨진 인용문',
+              htmlBody:
+                '<table style="width:600px"><tr><td>회신 본문</td></tr></table><script>alert(1)</script><img src="x" onerror="alert(1)">',
+            },
+          ],
+        },
+      },
+      isPending: false,
+      isError: false,
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminEmailThreadScreen id="thread-1" />
+      </QueryClientProvider>,
+    );
+    const frame = screen.getByTitle('메일 본문');
+    expect(frame.getAttribute('sandbox')).not.toContain('allow-scripts');
+    const srcDoc = frame.getAttribute('srcdoc') ?? '';
+    expect(srcDoc).toContain('회신 본문');
+    expect(srcDoc).toContain('width:600px');
+    expect(srcDoc).not.toMatch(/<script|onerror/);
+    expect(screen.queryByText('> 깨진 인용문')).toBeNull();
+    await waitFor(() => expect(observe).toHaveBeenCalled());
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
   it('shows the recipient and a Re: subject in the reply form', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
