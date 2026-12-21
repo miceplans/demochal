@@ -8,6 +8,7 @@ import { ChallengeNotificationScanService } from './challenge-notification-scan.
 import { NotificationsStreamController } from './notifications-stream.controller.js';
 import { NotificationsStreamService } from './notifications-stream.service.js';
 import { SesEmailClient } from './email/ses-email.client.js';
+import { ApplicationEmailProcessorService } from './email/application-email.processor.js';
 import { SupportEmailProcessorService } from './email/support-email.processor.js';
 import { AlimtalkDeliveryService } from './alimtalk/alimtalk-delivery.service.js';
 import { SolapiClient } from './alimtalk/solapi.client.js';
@@ -26,6 +27,7 @@ import { PushSubscriptionsService } from './push/push-subscriptions.service.js';
     ChallengeNotificationScanService,
     SesEmailClient,
     SupportEmailProcessorService,
+    ApplicationEmailProcessorService,
     PushSubscriptionsService,
     PushDeliveryService,
     AlimtalkDeliveryService,

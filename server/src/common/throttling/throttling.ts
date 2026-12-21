@@ -22,6 +22,9 @@ export const TOSS_WEBHOOK_THROTTLE = { default: { ttl: 60_000, limit: 30 } };
 // 분당 몇 회면 충분하므로 10회로 둔다.
 export const DESIGN_ORDER_THROTTLE = { default: { ttl: 60_000, limit: 10 } };
 
+// 지원자 결과 메일 발송(POST /applications/emails) 한도. 한 요청이 수백 통을 보낼 수 있어 조인다.
+export const APPLICATION_EMAIL_THROTTLE = { default: { ttl: 60_000, limit: 10 } };
+
 /**
  * Tracks login attempts per target account instead of per client, so spreading a
  * password-guessing run across many IPs (or behind a shared proxy IP) still hits

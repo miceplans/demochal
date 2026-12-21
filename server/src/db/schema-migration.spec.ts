@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(65);
+    expect(journal.entries).toHaveLength(66);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -55,6 +55,19 @@ describe('baseline schema migration', () => {
     ]) {
       expect(sql).toContain(foreignKey);
     }
+  });
+});
+
+describe('0065_application_emails migration', () => {
+  it('creates the per-recipient result email table without destructive DDL', () => {
+    const tag = journal.entries[65]?.tag;
+    expect(tag).toBe('0065_application_emails');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS "application_emails"');
+    expect(sql).toContain(
+      'CREATE UNIQUE INDEX IF NOT EXISTS "application_emails_request_application_unique"',
+    );
+    expect(sql).not.toMatch(/DROP (?:TABLE|COLUMN)/);
   });
 });
 

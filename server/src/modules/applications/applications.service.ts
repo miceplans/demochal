@@ -8,6 +8,7 @@ import {
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { DRIZZLE, type Database, type DbTx } from '../../db/drizzle.provider.js';
 import {
+  applicationEmails,
   applications,
   businesses,
   challenges,
@@ -29,6 +30,11 @@ function tossOrderName(title: string) {
   const trimmed = title.trim();
   if (!trimmed) return '챌린지 참가 신청';
   return trimmed.length > 100 ? `${trimmed.slice(0, 99)}…` : trimmed;
+}
+
+/** 지원자에게 내려주는 응답 — 발표 전 평가와 담당자 메모는 주최자 전용이라 싣지 않는다. */
+function forApplicant(application: typeof applications.$inferSelect) {
+  return { ...application, evaluation: 'undecided', managerMemo: null };
 }
 
 @Injectable()
@@ -76,7 +82,7 @@ export class ApplicationsService {
         .limit(1);
       if (existing) {
         return {
-          ...existing,
+          ...forApplicant(existing),
           order: await this.orderForApplication(tx, existing.id, userId, challenge),
         };
       }
@@ -214,7 +220,7 @@ export class ApplicationsService {
       .where(eq(applications.userId, userId))
       .orderBy(desc(applications.createdAt));
     return rows.map(({ application, challengeTitle, businessName }) => ({
-      ...application,
+      ...forApplicant(application),
       challengeTitle,
       businessName,
     }));
@@ -227,7 +233,7 @@ export class ApplicationsService {
     const conditions = [eq(businesses.ownerUserId, ownerUserId)];
     if (filters.challengeId) conditions.push(eq(applications.challengeId, filters.challengeId));
     if (filters.status) conditions.push(eq(applications.status, filters.status));
-    const rows = await this.db
+    const query = this.db
       .select({
         application: applications,
         challengeTitle: challenges.title,
@@ -238,8 +244,10 @@ export class ApplicationsService {
       .innerJoin(businesses, eq(challenges.businessId, businesses.id))
       .innerJoin(users, eq(applications.userId, users.id))
       .where(and(...conditions, effectiveApplicationCondition))
-      .orderBy(desc(applications.createdAt))
-      .limit(100);
+      .orderBy(desc(applications.createdAt));
+    // 공고 하나를 볼 때는 자르지 않는다 — 결과 메일 대상에서 지원자가 조용히 빠지면 안 된다.
+    const rows = await (filters.challengeId ? query : query.limit(100));
+    const latestEmails = await this.latestEmailsFor(rows.map(({ application }) => application.id));
     const teamNames = await this.teamNamesFor(
       rows.map(({ application }) => ({
         challengeId: application.challengeId,
@@ -253,7 +261,25 @@ export class ApplicationsService {
       challengeTitle,
       applicantName: applicantName ?? undefined,
       teamName: teamNames.get(`${application.challengeId}:${application.userId}`),
+      lastEmail: latestEmails.get(application.id),
     }));
+  }
+
+  // 지원서별 가장 최근 결과 메일의 발송 상태.
+  private async latestEmailsFor(applicationIds: string[]) {
+    if (applicationIds.length === 0) return new Map();
+    const rows = await this.db
+      .selectDistinctOn([applicationEmails.applicationId], {
+        applicationId: applicationEmails.applicationId,
+        status: applicationEmails.status,
+        result: applicationEmails.result,
+        createdAt: applicationEmails.createdAt,
+        sentAt: applicationEmails.sentAt,
+      })
+      .from(applicationEmails)
+      .where(inArray(applicationEmails.applicationId, applicationIds))
+      .orderBy(applicationEmails.applicationId, desc(applicationEmails.createdAt));
+    return new Map(rows.map(({ applicationId, ...email }) => [applicationId, email]));
   }
 
   // 같은 챌린지에서 신청자가 팀장이거나 수락된 팀원인 팀의 이름. 팀장 팀을 우선한다.
@@ -299,8 +325,9 @@ export class ApplicationsService {
         .where(and(eq(applications.id, id), effectiveApplicationCondition))
         .limit(1);
       if (!visible) throw new NotFoundException('Application not found');
+      return row.application;
     }
-    return row.application;
+    return forApplicant(row.application);
   }
 
   async findAttachment(id: string, fileId: string, userId: string) {
@@ -348,7 +375,7 @@ export class ApplicationsService {
         throw new ConflictException('현재 상태에서는 지원서를 수정할 수 없습니다.');
       }
       if (dto.role === undefined && dto.teammates === undefined && dto.formAnswers === undefined) {
-        return application;
+        return forApplicant(application);
       }
       const formAnswers =
         dto.formAnswers === undefined
@@ -389,7 +416,7 @@ export class ApplicationsService {
             tx,
           );
         }
-        return updated;
+        return forApplicant(updated);
       });
     }
 

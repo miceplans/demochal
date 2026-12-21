@@ -9,7 +9,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { ads, users } from './core.schema.js';
+import { ads, applications, users } from './core.schema.js';
 export const notifications = pgTable(
   'notifications',
   {
@@ -43,6 +43,39 @@ export const pushSubscriptions = pgTable(
   (table) => [
     uniqueIndex('push_subscriptions_endpoint_unique').on(table.endpoint),
     index('push_subscriptions_user_id_idx').on(table.userId),
+  ],
+);
+// 주최자가 접수 마감 후 지원자에게 보내는 결과 메일. 지원자 한 명당 한 행.
+// 이메일 주소·이름은 저장하지 않고 워커가 발송 시점에 users에서 읽는다.
+export const applicationEmails = pgTable(
+  'application_emails',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id),
+    // 발송 버튼 한 번마다 클라이언트가 만드는 ID. 같은 요청의 재시도가 메일을 중복 발송하지 않게 한다.
+    requestId: uuid('request_id').notNull(),
+    sentByUserId: uuid('sent_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    // {이름} {행사명} {결과} 자리표시자가 들어 있는 원문. 치환은 발송 시점에 한다.
+    subject: varchar('subject', { length: 150 }).notNull(),
+    body: text('body').notNull(),
+    // 발송을 요청한 시점의 평가. pass | fail | undecided
+    result: varchar('result', { length: 20 }).notNull(),
+    // queued | sending | sent | failed(SQS 재시도로 다시 sending이 될 수 있다)
+    status: varchar('status', { length: 20 }).notNull().default('queued'),
+    claimedAt: timestamp('claimed_at'),
+    sentAt: timestamp('sent_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('application_emails_request_application_unique').on(
+      table.requestId,
+      table.applicationId,
+    ),
+    index('application_emails_application_id_idx').on(table.applicationId),
   ],
 );
 export const inquiries = pgTable('inquiries', {

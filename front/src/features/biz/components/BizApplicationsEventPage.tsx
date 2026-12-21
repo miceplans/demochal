@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
-import { formatDateDotKst } from '@/lib/date';
+import { formatDateDotKst, isPastDeadline } from '@/lib/date';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { Icon } from '@/components/common/Primitives';
@@ -15,6 +15,7 @@ import { siteHref } from '@/lib/biz';
 import { challengeEligibility } from '@/lib/challenge';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
+import { BizApplicationEmailModal } from './BizApplicationEmailModal';
 import { ApplicationResponsePanel } from './ApplicationResponsePanel';
 import {
   ApplicationTable,
@@ -42,12 +43,23 @@ export function BizApplicationsEventPage() {
   const [keyword, setKeyword] = useState('');
   const [evaluation, setEvaluation] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   const challengeQuery = generated.useGetMyChallenge(id ?? '', { query: { enabled: !!id } });
   const challenge = challengeQuery.data?.status === 200 ? challengeQuery.data.data : undefined;
   const params = { challengeId: id ?? '' };
   const applicationsQuery = generated.useListManagedApplications(params, {
-    query: { enabled: !!id },
+    query: {
+      enabled: !!id,
+      // 발송은 워커가 비동기로 처리하므로, 보내는 중인 메일이 있는 동안만 상태를 다시 읽는다.
+      refetchInterval: (query) =>
+        query.state.data?.status === 200 &&
+        query.state.data.data.some((row) =>
+          ['queued', 'sending'].includes(row.lastEmail?.status ?? ''),
+        )
+          ? 5_000
+          : false,
+    },
   });
   const rows = useMemo(
     () => (applicationsQuery.data?.status === 200 ? applicationsQuery.data.data : []),
@@ -102,6 +114,8 @@ export function BizApplicationsEventPage() {
   const externalRecruitUrl =
     challenge.recruitMethod === 'external' ? challenge.recruitUrl || null : null;
 
+  const recruitClosed = challenge.status === 'closed' || isPastDeadline(challenge.endDate);
+
   return (
     <Content>
       <BackLink href={hrefOf('/applications')} aria-label="신청자 응답으로 돌아가기">
@@ -154,7 +168,21 @@ export function BizApplicationsEventPage() {
         </HeroInfo>
       </Hero>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
-        <SectionHeading>이 행사의 신청서 ({rows.length.toLocaleString()})</SectionHeading>
+        <SectionTop>
+          <SectionHeading>이 행사의 신청서 ({rows.length.toLocaleString()})</SectionHeading>
+          {rows.length > 0 && (
+            <EmailAction>
+              {!recruitClosed && <Meta>접수가 끝나면 결과 메일을 보낼 수 있어요.</Meta>}
+              <PrimaryButton
+                type="button"
+                disabled={!recruitClosed}
+                onClick={() => setEmailOpen(true)}
+              >
+                결과 메일 보내기
+              </PrimaryButton>
+            </EmailAction>
+          )}
+        </SectionTop>
         <Toolbar>
           <Search
             type="search"
@@ -181,8 +209,23 @@ export function BizApplicationsEventPage() {
             setSelectedId((current) => (current === applicationId ? null : applicationId))
           }
           selectedId={selectedId}
+          showEmailStatus
         />
       </section>
+      {emailOpen && (
+        <BizApplicationEmailModal
+          challengeId={challenge.id}
+          challengeTitle={challenge.title}
+          rows={rows}
+          onClose={() => setEmailOpen(false)}
+          onSent={() => {
+            setEmailOpen(false);
+            void queryClient.invalidateQueries({
+              queryKey: generated.getListManagedApplicationsQueryKey(),
+            });
+          }}
+        />
+      )}
       {selected && (
         <ApplicationResponsePanel application={selected} onClose={() => setSelectedId(null)} />
       )}
@@ -224,6 +267,14 @@ const HeroInfo = styled.div({
 const Title = styled.h1({ margin: 0, ...textStyle.h2_2, color: c.gray900 });
 const Meta = styled.span({ ...textStyle.caption, color: c.gray700 });
 const Buttons = styled.div({ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 12 });
+const SectionTop = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  flexWrap: 'wrap',
+  gap: 12,
+});
+const EmailAction = styled.div({ display: 'flex', alignItems: 'center', gap: 12 });
 const SectionHeading = styled.h2({ margin: 0, ...textStyle.h1_2 });
 const Toolbar = styled.div({ display: 'flex', justifyContent: 'space-between', gap: 16 });
 const Search = styled.input({

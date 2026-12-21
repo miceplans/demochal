@@ -463,6 +463,8 @@ describe('ApplicationsService.listForUser', () => {
           challengeId: 'challenge-1',
           userId: 'user-1',
           status: 'pending',
+          evaluation: 'pass',
+          managerMemo: '내부 메모',
         },
         challengeTitle: '2026 AI 챌린지',
         businessName: '한국데이터산업진흥원',
@@ -492,6 +494,9 @@ describe('ApplicationsService.listForUser', () => {
         challengeId: 'challenge-1',
         userId: 'user-1',
         status: 'pending',
+        // 발표 전 평가와 담당자 메모는 지원자에게 내려가지 않는다.
+        evaluation: 'undecided',
+        managerMemo: null,
         challengeTitle: '2026 AI 챌린지',
         businessName: '한국데이터산업진흥원',
       },
@@ -595,7 +600,7 @@ describe('ApplicationsService.update', () => {
         { questionId: 'q2', title: '자료', type: 'file', value: fileId },
       ],
     });
-    expect(result).toEqual({ id: 'app-1', role: '백엔드' });
+    expect(result).toMatchObject({ id: 'app-1', role: '백엔드' });
   });
 
   it('지원자 본인이 role: null로 저장된 역할을 지운다', async () => {
@@ -758,6 +763,9 @@ describe('ApplicationsService.listForBusinessOwner', () => {
         .mockReturnValueOnce(chain(appRows))
         .mockReturnValueOnce(chain(ledTeams))
         .mockReturnValueOnce(chain(joinedTeams)),
+      selectDistinctOn: vi.fn(() =>
+        chain([{ applicationId: 'app-1', status: 'sent', result: 'pass' }]),
+      ),
     };
     const service = new ApplicationsService(db, { create: vi.fn() } as never);
 
@@ -771,6 +779,7 @@ describe('ApplicationsService.listForBusinessOwner', () => {
         challengeTitle: '2026 AI 챌린지',
         applicantName: '홍길동',
         teamName: '세모팀',
+        lastEmail: { status: 'sent', result: 'pass' },
       },
       {
         id: 'app-2',
