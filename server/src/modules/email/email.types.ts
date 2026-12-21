@@ -10,6 +10,8 @@ export type InboundEmail = {
   references: string[];
   from: string;
   to: string;
+  /** SES가 실제로 받은 주소(envelope). To 헤더와 다를 수 있다(BCC·전달). */
+  recipients?: string[];
   subject: string;
   text: string;
   html?: string;
@@ -18,6 +20,18 @@ export type InboundEmail = {
 };
 
 export const SUPPORT_EMAIL = 'help@semochall.com';
+export const PROMOTION_EMAIL = 'news@semochall.com';
+
+export const mailboxes = ['support', 'promotion'] as const;
+export type Mailbox = (typeof mailboxes)[number];
+
+/** 홍보 주소(news@)로 온 메일만 promotion, 나머지는 모두 고객지원으로 분류한다. */
+export function resolveMailbox(email: Pick<InboundEmail, 'to' | 'recipients'>): Mailbox {
+  const addresses = email.recipients?.length ? email.recipients : email.to.split(',');
+  return addresses.some((value) => extractAddress(value).toLowerCase() === PROMOTION_EMAIL)
+    ? 'promotion'
+    : 'support';
+}
 
 export function normalizeMessageId(value: string): string {
   return value.trim().replace(/^<|>$/g, '').toLowerCase();

@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, sql } from 'drizzle-orm';
 import { env } from '../../config/env.js';
 import { randomUUID } from 'node:crypto';
 import { DRIZZLE, type Database } from '../../db/drizzle.provider.js';
@@ -20,11 +20,15 @@ import { SUPPORT_EMAIL_EVENT } from '../notifications/email/support-email.js';
 import {
   decodeMimeWords,
   extractAddress,
+  mailboxes,
   normalizeMessageId,
+  PROMOTION_EMAIL,
+  resolveMailbox,
   resolveThreadId,
   safeHeader,
   SUPPORT_EMAIL,
   type InboundEmail,
+  type Mailbox,
 } from './email.types.js';
 
 const AUTOMATED_LIST_LIMIT = 200;
@@ -45,14 +49,37 @@ export class EmailService {
     private readonly outboxService: OutboxService,
   ) {}
 
-  async listThreads(query?: { q?: string; status?: string }) {
+  async listThreads(query?: { q?: string; status?: string; mailbox?: string }) {
     if (query?.status && !statuses.includes(query.status as (typeof statuses)[number])) {
       throw new BadRequestException('유효하지 않은 메일 상태입니다.');
+    }
+    const mailbox = query?.mailbox || 'support';
+    if (!mailboxes.includes(mailbox as Mailbox)) {
+      throw new BadRequestException('유효하지 않은 메일함입니다.');
     }
     const threads = await this.db
       .select()
       .from(emailThreads)
-      .where(query?.status ? eq(emailThreads.status, query.status) : undefined)
+      .where(
+        and(
+          eq(emailThreads.mailbox, mailbox),
+          query?.status ? eq(emailThreads.status, query.status) : undefined,
+          // 홍보 메일함은 회신이 온 대화만 보여준다. 보내기만 한 홍보 메일은 제외한다.
+          mailbox === 'promotion'
+            ? exists(
+                this.db
+                  .select({ id: emailMessages.id })
+                  .from(emailMessages)
+                  .where(
+                    and(
+                      eq(emailMessages.threadId, emailThreads.id),
+                      eq(emailMessages.direction, 'INBOUND'),
+                    ),
+                  ),
+              )
+            : undefined,
+        ),
+      )
       .orderBy(desc(emailThreads.updatedAt));
     const latestMessages = await this.db
       .selectDistinctOn([emailMessages.threadId])
@@ -246,7 +273,7 @@ export class EmailService {
             .returning()
         : await tx
             .insert(emailThreads)
-            .values({ subject: safeHeader(email.subject) })
+            .values({ subject: safeHeader(email.subject), mailbox: resolveMailbox(email) })
             .returning();
       if (!thread) throw new NotFoundException('메일 thread를 생성할 수 없습니다.');
       const [message] = await tx
@@ -308,7 +335,7 @@ export class EmailService {
           messageId,
           inReplyTo: replyTarget?.messageId ?? null,
           references: references.length ? references.join(' ') : null,
-          fromAddress: SUPPORT_EMAIL,
+          fromAddress: thread.mailbox === 'promotion' ? PROMOTION_EMAIL : SUPPORT_EMAIL,
           toAddresses: [recipient],
           subject,
           textBody: text,

@@ -47,6 +47,8 @@ const envSchema = z
     // no-ops and DB notifications keep working without either value.
     SES_FROM_EMAIL: z.string().default(''),
     SES_SUPPORT_FROM_EMAIL: z.string().default(''),
+    // 홍보 메일 발신·회신 주소(news@). 비우면 홍보 메일함 답장이 발송되지 않는다.
+    SES_PROMOTION_FROM_EMAIL: z.string().default(''),
     SQS_EMAILS_QUEUE_URL: z.string().default(''),
     SQS_INBOUND_EMAILS_QUEUE_URL: z.string().default(''),
 
@@ -237,6 +239,7 @@ export const env = {
   verificationDocumentMaxRetentionDays: raw.VERIFICATION_DOCUMENT_MAX_RETENTION_DAYS,
   sesFromEmail: raw.SES_FROM_EMAIL,
   sesSupportFromEmail: raw.SES_SUPPORT_FROM_EMAIL,
+  sesPromotionFromEmail: raw.SES_PROMOTION_FROM_EMAIL,
   sqsEmailsQueueUrl: raw.SQS_EMAILS_QUEUE_URL,
   sqsInboundEmailsQueueUrl: raw.SQS_INBOUND_EMAILS_QUEUE_URL,
   businessMetricsNamespace: raw.BUSINESS_METRICS_NAMESPACE,

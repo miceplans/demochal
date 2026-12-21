@@ -233,6 +233,7 @@ export function createHandler({
           messageId: parsed.messageId || sesMessageId,
           from,
           to,
+          recipients: receipt.recipients ?? [],
           subject: parsed.subject || '(제목 없음)',
           inReplyTo: parsed.inReplyTo || undefined,
           references: parsed.references ? (parsed.references.match(/<[^>]+>/g) ?? []) : [],

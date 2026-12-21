@@ -132,10 +132,14 @@ export const emailThreads = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     subject: varchar('subject', { length: 998 }),
     status: varchar('status', { length: 20 }).notNull().default('open'),
+    mailbox: varchar('mailbox', { length: 20 }).notNull().default('support'), // support(help@) | promotion(news@)
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
-  (table) => [index('email_threads_updated_at_idx').on(table.updatedAt)],
+  (table) => [
+    index('email_threads_updated_at_idx').on(table.updatedAt),
+    index('email_threads_mailbox_updated_at_idx').on(table.mailbox, table.updatedAt),
+  ],
 );
 
 export const emailMessages = pgTable(
@@ -167,6 +171,22 @@ export const emailMessages = pgTable(
     uniqueIndex('email_messages_ses_message_id_unique').on(table.sesMessageId),
     index('email_messages_thread_created_at_idx').on(table.threadId, table.createdAt),
     index('email_messages_in_reply_to_idx').on(table.inReplyTo),
+  ],
+);
+
+// 홍보 메일 발송 기록. 주소당 한 행만 허용해 같은 사람에게 두 번 보내지 않는다.
+export const promotionEmails = pgTable(
+  'promotion_emails',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    recipientEmail: varchar('recipient_email', { length: 320 }).notNull(), // 소문자로 저장
+    theme: varchar('theme', { length: 50 }).notNull(), // challenge-themes.ts의 slug
+    messageId: uuid('message_id').references(() => emailMessages.id),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('promotion_emails_recipient_email_unique').on(table.recipientEmail),
+    index('promotion_emails_message_id_idx').on(table.messageId),
   ],
 );
 

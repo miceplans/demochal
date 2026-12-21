@@ -455,6 +455,13 @@
       "when": 1796628472000,
       "tag": "0065_application_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796671672000,
+      "tag": "0066_promotion_emails",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,7 @@ export { updateCachedEmailStatus } from './AdminEmailsScreen.logic';
 
 const MAILBOXES: { key: Mailbox; label: string; address: string }[] = [
   { key: 'support', label: '고객지원', address: 'help@semochall.com' },
+  { key: 'promotion', label: '홍보', address: 'news@semochall.com' },
   { key: 'noreply', label: '자동 발송', address: 'no-reply@semochall.com' },
 ];
 const statusTone: Record<string, 'red' | 'blue' | 'green'> = {
@@ -46,9 +47,9 @@ const automatedTypeLabel: Record<string, string> = {
 const statusLabel: Record<string, string> = { open: '미처리', pending: '처리중', resolved: '완료' };
 const statusValue: Record<string, string> = { 미처리: 'open', 처리중: 'pending', 완료: 'resolved' };
 
-export function AdminEmailsScreen() {
+export function AdminEmailsScreen({ initialMailbox = 'support' }: { initialMailbox?: Mailbox }) {
   const router = useRouter();
-  const [mailbox, setMailbox] = useState<Mailbox>('support');
+  const [mailbox, setMailbox] = useState<Mailbox>(initialMailbox);
   return (
     <Screen>
       <TitleRow>
@@ -77,7 +78,11 @@ export function AdminEmailsScreen() {
         ))}
       </MailboxTabs>
       <Panel role="tabpanel" id="mailbox-panel" aria-labelledby={`mailbox-tab-${mailbox}`}>
-        {mailbox === 'support' ? <SupportMailbox /> : <AutomatedMailbox />}
+        {mailbox === 'noreply' ? (
+          <AutomatedMailbox />
+        ) : (
+          <ThreadMailbox key={mailbox} mailbox={mailbox} />
+        )}
       </Panel>
     </Screen>
   );
@@ -152,12 +157,16 @@ const STATUS_FILTERS: { key: '' | EmailStatus; label: string }[] = [
   { key: 'resolved', label: '완료' },
 ];
 
-function SupportMailbox() {
+function ThreadMailbox({ mailbox }: { mailbox: 'support' | 'promotion' }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'' | EmailStatus>('');
-  const list = generated.useListAdminEmails({ q: query || undefined, status: status || undefined });
-  const overview = generated.useListAdminEmails();
+  const list = generated.useListAdminEmails({
+    q: query || undefined,
+    status: status || undefined,
+    mailbox,
+  });
+  const overview = generated.useListAdminEmails({ mailbox });
   const rows = list.data?.status === 200 ? list.data.data : [];
   const counts = useMemo(() => {
     const overviewRows = overview.data?.status === 200 ? overview.data.data : [];
@@ -343,7 +352,13 @@ export function AdminEmailThreadScreen({ id }: { id: string }) {
           <BackGlyph
             type="button"
             aria-label="메일함으로 돌아가기"
-            onClick={() => router.push('/admin/emails')}
+            onClick={() =>
+              router.push(
+                selected?.mailbox === 'promotion'
+                  ? '/admin/emails?mailbox=promotion'
+                  : '/admin/emails',
+              )
+            }
           >
             ‹
           </BackGlyph>
@@ -497,11 +512,14 @@ function ThreadDetail({
   statusError?: string;
 }) {
   const [text, setText] = useState('');
+  const mailbox = MAILBOXES.find((box) => box.key === thread.mailbox) ?? MAILBOXES[0]!;
   return (
     <>
       <ThreadHeader>
         <div>
-          <Eyebrow>고객지원 · help@semochall.com</Eyebrow>
+          <Eyebrow>
+            {mailbox.label} · {mailbox.address}
+          </Eyebrow>
           <ThreadTitle>{thread.subject || '(제목 없음)'}</ThreadTitle>
           <CustomerLine>
             {thread.customerEmail || '고객 이메일 없음'}{' '}
@@ -527,7 +545,7 @@ function ThreadDetail({
               <MailHead>
                 <HeadLabel>보낸 사람</HeadLabel>
                 <HeadValue>
-                  {outbound ? 'help@semochall.com' : message.fromAddress}
+                  {outbound ? mailbox.address : message.fromAddress}
                   <DirectionTag outbound={outbound}>{outbound ? '발신' : '수신'}</DirectionTag>
                 </HeadValue>
                 {message.toAddresses?.length ? (

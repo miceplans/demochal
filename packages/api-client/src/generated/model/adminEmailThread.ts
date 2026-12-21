@@ -16,6 +16,7 @@
  *
  * OpenAPI spec version: 0.0.1
  */
+import type { AdminEmailThreadMailbox } from './adminEmailThreadMailbox';
 import type { AdminEmailThreadStatus } from './adminEmailThreadStatus';
 
 export interface AdminEmailThread {
@@ -24,6 +25,7 @@ export interface AdminEmailThread {
   subject?: string | null;
   customerEmail?: string;
   status?: AdminEmailThreadStatus;
+  mailbox?: AdminEmailThreadMailbox;
   lastMessage?: string;
   lastMessageAt?: string;
   updatedAt?: string;

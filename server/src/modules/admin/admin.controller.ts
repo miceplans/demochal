@@ -35,8 +35,12 @@ export class AdminController {
   ) {}
 
   @Get('emails')
-  listEmails(@Query('q') q?: string, @Query('status') status?: string) {
-    return this.emailService.listThreads({ q, status });
+  listEmails(
+    @Query('q') q?: string,
+    @Query('status') status?: string,
+    @Query('mailbox') mailbox?: string,
+  ) {
+    return this.emailService.listThreads({ q, status, mailbox });
   }
 
   // `emails/:id`보다 먼저 선언해야 'automated'가 id로 매칭되지 않는다.

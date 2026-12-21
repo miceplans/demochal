@@ -209,15 +209,15 @@ data "aws_iam_policy_document" "worker_task" {
   }
   dynamic "statement" {
     # Only once a sender is configured; limited to the verified sending
-    # identity and the two approved From addresses. The API task has no SES access.
-    for_each = local.ses_enabled && length([for address in [var.ses_from_email, var.ses_support_from_email] : address if address != ""]) > 0 ? [1] : []
+    # identity and the approved From addresses. The API task has no SES access.
+    for_each = local.ses_enabled && length([for address in [var.ses_from_email, var.ses_support_from_email, var.ses_promotion_from_email] : address if address != ""]) > 0 ? [1] : []
     content {
       actions   = ["ses:SendEmail"]
       resources = [local.ses_identity_arn]
       condition {
         test     = "StringEquals"
         variable = "ses:FromAddress"
-        values   = [for address in [var.ses_from_email, var.ses_support_from_email] : address if address != ""]
+        values   = [for address in [var.ses_from_email, var.ses_support_from_email, var.ses_promotion_from_email] : address if address != ""]
       }
     }
   }
@@ -225,7 +225,7 @@ data "aws_iam_policy_document" "worker_task" {
   lifecycle {
     precondition {
       condition = alltrue([
-        for address in [var.ses_from_email, var.ses_support_from_email] :
+        for address in [var.ses_from_email, var.ses_support_from_email, var.ses_promotion_from_email] :
         address == "" || (local.ses_enabled && endswith(address, "@${var.ses_domain}"))
       ])
       error_message = "Configured SES sender addresses require ses_domain to be set to the sender's domain."
@@ -419,6 +419,7 @@ locals {
   api_environment = local.common_environment
   worker_environment = concat(local.common_environment, [
     { name = "SES_SUPPORT_FROM_EMAIL", value = var.ses_support_from_email },
+    { name = "SES_PROMOTION_FROM_EMAIL", value = var.ses_promotion_from_email },
     { name = "VERIFICATION_DOCUMENT_RETENTION_DAYS", value = tostring(var.business_document_retention_days) },
     { name = "VERIFICATION_DOCUMENT_MAX_RETENTION_DAYS", value = tostring(var.business_document_max_retention_days) },
     { name = "BUSINESS_METRICS_NAMESPACE", value = local.business_metrics_namespace }

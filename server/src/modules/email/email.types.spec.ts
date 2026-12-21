@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decodeMimeWords, extractAddress, resolveThreadId, safeHeader } from './email.types.js';
+import {
+  decodeMimeWords,
+  extractAddress,
+  resolveMailbox,
+  resolveThreadId,
+  safeHeader,
+} from './email.types.js';
 
 describe('email thread and reply helpers', () => {
   it('prefers In-Reply-To/References over normalized subject fallback', () => {
@@ -41,5 +47,17 @@ describe('extractAddress', () => {
   it('extracts addr-spec from a display-name address', () => {
     expect(extractAddress('황지영 <a@b.com>')).toBe('a@b.com');
     expect(extractAddress(' a@b.com ')).toBe('a@b.com');
+  });
+});
+
+describe('resolveMailbox', () => {
+  it.each([
+    [{ to: '세모챌 <News@semochall.com>' }, 'promotion'],
+    [{ to: 'a@example.com, news@semochall.com' }, 'promotion'],
+    [{ to: 'someone@example.com', recipients: ['news@semochall.com'] }, 'promotion'],
+    [{ to: 'help@semochall.com' }, 'support'],
+    [{ to: 'mynews@semochall.com' }, 'support'],
+  ])('classifies %j as %s', (email, mailbox) => {
+    expect(resolveMailbox(email)).toBe(mailbox);
   });
 });

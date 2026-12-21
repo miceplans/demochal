@@ -166,7 +166,7 @@ resource "aws_ses_receipt_rule" "help" {
   count         = local.email_inbound_rules_managed ? 1 : 0
   name          = "${local.name_prefix}-help"
   rule_set_name = aws_ses_receipt_rule_set.email_inbound[0].rule_set_name
-  recipients    = [var.ses_support_from_email]
+  recipients    = compact([var.ses_support_from_email, var.ses_promotion_from_email])
   enabled       = true
   scan_enabled  = true
   tls_policy    = "Optional"

@@ -216,6 +216,16 @@ variable "ses_support_from_email" {
   }
 }
 
+variable "ses_promotion_from_email" {
+  description = "Promotion mailbox (e.g. news@semochall.com): sender of promotional mail and extra recipient of the inbound rule, which exists only when ses_support_from_email is set. Empty disables it."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.ses_promotion_from_email == "" || can(regex("^[^@\\s]+@[^@\\s]+$", var.ses_promotion_from_email))
+    error_message = "ses_promotion_from_email must be empty or a single email address."
+  }
+}
+
 variable "enable_db_admin" {
   description = "Create the on-demand db-admin task and the NAT gateway it needs. The NAT gateway bills hourly, so keep this false and enable it only while DB access is needed."
   type        = bool

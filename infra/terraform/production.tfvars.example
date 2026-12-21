@@ -32,6 +32,7 @@ ses_domain                 = "semochall.com"
 ses_configuration_set_name = "my-first-configuration-set"
 ses_from_email             = "noreply@semochall.com"
 ses_support_from_email     = "help@semochall.com"
+ses_promotion_from_email   = "news@semochall.com"
 
 # Production-grade database settings.
 db_instance_class        = "db.t4g.small"

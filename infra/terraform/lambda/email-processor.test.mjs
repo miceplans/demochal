@@ -214,6 +214,7 @@ test('uses SES envelope metadata when MIME address headers are missing', async (
     messageId: 'ses-envelope-id',
     from: 'customer@example.com',
     to: 'help@semochall.com',
+    recipients: ['help@semochall.com'],
     subject: '문의',
     inReplyTo: undefined,
     references: [],

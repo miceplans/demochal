@@ -112,7 +112,7 @@ ECS task는 NAT Gateway 비용을 피하기 위해 public subnet에서 public IP
 
 ### 고객지원 수신 메일
 
-`help@semochall.com`은 `email_inbound.tf`가 관리하는 SES Receipt Rule의 유일한 recipient입니다. SES는 원본 MIME을 `${local.name_prefix}-email-inbox-*` private S3 bucket의 `inbound/` prefix에 저장한 뒤 processor Lambda를 비동기로 호출합니다. `noreply@semochall.com`은 receipt rule에 포함하지 않습니다. apex MX가 이미 `inbound-smtp.ap-northeast-2.amazonaws.com`을 가리키는 경우 Terraform은 해당 MX를 다시 관리하거나 교체하지 않습니다.
+`help@semochall.com`은 `email_inbound.tf`가 관리하는 SES Receipt Rule의 recipient입니다. 홍보 메일 회신 주소 `news@semochall.com`(`ses_promotion_from_email`)도 같은 rule로 받아 어드민 메일함의 "홍보" 탭에 표시합니다. SES는 원본 MIME을 `${local.name_prefix}-email-inbox-*` private S3 bucket의 `inbound/` prefix에 저장한 뒤 processor Lambda를 비동기로 호출합니다. `noreply@semochall.com`은 receipt rule에 포함하지 않습니다. apex MX가 이미 `inbound-smtp.ap-northeast-2.amazonaws.com`을 가리키는 경우 Terraform은 해당 MX를 다시 관리하거나 교체하지 않습니다.
 
 DMARC는 `p=none`으로 시작합니다. 전달 상태를 확인한 뒤 `ses_dmarc_policy`를 `quarantine`/`reject`로 올립니다.
 
