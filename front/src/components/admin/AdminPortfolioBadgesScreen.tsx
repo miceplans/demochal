@@ -2,10 +2,13 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
+import styled from '@emotion/styled';
+import { colors } from '@/styles/design';
+import { normalizeLinkUrl } from '@/components/profile/link-model';
 import { useToast } from '@/components/common/Toast';
 import {
   AdminInlineNotice,
-  AdminPageTitle,
+  AdminSectionTitle,
   AdminTable,
   ApproveButton,
   RejectButton,
@@ -43,7 +46,21 @@ export function AdminPortfolioBadgesScreen() {
   const columns: AdminColumn<RequestRow>[] = [
     { key: 'userName', header: '사용자', width: 160 },
     { key: 'label', header: '링크 이름', width: 160 },
-    { key: 'url', header: '링크 주소' },
+    {
+      key: 'url',
+      header: '링크 주소',
+      grow: true,
+      render: ({ url }) => {
+        const href = normalizeLinkUrl(url);
+        return href ? (
+          <Address href={href} title={href} target="_blank" rel="noopener noreferrer">
+            {url}
+          </Address>
+        ) : (
+          url || '—'
+        );
+      },
+    },
     {
       key: 'actions',
       header: '처리',
@@ -75,14 +92,29 @@ export function AdminPortfolioBadgesScreen() {
 
   return (
     <>
-      <AdminPageTitle>포트폴리오 뱃지</AdminPageTitle>
+      <AdminSectionTitle>포트폴리오 뱃지</AdminSectionTitle>
       {listQuery.isPending ? (
         <AdminInlineNotice>불러오는 중이에요.</AdminInlineNotice>
       ) : rows.length === 0 ? (
         <AdminInlineNotice>신청 중인 포트폴리오 뱃지가 없어요.</AdminInlineNotice>
       ) : (
-        <AdminTable columns={columns} rows={rows} />
+        <TableViewport>
+          <AdminTable columns={columns} rows={rows} />
+        </TableViewport>
       )}
     </>
   );
 }
+
+const TableViewport = styled.div({
+  overflowX: 'auto',
+  '& > [role="table"]': { minWidth: 840 },
+});
+
+const Address = styled.a({
+  display: 'block',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  color: colors.primaryDark,
+  textDecoration: 'underline',
+});

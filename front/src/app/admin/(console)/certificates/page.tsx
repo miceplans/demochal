@@ -1,10 +1,8 @@
-import type { Metadata } from 'next';
-import { AdminCertificatesScreen } from '@/components/admin/AdminCertificatesScreen';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { ADMIN_PATH_PREFIX, isAdminHostHeader } from '@/lib/admin';
 
-export const metadata: Metadata = {
-  title: '상장 인증',
-};
-
-export default function AdminCertificatesRoute() {
-  return <AdminCertificatesScreen />;
+export default async function AdminCertificatesRoute() {
+  const base = isAdminHostHeader((await headers()).get('host')) ? '' : ADMIN_PATH_PREFIX;
+  redirect(`${base}/portfolio-badges`);
 }
