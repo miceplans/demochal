@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { LoadingState } from '@/components/common/LoadingState';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { useViewState } from '@/lib/navigation-history';
 import type { PersonCardModel } from './person';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Icon, Input, Muted, Stack } from '@/components/common/Primitives';
@@ -84,13 +85,20 @@ export function PeoplePage({
   initialRegion?: string;
   initialStack?: string;
 }) {
-  const [q, setQ] = useState('');
-  const [sort, setSort] = useState<'recent' | 'name'>('recent');
-  const [position, setPosition] = useState(() => roles.find((x) => x === initialPosition) ?? ALL);
-  const [region, setRegion] = useState(
+  const [q, setQ] = useViewState('people.q', '');
+  const [sort, setSort] = useViewState<'recent' | 'name'>('people.sort', 'recent');
+  const [position, setPosition] = useViewState(
+    'people.position',
+    () => roles.find((x) => x === initialPosition) ?? ALL,
+  );
+  const [region, setRegion] = useViewState(
+    'people.region',
     () => regionGroups.find((x) => x.label === initialRegion)?.members.join(',') ?? ALL,
   );
-  const [stack, setStack] = useState(() => skillCatalog.find((x) => x === initialStack) ?? ALL);
+  const [stack, setStack] = useViewState(
+    'people.stack',
+    () => skillCatalog.find((x) => x === initialStack) ?? ALL,
+  );
   const [scoutTarget, setScoutTarget] = useState<PersonCardModel | null>(null);
   const deferredQ = useDeferredValue(q);
 

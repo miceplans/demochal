@@ -14,7 +14,7 @@ import { MegaMenu, type MegaMenuTab } from './MegaMenu';
 import { themeHref } from '@/components/categories/challenge-themes';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLogout } from '@/features/auth/session';
-import { hasInAppHistory } from '@/lib/navigation-history';
+import { cameFrom, hasInAppHistory } from '@/lib/navigation-history';
 
 const Brand = styled(Link)({
   display: 'inline-flex',
@@ -654,7 +654,8 @@ export function UserShell({
                 href={back}
                 aria-label="뒤로가기"
                 onClick={(e) => {
-                  if (!backToPrevious || !hasInAppHistory()) return;
+                  // 직전 화면이 `back`이면 새로 열지 않고 돌아가 보던 위치·필터를 유지한다.
+                  if (!cameFrom(back) && !(backToPrevious && hasInAppHistory())) return;
                   e.preventDefault();
                   router.back();
                 }}

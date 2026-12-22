@@ -5,6 +5,7 @@ import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Muted, Stack } from '@/components/common/Primitives';
+import { useViewState } from '@/lib/navigation-history';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { PersonCardModel } from './person';
@@ -70,11 +71,11 @@ function RadarLoading() {
 
 export function PeopleMatchPage() {
   const [scoutTarget, setScoutTarget] = useState<PersonCardModel | null>(null);
-  const [radarDone, setRadarDone] = useState(false);
+  const [radarDone, setRadarDone] = useViewState('match.radarDone', false);
   useEffect(() => {
     const timer = setTimeout(() => setRadarDone(true), MIN_RADAR_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [setRadarDone]);
 
   const query = generated.useListRecommendedPeople({ limit: LIMIT });
   const people = query.data?.status === 200 ? query.data.data : [];

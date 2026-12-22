@@ -7,6 +7,7 @@ import { LoadingState } from '@/components/common/LoadingState';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Chip, Muted, Panel, Stack, Wrap } from '@/components/common/Primitives';
 import { occupations, regionGroups, roles, skillCatalog } from '@/data/user-design';
+import { useViewState } from '@/lib/navigation-history';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { PersonCardModel } from './person';
@@ -129,11 +130,11 @@ function ChipGroup({
 }
 
 export function PeopleRecommendPage() {
-  const [positions, setPositions] = useState<string[]>([]);
-  const [stacks, setStacks] = useState<string[]>([]);
-  const [regions, setRegions] = useState<string[]>([]);
-  const [jobs, setJobs] = useState<string[]>([]);
-  const [badges, setBadges] = useState<string[]>([]);
+  const [positions, setPositions] = useViewState<string[]>('recommend.positions', []);
+  const [stacks, setStacks] = useViewState<string[]>('recommend.stacks', []);
+  const [regions, setRegions] = useViewState<string[]>('recommend.regions', []);
+  const [jobs, setJobs] = useViewState<string[]>('recommend.jobs', []);
+  const [badges, setBadges] = useViewState<string[]>('recommend.badges', []);
   const [scoutTarget, setScoutTarget] = useState<PersonCardModel | null>(null);
 
   const hasCriteria =
