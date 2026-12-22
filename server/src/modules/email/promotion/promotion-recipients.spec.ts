@@ -41,6 +41,16 @@ describe('selectPromotionRecipients', () => {
     ]);
   });
 
+  it('stops when no deadline is in YYYY-MM-DD format', () => {
+    const csv = sheet('서식 변경,a@example.com,2027. 1. 31.,FALSE,IT/과학');
+    expect(() => selectPromotionRecipients(csv, '2026-12-22')).toThrow('deadline format');
+  });
+
+  it('returns nothing, without an error, when every notice is closed', () => {
+    const csv = sheet('마감,a@example.com,2026-12-01,FALSE,IT/과학');
+    expect(selectPromotionRecipients(csv, '2026-12-22')).toEqual([]);
+  });
+
   it('stops when a required column is missing', () => {
     expect(() => selectPromotionRecipients('행사명,이메일\na,b@example.com', '2026-12-22')).toThrow(
       'header not found',

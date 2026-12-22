@@ -67,6 +67,8 @@ export function selectPromotionRecipients(csv: string, today: string): Promotion
 
   const excluded = new Set<string>();
   const candidates: Array<PromotionRecipient & { deadline: string }> = [];
+  let hasDeadline = false;
+  let hasReadableDeadline = false;
   for (const row of rows.slice(headerIndex + 1)) {
     const emails = (row[emailAt!] ?? '')
       .split(/[|,;\s]+/)
@@ -80,9 +82,17 @@ export function selectPromotionRecipients(csv: string, today: string): Promotion
     const email = emails[0];
     const deadline = row[deadlineAt!]?.trim() ?? '';
     const theme = THEME_BY_TAB[row[tabAt!]?.trim() ?? ''];
-    if (!email || !theme || !/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline < today) continue;
+    const isReadable = /^\d{4}-\d{2}-\d{2}$/.test(deadline);
+    if (deadline) hasDeadline = true;
+    if (isReadable) hasReadableDeadline = true;
+    if (!email || !theme || !isReadable || deadline < today) continue;
     if (!PROMOTION_COPIES.some((copy) => copy.themes.includes(theme))) continue;
     candidates.push({ email, theme, deadline });
+  }
+
+  // 시트의 날짜 표시 형식이 바뀌면 대상이 0명이 되므로, 조용히 멈추지 않고 오류를 남긴다.
+  if (hasDeadline && !hasReadableDeadline) {
+    throw new Error('Promotion sheet deadline format is not YYYY-MM-DD');
   }
 
   const recipients = new Map<string, PromotionRecipient>();
