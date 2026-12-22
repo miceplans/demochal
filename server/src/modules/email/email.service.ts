@@ -170,6 +170,7 @@ export class EmailService {
           type: notification?.type ?? '',
           recipient: notification?.email ? maskEmail(notification.email) : '',
           textBody: rendered?.text ?? '',
+          htmlBody: rendered?.html ?? '',
           status: 'sent' as const,
           sentAt: row.sentAt,
         };

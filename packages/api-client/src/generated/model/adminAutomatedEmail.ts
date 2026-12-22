@@ -27,6 +27,8 @@ export interface AdminAutomatedEmail {
   recipient?: string;
   /** 안전하게 표시할 자동 발송 메일의 텍스트 본문 */
   textBody?: string;
+  /** 자동 발송 메일의 HTML 본문. 알림이 삭제됐으면 빈 문자열 */
+  htmlBody?: string;
   status?: AdminAutomatedEmailStatus;
   /** @nullable */
   sentAt?: string | null;
