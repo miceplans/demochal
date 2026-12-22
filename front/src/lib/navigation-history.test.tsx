@@ -86,4 +86,18 @@ describe('뒤로가기 상태 유지', () => {
     pop('/list');
     expect(cameFrom('/detail')).toBe(false);
   });
+
+  it('같은 경로에서 쿼리만 바꿔 이동하면 직전 화면으로 보지 않는다', () => {
+    push('/detail');
+    window.history.pushState(null, '', '/detail?tab=2');
+    view.rerender(<App />);
+    expect(cameFrom('/list')).toBe(false);
+  });
+
+  it('뒤로가기로 같은 경로에 돌아오면 직전 화면으로 보지 않는다', () => {
+    push('/detail');
+    window.history.replaceState(null, '', '/detail?tab=1');
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(cameFrom('/list')).toBe(false);
+  });
 });

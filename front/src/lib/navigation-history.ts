@@ -10,6 +10,8 @@ let visitedPages = 0;
 let lastPathname: string | null = null;
 // 링크로 이동해 온 직전 화면의 경로. 브라우저 뒤로/앞으로 이동 뒤에는 직전 기록을 알 수 없어 null이다.
 let previousPathname: string | null = null;
+// 현재 경로에 들어왔을 때의 기록 수. 같은 경로에서 쿼리만 바꿔 이동하면 늘어나므로, 직전 기록이 바뀐 것을 알 수 있다.
+let arrivalHistoryLength = 0;
 
 // 뒤로가기로 돌아왔을 때 이어 볼 주소별 스크롤 위치와 화면 상태(필터·페이지 등). 새로고침하면 사라진다.
 const scrollPositions = new Map<string, number>();
@@ -31,6 +33,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
     const href = currentHref();
     restorableHref = href;
+    previousPathname = null;
     stopScrollRestore?.();
     // 경로가 같으면(목록의 ?page= 이동 등) 화면이 유지되므로 브라우저 기본 복원에 맡긴다.
     pendingPop =
@@ -90,6 +93,7 @@ export function NavigationTracker() {
     pendingPop = null;
     previousPathname = popped ? null : lastPathname;
     lastPathname = pathname;
+    arrivalHistoryLength = window.history.length;
     visitedPages += 1;
     stopScrollRestore?.();
     if (popped) restoreScroll(popped.top);
@@ -105,7 +109,7 @@ export function hasInAppHistory() {
 
 /** 바로 앞 화면이 `path`면 true. 링크로 새로 여는 대신 router.back()으로 보던 상태 그대로 돌아갈 수 있다. */
 export function cameFrom(path: string) {
-  return previousPathname === path;
+  return previousPathname === path && window.history.length === arrivalHistoryLength;
 }
 
 /**
