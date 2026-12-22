@@ -4208,6 +4208,9 @@ components:
         textBody:
           type: string
           description: 안전하게 표시할 자동 발송 메일의 텍스트 본문
+        htmlBody:
+          type: string
+          description: 자동 발송 메일의 HTML 본문. 알림이 삭제됐으면 빈 문자열
         status: { type: string, enum: [sent] }
         sentAt: { type: string, format: date-time, nullable: true }
     AdminPromotionEmail:

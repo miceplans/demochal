@@ -2,13 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { fetchJson } from '../../../common/http/fetch-json.js';
 import { env } from '../../../config/env.js';
 
-export interface NtsCheckResult {
-  valid: boolean;
-  status?: string;
-  message?: string;
-  raw?: Record<string, unknown>;
-}
-
 interface NtsStatusResponse {
   status_code?: string;
   data?: Array<{
@@ -37,26 +30,6 @@ export class NtsClient {
       return 'unregistered';
     }
     throw new Error('Invalid NTS response');
-  }
-
-  async verifyBusinessRegistration(
-    registrationNumber: string,
-    _businessName: string,
-  ): Promise<NtsCheckResult> {
-    const businessNumber = registrationNumber.replace(/\D/g, '');
-    if (!/^\d{10}$/.test(businessNumber)) {
-      return { valid: false, message: '사업자등록번호는 숫자 10자리여야 합니다.' };
-    }
-    const result = await this.fetchStatus(businessNumber);
-    const valid = result?.b_stt_cd ? result.b_stt_cd === '01' : result?.valid === '01';
-    return {
-      valid,
-      status: result?.b_stt ?? (!result ? 'unrecognized' : undefined),
-      message: valid
-        ? undefined
-        : (result?.tax_type ?? result?.b_stt ?? '국세청에서 사업자 상태를 확인할 수 없습니다.'),
-      raw: result,
-    };
   }
 
   private async fetchStatus(businessNumber: string) {

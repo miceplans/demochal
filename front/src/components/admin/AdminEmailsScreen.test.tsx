@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { clearAllFormDrafts } from '@/lib/form-draft';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import {
   AdminEmailComposeScreen,
@@ -147,6 +148,7 @@ describe('AdminEmailsScreen', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     mocks.list.mockReturnValue({
       data: {
         status: 200,
@@ -184,6 +186,7 @@ describe('AdminEmailsScreen', () => {
       isError: false,
       isSuccess: true,
     });
+    mocks.promotions.mockReturnValue({ data: undefined, isPending: false, isError: false });
     mocks.detail.mockReturnValue({
       data: {
         status: 200,
@@ -256,6 +259,37 @@ describe('AdminEmailsScreen', () => {
     expect(screen.queryByText(/사업자 인증이 승인되었습니다/)).toBeNull();
   });
 
+  it('shows the selected automated email as the html that was sent', async () => {
+    // jsdom에는 ResizeObserver가 없다.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const response = mocks.automated().data;
+    mocks.automated.mockReturnValue({
+      data: {
+        ...response,
+        data: [{ ...response.data[0], htmlBody: '<table><tr><td>디자인 본문</td></tr></table>' }],
+      },
+      isPending: false,
+      isError: false,
+    });
+    const user = userEvent.setup();
+    render(<AdminEmailsScreen />);
+    await user.click(screen.getByRole('tab', { name: /no-reply@semochall\.com/ }));
+    const item = screen.getByRole('button', { name: /인증 결과 안내/ });
+    await user.click(item);
+    const frame = screen.getByTitle('메일 본문');
+    expect(frame.getAttribute('srcdoc')).toContain('디자인 본문');
+    expect(frame.closest(`#${item.getAttribute('aria-controls')}`)).toBeTruthy();
+    expect(screen.queryByText(/사업자 인증이 승인되었습니다/)).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
   it('lists only promotion threads in the 홍보 tab', async () => {
     const user = userEvent.setup();
     render(<AdminEmailsScreen />);
@@ -265,6 +299,59 @@ describe('AdminEmailsScreen', () => {
     expect(mocks.list).toHaveBeenCalled();
     for (const [params] of mocks.list.mock.calls) expect(params.mailbox).toBe('promotion');
     expect(screen.queryByRole('button', { name: '+ 새 메일' })).toBeNull();
+  });
+
+  it('restores the mailbox, filter and search after leaving the screen, until logout', async () => {
+    const user = userEvent.setup();
+    const first = render(<AdminEmailsScreen />);
+    await user.click(screen.getByRole('tab', { name: /news@semochall\.com/ }));
+    await user.click(screen.getByRole('button', { name: /^처리중/ }));
+    await user.type(screen.getByRole('textbox'), 'host');
+    first.unmount();
+
+    const second = render(<AdminEmailsScreen />);
+    expect(
+      screen.getByRole('tab', { name: /news@semochall\.com/ }).getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(screen.getByRole('button', { name: /^처리중/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('textbox')).toHaveProperty('value', 'host');
+    await user.click(screen.getByRole('button', { name: '보낸 메일' }));
+    second.unmount();
+
+    const third = render(<AdminEmailsScreen />);
+    expect(screen.getByRole('button', { name: '보낸 메일' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    third.unmount();
+
+    clearAllFormDrafts();
+    render(<AdminEmailsScreen />);
+    expect(
+      screen.getByRole('tab', { name: /help@semochall\.com/ }).getAttribute('aria-selected'),
+    ).toBe('true');
+  });
+
+  it('returns to the mailbox the opened mail belongs to', async () => {
+    const detail = mocks.detail().data;
+    mocks.detail.mockReturnValue({
+      data: { ...detail, data: { ...detail.data, mailbox: 'promotion' } },
+      isPending: false,
+    });
+    const user = userEvent.setup();
+    const thread = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminEmailThreadScreen id="thread-1" />
+      </QueryClientProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: '메일함으로 돌아가기' }));
+    expect(mocks.push).toHaveBeenCalledWith('/admin/emails');
+    thread.unmount();
+    render(<AdminEmailsScreen />);
+    expect(
+      screen.getByRole('tab', { name: /news@semochall\.com/ }).getAttribute('aria-selected'),
+    ).toBe('true');
   });
 
   it('shows sent promotion emails and opens the mail', async () => {
@@ -288,7 +375,8 @@ describe('AdminEmailsScreen', () => {
       isError: false,
     });
     const user = userEvent.setup();
-    render(<AdminEmailsScreen initialMailbox="promotion" />);
+    render(<AdminEmailsScreen />);
+    await user.click(screen.getByRole('tab', { name: /news@semochall\.com/ }));
     expect(screen.queryByText('host@example.com')).toBeNull();
     await user.click(screen.getByRole('button', { name: '보낸 메일' }));
     expect(screen.getByText('IT/과학')).toBeTruthy();

@@ -287,6 +287,7 @@ describe('AuthController Naver callback', () => {
         accessToken: 'signed.jwt',
         user: { ...user, onboardingSurvey: true },
       }),
+      ownsBusinessForBizLogin: vi.fn().mockResolvedValue(false),
     };
     const controller = new FreshController(service as unknown as AuthService);
     const request = { headers: { cookie: `semochal_naver_oauth_state=${nonce}` } } as Request;
@@ -403,6 +404,39 @@ describe('AuthController Naver callback', () => {
     expect(res.cookie).toHaveBeenCalledWith(AUTH_COOKIE_NAME, 'signed.jwt', authCookieOptions);
     expect(res.redirect).toHaveBeenCalledWith('https://biz.example.com/signup');
     expect(res.clearCookie).toHaveBeenCalledWith('semochal_login_biz_origin', { path: '/' });
+  });
+
+  it('sends a biz login of an existing business owner straight to the console', async () => {
+    vi.stubEnv('FRONTEND_ORIGIN', 'http://localhost:3000,https://biz.example.com');
+    const { controller, service, mockedFetchJson, state } = await setup();
+    service.ownsBusinessForBizLogin.mockResolvedValue(true);
+    mockedFetchJson
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ access_token: 'naver-access-token' }),
+      } as unknown as Awaited<ReturnType<typeof fetchJson>>)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          resultcode: '00',
+          response: { id: 'naver-id-1', email: 'member@naver.com', name: '네이버회원' },
+        }),
+      } as unknown as Awaited<ReturnType<typeof fetchJson>>);
+    const request = {
+      headers: {
+        cookie: [
+          'semochal_naver_oauth_state=naver-state-nonce-with-entropy',
+          'semochal_login_next=%2Fsignup',
+          `semochal_login_biz_origin=${encodeURIComponent('https://biz.example.com')}`,
+        ].join('; '),
+      },
+    } as Request;
+    const res = response();
+
+    await controller.naverCallback('naver-code', state, undefined, request, res);
+
+    expect(service.ownsBusinessForBizLogin).toHaveBeenCalledWith(user.id);
+    expect(res.redirect).toHaveBeenCalledWith('https://biz.example.com/biz/dashboard');
   });
 
   it('sends a failed biz login back to the biz login page', async () => {

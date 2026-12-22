@@ -216,7 +216,7 @@ export class AuthController {
         name: profile.name ?? '',
       });
       response.cookie(AUTH_COOKIE_NAME, accessToken, authCookieOptions);
-      response.redirect(this.postLoginUrl(user, request, response));
+      response.redirect(await this.postLoginUrl(user, request, response));
     } catch (err) {
       console.error('[auth] google_login_failed:', err);
       response.redirect(this.loginFailureUrl('google_login_failed', request, response));
@@ -294,7 +294,7 @@ export class AuthController {
         name: profile.name ?? '',
       });
       response.cookie(AUTH_COOKIE_NAME, accessToken, authCookieOptions);
-      response.redirect(this.postLoginUrl(user, request, response));
+      response.redirect(await this.postLoginUrl(user, request, response));
     } catch (err) {
       console.error('[auth] naver_login_failed:', err);
       response.redirect(this.loginFailureUrl('naver_login_failed', request, response));
@@ -394,7 +394,7 @@ export class AuthController {
         phone: kakaoPhone(account),
       });
       response.cookie(AUTH_COOKIE_NAME, accessToken, authCookieOptions);
-      response.redirect(this.postLoginUrl(user, request, response));
+      response.redirect(await this.postLoginUrl(user, request, response));
     } catch (err) {
       console.error('[auth] kakao_login_failed:', err);
       response.redirect(this.loginFailureUrl('kakao_login_failed', request, response));
@@ -563,8 +563,13 @@ export class AuthController {
   /**
    * 필수 약관 미동의 → 동의 화면, null 설문 → 온보딩, 그 외에는 `?next=`로 돌아간다.
    */
-  private postLoginUrl(
-    user: { onboardingSurvey: unknown; role?: string | null; termsAgreements?: unknown },
+  private async postLoginUrl(
+    user: {
+      id: string;
+      onboardingSurvey: unknown;
+      role?: string | null;
+      termsAgreements?: unknown;
+    },
     request: Request,
     response: Response,
   ) {
@@ -584,6 +589,12 @@ export class AuthController {
       } catch {
         bizNext = null;
       }
+      // 이미 기관을 소유한 계정은 로그인이므로 가입 화면(약관 동의)을 거치지 않고 콘솔로 보낸다.
+      // 가입 화면이 인증 정보를 읽는 동안 약관 단계가 먼저 보이거나, 역할이 어긋난 소유자가
+      // 매번 약관 단계로 돌아가던 문제를 막는다.
+      const ownsBusiness = await this.authService.ownsBusinessForBizLogin(user.id);
+      const isSignupPath = !bizNext || /^(\/biz)?\/signup(?:[/?#]|$)/.test(bizNext);
+      if (ownsBusiness && isSignupPath) return new URL('/biz/dashboard', bizOrigin).toString();
       return new URL(bizNext ?? '/biz/signup', bizOrigin).toString();
     }
     if (needsTermsAgreement(user)) return this.frontendUrl('/onboarding/agreements');

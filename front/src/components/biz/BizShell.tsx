@@ -7,7 +7,6 @@ import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/desi
 import { textStyle } from '@/styles/typography';
 import { usePathname, useRouter } from 'next/navigation';
 import { generated } from '@semochal/api-client';
-import { Badge as BaseBadge } from '@/components/ui/Badge';
 import {
   FLOAT_MAX_WIDTH,
   FLOAT_SCROLL_RANGE,
@@ -440,12 +439,6 @@ export const OutlineButton = styled.button({
   padding: '10px 12px',
   '&:hover': { background: c.gray50 },
 });
-export const Field = styled.label({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
-  ...textStyle.h2_2,
-});
 export const FieldInput = styled.input({
   height: 40,
   border: `1px solid ${c.gray200}`,
@@ -454,28 +447,6 @@ export const FieldInput = styled.input({
   background: c.white,
   '&::placeholder': { color: c.gray500 },
   '&:focus': { outline: 'none', boxShadow: s.focus },
-});
-export const TableBox = styled.div({
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 12,
-  overflow: 'hidden',
-});
-export const THead = styled.div({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '14px 16px',
-  background: c.gray100,
-  ...textStyle.h3_2,
-});
-export const TRow = styled.div({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '18px 16px',
-  background: c.white,
-  ...textStyle.h1,
-  borderTop: `1px solid ${c.gray100}`,
 });
 export const StatBox = styled.div({
   display: 'flex',
@@ -487,5 +458,3 @@ export const StatBox = styled.div({
   background: c.white,
   minWidth: 0,
 });
-export const Delta = styled.span({ ...textStyle.metaText, color: c.green });
-export const StatusTag = styled(BaseBadge)(textStyle.label);

@@ -38,6 +38,8 @@ describe('EmailService.listAutomated', () => {
     expect(rows[0]?.recipient).toBe('k***@gmail.com');
     expect(rows[0]?.status).toBe('sent');
     expect(rows[0]?.textBody).toContain('운영 중인 팀에 새 참여 신청이 도착했습니다');
+    expect(rows[0]?.htmlBody).toContain('<!doctype html>');
+    expect(rows[0]?.htmlBody).toContain('알림 확인하기');
     expect(JSON.stringify(rows)).not.toContain('kim.dev');
   });
 
@@ -58,6 +60,7 @@ describe('EmailService.listAutomated', () => {
         subject: '(삭제된 알림)',
         recipient: '',
         textBody: '',
+        htmlBody: '',
       }),
     ]);
   });
