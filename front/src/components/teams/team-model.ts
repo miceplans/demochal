@@ -3,8 +3,6 @@ import type { Team } from '@/data/user-design';
 
 export type ApiTeam = generated.ListTeamsQueryResult['data'][number];
 
-export const TEAM_COVER_FALLBACK = '/mock/mock-poster.png';
-
 /** 팀장 1명 + 모집 슬롯 인원 합. 생성 시점 기준 정원이다. */
 export function teamCapacity(team: Pick<ApiTeam, 'openRoles'>): number {
   return 1 + (team.openRoles ?? []).reduce((sum, slot) => sum + (slot.count ?? 0), 0);

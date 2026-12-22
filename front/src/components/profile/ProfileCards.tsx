@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import type { ReactNode } from 'react';
-import { Icon, Tag, Row, Stack, Muted, Wrap } from '@/components/common/Primitives';
+import { Icon, Tag, Wrap } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { awardBadgeImage } from '@/data/award-badges';
@@ -129,30 +129,6 @@ export function Badges({
   );
 }
 
-const Avatar = styled.div<{ large?: boolean }>(({ large }) => ({
-  width: large ? 110 : 64,
-  height: large ? 110 : 64,
-  borderRadius: '50%',
-  background: c.gray100,
-  flexShrink: 0,
-  [mobile]: { width: 72, height: 72, background: c.paleBlue },
-}));
-
-export function Identity({ user, large = false }: { user?: ProfileUserData; large?: boolean }) {
-  const subline = [user?.position, user?.region].filter(Boolean).join(' · ');
-  return (
-    <Row gap={24}>
-      <Avatar large={large} />
-      <Stack gap={8}>
-        <h2 style={{ fontSize: large ? mobileFontSize(20) : mobileFontSize(16) }}>
-          {user?.name ?? '이름 없음'}
-        </h2>
-        {subline ? <Muted>{subline}</Muted> : null}
-      </Stack>
-    </Row>
-  );
-}
-
 export function SkillStack({ skills = [], trailing }: { skills?: string[]; trailing?: ReactNode }) {
   return (
     <Wrap>
@@ -190,31 +166,3 @@ export const HistoryCard = styled(Link)({
   '& .thumb': { width: 80, height: 60, background: c.gray100, borderRadius: 8, flexShrink: 0 },
   [mobile]: { padding: 14, '& .thumb': { width: 64, height: 48 } },
 });
-// 수상 이력 카드 — 링크가 아니라 정적 카드다.
-const AwardCard = styled.div(historyCardStyle);
-
-export function History({
-  awards = [],
-  compact = false,
-}: {
-  awards?: ProfileAward[];
-  compact?: boolean;
-}) {
-  return (
-    <Stack gap={16}>
-      {awards.slice(0, compact ? 2 : awards.length).map((award, index) => (
-        <AwardCard key={`${award.title ?? '수상'}·${index}`}>
-          <div>
-            <h3>{award.title ?? '수상 이력'}</h3>
-            <Row gap={8}>
-              {award.prize ? (
-                <Tag tone={award.prize === '대상' ? 'blue' : 'gray'}>{award.prize}</Tag>
-              ) : null}
-              <Muted>{[award.organization, award.date].filter(Boolean).join(' · ')}</Muted>
-            </Row>
-          </div>
-        </AwardCard>
-      ))}
-    </Stack>
-  );
-}

@@ -9,7 +9,7 @@ import { InputSecurityPipe } from './common/security/input-security.pipe.js';
 import { SkipInputSecurityInterceptor } from './common/security/skip-input-security.interceptor.js';
 import { signedClientIpMiddleware } from './common/throttling/signed-client-ip.js';
 
-// Shared Nest configuration for the main.ts bootstrap and createApp() factory.
+// Shared Nest configuration for the main.ts bootstrap.
 export function configureApp(app: INestApplication): void {
   // The API sits behind exactly one ALB, which appends the peer address to
   // X-Forwarded-For. One hop yields the ALB-observed address; the middleware
