@@ -5,17 +5,19 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { clearAdPaymentDraft } from '@/lib/ad-payment-draft';
 import { clearAllFormDrafts } from '@/lib/form-draft';
+import { clearViewStates } from '@/lib/navigation-history';
 import { useUserStore } from '@/stores/useUserStore';
 import { unsubscribeFromPush } from '@/lib/web-push';
 
 /**
  * 이 브라우저에 남은 사용자 데이터를 모두 지운다 — Zustand 개인 데이터(localStorage),
- * 폼 초안(local/sessionStorage), 광고 결제 초안. 공용 PC에서 다음 사용자에게 이어지지 않게 한다.
+ * 폼 초안(local/sessionStorage), 광고 결제 초안, 목록 화면 상태. 공용 PC에서 다음 사용자에게 이어지지 않게 한다.
  */
 export function clearLocalUserData(): void {
   useUserStore.getState().clearPersonalData();
   clearAllFormDrafts();
   clearAdPaymentDraft();
+  clearViewStates();
 }
 
 /**

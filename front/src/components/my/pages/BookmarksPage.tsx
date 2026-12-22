@@ -16,11 +16,12 @@ import { ContestGrid } from '@/components/contests/ContestCard';
 import { challengeToContest } from '@/components/contests/challenge-to-contest';
 import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
 import { useBookmarks } from '@/features/bookmarks/useBookmarks';
+import { useViewState } from '@/lib/navigation-history';
 import { colors as c, mobile } from '@/styles/design';
 
 export function BookmarksPage() {
-  const [sort, setSort] = useState('마감임박');
-  const [two, setTwo] = useState(false);
+  const [sort, setSort] = useViewState('bookmarks.sort', '마감임박');
+  const [two, setTwo] = useViewState('bookmarks.two', false);
   const serverSort = sort === '인기' ? 'popular' : sort === '최신' ? 'latest' : 'deadline';
   const { bookmarks, isPending, isError } = useBookmarks(serverSort);
   // D-day 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).

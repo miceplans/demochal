@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { Button, Row, Stack, Heading, Muted } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
+import { useViewState } from '@/lib/navigation-history';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { generated } from '@semochal/api-client';
 import {
@@ -18,7 +19,7 @@ import {
 } from '../Mypage';
 
 export function NotificationsPage() {
-  const [tab, setTab] = useState<string>('전체');
+  const [tab, setTab] = useViewState<string>('notifications.tab', '전체');
   // 상대 시간 기준 시각은 마운트 시 한 번만 잡는다(렌더 중 Date.now() 호출 금지).
   const [now] = useState(() => Date.now());
   const queryClient = useQueryClient();

@@ -1,6 +1,5 @@
 'use client';
 import Image from 'next/image';
-import { useState } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
@@ -22,6 +21,7 @@ import {
 } from '@/components/contests/explore-queries';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { regionGroups, roles } from '@/data/user-design';
+import { useViewState } from '@/lib/navigation-history';
 import { useUserStore } from '@/stores/useUserStore';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -38,9 +38,11 @@ export function TeamExplorePage({
   initialRegion?: string;
 }) {
   const query = useUserStore((s) => s.query);
-  const [challengeId, setChallengeId] = useState('');
-  const [teamRoles, setTeamRoles] = useState<string[]>(() => initialTeamRoles(initialRole));
-  const [regionLabels, setRegionLabels] = useState<string[]>(() =>
+  const [challengeId, setChallengeId] = useViewState('teams.challenge', '');
+  const [teamRoles, setTeamRoles] = useViewState<string[]>('teams.roles', () =>
+    initialTeamRoles(initialRole),
+  );
+  const [regionLabels, setRegionLabels] = useViewState<string[]>('teams.regions', () =>
     initialTeamRegions(initialRegion),
   );
   const teamsQuery = generated.useListTeams(

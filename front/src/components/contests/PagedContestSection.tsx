@@ -1,11 +1,11 @@
 'use client';
-import { useState } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { DesktopOnly, MobileOnly, SectionHeader } from '@/components/common/Primitives';
 import { SkeletonStatus } from '@/components/common/Skeleton';
 import { ScrollRail } from '@/components/ui/ScrollRail';
 import { type Contest } from '@/data/user-design';
+import { useViewState } from '@/lib/navigation-history';
 import { mobile, colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { ContestPosterSkeleton } from './ContestPosterSkeleton';
@@ -35,7 +35,7 @@ export function PagedContestSection({
   /** 제목 오른쪽 '더보기 →' 링크(없으면 그리지 않는다). */
   moreHref?: string;
 }) {
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useViewState(`${titleId}.page`, 0);
   const pageCount = Math.ceil(contests.length / PAGE_SIZE);
   const safePage = Math.min(page, Math.max(0, pageCount - 1));
 

@@ -40,6 +40,7 @@ import { ScrollRail } from '@/components/ui/ScrollRail';
 import { categories, challengeTargets, organizerTypes, type Contest } from '@/data/user-design';
 import { isBookmarkableId, useBookmarks } from '@/features/bookmarks/useBookmarks';
 import { splitCategories } from '@/lib/categories';
+import { useViewState } from '@/lib/navigation-history';
 import { useUserStore } from '@/stores/useUserStore';
 import { mobile, colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -76,32 +77,44 @@ export function ChallengeListPage({
   const storeQuery = useUserStore((s) => s.query);
   const setQuery = useUserStore((s) => s.setQuery);
   // URL 검색어는 헤더 검색창과 같은 스토어 검색어로 넣어, 사용자가 이어서 고치거나 지울 수 있게 한다.
+  // 뒤로가기로 돌아온 경우에는 이미 넣은 값이므로, 그 사이 고친 검색어를 덮지 않는다.
+  const [appliedQuery, setAppliedQuery] = useViewState('challenges.appliedQuery', '');
   useEffect(() => {
-    if (initialQuery) setQuery(initialQuery);
-  }, [initialQuery, setQuery]);
+    if (!initialQuery || appliedQuery === initialQuery) return;
+    setQuery(initialQuery);
+    setAppliedQuery(initialQuery);
+  }, [initialQuery, appliedQuery, setQuery, setAppliedQuery]);
   // 헤더 검색은 공모전 전체에만 적용한다(카테고리 페이지는 검색하면 전체로 이동).
   const headerQuery = theme ? '' : storeQuery;
   // 필터 검색은 이 목록(분야) 안에서만 쓰고 헤더 검색창과 공유하지 않는다. API 검색어는 하나라 /explore에서는
   // 나중에 입력한 쪽을 쓴다(헤더 검색어가 바뀌면 필터 검색어를 비워, 되돌려도 되살아나지 않게 한다).
-  const [filterSearch, setFilterSearch] = useState({ headerQuery: '', text: '' });
+  const [filterSearch, setFilterSearch] = useViewState('challenges.search', {
+    headerQuery: '',
+    text: '',
+  });
   if (filterSearch.headerQuery !== headerQuery) setFilterSearch({ headerQuery, text: '' });
   const filterQuery = filterSearch.headerQuery === headerQuery ? filterSearch.text : '';
   const query = filterQuery || headerQuery;
-  const [categoryFilter, setCategoryFilter] = useState<string[]>(() =>
+  const [categoryFilter, setCategoryFilter] = useViewState<string[]>('challenges.categories', () =>
     initialExploreCategories(initialCategory),
   );
   // 카테고리 페이지의 세부 주제. 빈 값이면 전체.
-  const [topic, setTopic] = useState('');
-  const [targets, setTargets] = useState<string[]>(() => initialExploreTargets(initialTarget));
-  const [organizers, setOrganizers] = useState<string[]>(() =>
+  const [topic, setTopic] = useViewState('challenges.topic', '');
+  const [targets, setTargets] = useViewState<string[]>('challenges.targets', () =>
+    initialExploreTargets(initialTarget),
+  );
+  const [organizers, setOrganizers] = useViewState<string[]>('challenges.organizers', () =>
     initialExploreOrganizers(initialOrganizer),
   );
-  const [prize, setPrize] = useState<[number, number]>([PRIZE_MIN, PRIZE_MAX]);
-  const [includeClosed, setIncludeClosed] = useState(false);
-  const [sort, setSort] = useState(() => initialExploreSort(initialSort));
-  const [view, setView] = useState<'grid' | 'list'>('grid');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [pageState, setPageState] = useState({ key: '', page: 1 });
+  const [prize, setPrize] = useViewState<[number, number]>('challenges.prize', [
+    PRIZE_MIN,
+    PRIZE_MAX,
+  ]);
+  const [includeClosed, setIncludeClosed] = useViewState('challenges.includeClosed', false);
+  const [sort, setSort] = useViewState('challenges.sort', () => initialExploreSort(initialSort));
+  const [view, setView] = useViewState<'grid' | 'list'>('challenges.view', 'grid');
+  const [filtersOpen, setFiltersOpen] = useViewState('challenges.filtersOpen', false);
+  const [pageState, setPageState] = useViewState('challenges.page', { key: '', page: 1 });
   const listHeading = useRef<HTMLDivElement>(null);
   // 모바일 탭은 가로로 넘치므로 현재 카테고리 탭이 보이게 맞춘다.
   const activeTab = useRef<HTMLAnchorElement>(null);

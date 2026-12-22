@@ -1,5 +1,5 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { keepPreviousData } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import {
   themeHref,
   type ChallengeThemeSlug,
 } from '@/components/categories/challenge-themes';
+import { useViewState } from '@/lib/navigation-history';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { popularEventsParams, POPULAR_EVENTS_PER_THEME } from './home-queries';
@@ -29,7 +30,10 @@ export function HomePopularEvents({
   now: number;
   renderSkeleton: (count: number) => ReactNode;
 }) {
-  const [selected, setSelected] = useState<ChallengeThemeSlug>(CHALLENGE_THEMES[0]!.slug);
+  const [selected, setSelected] = useViewState<ChallengeThemeSlug>(
+    'home.popular',
+    CHALLENGE_THEMES[0]!.slug,
+  );
   const { data, isPending, isError, isPlaceholderData } = generated.useListChallenges(
     popularEventsParams(selected),
     { query: { placeholderData: keepPreviousData } },
