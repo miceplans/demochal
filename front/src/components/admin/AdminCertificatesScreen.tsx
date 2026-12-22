@@ -7,14 +7,7 @@ import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { certificateTabs, type CertificateRow } from '@/data/admin-design';
 import { useToast } from '@/components/common/Toast';
-import {
-  AdminPageTitle,
-  ApproveButton,
-  FilterBar,
-  RejectButton,
-  SearchFilter,
-  SelectFilter,
-} from './parts';
+import { ApproveButton, FilterBar, RejectButton, SearchFilter, SelectFilter } from './parts';
 import { TrophyIcon } from './AdminIcons';
 
 type CertificateFile = { fileUrl: string | null; fileContentType: string | null };
@@ -100,7 +93,6 @@ export function AdminCertificatesScreen() {
 
   return (
     <>
-      <AdminPageTitle>상장 인증</AdminPageTitle>
       <FilterBar>
         <SearchFilter
           placeholder="사용자 검색"

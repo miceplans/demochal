@@ -1,6 +1,6 @@
-import { AdminCertificatesScreen } from '@/components/admin/AdminCertificatesScreen';
 import type { Metadata } from 'next';
-import { AdminPortfolioBadgesScreen } from '@/components/admin/AdminPortfolioBadgesScreen';
+import { Suspense } from 'react';
+import { AdminReviewScreen } from '@/components/admin/AdminReviewScreen';
 
 export const metadata: Metadata = {
   title: '상장 인증 · 포트폴리오 뱃지',
@@ -8,9 +8,8 @@ export const metadata: Metadata = {
 
 export default function AdminPortfolioBadgesRoute() {
   return (
-    <>
-      <AdminCertificatesScreen />
-      <AdminPortfolioBadgesScreen />
-    </>
+    <Suspense>
+      <AdminReviewScreen />
+    </Suspense>
   );
 }
