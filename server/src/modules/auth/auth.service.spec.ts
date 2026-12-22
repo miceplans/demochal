@@ -440,3 +440,30 @@ describe('AuthService 소셜 로그인 — privileged 계정 현 동작', () => 
     expect(jwtService.signAsync.mock.calls[0]?.[0]).toMatchObject({ sub: 'u1', role: 'user' });
   });
 });
+
+describe('AuthService.ownsBusinessForBizLogin', () => {
+  function serviceOwning(rows: unknown[]) {
+    const limit = vi.fn().mockResolvedValue(rows);
+    const set = vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) }));
+    const db = {
+      select: vi.fn(() => ({ from: () => ({ where: () => ({ limit }) }) })),
+      update: vi.fn(() => ({ set })),
+    };
+    return { db, set, service: new AuthService(db as never, {} as never, {} as never) };
+  }
+
+  it('기관을 소유한 계정이면 true를 돌려주고 일반회원 역할을 기업 회원으로 맞춘다', async () => {
+    const { db, set, service } = serviceOwning([{ id: 'b1' }]);
+
+    await expect(service.ownsBusinessForBizLogin('u1')).resolves.toBe(true);
+    expect(db.update).toHaveBeenCalledWith(users);
+    expect(set).toHaveBeenCalledWith({ role: 'business' });
+  });
+
+  it('기관이 없으면 역할을 건드리지 않고 false를 돌려준다', async () => {
+    const { db, service } = serviceOwning([]);
+
+    await expect(service.ownsBusinessForBizLogin('u1')).resolves.toBe(false);
+    expect(db.update).not.toHaveBeenCalled();
+  });
+});

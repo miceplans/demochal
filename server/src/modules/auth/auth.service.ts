@@ -498,6 +498,26 @@ export class AuthService {
     return { accessToken, user: publicUser };
   }
 
+  /**
+   * 비즈 소셜 로그인 직후, 이 계정이 기관을 소유하고 있는지 확인한다. 소유자인데 역할이 아직
+   * 일반회원(user)이면 기관 등록 때와 같은 규칙으로 기업 회원(business)으로 맞춘다 — 그렇지 않으면
+   * 비즈 콘솔(role 기준)이 막혀 로그인할 때마다 가입 화면(약관 동의)으로 돌아간다.
+   * 관리자 권한은 낮추지 않는다.
+   */
+  async ownsBusinessForBizLogin(userId: string): Promise<boolean> {
+    const [owned] = await this.db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.ownerUserId, userId))
+      .limit(1);
+    if (!owned) return false;
+    await this.db
+      .update(users)
+      .set({ role: 'business' })
+      .where(and(eq(users.id, userId), eq(users.role, 'user')));
+    return true;
+  }
+
   async me(token: string) {
     if (!token) throw new UnauthorizedException('로그인이 필요합니다.');
 
