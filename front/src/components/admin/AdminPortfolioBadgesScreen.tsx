@@ -8,7 +8,6 @@ import { normalizeLinkUrl } from '@/components/profile/link-model';
 import { useToast } from '@/components/common/Toast';
 import {
   AdminInlineNotice,
-  AdminSectionTitle,
   AdminTable,
   ApproveButton,
   RejectButton,
@@ -92,7 +91,6 @@ export function AdminPortfolioBadgesScreen() {
 
   return (
     <>
-      <AdminSectionTitle>포트폴리오 뱃지</AdminSectionTitle>
       {listQuery.isPending ? (
         <AdminInlineNotice>불러오는 중이에요.</AdminInlineNotice>
       ) : rows.length === 0 ? (
