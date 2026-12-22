@@ -14,6 +14,7 @@ export type AdminColumn<T> = {
   key: string;
   header: string;
   width?: number;
+  grow?: boolean;
   render?: (row: T) => ReactNode;
 };
 
@@ -115,7 +116,12 @@ export function AdminTable<T extends { id: string }>({
     <TableBox role="table">
       <HeadRow role="row">
         {columns.map((column) => (
-          <Cell key={column.key} width={column.width} role="columnheader">
+          <Cell
+            key={column.key}
+            width={column.width}
+            style={column.grow ? { flex: 1 } : undefined}
+            role="columnheader"
+          >
             {column.header}
           </Cell>
         ))}
@@ -142,7 +148,12 @@ export function AdminTable<T extends { id: string }>({
           }
         >
           {columns.map((column) => (
-            <Cell key={column.key} width={column.width} role="cell">
+            <Cell
+              key={column.key}
+              width={column.width}
+              style={column.grow ? { flex: 1 } : undefined}
+              role="cell"
+            >
               {column.render ? column.render(row) : String(row[column.key as keyof T])}
             </Cell>
           ))}
