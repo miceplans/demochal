@@ -231,7 +231,7 @@ const BodyRow = styled.div<{ last?: boolean; clickable?: boolean; selected?: boo
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 40,
-    height: 56,
+    minHeight: 56,
     padding: '0 16px',
     background: selected ? c.paleBlue : c.white,
     borderTop: `0.5px solid ${c.gray200}`,

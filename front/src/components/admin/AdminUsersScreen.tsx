@@ -95,13 +95,25 @@ export function AdminUsersScreen() {
   );
 
   const columns: AdminColumn<UserRow>[] = [
-    { key: 'name', header: '이름', width: 100 },
+    {
+      key: 'name',
+      header: '이름',
+      width: 200,
+      // 긴 이름도 말줄임 없이 줄바꿈해 전체를 보여준다.
+      render: (row) => <NameText>{row.name}</NameText>,
+    },
     {
       key: 'email',
       header: '이메일',
       width: 200,
       // unveilmask로 가운데를 가리고, 호버/포커스 시 원문을 보여준다.
-      render: (row) => (row.email ? <MaskedText value={row.email} /> : '탈퇴한 사용자'),
+      // 링크로 오해하지 않도록 unveilmask 기본 점선 밑줄은 뺀다.
+      render: (row) =>
+        row.email ? (
+          <MaskedText value={row.email} style={{ borderBottom: 'none' }} />
+        ) : (
+          '탈퇴한 사용자'
+        ),
     },
     { key: 'position', header: '포지션', width: 100 },
     { key: 'reports', header: '신고 누적', width: 80 },
@@ -235,6 +247,13 @@ export function AdminUsersScreen() {
     </>
   );
 }
+
+const NameText = styled.span({
+  display: 'block',
+  padding: '8px 0',
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+});
 
 const RowButton = styled('button', { shouldForwardProp: (prop) => prop !== 'danger' })<{
   danger?: boolean;
