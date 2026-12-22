@@ -234,9 +234,15 @@ function AutomatedMailbox() {
                 <TimeCell>{formatTime(row.sentAt ?? undefined)}</TimeCell>
               </MailRow>
               {expandedId === row.id ? (
-                <AutomatedMessageBody id={`automated-email-body-${row.id}`}>
-                  {row.textBody || '본문을 생성할 수 없는 메일입니다.'}
-                </AutomatedMessageBody>
+                row.htmlBody ? (
+                  <div id={`automated-email-body-${row.id}`}>
+                    <EmailHtmlBody html={row.htmlBody} />
+                  </div>
+                ) : (
+                  <AutomatedMessageBody id={`automated-email-body-${row.id}`}>
+                    {row.textBody || '본문을 생성할 수 없는 메일입니다.'}
+                  </AutomatedMessageBody>
+                )
               ) : null}
             </MailItem>
           ))}

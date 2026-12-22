@@ -259,6 +259,37 @@ describe('AdminEmailsScreen', () => {
     expect(screen.queryByText(/사업자 인증이 승인되었습니다/)).toBeNull();
   });
 
+  it('shows the selected automated email as the html that was sent', async () => {
+    // jsdom에는 ResizeObserver가 없다.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const response = mocks.automated().data;
+    mocks.automated.mockReturnValue({
+      data: {
+        ...response,
+        data: [{ ...response.data[0], htmlBody: '<table><tr><td>디자인 본문</td></tr></table>' }],
+      },
+      isPending: false,
+      isError: false,
+    });
+    const user = userEvent.setup();
+    render(<AdminEmailsScreen />);
+    await user.click(screen.getByRole('tab', { name: /no-reply@semochall\.com/ }));
+    const item = screen.getByRole('button', { name: /인증 결과 안내/ });
+    await user.click(item);
+    const frame = screen.getByTitle('메일 본문');
+    expect(frame.getAttribute('srcdoc')).toContain('디자인 본문');
+    expect(frame.closest(`#${item.getAttribute('aria-controls')}`)).toBeTruthy();
+    expect(screen.queryByText(/사업자 인증이 승인되었습니다/)).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
   it('lists only promotion threads in the 홍보 tab', async () => {
     const user = userEvent.setup();
     render(<AdminEmailsScreen />);
