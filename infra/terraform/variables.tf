@@ -226,6 +226,12 @@ variable "ses_promotion_from_email" {
   }
 }
 
+variable "promotion_sheet_csv_url" {
+  description = "CSV export URL of the promotion contact sheet. The worker mails up to 50 contacts from it at 10:00 KST on weekdays. Empty disables automatic sending."
+  type        = string
+  default     = ""
+}
+
 variable "enable_db_admin" {
   description = "Create the on-demand db-admin task and the NAT gateway it needs. The NAT gateway bills hourly, so keep this false and enable it only while DB access is needed."
   type        = bool

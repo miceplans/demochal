@@ -33,6 +33,7 @@ ses_configuration_set_name = "my-first-configuration-set"
 ses_from_email             = "noreply@semochall.com"
 ses_support_from_email     = "help@semochall.com"
 ses_promotion_from_email   = "news@semochall.com"
+promotion_sheet_csv_url    = "" # CSV export URL of the contact sheet; empty disables automatic sending
 
 # Production-grade database settings.
 db_instance_class        = "db.t4g.small"

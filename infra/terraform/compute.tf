@@ -424,6 +424,7 @@ locals {
   worker_environment = concat(local.common_environment, [
     { name = "SES_SUPPORT_FROM_EMAIL", value = var.ses_support_from_email },
     { name = "SES_PROMOTION_FROM_EMAIL", value = var.ses_promotion_from_email },
+    { name = "PROMOTION_SHEET_CSV_URL", value = var.promotion_sheet_csv_url },
     { name = "VERIFICATION_DOCUMENT_RETENTION_DAYS", value = tostring(var.business_document_retention_days) },
     { name = "VERIFICATION_DOCUMENT_MAX_RETENTION_DAYS", value = tostring(var.business_document_max_retention_days) },
     { name = "BUSINESS_METRICS_NAMESPACE", value = local.business_metrics_namespace }
