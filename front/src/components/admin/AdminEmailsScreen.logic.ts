@@ -1,3 +1,6 @@
+import { useState, useSyncExternalStore } from 'react';
+import { readFormDraft, writeFormDraft } from '@/lib/form-draft';
+
 type Mailbox = 'support' | 'promotion' | 'noreply';
 type EmailStatus = 'open' | 'pending' | 'resolved';
 type EmailStatusRecord = { id?: string; status?: string };
@@ -85,5 +88,56 @@ function replySubject(subject?: string | null) {
   return subject?.startsWith('Re:') ? subject : `Re: ${subject ?? '(제목 없음)'}`;
 }
 
+type PromotionView = 'replies' | 'sent';
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isMailbox = (value: unknown): value is Mailbox =>
+  value === 'support' || value === 'promotion' || value === 'noreply';
+const isPromotionView = (value: unknown): value is PromotionView =>
+  value === 'replies' || value === 'sent';
+const isEmailStatusFilter = (value: unknown): value is '' | EmailStatus =>
+  value === '' || value === 'open' || value === 'pending' || value === 'resolved';
+
+// 검색어에 고객 이메일이 들어갈 수 있어 주소(URL)가 아닌 sessionStorage에 둔다. 로그아웃 시 폼 초안과 함께 지워진다.
+const VIEW_KEY = 'admin-emails-view:';
+const noSubscribe = () => () => {};
+
+/** 메일함에서 보던 상태(탭·필터·검색어). 다른 화면에 다녀와도 같은 브라우저 탭에서는 이어진다. */
+function useMailViewState<T extends string>(
+  field: string,
+  isValid: (value: unknown) => value is T,
+  fallback: T,
+): [T, (value: T) => void] {
+  const [current, setCurrent] = useState<T>();
+  const stored = useSyncExternalStore(
+    noSubscribe,
+    () => readFormDraft(VIEW_KEY + field, isValid, { storage: 'session' }) ?? fallback,
+    () => fallback,
+  );
+  return [
+    current ?? stored,
+    (value) => {
+      setCurrent(value);
+      writeFormDraft(VIEW_KEY + field, value, { storage: 'session' });
+    },
+  ];
+}
+
+/** 메일 보기에서 목록으로 돌아갈 때 그 메일이 있는 메일함을 연다. */
+function writeMailbox(mailbox: Mailbox) {
+  writeFormDraft(`${VIEW_KEY}mailbox`, mailbox, { storage: 'session' });
+}
+
 export type { EmailMessage, EmailStatus, EmailThreadDetail, Mailbox };
-export { formatTime, markThreadRead, readReadMap, replySubject };
+export {
+  formatTime,
+  isEmailStatusFilter,
+  isMailbox,
+  isPromotionView,
+  isText,
+  markThreadRead,
+  readReadMap,
+  replySubject,
+  useMailViewState,
+  writeMailbox,
+};

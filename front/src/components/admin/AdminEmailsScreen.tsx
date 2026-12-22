@@ -23,10 +23,16 @@ import {
 
 import {
   formatTime,
+  isEmailStatusFilter,
+  isMailbox,
+  isPromotionView,
+  isText,
   markThreadRead,
   readReadMap,
   replySubject,
   updateCachedEmailStatus,
+  useMailViewState,
+  writeMailbox,
 } from './AdminEmailsScreen.logic';
 import type { EmailStatus, EmailThreadDetail, Mailbox } from './AdminEmailsScreen.logic';
 
@@ -49,9 +55,9 @@ const automatedTypeLabel: Record<string, string> = {
 const statusLabel: Record<string, string> = { open: '미처리', pending: '처리중', resolved: '완료' };
 const statusValue: Record<string, string> = { 미처리: 'open', 처리중: 'pending', 완료: 'resolved' };
 
-export function AdminEmailsScreen({ initialMailbox = 'support' }: { initialMailbox?: Mailbox }) {
+export function AdminEmailsScreen() {
   const router = useRouter();
-  const [mailbox, setMailbox] = useState<Mailbox>(initialMailbox);
+  const [mailbox, setMailbox] = useMailViewState('mailbox', isMailbox, 'support');
   return (
     <Screen>
       <TitleRow>
@@ -104,7 +110,7 @@ const deliveryLabel: Record<string, { label: string; tone: 'red' | 'blue' | 'gre
 };
 
 function PromotionMailbox() {
-  const [view, setView] = useState<(typeof PROMOTION_VIEWS)[number]['key']>('replies');
+  const [view, setView] = useMailViewState('promotion-view', isPromotionView, 'replies');
   return (
     <>
       <ChipRow role="group" aria-label="홍보 메일 구분">
@@ -127,7 +133,7 @@ function PromotionMailbox() {
 
 function SentPromotions() {
   const router = useRouter();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useMailViewState('sent-query', isText, '');
   const list = generated.useListAdminPromotionEmails({ q: query || undefined });
   const rows = list.data?.status === 200 ? list.data.data : [];
   return (
@@ -181,8 +187,8 @@ function SentPromotions() {
 }
 
 function AutomatedMailbox() {
-  const [query, setQuery] = useState('');
-  const [expandedId, setExpandedId] = useState<string>();
+  const [query, setQuery] = useMailViewState('noreply-query', isText, '');
+  const [expandedId, setExpandedId] = useMailViewState('noreply-expanded', isText, '');
   const list = generated.useListAdminAutomatedEmails({ q: query || undefined });
   const rows = (list.data?.status === 200 ? list.data.data : []).filter(
     (row): row is typeof row & { id: string } => Boolean(row.id),
@@ -214,9 +220,7 @@ function AutomatedMailbox() {
                 type="button"
                 aria-expanded={expandedId === row.id}
                 aria-controls={`automated-email-body-${row.id}`}
-                onClick={() =>
-                  setExpandedId((current) => (current === row.id ? undefined : row.id))
-                }
+                onClick={() => setExpandedId(expandedId === row.id ? '' : row.id)}
               >
                 <StatusDot tone="done" aria-hidden />
                 <Sender>{row.recipient || '-'}</Sender>
@@ -251,8 +255,8 @@ const STATUS_FILTERS: { key: '' | EmailStatus; label: string }[] = [
 
 function ThreadMailbox({ mailbox }: { mailbox: 'support' | 'promotion' }) {
   const router = useRouter();
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<'' | EmailStatus>('');
+  const [query, setQuery] = useMailViewState(`${mailbox}-query`, isText, '');
+  const [status, setStatus] = useMailViewState(`${mailbox}-status`, isEmailStatusFilter, '');
   const list = generated.useListAdminEmails({
     q: query || undefined,
     status: status || undefined,
@@ -444,13 +448,11 @@ export function AdminEmailThreadScreen({ id }: { id: string }) {
           <BackGlyph
             type="button"
             aria-label="메일함으로 돌아가기"
-            onClick={() =>
-              router.push(
-                selected?.mailbox === 'promotion'
-                  ? '/admin/emails?mailbox=promotion'
-                  : '/admin/emails',
-              )
-            }
+            onClick={() => {
+              if (selected)
+                writeMailbox(selected.mailbox === 'promotion' ? 'promotion' : 'support');
+              router.push('/admin/emails');
+            }}
           >
             ‹
           </BackGlyph>

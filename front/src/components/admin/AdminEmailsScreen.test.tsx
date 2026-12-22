@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { clearAllFormDrafts } from '@/lib/form-draft';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import {
   AdminEmailComposeScreen,
@@ -147,6 +148,7 @@ describe('AdminEmailsScreen', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     mocks.list.mockReturnValue({
       data: {
         status: 200,
@@ -184,6 +186,7 @@ describe('AdminEmailsScreen', () => {
       isError: false,
       isSuccess: true,
     });
+    mocks.promotions.mockReturnValue({ data: undefined, isPending: false, isError: false });
     mocks.detail.mockReturnValue({
       data: {
         status: 200,
@@ -267,6 +270,59 @@ describe('AdminEmailsScreen', () => {
     expect(screen.queryByRole('button', { name: '+ 새 메일' })).toBeNull();
   });
 
+  it('restores the mailbox, filter and search after leaving the screen, until logout', async () => {
+    const user = userEvent.setup();
+    const first = render(<AdminEmailsScreen />);
+    await user.click(screen.getByRole('tab', { name: /news@semochall\.com/ }));
+    await user.click(screen.getByRole('button', { name: /^처리중/ }));
+    await user.type(screen.getByRole('textbox'), 'host');
+    first.unmount();
+
+    const second = render(<AdminEmailsScreen />);
+    expect(
+      screen.getByRole('tab', { name: /news@semochall\.com/ }).getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(screen.getByRole('button', { name: /^처리중/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('textbox')).toHaveProperty('value', 'host');
+    await user.click(screen.getByRole('button', { name: '보낸 메일' }));
+    second.unmount();
+
+    const third = render(<AdminEmailsScreen />);
+    expect(screen.getByRole('button', { name: '보낸 메일' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    third.unmount();
+
+    clearAllFormDrafts();
+    render(<AdminEmailsScreen />);
+    expect(
+      screen.getByRole('tab', { name: /help@semochall\.com/ }).getAttribute('aria-selected'),
+    ).toBe('true');
+  });
+
+  it('returns to the mailbox the opened mail belongs to', async () => {
+    const detail = mocks.detail().data;
+    mocks.detail.mockReturnValue({
+      data: { ...detail, data: { ...detail.data, mailbox: 'promotion' } },
+      isPending: false,
+    });
+    const user = userEvent.setup();
+    const thread = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminEmailThreadScreen id="thread-1" />
+      </QueryClientProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: '메일함으로 돌아가기' }));
+    expect(mocks.push).toHaveBeenCalledWith('/admin/emails');
+    thread.unmount();
+    render(<AdminEmailsScreen />);
+    expect(
+      screen.getByRole('tab', { name: /news@semochall\.com/ }).getAttribute('aria-selected'),
+    ).toBe('true');
+  });
+
   it('shows sent promotion emails and opens the mail', async () => {
     mocks.promotions.mockReturnValue({
       data: {
@@ -288,7 +344,8 @@ describe('AdminEmailsScreen', () => {
       isError: false,
     });
     const user = userEvent.setup();
-    render(<AdminEmailsScreen initialMailbox="promotion" />);
+    render(<AdminEmailsScreen />);
+    await user.click(screen.getByRole('tab', { name: /news@semochall\.com/ }));
     expect(screen.queryByText('host@example.com')).toBeNull();
     await user.click(screen.getByRole('button', { name: '보낸 메일' }));
     expect(screen.getByText('IT/과학')).toBeTruthy();
