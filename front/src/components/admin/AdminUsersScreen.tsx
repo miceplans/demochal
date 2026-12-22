@@ -107,7 +107,13 @@ export function AdminUsersScreen() {
       header: '이메일',
       width: 200,
       // unveilmask로 가운데를 가리고, 호버/포커스 시 원문을 보여준다.
-      render: (row) => (row.email ? <MaskedText value={row.email} /> : '탈퇴한 사용자'),
+      // 링크로 오해하지 않도록 unveilmask 기본 점선 밑줄은 뺀다.
+      render: (row) =>
+        row.email ? (
+          <MaskedText value={row.email} style={{ borderBottom: 'none' }} />
+        ) : (
+          '탈퇴한 사용자'
+        ),
     },
     { key: 'position', header: '포지션', width: 100 },
     { key: 'reports', header: '신고 누적', width: 80 },
