@@ -13,7 +13,7 @@ import { buildPublicFileUrl } from '../files/public-file-url.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type { ReviewPortfolioBadgeDto } from './dto/review-portfolio-badge.dto.js';
 import type { VerifyCertificateDto } from './dto/verify-certificate.dto.js';
-import { countRows, formatMonthDay, like, maskBizNumber } from './admin.utils.js';
+import { countRows, formatMonthDay, like, formatBizNumber } from './admin.utils.js';
 import type { AdminStatCard } from './admin.service.js';
 
 type PortfolioLink = { label?: string; url?: string; portfolioBadge?: 'pending' | 'approved' };
@@ -110,8 +110,9 @@ export class AdminVerificationsService {
         org: business.name ?? '기관명 미등록',
         // Businesses registered before the type column existed have no value.
         type: business.type ?? '미지정',
+        // 원문을 보내고 화면(MaskedText)이 가린다.
         // 학교/비영리 등은 사업자번호가 없고, 국세청 확인이 끝난 번호는 지워 둔다(nts 컬럼이 확인 결과).
-        bizNumber: business.registrationNumber ? maskBizNumber(business.registrationNumber) : '-',
+        bizNumber: business.registrationNumber ? formatBizNumber(business.registrationNumber) : '-',
         appliedAt: formatMonthDay(appliedAt),
         nts,
         status: business.verificationStatus,

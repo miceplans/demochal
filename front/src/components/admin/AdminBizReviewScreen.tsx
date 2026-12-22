@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import type { BizRow } from '@/data/admin-design';
+import { maskBizNumber } from '@/lib/mask';
+import { MaskedText } from '@/components/ui/MaskedText';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import {
@@ -28,11 +30,19 @@ const statusBadge: Record<BizRow['status'], 'green' | 'red' | 'gray'> = {
   '알 수 없음': 'gray',
 };
 
+// 기본은 뒤 5자리를 가리고 호버/포커스 시 원문을 보여준다. 번호가 없으면('-') 가리지 않는다.
+const renderBizNumber = (value: string) =>
+  /\d/.test(value) ? <MaskedText value={value} masked={maskBizNumber(value)} /> : value;
+
 const columns: AdminColumn<BizReviewRow>[] = [
   { key: 'org', header: '기관명', width: 200 },
   { key: 'type', header: '유형', width: 80 },
-  // 서버가 이미 마스킹한 값(없으면 '-')이라 화면에서 다시 가리지 않는다.
-  { key: 'bizNumber', header: '사업자 번호', width: 110 },
+  {
+    key: 'bizNumber',
+    header: '사업자 번호',
+    width: 130,
+    render: (row) => renderBizNumber(row.bizNumber),
+  },
   { key: 'appliedAt', header: '신청일', width: 60 },
   {
     key: 'nts',
@@ -53,9 +63,9 @@ const columns: AdminColumn<BizReviewRow>[] = [
 const PANEL_WIDTH = 360;
 
 function BizDetailPanel({ row, onClose }: { row: BizReviewRow; onClose: () => void }) {
-  const details: [string, string][] = [
+  const details: [string, ReactNode][] = [
     ['기관 유형', row.type],
-    ['사업자 번호', row.bizNumber],
+    ['사업자 번호', renderBizNumber(row.bizNumber)],
     ['신청일', row.appliedAt],
     ['NTS 결과', row.nts],
   ];

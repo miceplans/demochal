@@ -34,7 +34,7 @@ export interface BizReviewEntry {
   org?: string;
   /** 기관 유형 (비영리/학교/협회/공공기관/기업, 값이 없으면 미지정) */
   type?: string;
-  /** 마스킹된 사업자번호 (예: 110-81-*****) */
+  /** 사업자번호 원문 (예: 110-81-12345, 없으면 -). 화면에서 가려 표시한다 */
   bizNumber?: string;
   /** 신청일 (예: 05.12) */
   appliedAt?: string;

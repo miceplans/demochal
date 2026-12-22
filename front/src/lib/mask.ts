@@ -15,6 +15,13 @@ export function maskCardNumber(value: string): string {
   return [first, ...Array.from({ length: middleGroups }, () => '****'), last].join(' ');
 }
 
+/** 사업자등록번호: '110-81-12345' → '110-81-*****' */
+export function maskBizNumber(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  if (digits.length !== 10) return maskAll(value);
+  return `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${STAR.repeat(5)}`;
+}
+
 /** 전화번호: '051-783-1170' → '051-***-1170', '010-1234-5678' → '010-****-5678' */
 export function maskPhone(value: string): string {
   const segments = value.split('-');

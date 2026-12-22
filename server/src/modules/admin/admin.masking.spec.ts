@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeLike, maskBizNumber, maskEmail } from './admin.service.js';
+import { escapeLike, formatBizNumber, maskEmail } from './admin.service.js';
 
 describe('AdminService — user-facing masking', () => {
   it('masks emails to first char + *** + domain', () => {
@@ -7,9 +7,9 @@ describe('AdminService — user-facing masking', () => {
     expect(maskEmail('a@semochal.kr')).toBe('a***@semochal.kr');
   });
 
-  it('masks business numbers to the first 6 chars', () => {
-    expect(maskBizNumber('123-45-67890')).toBe('123-45-*****');
-    expect(maskBizNumber('1234567890')).toBe('123-45-*****');
+  it('formats business numbers with or without dashes', () => {
+    expect(formatBizNumber('123-45-67890')).toBe('123-45-67890');
+    expect(formatBizNumber('1234567890')).toBe('123-45-67890');
   });
 });
 
