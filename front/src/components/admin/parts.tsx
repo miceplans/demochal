@@ -258,10 +258,16 @@ const Cell = styled('span', { shouldForwardProp: (prop) => prop !== 'width' })<{
   ({ width }) => ({
     width,
     minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
     color: 'inherit',
+    // 본문 셀은 자르지 않고 줄바꿈해 값 전체를 보여준다.
+    '&[role="cell"]': {
+      padding: '6px 0',
+      whiteSpace: 'normal',
+      wordBreak: 'keep-all',
+      overflowWrap: 'anywhere',
+    },
+    '& button': { whiteSpace: 'nowrap' },
   }),
 );
 

@@ -9,6 +9,7 @@ describe('AdminService — user-facing masking', () => {
 
   it('masks business numbers to the first 6 chars', () => {
     expect(maskBizNumber('123-45-67890')).toBe('123-45-*****');
+    expect(maskBizNumber('1234567890')).toBe('123-45-*****');
   });
 });
 

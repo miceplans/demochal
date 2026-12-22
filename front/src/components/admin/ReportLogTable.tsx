@@ -36,7 +36,7 @@ const statusBadge: Record<ReportRow['status'], 'amber' | 'green' | 'red' | 'gray
 };
 
 const columns: AdminColumn<ReportRow>[] = [
-  { key: 'content', header: '콘텐츠명', width: 100 },
+  { key: 'content', header: '콘텐츠명', width: 200 },
   { key: 'type', header: '유형', width: 100 },
   { key: 'org', header: '등록기관', width: 200 },
   { key: 'summary', header: '신고요약', width: 150 },

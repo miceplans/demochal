@@ -1,11 +1,9 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import type { BizRow } from '@/data/admin-design';
-import { maskBizNumber } from '@/lib/mask';
-import { MaskedText } from '@/components/ui/MaskedText';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import {
@@ -31,19 +29,15 @@ const statusBadge: Record<BizRow['status'], 'green' | 'red' | 'gray'> = {
 };
 
 const columns: AdminColumn<BizReviewRow>[] = [
-  { key: 'org', header: '기관명', width: 100 },
+  { key: 'org', header: '기관명', width: 200 },
   { key: 'type', header: '유형', width: 80 },
-  {
-    key: 'bizNumber',
-    header: '사업자 번호',
-    width: 110,
-    render: (row) => <MaskedText value={row.bizNumber} masked={maskBizNumber(row.bizNumber)} />,
-  },
+  // 서버가 이미 마스킹한 값(없으면 '-')이라 화면에서 다시 가리지 않는다.
+  { key: 'bizNumber', header: '사업자 번호', width: 110 },
   { key: 'appliedAt', header: '신청일', width: 60 },
   {
     key: 'nts',
     header: 'NTS',
-    width: 60,
+    width: 80,
     render: (row) => (
       <span style={{ color: row.nts === '성공' ? undefined : c.red }}>{row.nts}</span>
     ),
@@ -51,7 +45,7 @@ const columns: AdminColumn<BizReviewRow>[] = [
   {
     key: 'status',
     header: '상태',
-    width: 60,
+    width: 80,
     render: (row) => <Badge tone={statusBadge[row.status]}>{row.status}</Badge>,
   },
 ];
@@ -59,12 +53,9 @@ const columns: AdminColumn<BizReviewRow>[] = [
 const PANEL_WIDTH = 360;
 
 function BizDetailPanel({ row, onClose }: { row: BizReviewRow; onClose: () => void }) {
-  const details: [string, ReactNode][] = [
+  const details: [string, string][] = [
     ['기관 유형', row.type],
-    [
-      '사업자 번호',
-      <MaskedText key="bizNumber" value={row.bizNumber} masked={maskBizNumber(row.bizNumber)} />,
-    ],
+    ['사업자 번호', row.bizNumber],
     ['신청일', row.appliedAt],
     ['NTS 결과', row.nts],
   ];
