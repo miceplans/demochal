@@ -51,7 +51,7 @@ import { AdsService } from '../ads/ads.service.js';
 import type { AdminCreateAdDto } from './dto/admin-create-ad.dto.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
-export { escapeLike, maskEmail, maskBizNumber } from './admin.utils.js';
+export { escapeLike, maskEmail, formatBizNumber } from './admin.utils.js';
 import type { RejectContentDto } from './dto/reject-content.dto.js';
 import type { AdPricingSlotDto } from './dto/update-ad-pricing.dto.js';
 import type { ResolveReportDto } from './dto/resolve-report.dto.js';

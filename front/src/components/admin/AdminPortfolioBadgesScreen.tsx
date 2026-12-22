@@ -113,8 +113,6 @@ const TableViewport = styled.div({
 
 const Address = styled.a({
   display: 'block',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
   color: colors.primaryDark,
   textDecoration: 'underline',
 });

@@ -31,6 +31,10 @@ export function MaskedText({ value, masked, ...rest }: MaskedTextProps) {
 }
 
 const Root = styled.span`
+  /* 링크로 오해하지 않도록 unveilmask 기본 점선 밑줄을 뺀다. */
+  &.nm {
+    border-bottom: 0;
+  }
   &:focus-visible {
     outline: 2px solid ${(p) => p.theme.colors.semo};
     outline-offset: 2px;

@@ -363,9 +363,7 @@ const UserName = styled.strong({ ...textStyle.body, color: c.gray900 });
 const AwardTitle = styled.span({
   ...textStyle.metaText,
   color: c.gray500,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
+  overflowWrap: 'anywhere',
 });
 const HistoryPill = styled.span({
   display: 'inline-flex',

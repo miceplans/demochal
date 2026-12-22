@@ -30,20 +30,24 @@ const statusBadge: Record<BizRow['status'], 'green' | 'red' | 'gray'> = {
   '알 수 없음': 'gray',
 };
 
+// 기본은 뒤 5자리를 가리고 호버/포커스 시 원문을 보여준다. 번호가 없으면('-') 가리지 않는다.
+const renderBizNumber = (value: string) =>
+  /\d/.test(value) ? <MaskedText value={value} masked={maskBizNumber(value)} /> : value;
+
 const columns: AdminColumn<BizReviewRow>[] = [
-  { key: 'org', header: '기관명', width: 100 },
+  { key: 'org', header: '기관명', width: 200 },
   { key: 'type', header: '유형', width: 80 },
   {
     key: 'bizNumber',
     header: '사업자 번호',
-    width: 110,
-    render: (row) => <MaskedText value={row.bizNumber} masked={maskBizNumber(row.bizNumber)} />,
+    width: 130,
+    render: (row) => renderBizNumber(row.bizNumber),
   },
   { key: 'appliedAt', header: '신청일', width: 60 },
   {
     key: 'nts',
     header: 'NTS',
-    width: 60,
+    width: 80,
     render: (row) => (
       <span style={{ color: row.nts === '성공' ? undefined : c.red }}>{row.nts}</span>
     ),
@@ -51,7 +55,7 @@ const columns: AdminColumn<BizReviewRow>[] = [
   {
     key: 'status',
     header: '상태',
-    width: 60,
+    width: 80,
     render: (row) => <Badge tone={statusBadge[row.status]}>{row.status}</Badge>,
   },
 ];
@@ -61,10 +65,7 @@ const PANEL_WIDTH = 360;
 function BizDetailPanel({ row, onClose }: { row: BizReviewRow; onClose: () => void }) {
   const details: [string, ReactNode][] = [
     ['기관 유형', row.type],
-    [
-      '사업자 번호',
-      <MaskedText key="bizNumber" value={row.bizNumber} masked={maskBizNumber(row.bizNumber)} />,
-    ],
+    ['사업자 번호', renderBizNumber(row.bizNumber)],
     ['신청일', row.appliedAt],
     ['NTS 결과', row.nts],
   ];

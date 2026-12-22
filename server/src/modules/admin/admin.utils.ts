@@ -15,9 +15,10 @@ export function maskEmail(email: string): string {
   return `${email.charAt(0)}***${email.slice(at)}`;
 }
 
-/** '123-45-67890' → '123-45-*****' (keep the first two digit groups, trailing dash included). */
-export function maskBizNumber(registrationNumber: string): string {
-  return `${registrationNumber.slice(0, 7)}*****`;
+/** '1234567890' 또는 '123-45-67890' → '123-45-67890'. 원문이므로 관리자 응답에만 쓰고 로그에 남기지 않는다. */
+export function formatBizNumber(registrationNumber: string): string {
+  const digits = registrationNumber.replace(/\D/g, '');
+  return `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`;
 }
 
 export const formatMonthDay = (date: Date) =>
