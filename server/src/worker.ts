@@ -15,6 +15,7 @@ import {
   parseNotificationEmailJob,
 } from './modules/notifications/email/notification-email.js';
 import { EmailService } from './modules/email/email.service.js';
+import { PromotionEmailScanService } from './modules/email/promotion/promotion-email-scan.service.js';
 import { SupportEmailProcessorService } from './modules/notifications/email/support-email.processor.js';
 import {
   SUPPORT_EMAIL_EVENT,
@@ -45,6 +46,7 @@ const REFUND_PENDING_SCAN_INTERVAL_MS = 10 * 60 * 1000;
 const KCP_APPROVAL_SCAN_INTERVAL_MS = 5 * 60 * 1000;
 const VERIFICATION_DOCUMENT_RETENTION_SCAN_INTERVAL_MS = 60 * 60 * 1000;
 const BUSINESS_NUMBER_PURGE_SCAN_INTERVAL_MS = 60 * 60 * 1000;
+const PROMOTION_EMAIL_SCAN_INTERVAL_MS = 60 * 1000;
 // Grafana가 CloudWatch 커스텀 메트릭을 5분 해상도로 보므로 같은 주기로 올린다.
 const BUSINESS_METRICS_INTERVAL_MS = 5 * 60 * 1000;
 // Outbox rows are relayed by their own loop, not between long polls, so a new
@@ -206,6 +208,23 @@ async function bootstrap() {
         if (!payload) throw new Error('Malformed alimtalk outbox payload');
         await alimtalkDelivery.deliver(payload);
       }),
+    );
+  }
+
+  // 발신 주소가 없으면 대기열에 넣어도 못 보내고 발송 기록만 남으므로 스캔을 켜지 않는다.
+  if (emailEnabled && env.sesPromotionFromEmail && env.promotionSheetCsvUrl) {
+    const promotionEmailScan = app.get(PromotionEmailScanService);
+    loops.push(
+      runPeriodic(
+        'Promotion email scan',
+        PROMOTION_EMAIL_SCAN_INTERVAL_MS,
+        async () => {
+          const { queued } = await promotionEmailScan.scan();
+          if (queued > 0) logger.log(`Queued ${queued} promotion emails`);
+        },
+        signal,
+        logger,
+      ),
     );
   }
 

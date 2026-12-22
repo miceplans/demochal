@@ -9,7 +9,7 @@ import { SUPPORT_EMAIL_EVENT } from '../../notifications/email/support-email.js'
 import { extractAddress, PROMOTION_EMAIL } from '../email.types.js';
 import { renderPromotionEmail } from './promotion-email.js';
 
-// TODO: 평일 오전 10시(KST) 발송 스캔에서 호출한다. 발송 대상 기준이 정해지면 worker.ts에 연결한다.
+// 평일 오전 10시(KST) 발송 스캔(promotion-email-scan.service.ts)이 호출한다.
 @Injectable()
 export class PromotionEmailService {
   constructor(
