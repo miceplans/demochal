@@ -20,8 +20,6 @@
     "@semochal/api-client": "workspace:*",
     "@simplewebauthn/browser": "^14.0.0",
     "@tanstack/react-query": "^5.62.11",
-    "@tanstack/react-table": "^8.20.6",
-    "@tanstack/react-virtual": "^3.1.4",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/kor": "1.0.0",
     "@tosspayments/tosspayments-sdk": "^2.8.1",

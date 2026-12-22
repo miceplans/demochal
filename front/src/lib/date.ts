@@ -12,14 +12,6 @@ export function formatDateDot(value?: string): string {
   return `${date.getFullYear()}.${pad2(date.getMonth() + 1)}.${pad2(date.getDate())}`;
 }
 
-/** ISO date/datetime string -> "YYYY.MM.DD HH:mm". Falsy input -> "-", unparsable input -> original string. */
-export function formatDateTimeDot(value?: string): string {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return `${formatDateDot(value)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-}
-
 /** ISO datetime string -> "YYYY.MM.DD HH:mm" in Asia/Seoul (브라우저 TZ와 무관). Falsy -> "-", unparsable -> original. */
 export function formatDateTimeDotKst(value?: string): string {
   if (!value) return '-';

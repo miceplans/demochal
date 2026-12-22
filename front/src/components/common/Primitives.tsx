@@ -188,7 +188,6 @@ export const IconButton = styled.button({
   '&:active': { transform: 'scale(0.85)' },
   '&:disabled': { cursor: 'not-allowed' },
 });
-export const EmptyArtwork = styled.div({ background: c.gray100, borderRadius: 12 });
 // 콘텐츠가 없을 때 보여주는 빈 상태 일러스트. 안내 문구 없이 이미지만 표시한다.
 export function EmptyState({ width = 280 }: { width?: number }) {
   return (
