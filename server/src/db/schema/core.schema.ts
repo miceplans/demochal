@@ -445,6 +445,8 @@ export const ads = pgTable(
     paidAmount: integer('paid_amount').notNull().default(0),
     // SNS 홍보 옵션(인스타그램·페이스북 1회 업로드) 구매 여부. 금액은 paidAmount에 포함된다.
     snsPromotion: boolean('sns_promotion').notNull().default(false),
+    // 블로그 홍보 옵션 구매 여부. 금액은 paidAmount에 포함된다.
+    blogPromotion: boolean('blog_promotion').notNull().default(false),
     expiresAt: timestamp('expires_at'),
     // 일시정지 주체: owner | admin. admin 정지는 기업이 재개할 수 없다. 정지 상태가 아니면 null.
     pausedBy: varchar('paused_by', { length: 10 }),

@@ -27,6 +27,8 @@ export type CreateAdBody = {
   expectedPrice: number;
   /** SNS 홍보 옵션(인스타그램·페이스북 1회 업로드). 고르면 300000원을 더한다. */
   snsPromotion?: boolean;
+  /** 블로그 홍보 옵션. 고르면 100000원을 더한다. */
+  blogPromotion?: boolean;
   /** 광고 기간 — day: 1일, week: 7일, month: 30일. 종료일은 서버가 계산한다. */
   period: CreateAdBodyPeriod;
   imageFileId?: string;

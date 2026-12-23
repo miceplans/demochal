@@ -51,6 +51,11 @@ export class CreateAdDto {
   @IsBoolean()
   snsPromotion?: boolean;
 
+  // 블로그 홍보 옵션. 고르면 옵션 가격이 결제 금액에 더해진다.
+  @IsOptional()
+  @IsBoolean()
+  blogPromotion?: boolean;
+
   // Required: the total the buyer confirmed (chosen period + options). The server
   // rejects the request (409) if it no longer matches the current price.
   @IsInt()

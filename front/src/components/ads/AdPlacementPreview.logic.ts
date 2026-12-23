@@ -14,8 +14,28 @@ export const AD_PERIODS: readonly { value: AdPeriodUnit; label: string; days: nu
   { value: 'month', label: '한 달', days: 30 },
 ];
 
-/** SNS 홍보 옵션. 가격은 서버(server/src/modules/ads/ad-period.ts SNS_PROMOTION_PRICE)와 맞춘다. */
-export const SNS_PROMOTION = { price: 300_000, imageEmail: 'mice@miceplans.com' } as const;
+/** 홍보 옵션에 쓸 이미지·자료를 받는 주소. */
+export const PROMOTION_EMAIL = 'mice@miceplans.com';
+/** 추가 홍보 옵션. 가격은 서버(server/src/modules/ads/ad-period.ts *_PROMOTION_PRICE)와 맞춘다. */
+export const AD_PROMOTIONS = [
+  {
+    key: 'snsPromotion',
+    name: 'SNS 홍보',
+    label: 'SNS 홍보 추가(페이스북&인스타그램)',
+    price: 300_000,
+    description: '1회 업로드하며, 광고 기간이 끝나도 계속 게시됩니다.',
+    material: '업로드할 이미지는',
+  },
+  {
+    key: 'blogPromotion',
+    name: '블로그 홍보',
+    label: '블로그 홍보 추가',
+    price: 100_000,
+    description: '세모챌 블로그에 홍보 글을 1회 올려 드립니다.',
+    material: '홍보 자료와 글은',
+  },
+] as const;
+export type AdPromotionKey = (typeof AD_PROMOTIONS)[number]['key'];
 
 export function isContestPlacement(placement: string): placement is AdContestPlacement {
   return placement === 'recommend' || placement === 'explore';

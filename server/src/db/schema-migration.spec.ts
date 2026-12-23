@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(70);
+    expect(journal.entries).toHaveLength(71);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -55,6 +55,17 @@ describe('baseline schema migration', () => {
     ]) {
       expect(sql).toContain(foreignKey);
     }
+  });
+});
+
+describe('0070_ads_blog_promotion migration', () => {
+  it('adds the blog promotion flag as not purchased for existing ads', () => {
+    const tag = journal.entries[70]?.tag;
+    expect(tag).toBe('0070_ads_blog_promotion');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain(
+      'ADD COLUMN IF NOT EXISTS "blog_promotion" boolean DEFAULT false NOT NULL',
+    );
   });
 });
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { AD_PROMOTIONS } from '@/components/ads/AdPlacementPreview.logic';
 import { Button } from '@/components/common/Primitives';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import {
@@ -48,7 +49,7 @@ type AdRow = {
   location: string;
   title: string;
   price: string;
-  sns: string;
+  promotions: string;
   status: string;
   rawStatus: string;
 };
@@ -103,7 +104,10 @@ export function AdminAdsScreen() {
         location: ad.productName || ad.productId || '',
         title: ad.title ?? '',
         price: formatPrice(ad.paidAmount ?? 0),
-        sns: ad.snsPromotion ? '구매' : '-',
+        promotions:
+          AD_PROMOTIONS.filter(({ key }) => ad[key])
+            .map(({ name }) => name)
+            .join(', ') || '-',
         status: statusLabelOf[ad.status ?? ''] ?? ad.status ?? '',
         rawStatus: ad.status ?? '',
       })),
@@ -144,7 +148,7 @@ export function AdminAdsScreen() {
     { key: 'location', header: '위치', width: 180 },
     { key: 'title', header: '제목', width: 220 },
     { key: 'price', header: '금액', width: 140 },
-    { key: 'sns', header: 'SNS 홍보', width: 100 },
+    { key: 'promotions', header: '추가 옵션', width: 160 },
     {
       key: 'status',
       header: '상태',
