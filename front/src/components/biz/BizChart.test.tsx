@@ -1,8 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BizChart, niceMax } from './BizChart';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('niceMax', () => {
   it('최댓값보다 크거나 같은 깔끔한 눈금 상한을 고른다', () => {
@@ -37,6 +40,28 @@ describe('BizChart', () => {
     expect(screen.getByRole('img', { name: '일별' })).toBeTruthy();
     fireEvent.mouseEnter(screen.getAllByTestId('chart-hit')[3]!);
     expect(screen.getByRole('status').textContent).toContain('조회수 49');
+  });
+
+  it('실제 폭으로 그려 글자가 확대되지 않는다', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: (entries: unknown[]) => void) {}
+        observe() {
+          this.callback([{ contentRect: { width: 1080 } }]);
+        }
+        disconnect() {}
+      },
+    );
+    render(
+      <BizChart
+        ariaLabel="일별"
+        labels={['1', '2', '3', '4']}
+        series={[{ label: '조회수', kind: 'bar', values: [1, 2, 3, 4] }]}
+        height={240}
+      />,
+    );
+    expect(screen.getByRole('img').getAttribute('viewBox')).toBe('0 0 1080 240');
   });
 
   it('데이터가 모두 0이면 빈 상태 문구를 보여준다', () => {
