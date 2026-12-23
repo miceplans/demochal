@@ -151,7 +151,7 @@ export const SearchInput = styled.input({
   maxWidth: 360,
   height: 40,
   padding: '0 14px',
-  border: bizBorder,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: BIZ_CONTROL_RADIUS,
   background: c.white,
   ...textStyle.caption,

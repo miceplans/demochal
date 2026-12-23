@@ -1785,7 +1785,7 @@ const FieldLabel = styled.span({
 const LineInput = styled.input({
   width: '100%',
   height: 40,
-  border: `0.5px solid ${c.gray300}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '0 14px',
   '&:focus': { outline: 'none', borderColor: c.primary },

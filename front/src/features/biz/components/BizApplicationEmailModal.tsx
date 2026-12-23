@@ -294,7 +294,7 @@ const Input = styled.input({
   width: '100%',
   height: 44,
   padding: '0 14px',
-  border: `1px solid ${c.gray200}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   background: c.white,
   color: c.gray900,
@@ -304,7 +304,7 @@ const Input = styled.input({
 const TextArea = styled.textarea({
   width: '100%',
   padding: 14,
-  border: `1px solid ${c.gray200}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   background: c.white,
   color: c.gray900,
