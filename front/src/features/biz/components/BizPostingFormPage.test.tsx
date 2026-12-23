@@ -1232,10 +1232,21 @@ describe('BizPostingFormPage 피드백 개선 (#1379)', () => {
   it('포스터 라벨과 포스터/배너 권장 사이즈를 구분해 표시한다', () => {
     renderForm();
     expect(screen.getByText('포스터')).toBeTruthy();
-    const hint = screen.getByText(/카드 썸네일 416×415px/);
+    const hint = screen.getByRole('list', { name: '포스터 파일 규격' });
+    expect(hint.textContent).toContain('JPG · PNG · WebP');
     expect(hint.textContent).toContain('20MB 이하');
+    expect(hint.textContent).toContain('416×415px');
     expect(hint.textContent).toContain('PC 822×193px');
     expect(hint.textContent).toContain('모바일 350×100px');
+  });
+
+  it('첨부파일과 본문 이미지 규격을 안내한다', () => {
+    renderForm();
+    const attach = screen.getByRole('list', { name: '첨부파일 규격' });
+    expect(attach.textContent).toContain('HWPX');
+    expect(attach.textContent).toContain('파일당 10MB 이하, 최대 10개');
+    const body = screen.getByRole('list', { name: '본문 이미지 규격' });
+    expect(body.textContent).toContain('1920px');
   });
 
   it('제목 글자 수 카운터를 보여주고 24자로 제한한다', () => {
