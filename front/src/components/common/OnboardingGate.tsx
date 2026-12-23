@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSelectedLayoutSegment } from 'next/navigation';
 import { needsOnboarding, needsTermsAgreement, useAuth } from '@/features/auth/AuthProvider';
 
 const ONBOARDING_PATH = '/onboarding/activity';
@@ -18,8 +18,10 @@ const EXEMPT_PREFIXES = [
   '/application-consent',
   '/refund-policy',
   '/youth',
-  '/biz',
 ];
+// 기업 화면(app/biz)은 자체 가입 흐름에서 약관을 받는다. biz 호스트에서는 프록시 rewrite 때문에
+// pathname이 /signup처럼 /biz 없이 보이므로 경로가 아니라 라우트 세그먼트로 판별한다.
+const BIZ_SEGMENT = 'biz';
 
 function isExempt(pathname: string | null): boolean {
   if (!pathname) return true;
@@ -35,10 +37,11 @@ function isExempt(pathname: string | null): boolean {
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
   const { user, isFetching } = useAuth();
   // 설문 직후엔 캐시가 아직 onboardingSurvey: null이라, 무효화 refetch가 끝나기 전엔 판단하지 않는다.
   const target =
-    isExempt(pathname) || isFetching
+    segment === BIZ_SEGMENT || isExempt(pathname) || isFetching
       ? null
       : needsTermsAgreement(user)
         ? AGREEMENTS_PATH
