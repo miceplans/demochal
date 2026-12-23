@@ -10,6 +10,13 @@ const csv = [
   '문의 이메일,접수 마감,이메일 전송여부,적용된 탭',
   ...Array.from({ length: 60 }, (_, i) => `host${i}@example.com,2027-01-31,FALSE,IT/과학`),
 ].join('\n');
+const holiday = (date: string, kind: string) =>
+  `BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:${date}\r\nDESCRIPTION:${kind}\r\nEND:VEVENT\r\n`;
+const ics = [
+  holiday('20261224', '기념일\\n기념일을 숨기려면 설정으로 이동하세요.'),
+  holiday('20261225', '공휴일'),
+  holiday('20270209', '공휴일'),
+].join('');
 
 function createService(sentToday = 0, alreadySent: string[] = []) {
   const enqueue = vi.fn(async ({ email }: { email: string }) =>
@@ -22,6 +29,7 @@ function createService(sentToday = 0, alreadySent: string[] = []) {
 describe('PromotionEmailScanService.scan', () => {
   const originalUrl = env.promotionSheetCsvUrl;
   const fetchMock = vi.fn();
+  const calendarMock = vi.fn();
 
   beforeEach(() => {
     env.promotionSheetCsvUrl = 'https://sheet.example.com/export';
@@ -29,7 +37,11 @@ describe('PromotionEmailScanService.scan', () => {
     fetchMock.mockImplementation(
       async () => new Response(csv, { headers: { 'content-type': 'text/csv' } }),
     );
-    vi.stubGlobal('fetch', fetchMock);
+    calendarMock.mockReset();
+    calendarMock.mockImplementation(async () => new Response(ics));
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+      url.startsWith('https://calendar.google.com/') ? calendarMock(url) : fetchMock(url, init),
+    );
   });
   afterEach(() => {
     env.promotionSheetCsvUrl = originalUrl;
@@ -56,6 +68,32 @@ describe('PromotionEmailScanService.scan', () => {
     const { service, enqueue } = createService();
     await expect(service.scan(new Date(at))).resolves.toEqual({ queued: 0 });
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a public holiday', '2026-12-25T01:00:00Z'],
+    ['a substitute holiday', '2027-02-09T01:00:00Z'],
+  ])('sends nothing on %s', async (_label, at) => {
+    const { service, enqueue } = createService();
+    await expect(service.scan(new Date(at))).resolves.toEqual({ queued: 0 });
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('still sends on an observance that is not a day off', async () => {
+    const { service } = createService();
+    await expect(service.scan(new Date('2026-12-24T01:00:00Z'))).resolves.toEqual({
+      queued: PROMOTION_DAILY_LIMIT,
+    });
+  });
+
+  it.each([
+    ['is unavailable', () => new Response('', { status: 503 }), 'not readable'],
+    ['has an unknown format', () => new Response('<html>'), 'no holidays for 2026'],
+  ])('fails instead of sending when the holiday calendar %s', async (_label, respond, message) => {
+    calendarMock.mockImplementation(async () => respond());
+    const { service, enqueue } = createService();
+    await expect(service.scan(TUESDAY_10_KST)).rejects.toThrow(message);
     expect(enqueue).not.toHaveBeenCalled();
   });
 
