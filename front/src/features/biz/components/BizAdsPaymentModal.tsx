@@ -192,7 +192,9 @@ function BizAdsPaymentPopup({
           />
           <span>
             <strong>SNS 홍보 추가</strong>
-            <small>세모챌 인스타그램·페이스북에 1회 업로드해 드립니다.</small>
+            <small>
+              세모챌 인스타그램·페이스북에 1회 업로드하며, 광고 기간이 끝나도 계속 게시됩니다.
+            </small>
             <small>업로드할 이미지는 결제 후 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</small>
           </span>
           <strong>+{SNS_PROMOTION.price.toLocaleString()}원</strong>
