@@ -2988,7 +2988,13 @@ paths:
                   {
                     type: integer,
                     minimum: 1,
-                    description: 화면에서 확인한 선택 기간의 가격. 최신 가격과 다르면 409로 재확인 요청.,
+                    description: 화면에서 확인한 총액(선택 기간 가격 + 옵션). 최신 가격과 다르면 409로 재확인 요청.,
+                  }
+                snsPromotion:
+                  {
+                    type: boolean,
+                    default: false,
+                    description: SNS 홍보 옵션(인스타그램·페이스북 1회 업로드). 고르면 300000원을 더한다.,
                   }
                 period:
                   {
@@ -5828,6 +5834,8 @@ components:
         bookmarks: { type: integer, nullable: true, description: 누적 북마크수 (준비중이면 null) }
         clicks: { type: integer, nullable: true, description: 누적 클릭수 (대시보드 진행중인 광고) }
         paidAmount: { type: integer, description: 결제 금액 (원) }
+        snsPromotion:
+          { type: boolean, description: SNS 홍보 옵션 구매 여부 (금액은 paidAmount에 포함) }
         order:
           nullable: true
           description: 생성 직후 Toss 결제창을 열기 위한 pending 주문 정보
@@ -6338,6 +6346,8 @@ components:
             description: 진행중/준비중/중단됨/만료,
           }
         paidAmount: { type: integer, description: 결제 금액 (원) }
+        snsPromotion:
+          { type: boolean, description: SNS 홍보 옵션 구매 여부 (금액은 paidAmount에 포함) }
         organization: { type: string, description: 광고를 등록한 기관명 }
         productName: { type: string, description: '광고 상품(슬롯)명' }
     AdSlotPricing:

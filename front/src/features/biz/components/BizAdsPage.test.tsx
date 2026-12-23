@@ -472,6 +472,21 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     myChallenges[0]!.endDate = original;
   });
 
+  it('SNS 홍보를 고르면 30만 원을 더하고 이미지 보낼 이메일을 안내한다', async () => {
+    renderPage();
+    await openPaymentForDraft('hero');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /SNS 홍보 추가/ }));
+    expect(screen.getByText('400,000원')).toBeTruthy();
+    expect(screen.getByText(/mice@miceplans\.com으로 보내 주세요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
+    await waitFor(() => expect(mocks.createAd).toHaveBeenCalled());
+    expect(mocks.createAd.mock.calls[0][0].data).toMatchObject({
+      snsPromotion: true,
+      expectedPrice: 400000,
+    });
+  });
+
   it('가격이 0인 기간은 고를 수 없다', async () => {
     const recommend = products[2]!;
     const original = recommend.weeklyPrice;

@@ -58,6 +58,8 @@ export interface Ad {
   clicks?: number | null;
   /** 결제 금액 (원) */
   paidAmount: number;
+  /** SNS 홍보 옵션 구매 여부 (금액은 paidAmount에 포함) */
+  snsPromotion?: boolean;
   /** 생성 직후 Toss 결제창을 열기 위한 pending 주문 정보 */
   order?: AdOrder;
 }

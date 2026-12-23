@@ -21,10 +21,12 @@ import type { CreateAdBodyPeriod } from './createAdBodyPeriod';
 export type CreateAdBody = {
   productId: string;
   /**
-     * 화면에서 확인한 선택 기간의 가격. 최신 가격과 다르면 409로 재확인 요청.
+     * 화면에서 확인한 총액(선택 기간 가격 + 옵션). 최신 가격과 다르면 409로 재확인 요청.
      * @minimum 1
      */
   expectedPrice: number;
+  /** SNS 홍보 옵션(인스타그램·페이스북 1회 업로드). 고르면 300000원을 더한다. */
+  snsPromotion?: boolean;
   /** 광고 기간 — day: 1일, week: 7일, month: 30일. 종료일은 서버가 계산한다. */
   period: CreateAdBodyPeriod;
   imageFileId?: string;

@@ -11,7 +11,12 @@ import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
 import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
-import { AD_PERIODS, adInfo, isContestPlacement } from '@/components/ads/AdPlacementPreview.logic';
+import {
+  AD_PERIODS,
+  adInfo,
+  isContestPlacement,
+  SNS_PROMOTION,
+} from '@/components/ads/AdPlacementPreview.logic';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
 import { PopupAction } from './BizAdsPage.styles';
@@ -39,6 +44,8 @@ function BizAdsPaymentPopup({
     paymentPeriod,
     selectPeriod,
     canSelectPeriod,
+    snsPromotion,
+    setSnsPromotion,
     canStartOn,
     reserved,
     paymentStart,
@@ -152,6 +159,12 @@ function BizAdsPaymentPopup({
                   {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
                 </dd>
               </div>
+              {snsPromotion && (
+                <div>
+                  <dt>SNS 홍보</dt>
+                  <dd>+{SNS_PROMOTION.price.toLocaleString()}원</dd>
+                </div>
+              )}
               <div>
                 <dt>광고비</dt>
                 <Amount>{paymentAmount.toLocaleString()}원</Amount>
@@ -171,6 +184,19 @@ function BizAdsPaymentPopup({
             </Links>
           </Summary>
         </Columns>
+        <SnsOption>
+          <input
+            type="checkbox"
+            checked={snsPromotion}
+            onChange={(event) => setSnsPromotion(event.target.checked)}
+          />
+          <span>
+            <strong>SNS 홍보 추가</strong>
+            <small>세모챌 인스타그램·페이스북에 1회 업로드해 드립니다.</small>
+            <small>업로드할 이미지는 결제 후 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</small>
+          </span>
+          <strong>+{SNS_PROMOTION.price.toLocaleString()}원</strong>
+        </SnsOption>
         <PaymentConsentCheck
           checked={paymentAgreed}
           onChange={setPaymentAgreed}
@@ -282,6 +308,21 @@ const Amount = styled.dd({
   },
 });
 const Notice = styled.small({ color: c.gray500, wordBreak: 'keep-all', ...textStyle.metaText });
+const SnsOption = styled.label({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: 12,
+  padding: '14px 16px',
+  border: `1px solid ${c.gray200}`,
+  borderRadius: 12,
+  cursor: 'pointer',
+  '&:has(input:checked)': { borderColor: c.primary, background: c.paleBlue },
+  '&:focus-within': { borderColor: c.primary },
+  '& input': { margin: '3px 0 0', accentColor: c.primary, flexShrink: 0 },
+  '& > span': { flex: 1, display: 'flex', flexDirection: 'column', gap: 4 },
+  '& strong': { color: c.gray900, ...textStyle.subtitle },
+  '& small': { color: c.gray700, wordBreak: 'keep-all', ...textStyle.metaText },
+});
 const Links = styled.div({ display: 'flex', gap: 16, marginTop: 'auto' });
 const ProductLink = styled(Link)({
   alignSelf: 'flex-start',

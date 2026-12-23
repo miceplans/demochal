@@ -696,6 +696,28 @@ describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
     expect(values.mock.calls[1]![1]).toMatchObject({ amount: price });
   });
 
+  it('SNS 홍보 옵션을 고르면 30만 원을 더해 주문을 만들고 구매 여부를 남긴다', async () => {
+    const { db, values } = stub([[PRODUCT], [], [CHALLENGE]]);
+
+    await service(db).create(
+      bizDto({ snsPromotion: true, expectedPrice: 350_000 }),
+      'biz-1',
+      'user-1',
+    );
+
+    expect(values.mock.calls[0]![1]).toMatchObject({ paidAmount: 350_000, snsPromotion: true });
+    expect(values.mock.calls[1]![1]).toMatchObject({ amount: 350_000 });
+  });
+
+  it('SNS 홍보 옵션 가격이 빠진 금액으로는 신청할 수 없다', async () => {
+    const { db, values } = stub([[PRODUCT]]);
+
+    await expect(
+      service(db).create(bizDto({ snsPromotion: true }), 'biz-1', 'user-1'),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(values).not.toHaveBeenCalled();
+  });
+
   it('확인한 가격이 선택 기간의 현재 가격과 다르면 409로 거부한다', async () => {
     const { db, values } = stub([[PRODUCT]]);
 

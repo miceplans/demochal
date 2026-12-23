@@ -21,7 +21,7 @@ import {
 } from '../../db/schema.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
-import { adPeriod, adPeriodEnd, adToday } from './ad-period.js';
+import { adPeriod, adPeriodEnd, adToday, SNS_PROMOTION_PRICE } from './ad-period.js';
 import { buildCardImageUrl, buildPublicFileUrl } from '../files/public-file-url.js';
 import type { CreateAdDto } from './dto/create-ad.dto.js';
 import type { AdminCreateAdDto } from '../admin/dto/admin-create-ad.dto.js';
@@ -301,13 +301,15 @@ export class AdsService implements OnModuleInit {
         .limit(1);
       if (!product) throw new NotFoundException('광고 상품을 찾을 수 없습니다.');
 
-      const paidAmount = {
+      const periodPrice = {
         day: product.dailyPrice,
         week: product.weeklyPrice,
         month: product.monthlyPrice,
       }[dto.period];
       // paidAmount 0은 관리자 무료 등록의 표식이므로(isAdminGranted) 가격이 없는 기간은 팔지 않는다.
-      if (paidAmount <= 0) throw new BadRequestException('판매하지 않는 광고 기간입니다.');
+      if (periodPrice <= 0) throw new BadRequestException('판매하지 않는 광고 기간입니다.');
+      const snsPromotion = dto.snsPromotion ?? false;
+      const paidAmount = periodPrice + (snsPromotion ? SNS_PROMOTION_PRICE : 0);
       if (dto.expectedPrice !== paidAmount) {
         throw new ConflictException({
           message: '조회하신 이후 광고 가격이 변경되었습니다. 다시 확인해 주세요.',
@@ -354,6 +356,7 @@ export class AdsService implements OnModuleInit {
           status: 'preparing',
           expiresAt: new Date(Date.now() + PREPARING_TTL_MS),
           paidAmount,
+          snsPromotion,
         })
         .returning();
 

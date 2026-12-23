@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   isContestPlacement,
   periodPrices,
+  SNS_PROMOTION,
   type AdPeriodPrices,
   type AdPeriodUnit,
 } from '@/components/ads/AdPlacementPreview.logic';
@@ -132,6 +133,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentStart, setPaymentStart] = useState(() => toDateKey(new Date()));
   const [paymentPeriod, setPaymentPeriod] = useState<AdPeriodUnit>('day');
+  const [snsPromotion, setSnsPromotion] = useState(false);
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => new Date());
   useEffect(() => {
     // 결제 초안은 새 광고 신청용이라 목록에서만 복원한다. 광고별 상세는 새 신청을 시작하지 않는다.
@@ -189,6 +191,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       });
       setPaymentStart(start);
       setPaymentPeriod('day');
+      setSnsPromotion(false);
       setCalendarViewMonth(new Date(`${start}T00:00:00`));
       setPaymentOpen(true);
       return true;
@@ -199,7 +202,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   };
   const paymentEnd = adPeriodEnd(paymentStart, paymentPeriod);
   const paymentPrices = selectedAd ? periodPrices(selectedAd.product) : null;
-  const paymentAmount = paymentPrices?.[paymentPeriod] ?? 0;
+  const paymentAmount =
+    (paymentPrices?.[paymentPeriod] ?? 0) + (snsPromotion ? SNS_PROMOTION.price : 0);
   const reserved = selectedAd?.product.reservedPeriods ?? [];
   const lastAdDate = selectedAd?.contest && toDateKey(new Date(selectedAd.contest.endDate));
   const canStartOn = (dateKey: string, period = paymentPeriod) =>
@@ -408,6 +412,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
           startDate: paymentStart,
           period: paymentPeriod,
           expectedPrice: paymentAmount,
+          snsPromotion,
           ...(selectedAd.contest
             ? { challengeId: selectedAd.contest.id, title: selectedAd.contest.title }
             : {}),
@@ -507,6 +512,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     paymentPeriod,
     selectPeriod,
     canSelectPeriod,
+    snsPromotion,
+    setSnsPromotion,
     canStartOn,
     reserved,
     paymentStart,

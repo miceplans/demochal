@@ -14,6 +14,9 @@ export const AD_PERIODS: readonly { value: AdPeriodUnit; label: string; days: nu
   { value: 'month', label: '한 달', days: 30 },
 ];
 
+/** SNS 홍보 옵션. 가격은 서버(server/src/modules/ads/ad-period.ts SNS_PROMOTION_PRICE)와 맞춘다. */
+export const SNS_PROMOTION = { price: 300_000, imageEmail: 'mice@miceplans.com' } as const;
+
 export function isContestPlacement(placement: string): placement is AdContestPlacement {
   return placement === 'recommend' || placement === 'explore';
 }

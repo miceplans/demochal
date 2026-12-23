@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -45,8 +46,13 @@ export class CreateAdDto {
   @IsIn(['day', 'week', 'month'])
   period!: AdPeriodUnit;
 
-  // Required: the price the buyer confirmed for the chosen period. The server
-  // rejects the request (409) if it no longer matches the product's price.
+  // SNS 홍보 옵션(인스타그램·페이스북 1회 업로드). 고르면 옵션 가격이 결제 금액에 더해진다.
+  @IsOptional()
+  @IsBoolean()
+  snsPromotion?: boolean;
+
+  // Required: the total the buyer confirmed (chosen period + options). The server
+  // rejects the request (409) if it no longer matches the current price.
   @IsInt()
   @IsPositive()
   expectedPrice!: number;
