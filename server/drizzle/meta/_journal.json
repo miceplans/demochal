@@ -483,6 +483,13 @@
       "when": 1796714992000,
       "tag": "0069_ads_sns_promotion",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798005780000,
+      "tag": "0070_ads_blog_promotion",
+      "breakpoints": true
     }
   ]
 }

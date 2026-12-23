@@ -21,7 +21,13 @@ import {
 } from '../../db/schema.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
-import { adPeriod, adPeriodEnd, adToday, SNS_PROMOTION_PRICE } from './ad-period.js';
+import {
+  adPeriod,
+  adPeriodEnd,
+  adToday,
+  SNS_PROMOTION_PRICE,
+  BLOG_PROMOTION_PRICE,
+} from './ad-period.js';
 import { buildCardImageUrl, buildPublicFileUrl } from '../files/public-file-url.js';
 import type { CreateAdDto } from './dto/create-ad.dto.js';
 import type { AdminCreateAdDto } from '../admin/dto/admin-create-ad.dto.js';
@@ -309,7 +315,11 @@ export class AdsService implements OnModuleInit {
       // paidAmount 0은 관리자 무료 등록의 표식이므로(isAdminGranted) 가격이 없는 기간은 팔지 않는다.
       if (periodPrice <= 0) throw new BadRequestException('판매하지 않는 광고 기간입니다.');
       const snsPromotion = dto.snsPromotion ?? false;
-      const paidAmount = periodPrice + (snsPromotion ? SNS_PROMOTION_PRICE : 0);
+      const blogPromotion = dto.blogPromotion ?? false;
+      const paidAmount =
+        periodPrice +
+        (snsPromotion ? SNS_PROMOTION_PRICE : 0) +
+        (blogPromotion ? BLOG_PROMOTION_PRICE : 0);
       if (dto.expectedPrice !== paidAmount) {
         throw new ConflictException({
           message: '조회하신 이후 광고 가격이 변경되었습니다. 다시 확인해 주세요.',
@@ -357,6 +367,7 @@ export class AdsService implements OnModuleInit {
           expiresAt: new Date(Date.now() + PREPARING_TTL_MS),
           paidAmount,
           snsPromotion,
+          blogPromotion,
         })
         .returning();
 
