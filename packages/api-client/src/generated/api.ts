@@ -12740,8 +12740,9 @@ export const getListAdProductsUrl = () => {
 /**
  * 광고 추가 플로우(`/biz/ads`)의 노출 위치 선택(AdPlacementPreview, PC/모바일 뷰 토글).
  * placement 종류: `hero`(홈 상단 대형 배너), `gallery`(홈 중간 이미지 갤러리),
- * `team`(팀 탐색 페이지 배너), `recommend`(홈 AI 추천 맨 앞 공모전). 각 상품은 관리자가 설정한 일일 단가(`dailyPrice`)로
- * 단가 × 기간 일수 = 결제 금액(일일 5,000원 × N일 형태의 단기 결제 팝업)을 계산한다.
+ * `team`(팀 탐색 페이지 배너), `recommend`(홈 AI 추천 맨 앞 공모전),
+ * `explore`(전체 챌린지 첫 줄 맨 오른쪽 공모전). 하루(`dailyPrice`)·일주일(`weeklyPrice`, 7일)·한 달(`monthlyPrice`, 30일)
+ * 상품으로 판매하며 선택한 기간의 가격이 그대로 결제 금액이다.
  * @summary 광고 상품(노출 위치) 목록 조회
  */
 export const listAdProducts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listAdProductsResponse> => {
@@ -13076,6 +13077,120 @@ export function useListRecommendedAds<TData = Awaited<ReturnType<typeof listReco
 
 
 
+export type listExploreAdsResponse200 = {
+  data: RecommendedAd[]
+  status: 200
+}
+
+export type listExploreAdsResponseSuccess = (listExploreAdsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listExploreAdsResponse = (listExploreAdsResponseSuccess)
+
+export const getListExploreAdsUrl = () => {
+
+
+
+
+  return `/ads/explore`
+}
+
+/**
+ * 인증 없이 전체 챌린지(`/explore`) 첫 줄 맨 오른쪽에 보여줄 게재 중 공모전 광고를 반환한다. 접수가 끝났거나 비공개인 공모전은 포함하지 않는다. 노출·클릭은 `adId`로 `/ads/{id}/impressions`·`/clicks`에 기록한다.
+ * @summary 전체 챌린지 첫 줄 맨 오른쪽 공모전 광고 조회
+ */
+export const listExploreAds = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listExploreAdsResponse> => {
+
+  return apiFetch<listExploreAdsResponse>(getListExploreAdsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListExploreAdsQueryKey = () => {
+    return [
+    `/ads/explore`
+    ] as const;
+    }
+
+
+export const getListExploreAdsQueryOptions = <TData = Awaited<ReturnType<typeof listExploreAds>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExploreAds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExploreAdsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExploreAds>>> = ({ signal }) => listExploreAds({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExploreAds>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListExploreAdsQueryResult = NonNullable<Awaited<ReturnType<typeof listExploreAds>>>
+export type ListExploreAdsQueryError = unknown
+
+
+export function useListExploreAds<TData = Awaited<ReturnType<typeof listExploreAds>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExploreAds>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExploreAds>>,
+          TError,
+          Awaited<ReturnType<typeof listExploreAds>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExploreAds<TData = Awaited<ReturnType<typeof listExploreAds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExploreAds>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExploreAds>>,
+          TError,
+          Awaited<ReturnType<typeof listExploreAds>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExploreAds<TData = Awaited<ReturnType<typeof listExploreAds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExploreAds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 전체 챌린지 첫 줄 맨 오른쪽 공모전 광고 조회
+ */
+
+export function useListExploreAds<TData = Awaited<ReturnType<typeof listExploreAds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExploreAds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListExploreAdsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type listMyAdsResponse200 = {
   data: Ad[]
   status: 200
@@ -13225,7 +13340,7 @@ export const getCreateAdUrl = () => {
 }
 
 /**
- * 단기 결제 팝업(react-day-picker 기간 선택, 일일 단가 × 기간 = 결제 금액) → 결제수단 확인 → 완료.
+ * 결제 팝업(하루·일주일·한 달 중 선택 + 시작일 선택, 기간별 정액 결제) → 결제수단 확인 → 완료.
  * 주문 생성(`orders.adId`) → 토스 결제 → 웹훅(`POST /payments/webhook/toss`)이
  * 주문을 paid로 바꾸면 `OrdersService.markPaid`가 이 광고를 자동으로 `active`로 전환한다.
  * 생성 직후에는 결제 대기 상태인 `preparing`으로 반환된다.
@@ -16347,7 +16462,7 @@ export const getUpdateAdPricingUrl = () => {
 }
 
 /**
- * 슬롯 클릭 다이얼로그에서 하루 광고비 입력/저장 (`adPricing.dailyPrice`).
+ * 슬롯 클릭 다이얼로그에서 하루·일주일·한 달 광고비 입력/저장.
  * @summary 광고 단가 수정
  */
 export const updateAdPricing = async (updateAdPricingBodyItem: UpdateAdPricingBodyItem[], options?: Parameters<typeof apiFetch>[1]): Promise<updateAdPricingResponse> => {

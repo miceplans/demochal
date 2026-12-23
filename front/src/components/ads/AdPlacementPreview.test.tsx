@@ -1,308 +1,65 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GALLERY_LAYOUT, HERO_VIEWPORT_STYLE, MOBILE_HERO_LAYOUT, SLIDE_WIDTH } from './AdCarousel';
 import { AdPlacementPreview, GALLERY_CROP_SPEC, HERO_CROP_SPEC } from './AdPlacementPreview';
 
-type PublicAd = { id: string; title: string; imageUrl: string };
-
-const INQUIRY_IMG = 'img[src="/assets/ads/ad-inquiry.webp"]';
-
-// 레일 자식은 [끝 복제, 슬롯 0..N-1, 첫 복제] 순이다. 슬롯 i는 자식 i + 1이다.
-function railOf(slotLabel: string): HTMLElement {
-  return screen.getAllByLabelText(slotLabel)[0]!.parentElement!;
-}
-
-const mocks = vi.hoisted(() => ({
-  heroData: undefined as { status: number; data: PublicAd[] } | undefined,
-  galleryData: undefined as { status: number; data: PublicAd[] } | undefined,
-  galleryVisible: true,
-}));
-
-// 홈 중간 광고는 현재 숨김(HOME_GALLERY_AD_VISIBLE=false)이지만, 다시 켤 때를 대비해
-// 기존 중간 광고 동작은 노출 상태로 검증하고 숨김 동작은 별도 케이스로 검증한다.
-vi.mock('./fallback-ads', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./fallback-ads')>();
-  return {
-    ...actual,
-    get HOME_GALLERY_AD_VISIBLE() {
-      return mocks.galleryVisible;
-    },
-  };
-});
-
-vi.mock('@semochal/api-client', () => ({
-  generated: {
-    useListPublicAds: ({ placement }: { placement: 'hero' | 'gallery' }) => ({
-      data: placement === 'hero' ? mocks.heroData : mocks.galleryData,
-    }),
-  },
-}));
-
 describe('AdPlacementPreview', () => {
-  beforeEach(() => {
-    mocks.heroData = { status: 200, data: [] };
-    mocks.galleryData = { status: 200, data: [] };
-    mocks.galleryVisible = true;
+  afterEach(() => cleanup());
+
+  it.each(['pc', 'mobile'] as const)('%s 뷰에서 광고 자리 세 곳을 눌러 신청한다', (view) => {
+    const onSelect = vi.fn();
+    render(<AdPlacementPreview view={view} onSelect={onSelect} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '메인 상단 배너 광고 신청' }));
+    fireEvent.click(screen.getByRole('button', { name: 'AI 추천 첫 번째 카드 광고 신청' }));
+    fireEvent.click(screen.getByRole('button', { name: '전체 챌린지 첫 줄 광고 신청' }));
+
+    expect(onSelect.mock.calls).toEqual([['hero'], ['recommend'], ['explore']]);
   });
 
-  it('홈 중간 광고 노출이 꺼져 있으면 중간 광고 섹션을 그리지 않는다', () => {
-    mocks.galleryVisible = false;
-
-    render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    expect(screen.getByLabelText('상단 광고 1 / 5')).not.toBeNull();
-    expect(screen.queryByLabelText('홈 중간 이미지 광고 선택')).toBeNull();
-    expect(screen.queryByLabelText('중간 광고 1 / 6')).toBeNull();
-  });
-
-  afterEach(() => {
-    cleanup();
-  });
-
-  it('노출 중인 광고 개수만큼 페이저 점과 슬롯을 표시한다', () => {
-    mocks.heroData = {
-      status: 200,
-      data: [
-        { id: 'h1', title: '히어로 광고 1', imageUrl: 'https://cdn.example/hero-1.webp' },
-        { id: 'h2', title: '히어로 광고 2', imageUrl: 'https://cdn.example/hero-2.webp' },
-      ],
-    };
-    mocks.galleryData = {
-      status: 200,
-      data: [
-        { id: 'g1', title: '갤러리 광고 1', imageUrl: 'https://cdn.example/gallery-1.webp' },
-        { id: 'g2', title: '갤러리 광고 2', imageUrl: 'https://cdn.example/gallery-2.webp' },
-      ],
-    };
-
-    const { container } = render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    // 페이저 점 개수가 실제 광고 개수와 같다.
-    // 상단은 기본 세트(5개)보다 적어 부족한 3칸을 기본 광고로 채운다. 중간 기본 세트는 6개다.
-    expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-    expect(screen.getByLabelText('중간 광고 1 / 6').children.length).toBe(6);
-    // 레일은 [채움, 1, 2, 채움 2개, 1] 순으로 렌더되므로 노출 광고 소재는 3개 슬롯에 나온다.
-    const heroImgs = container.querySelectorAll('img[src^="https://cdn.example/hero-"]');
-    expect(heroImgs.length).toBe(3);
-    expect(container.querySelector(INQUIRY_IMG)).not.toBeNull();
-  });
-
-  it('노출 광고가 1개여도 나머지 칸은 기본 광고로 채워 옆 슬롯이 보인다', () => {
-    mocks.heroData = {
-      status: 200,
-      data: [
-        { id: 'h1', title: '히어로 단일 광고', imageUrl: 'https://cdn.example/hero-only.webp' },
-      ],
-    };
-
-    const { container } = render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-    // 옆 슬롯은 같은 광고 복제가 아니라 기본 광고(광고 문의 배너)다.
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(5);
-    // 첫 슬롯이 복제 슬롯으로 오인되지 않아 alt가 비어 있지 않다.
-    const img = container.querySelector<HTMLImageElement>(
-      'img[src="https://cdn.example/hero-only.webp"]',
-    );
-    expect(img).not.toBeNull();
-    expect(img!.alt).toBe('히어로 단일 광고');
-  });
-
-  it('노출 1개 상태에서 업로드하면 첫 슬롯만 교체되고 옆 슬롯은 기본 광고다', () => {
-    mocks.heroData = {
-      status: 200,
-      data: [
-        { id: 'h1', title: '히어로 단일 광고', imageUrl: 'https://cdn.example/hero-only.webp' },
-      ],
-    };
-
-    const { container } = render(
-      <AdPlacementPreview
-        view="pc"
-        onSelect={() => {}}
-        uploadedImages={{ hero: 'blob:uploaded-hero' }}
-      />,
-    );
-
-    expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-    const uploaded = container.querySelector<HTMLImageElement>('img[src="blob:uploaded-hero"]');
-    expect(uploaded).not.toBeNull();
-    expect(uploaded!.alt).toBe('업로드한 홈 상단 광고 이미지');
-  });
-
-  it('조회 완료로 광고 수가 3에서 1로 줄어도 기본 광고로 채워 보인다', () => {
-    const { container, rerender } = render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    mocks.heroData = {
-      status: 200,
-      data: [
-        { id: 'h1', title: '히어로 단일 광고', imageUrl: 'https://cdn.example/hero-only.webp' },
-      ],
-    };
-    rerender(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-    const img = container.querySelector<HTMLImageElement>(
-      'img[src="https://cdn.example/hero-only.webp"]',
-    );
-    expect(img).not.toBeNull();
-    expect(img!.alt).toBe('히어로 단일 광고');
-  });
-
-  it('두 레일의 슬롯 수가 같아도 key 충돌 없이 렌더된다', () => {
-    const singleAd = [{ id: 'h1', title: '단일 광고', imageUrl: 'https://cdn.example/only.webp' }];
-    mocks.heroData = { status: 200, data: singleAd };
-    mocks.galleryData = { status: 200, data: singleAd };
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    const { rerender } = render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-    mocks.heroData = {
-      status: 200,
-      data: [
-        ...singleAd,
-        { id: 'h2', title: '두 번째 광고', imageUrl: 'https://cdn.example/second.webp' },
-      ],
-    };
-    rerender(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    const keyConflicts = consoleError.mock.calls.filter((args) =>
-      String(args[0]).includes('same key'),
-    );
-    consoleError.mockRestore();
-    expect(keyConflicts.length).toBe(0);
-  });
-
-  it('노출 광고가 없으면 홈과 같은 기본 광고(상단 5개, 중간 6개)를 전부 광고 문의 배너로 보여준다', () => {
-    render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-    expect(screen.getByLabelText('중간 광고 1 / 6').children.length).toBe(6);
-    // 무한 순환용 복제 2칸을 포함해 모든 칸이 광고 문의 배너다.
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(7);
-    expect(railOf('홈 중간 이미지 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(8);
-  });
-
-  it('공개 광고 조회가 실패하거나 응답이 없으면 기본 광고로 낮춘다', () => {
-    mocks.heroData = { status: 500, data: [] };
-    mocks.galleryData = undefined;
-
-    render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-    expect(screen.getByLabelText('중간 광고 1 / 6').children.length).toBe(6);
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(7);
-  });
-
-  it('업로드한 이미지는 해당 레일의 첫 슬롯 하나만 교체하고 나머지 슬롯은 유지한다', () => {
-    const { container } = render(
-      <AdPlacementPreview
-        view="pc"
-        onSelect={() => {}}
-        uploadedImages={{ hero: 'blob:uploaded-hero' }}
-      />,
-    );
-
-    // 첫 슬롯 1개 + 무한 순환용 끝 복제 1개만 업로드 이미지다.
-    const uploadedSlots = container.querySelectorAll('img[src="blob:uploaded-hero"]');
-    expect(uploadedSlots.length).toBe(2);
-    // 나머지 슬롯은 기본 소재 그대로다.
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(5);
-    // 업로드하지 않은 gallery 레일은 기본 소재를 그대로 보여준다.
-    expect(railOf('홈 중간 이미지 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(8);
-    expect(screen.getByLabelText('상단 광고 1 / 5').children.length).toBe(5);
-  });
-
-  it('업로드 모드에서는 선택한 칸만 업로더로 보여주고 나머지 칸·레일은 기존 광고를 유지한다', () => {
-    const { container } = render(
-      <AdPlacementPreview view="pc" onSelect={() => {}} uploadPlacement="hero" />,
-    );
-
-    // 교체되는 첫 슬롯 하나만 업로더이고, 나머지 슬롯은 기존 광고를 그대로 보여준다.
-    const fileInputs = container.querySelectorAll('input[type="file"][accept="image/*"]');
-    expect(fileInputs.length).toBe(1);
-    expect(screen.getAllByText('파일 찾기').length).toBe(1);
-    expect(railOf('홈 상단 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(6);
-    expect(railOf('홈 중간 이미지 광고 선택').querySelectorAll(INQUIRY_IMG).length).toBe(8);
-  });
-
-  it('업로드 모드는 사용자가 선택한 칸에 업로더를 표시한다', () => {
-    const { rerender } = render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-
-    // 두 번째 칸(슬롯 1 = 레일 자식 2)을 호버해 선택한 뒤 업로드 모드로 진입한다.
-    const rail = railOf('홈 상단 광고 선택');
-    fireEvent.mouseOver(rail.children[2]!);
-
-    rerender(<AdPlacementPreview view="pc" onSelect={() => {}} uploadPlacement="hero" />);
-
-    // 업로더가 정확히 1개이고, 선택한 두 번째 칸이 업로더로 교체된다.
-    expect(screen.getAllByText('파일 찾기').length).toBe(1);
-    expect(rail.children[2]!.textContent).toContain('파일 찾기');
-    // 첫 칸과 나머지 칸은 기존 광고를 유지한다.
-    expect(rail.children[1]!.querySelector(INQUIRY_IMG)).not.toBeNull();
-    expect(rail.children[3]!.querySelector(INQUIRY_IMG)).not.toBeNull();
-  });
-
-  it('업로드 모드 중에는 다른 칸을 호버해도 업로더 위치가 바뀌지 않는다', () => {
-    render(<AdPlacementPreview view="pc" onSelect={() => {}} uploadPlacement="hero" />);
-
-    // 업로더는 기본값인 첫 칸(레일 자식 1)에 있다. 다른 칸을 호버한다.
-    const rail = railOf('홈 상단 광고 선택');
-    expect(rail.children[1]!.textContent).toContain('파일 찾기');
-    fireEvent.mouseOver(rail.children[3]!);
-
-    // 업로더는 그대로 1개이고 호버한 칸의 기존 광고는 유지된다.
-    expect(screen.getAllByText('파일 찾기').length).toBe(1);
-    expect(rail.children[1]!.textContent).toContain('파일 찾기');
-    expect(rail.children[3]!.querySelector(INQUIRY_IMG)).not.toBeNull();
-  });
-
-  it('업로드 완료한 이미지는 선택한 칸에 표시되고 이후 호버로 옮겨가지 않는다', () => {
-    const { rerender } = render(<AdPlacementPreview view="pc" onSelect={() => {}} />);
-    const rail = railOf('홈 상단 광고 선택');
-
-    // 두 번째 칸을 선택해 업로드 모드로 진입한다.
-    fireEvent.mouseOver(rail.children[2]!);
-    rerender(<AdPlacementPreview view="pc" onSelect={() => {}} uploadPlacement="hero" />);
-
-    // 업로드가 완료되면(업로드 이미지가 생기면) 결과는 선택한 두 번째 칸에 표시된다.
-    rerender(
-      <AdPlacementPreview
-        view="pc"
-        onSelect={() => {}}
-        uploadedImages={{ hero: 'blob:uploaded-hero' }}
-      />,
-    );
-
-    const uploadedRail = railOf('홈 상단 광고 선택');
-    const uploaded = uploadedRail.children[2]!.querySelector<HTMLImageElement>(
-      'img[src="blob:uploaded-hero"]',
-    );
-    expect(uploaded).not.toBeNull();
-    expect(uploaded!.alt).toBe('업로드한 홈 상단 광고 이미지');
-    // 첫 칸과 나머지 칸은 기존 광고를 유지한다.
-    expect(uploadedRail.children[1]!.querySelector(INQUIRY_IMG)).not.toBeNull();
-
-    // 이후 다른 칸을 호버해도 결과 이미지 위치는 그대로 유지된다.
-    fireEvent.mouseOver(uploadedRail.children[3]!);
-    expect(
-      railOf('홈 상단 광고 선택').children[2]!.querySelector('img[src="blob:uploaded-hero"]'),
-    ).not.toBeNull();
-    expect(railOf('홈 상단 광고 선택').children[3]!.querySelector(INQUIRY_IMG)).not.toBeNull();
-  });
-
-  it('업로드 처리 중에는 안내 문구가 바뀐다', () => {
+  it('각 자리에 하루·일주일·한 달 가격을 서버 값으로 보여준다', () => {
     render(
-      <AdPlacementPreview view="pc" onSelect={() => {}} uploadPlacement="gallery" processing />,
+      <AdPlacementPreview
+        view="pc"
+        onSelect={() => {}}
+        prices={{ explore: { day: 11_000, week: 66_000, month: 220_000 } }}
+      />,
     );
 
-    expect(screen.getAllByText('이미지 처리 중...').length).toBeGreaterThan(0);
+    const slot = screen.getByRole('button', { name: '전체 챌린지 첫 줄 광고 신청' });
+    expect(slot.textContent).toContain('하루11,000원');
+    expect(slot.textContent).toContain('일주일66,000원');
+    expect(slot.textContent).toContain('한 달220,000원');
   });
 
-  it('모바일 뷰에서도 실제 광고 수와 같은 페이저를 보여준다', () => {
-    render(<AdPlacementPreview view="mobile" onSelect={() => {}} />);
+  it('업로드 모드에서는 상단 배너 자리만 업로더로 바뀐다', () => {
+    const { container } = render(
+      <AdPlacementPreview view="pc" onSelect={() => {}} uploadPlacement="hero" processing />,
+    );
 
-    expect(screen.getByLabelText('모바일 사용자 홈 광고 미리보기')).not.toBeNull();
-    expect(screen.getByLabelText('상단 광고 1 / 5')).not.toBeNull();
+    expect(container.querySelectorAll('input[type="file"]')).toHaveLength(1);
+    expect(screen.getByText('이미지 처리 중...')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '메인 상단 배너 광고 신청' })).toBeNull();
+    expect(screen.getByRole('button', { name: '전체 챌린지 첫 줄 광고 신청' })).toBeTruthy();
+  });
+
+  it('업로드한 이미지와 고른 공모전을 해당 자리에만 보여준다', () => {
+    render(
+      <AdPlacementPreview
+        view="pc"
+        onSelect={() => {}}
+        uploadedImages={{ hero: 'blob:hero' }}
+        selectedContest={{ placement: 'explore', title: '내 공모전', imageUrl: 'https://cdn/x' }}
+      />,
+    );
+
+    expect(screen.getByAltText('업로드한 광고 이미지').getAttribute('src')).toBe('blob:hero');
+    expect(
+      screen
+        .getByRole('button', { name: '전체 챌린지 첫 줄 광고 신청' })
+        .contains(screen.getByAltText('내 공모전')),
+    ).toBe(true);
+    expect(screen.getAllByAltText('내 공모전')).toHaveLength(1);
   });
 
   it('업로드 크롭 사양은 각 뷰의 실제 홈 노출 비율과 동기화돼 있다', () => {

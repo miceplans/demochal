@@ -25,4 +25,5 @@ export const UpdateAdPricingBodyItemSlot = {
   gallery: 'gallery',
   team: 'team',
   recommend: 'recommend',
+  explore: 'explore',
 } as const;

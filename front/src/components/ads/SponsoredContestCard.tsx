@@ -10,16 +10,18 @@ import { textStyle } from '@/styles/typography';
 import { sendAdBeacon } from './ad-beacon';
 
 /**
- * 홈 AI 추천 맨 앞 공모전 광고. 일반 추천 카드와 같은 모양에 '광고' 표시를 달고 노출·클릭을 기록한다.
+ * 공모전 카드 광고(홈 AI 추천 맨 앞, 전체 챌린지 첫 줄). 일반 카드와 같은 모양에 '광고' 표시를 달고 노출·클릭을 기록한다.
  * 노출은 카드가 절반 이상 보일 때 한 번, 클릭은 카드의 상세 링크를 누를 때만 센다(북마크 버튼 제외).
  */
 export function SponsoredContestCard({
   adId,
   contest,
+  desktop,
   desktopOnly,
 }: {
   adId: string;
   contest: Contest;
+  desktop?: 'card' | 'row';
   desktopOnly?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -45,7 +47,7 @@ export function SponsoredContestCard({
 
   return (
     <Sponsored ref={rootRef} desktopOnly={desktopOnly} onClickCapture={handleClick}>
-      <ResponsiveContestCard contest={contest} desktopOnly={desktopOnly} />
+      <ResponsiveContestCard contest={contest} desktop={desktop} desktopOnly={desktopOnly} />
       <AdLabel>광고</AdLabel>
     </Sponsored>
   );

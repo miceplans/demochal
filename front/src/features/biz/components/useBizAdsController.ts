@@ -2,8 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { DateRange } from 'react-day-picker';
+import {
+  isContestPlacement,
+  periodPrices,
+  SNS_PROMOTION,
+  type AdPeriodPrices,
+  type AdPeriodUnit,
+} from '@/components/ads/AdPlacementPreview.logic';
 import type {
+  AdContestPlacement,
   AdPlacement,
   AdPreviewView,
   AdProductPlacement,
@@ -15,10 +22,10 @@ import { CROPPED_AD_IMAGE_PRESETS, compressToWebP, formatBytes } from '@/lib/ima
 import type { CompressedAdImage } from '@/lib/image-compression';
 import { useToast } from '@/components/common/Toast';
 import {
-  adDays,
+  adPeriodEnd,
   adNeedsContent,
-  adPaymentAmount,
   adStatusLabel,
+  canStartAd,
   extractErrorMessage,
   firstAvailableAdStart,
   isAdEnded,
@@ -73,9 +80,13 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   } | null>(null);
   const [processing, setProcessing] = useState(false);
   const [nameModalPlacement, setNameModalPlacement] = useState<AdPlacement | null>(null);
-  // AI 추천 맨 앞 광고는 이미지·광고명 대신 공모전을 고른다.
-  const [contestPickerOpen, setContestPickerOpen] = useState(false);
-  const [adContest, setAdContest] = useState<AdContest | null>(null);
+  // 공모전 카드 광고(AI 추천·전체 챌린지)는 이미지·광고명 대신 공모전을 고른다. 값은 고르는 중인 위치다.
+  const [contestPickerPlacement, setContestPickerPlacement] = useState<AdContestPlacement | null>(
+    null,
+  );
+  const [adContest, setAdContest] = useState<
+    (AdContest & { placement: AdContestPlacement }) | null
+  >(null);
   const [adName, setAdName] = useState('');
   const [adLink, setAdLink] = useState('');
   const previewUrls = useRef<Set<string>>(new Set());
@@ -121,11 +132,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   const [selectedAd, setSelectedAd] = useState<SelectedAd | null>(null);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentStart, setPaymentStart] = useState(() => toDateKey(new Date()));
-  const [paymentEnd, setPaymentEnd] = useState(() => toDateKey(new Date()));
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const [pendingRange, setPendingRange] = useState<DateRange | undefined>();
+  const [paymentPeriod, setPaymentPeriod] = useState<AdPeriodUnit>('day');
+  const [snsPromotion, setSnsPromotion] = useState(false);
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => new Date());
-  const datePickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // 결제 초안은 새 광고 신청용이라 목록에서만 복원한다. 광고별 상세는 새 신청을 시작하지 않는다.
     const draft = adId ? null : readAdPaymentDraft();
@@ -140,12 +149,12 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       setScreen('products');
     });
   }, [adId]);
-  // 미리보기 툴팁 가격을 서버 상품 가격과 맞춘다. 실패 시 미리보기의 fallback 가격을 쓴다.
+  // 광고 자리에 보이는 가격을 서버 상품 가격과 맞춘다. 실패 시 미리보기의 fallback 가격을 쓴다.
   const productsQuery = generated.useListAdProducts();
-  const dailyPrices: Partial<Record<AdProductPlacement, number>> = {};
+  const prices: Partial<Record<AdProductPlacement, AdPeriodPrices>> = {};
   for (const product of productsQuery.data?.data ?? []) {
     if (product.placement !== 'team') {
-      dailyPrices[product.placement] = product.dailyPrice;
+      prices[product.placement] = periodPrices(product);
     }
   }
   const openPayment = async (
@@ -159,9 +168,14 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       if (generation !== draftGeneration.current) return false;
       const product = products.find((item) => item.placement === placement);
       if (!product) throw new Error('상품 없음');
-      const start = firstAvailableAdStart(product.reservedPeriods, toDateKey(new Date()));
       // 공모전 광고는 접수 마감일까지만 게재할 수 있다.
-      if (contest && start > toDateKey(new Date(contest.endDate))) {
+      const start = firstAvailableAdStart(
+        product.reservedPeriods,
+        toDateKey(new Date()),
+        'day',
+        contest && toDateKey(new Date(contest.endDate)),
+      );
+      if (!start) {
         toast.error(
           '예약할 수 있는 날짜가 없습니다',
           '공모전 접수 마감일 전에 비어 있는 광고 기간이 없어요.',
@@ -173,17 +187,12 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
         contest,
         // 광고명·이미지·링크는 결제 후에 등록한다. 결제 단계에서는 상품명만 쓴다.
         name: product.name,
-        price: product.dailyPrice,
-        period: start,
         product,
       });
       setPaymentStart(start);
-      setPaymentEnd(start);
-      // 시작일을 고정점으로 두고 종료일을 새로 클릭할 수 있게 한다. 시작일과 종료일을
-      // 같은 값으로 controlled range에 넣으면 react-day-picker가 다음 클릭을 새 시작일로
-      // 해석해 기간 확장이 되지 않는다.
-      setPendingRange({ from: new Date(`${start}T00:00:00`), to: undefined });
-      setDatePickerOpen(false);
+      setPaymentPeriod('day');
+      setSnsPromotion(false);
+      setCalendarViewMonth(new Date(`${start}T00:00:00`));
       setPaymentOpen(true);
       return true;
     } catch (error) {
@@ -191,17 +200,29 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       return false;
     }
   };
-  const paymentDays = adDays(paymentStart, paymentEnd);
-  const paymentAmount = adPaymentAmount(
-    paymentStart,
-    paymentEnd,
-    selectedAd?.product.dailyPrice ?? 0,
-  );
+  const paymentEnd = adPeriodEnd(paymentStart, paymentPeriod);
+  const paymentPrices = selectedAd ? periodPrices(selectedAd.product) : null;
+  const paymentAmount =
+    (paymentPrices?.[paymentPeriod] ?? 0) + (snsPromotion ? SNS_PROMOTION.price : 0);
   const reserved = selectedAd?.product.reservedPeriods ?? [];
-  const overlaps = reserved.some(
-    (period) =>
-      period.startDate.slice(0, 10) <= paymentEnd && period.endDate.slice(0, 10) >= paymentStart,
-  );
+  const lastAdDate = selectedAd?.contest && toDateKey(new Date(selectedAd.contest.endDate));
+  const canStartOn = (dateKey: string, period = paymentPeriod) =>
+    canStartAd(dateKey, period, reserved, lastAdDate);
+  // 기간을 바꾸면 고른 시작일을 유지하되, 그날부터 기간 전체를 넣을 수 없으면 가장 이른 날로 옮긴다.
+  const startForPeriod = (period: AdPeriodUnit) =>
+    canStartOn(paymentStart, period)
+      ? paymentStart
+      : firstAvailableAdStart(reserved, toDateKey(new Date()), period, lastAdDate);
+  // 가격 0은 서버와 같이 판매하지 않는 기간으로 본다.
+  const canSelectPeriod = (period: AdPeriodUnit) =>
+    (paymentPrices?.[period] ?? 0) > 0 && startForPeriod(period) !== null;
+  const selectPeriod = (period: AdPeriodUnit) => {
+    const start = startForPeriod(period);
+    if (!start || !canSelectPeriod(period)) return;
+    setPaymentPeriod(period);
+    setPaymentStart(start);
+    if (start !== paymentStart) setCalendarViewMonth(new Date(`${start}T00:00:00`));
+  };
 
   const placementOfAd = (ad: Ad): AdPlacement | null => {
     const placement = (productsQuery.data?.data ?? []).find(
@@ -223,12 +244,10 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     setAdName('');
     setAdLink('');
     setNameModalPlacement(null);
-    setContestPickerOpen(false);
+    setContestPickerPlacement(null);
     setAdContest(null);
     setSelectedAd(null);
     setPaymentOpen(false);
-    setDatePickerOpen(false);
-    setPendingRange(undefined);
   };
 
   const openProducts = () => {
@@ -255,9 +274,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   };
 
   const handleSelectPlacement = (placement: AdProductPlacement) => {
-    if (placement === 'recommend') {
+    if (isContestPlacement(placement)) {
       // 결제 완료 광고의 이미지를 등록하는 중에는 새 상품을 고르지 않는다.
-      if (!contentAd) setContestPickerOpen(true);
+      if (!contentAd) setContestPickerPlacement(placement);
       return;
     }
     // 새 광고는 이미지·광고명을 먼저 입력하고, 결제 완료 광고는 기존 콘텐츠 등록 흐름을 따른다.
@@ -271,8 +290,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   };
 
   const submitContest = async (contest: AdContest) => {
-    setAdContest(contest);
-    if (await openPayment('recommend', contest)) setContestPickerOpen(false);
+    if (!contestPickerPlacement) return;
+    setAdContest({ ...contest, placement: contestPickerPlacement });
+    if (await openPayment(contestPickerPlacement, contest)) setContestPickerPlacement(null);
   };
 
   const handleImagePicked = async (placement: AdPlacement, file: File): Promise<void> => {
@@ -378,8 +398,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       toast.error(PAYMENTS_DISABLED_TITLE, PAYMENTS_DISABLED_DESCRIPTION);
       return;
     }
-    if (overlaps) {
-      toast.error('이미 계약된 기간이 포함되어 있습니다.');
+    if (!canStartOn(paymentStart)) {
+      toast.error('선택한 기간에는 광고할 수 없습니다. 시작일을 다시 골라 주세요.');
       return;
     }
     setSubmitting(true);
@@ -390,8 +410,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
         data: {
           productId: selectedAd.product.id,
           startDate: paymentStart,
-          endDate: paymentEnd,
-          expectedDailyPrice: selectedAd.product.dailyPrice,
+          period: paymentPeriod,
+          expectedPrice: paymentAmount,
+          snsPromotion,
           ...(selectedAd.contest
             ? { challengeId: selectedAd.contest.id, title: selectedAd.contest.title }
             : {}),
@@ -438,37 +459,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     }
   };
 
-  useEffect(() => {
-    if (!datePickerOpen) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (datePickerRef.current && !datePickerRef.current.contains(event.target as Node)) {
-        setDatePickerOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, [datePickerOpen]);
-
-  const toggleDatePicker = () => {
-    setDatePickerOpen((open) => {
-      const next = !open;
-      if (next) {
-        setCalendarViewMonth(new Date(`${paymentStart}T00:00:00`));
-        setPendingRange({
-          from: new Date(`${paymentStart}T00:00:00`),
-          to: paymentEnd === paymentStart ? undefined : new Date(`${paymentEnd}T00:00:00`),
-        });
-      }
-      return next;
-    });
-  };
-
-  const handleRangeSelect = (range: DateRange | undefined) => {
-    setPendingRange(range);
-    if (!range?.from) return;
-    setPaymentStart(toDateKey(range.from));
-    setPaymentEnd(toDateKey(range.to ?? range.from));
-    if (range.to) setDatePickerOpen(false);
+  const handleStartSelect = (date: Date | undefined) => {
+    if (!date) return;
+    setPaymentStart(toDateKey(date));
   };
 
   const isEnded = (ad: Ad) => isAdEnded(ad, toDateKey(new Date()));
@@ -503,9 +496,10 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     startContent,
     view,
     setView,
-    dailyPrices,
+    prices,
     uploadPlacement,
     uploadedImages,
+    contentAd,
     processing,
     handleSelectPlacement,
     handleImagePicked,
@@ -513,24 +507,26 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     paymentOpen,
     setPaymentOpen,
     selectedAd,
-    paymentDays,
     paymentAmount,
+    paymentPrices,
+    paymentPeriod,
+    selectPeriod,
+    canSelectPeriod,
+    snsPromotion,
+    setSnsPromotion,
+    canStartOn,
     reserved,
     paymentStart,
     paymentEnd,
-    datePickerOpen,
-    pendingRange,
     calendarViewMonth,
     setCalendarViewMonth,
-    datePickerRef,
-    toggleDatePicker,
-    handleRangeSelect,
+    handleStartSelect,
     draftContent,
     submitting,
     submitReservation,
-    // 공모전 선택 모달(AI 추천 맨 앞 광고)
-    contestPickerOpen,
-    setContestPickerOpen,
+    // 공모전 선택 모달(공모전 카드 광고)
+    contestPickerPlacement,
+    setContestPickerPlacement,
     adContest,
     submitContest,
     // 광고명 모달

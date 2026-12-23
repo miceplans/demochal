@@ -2893,8 +2893,9 @@ paths:
       description: |
         광고 추가 플로우(`/biz/ads`)의 노출 위치 선택(AdPlacementPreview, PC/모바일 뷰 토글).
         placement 종류: `hero`(홈 상단 대형 배너), `gallery`(홈 중간 이미지 갤러리),
-        `team`(팀 탐색 페이지 배너), `recommend`(홈 AI 추천 맨 앞 공모전). 각 상품은 관리자가 설정한 일일 단가(`dailyPrice`)로
-        단가 × 기간 일수 = 결제 금액(일일 5,000원 × N일 형태의 단기 결제 팝업)을 계산한다.
+        `team`(팀 탐색 페이지 배너), `recommend`(홈 AI 추천 맨 앞 공모전),
+        `explore`(전체 챌린지 첫 줄 맨 오른쪽 공모전). 하루(`dailyPrice`)·일주일(`weeklyPrice`, 7일)·한 달(`monthlyPrice`, 30일)
+        상품으로 판매하며 선택한 기간의 가격이 그대로 결제 금액이다.
       responses:
         '200':
           description: 광고 상품 목록
@@ -2934,6 +2935,19 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/RecommendedAd' } }
+  /ads/explore:
+    get:
+      tags: [Ads]
+      summary: 전체 챌린지 첫 줄 맨 오른쪽 공모전 광고 조회
+      operationId: listExploreAds
+      x-impl-status: implemented
+      description: 인증 없이 전체 챌린지(`/explore`) 첫 줄 맨 오른쪽에 보여줄 게재 중 공모전 광고를 반환한다. 접수가 끝났거나 비공개인 공모전은 포함하지 않는다. 노출·클릭은 `adId`로 `/ads/{id}/impressions`·`/clicks`에 기록한다.
+      responses:
+        '200':
+          description: 게재 중인 공모전 광고 목록 (자리가 하나라 최대 1건)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RecommendedAd' } }
   /ads:
     get:
       tags: [Ads]
@@ -2957,7 +2971,7 @@ paths:
       operationId: createAd
       x-impl-status: implemented
       description: |
-        단기 결제 팝업(react-day-picker 기간 선택, 일일 단가 × 기간 = 결제 금액) → 결제수단 확인 → 완료.
+        결제 팝업(하루·일주일·한 달 중 선택 + 시작일 선택, 기간별 정액 결제) → 결제수단 확인 → 완료.
         주문 생성(`orders.adId`) → 토스 결제 → 웹훅(`POST /payments/webhook/toss`)이
         주문을 paid로 바꾸면 `OrdersService.markPaid`가 이 광고를 자동으로 `active`로 전환한다.
         생성 직후에는 결제 대기 상태인 `preparing`으로 반환된다.
@@ -2967,25 +2981,36 @@ paths:
           application/json:
             schema:
               type: object
-              required: [productId, startDate, endDate]
+              required: [productId, startDate, period, expectedPrice]
               properties:
                 productId: { type: string }
-                expectedDailyPrice:
+                expectedPrice:
                   {
                     type: integer,
-                    minimum: 0,
-                    description: 화면에서 확인한 단가. 최신 단가와 다르면 409로 재확인 요청.,
+                    minimum: 1,
+                    description: 화면에서 확인한 총액(선택 기간 가격 + 옵션). 최신 가격과 다르면 409로 재확인 요청.,
+                  }
+                snsPromotion:
+                  {
+                    type: boolean,
+                    default: false,
+                    description: SNS 홍보 옵션(인스타그램·페이스북 1회 업로드). 고르면 300000원을 더한다.,
+                  }
+                period:
+                  {
+                    type: string,
+                    enum: [day, week, month],
+                    description: '광고 기간 — day: 1일, week: 7일, month: 30일. 종료일은 서버가 계산한다.',
                   }
                 imageFileId: { type: string, format: uuid }
                 challengeId:
                   {
                     type: string,
                     format: uuid,
-                    description: recommend 상품 필수 — 노출할 내 공모전. 접수 중인 공개 공모전만 가능하고 광고 종료일은 접수 마감일을 넘을 수 없다.,
+                    description: recommend·explore 상품 필수 — 노출할 내 공모전. 접수 중인 공개 공모전만 가능하고 광고 종료일은 접수 마감일을 넘을 수 없다.,
                   }
                 landingUrl: { type: string, format: uri, description: http/https 스킴만 허용. }
                 startDate: { type: string, format: date }
-                endDate: { type: string, format: date }
                 title:
                   {
                     type: string,
@@ -2993,12 +3018,12 @@ paths:
                   }
       responses:
         '201':
-          description: 생성된 광고 (결제 대기). 계약과 주문 금액은 생성 시점 단가로 고정. 종료일 포함 일 단위 계약이며 기존 계약 종료일 다음 날부터 예약 가능.
+          description: 생성된 광고 (결제 대기). 계약과 주문 금액은 생성 시점 가격으로 고정. 종료일 포함 계약이며 기존 계약 종료일 다음 날부터 예약 가능.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Ad' }
         '409':
-          description: 기존 계약과 기간 중복 또는 확인한 단가가 변경됨
+          description: 기존 계약과 기간 중복 또는 확인한 가격이 변경됨
   /ads/{id}:
     patch:
       tags: [Ads]
@@ -3685,7 +3710,7 @@ paths:
       summary: 광고 단가 수정
       operationId: updateAdPricing
       x-impl-status: implemented
-      description: 슬롯 클릭 다이얼로그에서 하루 광고비 입력/저장 (`adPricing.dailyPrice`).
+      description: 슬롯 클릭 다이얼로그에서 하루·일주일·한 달 광고비 입력/저장.
       requestBody:
         required: true
         content:
@@ -3694,11 +3719,25 @@ paths:
               type: array
               items:
                 type: object
-                required: [slot, dailyPrice]
+                required: [slot, dailyPrice, weeklyPrice, monthlyPrice]
                 properties:
-                  slot: { type: string, enum: [hero, gallery, team, recommend] }
+                  slot: { type: string, enum: [hero, gallery, team, recommend, explore] }
                   dailyPrice:
-                    { type: integer, minimum: 1, maximum: 100000000, description: 일일 광고비 (원) }
+                    { type: integer, minimum: 1, maximum: 100000000, description: 하루 광고비 (원) }
+                  weeklyPrice:
+                    {
+                      type: integer,
+                      minimum: 1,
+                      maximum: 100000000,
+                      description: 일주일(7일) 광고비 (원),
+                    }
+                  monthlyPrice:
+                    {
+                      type: integer,
+                      minimum: 1,
+                      maximum: 100000000,
+                      description: 한 달(30일) 광고비 (원),
+                    }
       responses:
         '200':
           description: 저장된 단가
@@ -5732,7 +5771,7 @@ components:
         status: { type: string, enum: [paid, refunded, failed] }
     AdProduct:
       type: object
-      required: [id, name, placement, dailyPrice, reservedPeriods]
+      required: [id, name, placement, dailyPrice, weeklyPrice, monthlyPrice, reservedPeriods]
       properties:
         reservedPeriods:
           type: array
@@ -5751,12 +5790,14 @@ components:
         placement:
           {
             type: string,
-            enum: [hero, gallery, team, recommend],
-            description: '노출 위치 — hero: 홈 상단, gallery: 홈 중간 갤러리, team: 팀 탐색 페이지, recommend: 홈 AI 추천 맨 앞 공모전',
+            enum: [hero, gallery, team, recommend, explore],
+            description: '노출 위치 — hero: 홈 상단, gallery: 홈 중간 갤러리, team: 팀 탐색 페이지, recommend: 홈 AI 추천 맨 앞 공모전, explore: 전체 챌린지 첫 줄 맨 오른쪽 공모전',
           }
         dailyPrice:
           type: integer
-          description: 일일 광고비 (원, 관리자가 설정한 단가)
+          description: 하루 광고비 (원, 관리자가 설정한 가격)
+        weeklyPrice: { type: integer, description: 일주일(7일) 광고비 (원) }
+        monthlyPrice: { type: integer, description: 한 달(30일) 광고비 (원) }
         previewImageUrl: { type: string, description: PC/모바일 뷰 미리보기 이미지 }
     Ad:
       type: object
@@ -5778,7 +5819,7 @@ components:
             type: string,
             format: uuid,
             nullable: true,
-            description: recommend 상품이 노출하는 공모전 (이미지 배너 광고는 null),
+            description: recommend·explore 상품이 노출하는 공모전 (이미지 배너 광고는 null),
           }
         landingUrl: { type: string }
         startDate: { type: string, format: date }
@@ -5793,6 +5834,8 @@ components:
         bookmarks: { type: integer, nullable: true, description: 누적 북마크수 (준비중이면 null) }
         clicks: { type: integer, nullable: true, description: 누적 클릭수 (대시보드 진행중인 광고) }
         paidAmount: { type: integer, description: 결제 금액 (원) }
+        snsPromotion:
+          { type: boolean, description: SNS 홍보 옵션 구매 여부 (금액은 paidAmount에 포함) }
         order:
           nullable: true
           description: 생성 직후 Toss 결제창을 열기 위한 pending 주문 정보
@@ -6303,14 +6346,18 @@ components:
             description: 진행중/준비중/중단됨/만료,
           }
         paidAmount: { type: integer, description: 결제 금액 (원) }
+        snsPromotion:
+          { type: boolean, description: SNS 홍보 옵션 구매 여부 (금액은 paidAmount에 포함) }
         organization: { type: string, description: 광고를 등록한 기관명 }
         productName: { type: string, description: '광고 상품(슬롯)명' }
     AdSlotPricing:
       type: object
       description: 광고비 관리 슬롯 항목 — 슬롯별 단가와 현재 광고 정보
       properties:
-        slot: { type: string, enum: [hero, gallery, team, recommend] }
-        dailyPrice: { type: integer, description: 일일 광고비 (원) }
+        slot: { type: string, enum: [hero, gallery, team, recommend, explore] }
+        dailyPrice: { type: integer, description: 하루 광고비 (원) }
+        weeklyPrice: { type: integer, description: 일주일(7일) 광고비 (원) }
+        monthlyPrice: { type: integer, description: 한 달(30일) 광고비 (원) }
         currentAdId: { type: string, format: uuid, nullable: true }
         organization: { type: string, nullable: true, description: '현재 광고사 (예: 부산광역시)' }
         period: { type: string, nullable: true, description: "노출 기간 (예: '8/24~9/24')" }

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { isContestPlacement } from '@/components/ads/AdPlacementPreview.logic';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { AdContestList, type AdContest } from '@/components/ads/AdContestList';
@@ -48,8 +49,8 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
   const products = productsQuery.data?.data ?? [];
   const product = products.find((item) => item.id === productId);
 
-  // AI 추천 맨 앞 광고는 기관·링크·이미지 대신 공모전을 고른다(기관은 공모전을 등록한 곳으로 자동 지정).
-  const isRecommend = product?.placement === 'recommend';
+  // 공모전 카드 광고(AI 추천·전체 챌린지)는 기관·링크·이미지 대신 공모전을 고른다(기관은 공모전을 등록한 곳으로 자동 지정).
+  const isContestAd = !!product && isContestPlacement(product.placement);
 
   const createMutation = generated.useCreateAdminAd({
     mutation: {
@@ -114,7 +115,7 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
   const canSubmit =
     !!productId &&
     !!title.trim() &&
-    (isRecommend ? !!contest : !!businessId && !!image) &&
+    (isContestAd ? !!contest : !!businessId && !!image) &&
     !!startDate &&
     !!endDate &&
     startDate <= endDate &&
@@ -127,7 +128,7 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
       data: {
         productId,
         title: title.trim(),
-        ...(isRecommend
+        ...(isContestAd
           ? { challengeId: contest?.id }
           : {
               businessId,
@@ -160,7 +161,7 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
         <DialogTitle id={titleId}>광고 추가</DialogTitle>
         <ModalText>결제 없이 바로 진행중 광고로 등록돼요.</ModalText>
 
-        {!isRecommend && (
+        {!isContestAd && (
           <Field>
             <FieldLabel>기관</FieldLabel>
             <Dropdown
@@ -187,7 +188,7 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
           />
         </Field>
 
-        {isRecommend && <ContestField value={contest} onChange={pickContest} />}
+        {isContestAd && <ContestField value={contest} onChange={pickContest} />}
 
         <Field as="label">
           <FieldLabel>광고명</FieldLabel>
@@ -202,7 +203,7 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
           </InputBox>
         </Field>
 
-        {!isRecommend && (
+        {!isContestAd && (
           <Field as="label">
             <FieldLabel>링크 (선택)</FieldLabel>
             <InputBox>
@@ -239,7 +240,7 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
           </DateRow>
         </Field>
 
-        {!isRecommend && (
+        {!isContestAd && (
           <Field>
             <FieldLabel>이미지</FieldLabel>
             <FileUploader

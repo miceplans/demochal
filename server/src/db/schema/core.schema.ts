@@ -414,9 +414,12 @@ export const adProducts = pgTable('ad_products', {
   id: varchar('id', { length: 50 }).primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   description: text('description'),
-  // 유효값: hero | gallery | team | recommend(홈 AI 추천 맨 앞 공모전)
+  // 유효값: hero | gallery | team | recommend(홈 AI 추천 맨 앞 공모전) | explore(전체 챌린지 첫 줄 맨 오른쪽 공모전)
   placement: varchar('placement', { length: 20 }).notNull(),
   dailyPrice: integer('daily_price').notNull(),
+  // 일주일(7일)·한 달(30일) 상품 가격. 0은 미설정이며 판매하지 않는다.
+  weeklyPrice: integer('weekly_price').notNull().default(0),
+  monthlyPrice: integer('monthly_price').notNull().default(0),
   previewImageUrl: text('preview_image_url'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -433,13 +436,15 @@ export const ads = pgTable(
       .references(() => adProducts.id),
     title: varchar('title', { length: 200 }).notNull(),
     imageFileId: uuid('image_file_id'),
-    // AI 추천 맨 앞(placement 'recommend') 광고가 노출할 공모전. 이미지 배너 광고는 null.
+    // 공모전 광고(placement 'recommend' | 'explore')가 노출할 공모전. 이미지 배너 광고는 null.
     challengeId: uuid('challenge_id').references(() => challenges.id),
     landingUrl: text('landing_url'),
     startDate: timestamp('start_date').notNull(),
     endDate: timestamp('end_date').notNull(),
     status: varchar('status', { length: 20 }).notNull().default('preparing'),
     paidAmount: integer('paid_amount').notNull().default(0),
+    // SNS 홍보 옵션(인스타그램·페이스북 1회 업로드) 구매 여부. 금액은 paidAmount에 포함된다.
+    snsPromotion: boolean('sns_promotion').notNull().default(false),
     expiresAt: timestamp('expires_at'),
     // 일시정지 주체: owner | admin. admin 정지는 기업이 재개할 수 없다. 정지 상태가 아니면 null.
     pausedBy: varchar('paused_by', { length: 10 }),

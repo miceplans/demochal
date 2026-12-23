@@ -7,8 +7,8 @@ import { CreateAdDto } from './create-ad.dto.js';
 const validBody = {
   productId: 'hero',
   startDate: '2026-10-26',
-  endDate: '2026-10-26',
-  expectedDailyPrice: 100_000,
+  period: 'day',
+  expectedPrice: 100_000,
 };
 
 const errorsFor = (body: Record<string, unknown>) =>
@@ -21,6 +21,14 @@ describe('CreateAdDto', () => {
 
   it.each(['', '   ', 123, null])('rejects an empty or non-string product ID: %s', (productId) => {
     expect(errorsFor({ productId })).not.toHaveLength(0);
+  });
+
+  it.each(['day', 'week', 'month'])('accepts the %s period', (period) => {
+    expect(errorsFor({ period })).toHaveLength(0);
+  });
+
+  it.each(['year', '', undefined])('rejects an unknown period: %s', (period) => {
+    expect(errorsFor({ period })).not.toHaveLength(0);
   });
 
   it.each(['https://example.com/landing', 'http://example.com'])(

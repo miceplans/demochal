@@ -15,7 +15,7 @@ const baselineTag = journal.entries[0]?.tag;
 
 describe('baseline schema migration', () => {
   it('tracks and creates every table in the current core schema', () => {
-    expect(journal.entries).toHaveLength(68);
+    expect(journal.entries).toHaveLength(70);
     expect(baselineTag).toMatch(/^0000_/);
 
     const sql = readFileSync(resolve(drizzleDirectory, `${baselineTag}.sql`), 'utf8');
@@ -55,6 +55,29 @@ describe('baseline schema migration', () => {
     ]) {
       expect(sql).toContain(foreignKey);
     }
+  });
+});
+
+describe('0069_ads_sns_promotion migration', () => {
+  it('adds the SNS promotion flag as not purchased for existing ads', () => {
+    const tag = journal.entries[69]?.tag;
+    expect(tag).toBe('0069_ads_sns_promotion');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain(
+      'ADD COLUMN IF NOT EXISTS "sns_promotion" boolean DEFAULT false NOT NULL',
+    );
+  });
+});
+
+describe('0068_ad_products_period_prices migration', () => {
+  it('adds weekly/monthly prices and backfills only unset rows', () => {
+    const tag = journal.entries[68]?.tag;
+    expect(tag).toBe('0068_ad_products_period_prices');
+    const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "weekly_price" integer DEFAULT 0 NOT NULL');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "monthly_price" integer DEFAULT 0 NOT NULL');
+    expect(sql).toContain('"daily_price" * 6 WHERE "weekly_price" = 0');
+    expect(sql).toContain('"daily_price" * 20 WHERE "monthly_price" = 0');
   });
 });
 

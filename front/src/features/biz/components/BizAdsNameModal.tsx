@@ -18,8 +18,11 @@ export function BizAdsNameModal({ controller }: { controller: BizAdsController }
     setAdLink,
     submitting,
     submitContent,
+    uploadedImages,
+    contentAd,
   } = controller;
   if (!nameModalPlacement || typeof document === 'undefined') return null;
+  const image = uploadedImages[nameModalPlacement] ?? contentAd?.imageUrl;
   return createPortal(
     <NameBackdrop role="presentation" onMouseDown={() => setNameModalPlacement(null)}>
       <NamePopup
@@ -31,6 +34,7 @@ export function BizAdsNameModal({ controller }: { controller: BizAdsController }
         <h2 id="ad-name-title" style={{ margin: 0, ...textStyle.display }}>
           광고명
         </h2>
+        {image && <Preview src={image} alt="" />}
         <NameFields>
           <NameInput
             value={adName}
@@ -76,7 +80,7 @@ const NameBackdrop = styled.div({
   background: 'rgba(17, 17, 17, .2)',
 });
 const NamePopup = styled.div({
-  width: 'min(100%, 427px)',
+  width: 'min(100%, 720px)',
   padding: 30,
   borderRadius: 9,
   background: c.white,
@@ -84,6 +88,13 @@ const NamePopup = styled.div({
   display: 'flex',
   flexDirection: 'column',
   gap: 16,
+});
+const Preview = styled.img({
+  display: 'block',
+  width: '100%',
+  maxHeight: 240,
+  borderRadius: 8,
+  objectFit: 'contain',
 });
 const NameFields = styled.div({ display: 'flex', flexDirection: 'column', gap: 8 });
 const NameInput = styled.input({

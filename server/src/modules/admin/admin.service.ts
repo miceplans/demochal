@@ -647,6 +647,8 @@ export class AdminService {
       result.push({
         slot: product.placement,
         dailyPrice: product.dailyPrice,
+        weeklyPrice: product.weeklyPrice,
+        monthlyPrice: product.monthlyPrice,
         currentAdId: current?.ad.id ?? null,
         organization: current?.organization ?? null,
         period: current
@@ -673,7 +675,11 @@ export class AdminService {
       for (const item of items) {
         await tx
           .update(adProducts)
-          .set({ dailyPrice: item.dailyPrice })
+          .set({
+            dailyPrice: item.dailyPrice,
+            weeklyPrice: item.weeklyPrice,
+            monthlyPrice: item.monthlyPrice,
+          })
           .where(eq(adProducts.placement, item.slot));
       }
     });

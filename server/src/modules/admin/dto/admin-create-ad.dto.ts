@@ -11,7 +11,7 @@ import {
 
 // 관리자 광고 직접 등록(POST /admin/ads). 결제·주문 없이 바로 진행중(active)으로 만든다.
 export class AdminCreateAdDto {
-  // recommend 상품은 공모전을 등록한 기관으로 자동 지정하므로 생략한다. 그 밖의 상품은 서비스에서 필수로 검사한다.
+  // 공모전 카드 상품(recommend·explore)은 공모전을 등록한 기관으로 자동 지정하므로 생략한다. 그 밖의 상품은 서비스에서 필수로 검사한다.
   @IsOptional()
   @IsUUID()
   businessId?: string;
@@ -32,7 +32,7 @@ export class AdminCreateAdDto {
   @IsUUID()
   imageFileId?: string;
 
-  // AI 추천 맨 앞(recommend) 상품 전용 — 노출할 공모전(모든 기관의 공개 공모전).
+  // 공모전 카드 상품(recommend·explore) 전용 — 노출할 공모전(모든 기관의 공개 공모전).
   @IsOptional()
   @IsUUID()
   challengeId?: string;

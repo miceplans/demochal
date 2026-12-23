@@ -7,6 +7,7 @@ import { LoadingState } from '@/components/common/LoadingState';
 import { Button } from '@/components/common/Primitives';
 import { useBizHref } from '@/components/biz/BizShell';
 import { AdStatusBadge, BIZ_RADIUS, bizBorder } from '@/components/biz/BizUi';
+import { SNS_PROMOTION } from '@/components/ads/AdPlacementPreview.logic';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { Ad } from './BizAdsPage.logic';
@@ -86,6 +87,9 @@ export function BizAdsTable({
                   .filter(Boolean)
                   .join(' · ')}
               </RowMeta>
+              {ad.snsPromotion && (
+                <RowMeta>SNS 홍보 이미지는 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</RowMeta>
+              )}
             </span>
             <span role="cell">{ad.paidAmount.toLocaleString()}원</span>
             <StatusCell role="cell">
@@ -145,7 +149,7 @@ const TableRow = styled('div', { shouldForwardProp: (prop) => prop !== 'clickabl
   gridTemplateColumns: 'minmax(180px, 1fr) 180px 100px 140px',
   alignItems: 'center',
   minHeight: 56,
-  padding: '0 16px',
+  padding: '8px 16px',
   borderTop: `1px solid ${c.gray200}`,
   ...textStyle.body,
   ...(clickable ? { '&:hover': { background: c.gray100 } } : {}),

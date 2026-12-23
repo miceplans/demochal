@@ -11,6 +11,12 @@ import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
 import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
+import {
+  AD_PERIODS,
+  adInfo,
+  isContestPlacement,
+  SNS_PROMOTION,
+} from '@/components/ads/AdPlacementPreview.logic';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
 import { PopupAction } from './BizAdsPage.styles';
@@ -33,27 +39,36 @@ function BizAdsPaymentPopup({
 }) {
   const {
     setPaymentOpen,
-    paymentDays,
     paymentAmount,
+    paymentPrices,
+    paymentPeriod,
+    selectPeriod,
+    canSelectPeriod,
+    snsPromotion,
+    setSnsPromotion,
+    canStartOn,
     reserved,
     paymentStart,
     paymentEnd,
-    datePickerOpen,
-    pendingRange,
     calendarViewMonth,
     setCalendarViewMonth,
-    datePickerRef,
-    toggleDatePicker,
-    handleRangeSelect,
+    handleStartSelect,
     draftContent,
+    uploadedImages,
     setNameModalPlacement,
-    setContestPickerOpen,
+    setContestPickerPlacement,
     submitting,
     submitReservation,
   } = controller;
   const hrefOf = useBizHref();
   // 계약 신청(결제) 전에 주문 내용 확인·결제 동의를 받는다. 팝업을 다시 열면 새로 받는다.
   const [paymentAgreed, setPaymentAgreed] = useState(false);
+  const startDate = new Date(`${paymentStart}T00:00:00`);
+  const { placement } = selectedAd;
+  const placementName = placement === 'gallery' ? selectedAd.name : adInfo[placement].name;
+  const contestImage = selectedAd.contest?.thumbnailUrl ?? selectedAd.contest?.posterUrl;
+  const draft = draftContent?.placement === placement ? draftContent : null;
+  const bannerImage = draft && uploadedImages[draft.placement];
   return createPortal(
     <PaymentBackdrop role="presentation" onMouseDown={() => setPaymentOpen(false)}>
       <PaymentPopup
@@ -62,125 +77,144 @@ function BizAdsPaymentPopup({
         aria-labelledby="biz-payment-popup-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
-            <h2 id="biz-payment-popup-title" style={{ margin: 0, ...textStyle.h1_2 }}>
-              광고 계약 신청
-            </h2>
-            {selectedAd.contest && (
-              <p style={{ margin: 0 }}>광고할 공모전: {selectedAd.contest.title}</p>
-            )}
-            <p style={{ margin: 0 }}>
-              새 계약 하루 광고비 {selectedAd.product.dailyPrice.toLocaleString()}원 · 종료일 포함{' '}
-              {paymentDays}일
-            </p>
-            <p style={{ margin: 0 }}>
-              기존 계약 종료일 다음 날부터 신청할 수 있습니다. 기존 계약의 금액과 기간은 유지됩니다.
-            </p>
-            <ProductLink href={hrefOf('/advertising/products')}>상품 설명 &gt;</ProductLink>
-            <ProductLink href={hrefOf('/refund-policy')}>환불 정책 &gt;</ProductLink>
-            {reserved.map((period, index) => (
-              <small key={`${period.startDate}-${index}`}>
-                예약 불가: {period.startDate.slice(0, 10)} ~ {period.endDate.slice(0, 10)}
-              </small>
-            ))}
-            <div style={{ position: 'relative' }} ref={datePickerRef}>
-              <PaymentDate>
-                <PaymentDateText>
-                  {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
-                </PaymentDateText>
-                <CalendarToggle
-                  type="button"
-                  active={datePickerOpen}
-                  aria-label="광고 기간 선택"
-                  aria-expanded={datePickerOpen}
-                  onClick={toggleDatePicker}
-                >
-                  <CalendarIcon src="/assets/icons/figma-role-calendar.svg" alt="" />
-                </CalendarToggle>
-                <span>까지 광고비</span>
-              </PaymentDate>
-              {datePickerOpen && (
-                <CalendarPopover role="dialog" aria-label="광고 기간 달력">
-                  <CalendarDayPicker
-                    mode="range"
-                    disabled={[
-                      { before: new Date(`${toDateKey(new Date())}T00:00:00`) },
-                      // 공모전 광고는 접수 마감일까지만 게재한다.
-                      ...(selectedAd.contest
-                        ? [{ after: new Date(selectedAd.contest.endDate) }]
-                        : []),
-                      ...reserved.map((period) => ({
-                        from: new Date(`${period.startDate.slice(0, 10)}T00:00:00`),
-                        to: new Date(`${period.endDate.slice(0, 10)}T00:00:00`),
-                      })),
-                    ]}
-                    excludeDisabled
-                    locale={ko}
-                    navLayout="around"
-                    showOutsideDays
-                    selected={pendingRange}
-                    month={calendarViewMonth}
-                    onMonthChange={setCalendarViewMonth}
-                    onSelect={handleRangeSelect}
-                  />
-                </CalendarPopover>
-              )}
-              <strong
-                style={{
-                  display: 'block',
-                  marginTop: 1,
-                  fontSize: mobileFontSize(24),
-                  fontWeight: 600,
-                  lineHeight: 1.3,
-                  letterSpacing: '-0.24px',
-                }}
-              >
-                {paymentAmount.toLocaleString()}원
-              </strong>
-            </div>
-          </div>
-          {draftContent && draftContent.placement === selectedAd.placement && (
+        <h2 id="biz-payment-popup-title" style={{ margin: 0, ...textStyle.h1_2 }}>
+          광고 계약 신청
+        </h2>
+        {selectedAd.contest && (
+          <TargetRow>
+            {contestImage && <ContestThumb src={contestImage} alt="" />}
+            <p>{selectedAd.contest.title}</p>
             <PopupAction
               type="button"
               secondary
               onClick={() => {
                 setPaymentOpen(false);
-                setNameModalPlacement(draftContent.placement);
-              }}
-            >
-              광고 정보 수정
-            </PopupAction>
-          )}
-          {selectedAd.contest && (
-            <PopupAction
-              type="button"
-              secondary
-              onClick={() => {
-                setPaymentOpen(false);
-                setContestPickerOpen(true);
+                if (isContestPlacement(selectedAd.placement))
+                  setContestPickerPlacement(selectedAd.placement);
               }}
             >
               공모전 변경
             </PopupAction>
-          )}
-          <PaymentConsentCheck
-            checked={paymentAgreed}
-            onChange={setPaymentAgreed}
-            refundHref={hrefOf('/refund-policy')}
-          />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
-            <PopupAction type="button" secondary onClick={() => setPaymentOpen(false)}>
-              취소
-            </PopupAction>
+          </TargetRow>
+        )}
+        {draft && (
+          <TargetRow>
+            {bannerImage && <BannerThumb src={bannerImage} alt="" />}
+            <p>{draft.title}</p>
             <PopupAction
               type="button"
-              disabled={submitting || !paymentAgreed}
-              onClick={submitReservation}
+              secondary
+              onClick={() => {
+                setPaymentOpen(false);
+                setNameModalPlacement(draft.placement);
+              }}
             >
-              {submitting ? '신청 중…' : '계약 신청'}
+              광고 정보 수정
             </PopupAction>
-          </div>
+          </TargetRow>
+        )}
+        <PeriodOptions role="group" aria-label="광고 기간">
+          {AD_PERIODS.map(({ value, label, days }) => (
+            <PeriodOption
+              key={value}
+              type="button"
+              aria-pressed={paymentPeriod === value}
+              disabled={!canSelectPeriod(value)}
+              onClick={() => selectPeriod(value)}
+            >
+              <span>{days > 1 ? `${label}(${days}일)` : label}</span>
+              <strong>{paymentPrices?.[value].toLocaleString()}원</strong>
+            </PeriodOption>
+          ))}
+        </PeriodOptions>
+        <Columns>
+          <section aria-labelledby="biz-payment-start-title">
+            <ColumnTitle id="biz-payment-start-title">광고 시작일</ColumnTitle>
+            <CalendarDayPicker
+              mode="single"
+              // 고른 기간 전체가 기존 예약·공모전 접수 마감일과 부딪히지 않는 날만 시작일로 고른다.
+              disabled={(date) =>
+                toDateKey(date) < toDateKey(new Date()) || !canStartOn(toDateKey(date))
+              }
+              locale={ko}
+              navLayout="around"
+              showOutsideDays
+              selected={startDate}
+              modifiers={{ adPeriod: { from: startDate, to: new Date(`${paymentEnd}T00:00:00`) } }}
+              modifiersClassNames={{ adPeriod: 'ad-period' }}
+              month={calendarViewMonth}
+              onMonthChange={setCalendarViewMonth}
+              onSelect={handleStartSelect}
+            />
+          </section>
+          <Summary>
+            <SummaryRows>
+              <div>
+                <dt>광고 위치</dt>
+                <dd>{placementName}</dd>
+              </div>
+              <div>
+                <dt>광고 기간</dt>
+                <dd>
+                  {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
+                </dd>
+              </div>
+              {snsPromotion && (
+                <div>
+                  <dt>SNS 홍보</dt>
+                  <dd>+{SNS_PROMOTION.price.toLocaleString()}원</dd>
+                </div>
+              )}
+              <div>
+                <dt>광고비</dt>
+                <Amount>{paymentAmount.toLocaleString()}원</Amount>
+              </div>
+            </SummaryRows>
+            <Notice>
+              기존 계약 종료일 다음 날부터 신청할 수 있습니다. 기존 계약의 금액과 기간은 유지됩니다.
+            </Notice>
+            {reserved.map((period, index) => (
+              <Notice key={`${period.startDate}-${index}`}>
+                예약 불가: {period.startDate.slice(0, 10)} ~ {period.endDate.slice(0, 10)}
+              </Notice>
+            ))}
+            <Links>
+              <ProductLink href={hrefOf('/advertising/products')}>상품 설명 &gt;</ProductLink>
+              <ProductLink href={hrefOf('/refund-policy')}>환불 정책 &gt;</ProductLink>
+            </Links>
+          </Summary>
+        </Columns>
+        <SnsOption>
+          <input
+            type="checkbox"
+            checked={snsPromotion}
+            onChange={(event) => setSnsPromotion(event.target.checked)}
+          />
+          <span>
+            <strong>SNS 홍보 추가</strong>
+            <small>
+              세모챌 인스타그램·페이스북에 1회 업로드하며, 광고 기간이 끝나도 계속 게시됩니다.
+            </small>
+            <small>업로드할 이미지는 결제 후 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</small>
+          </span>
+          <strong>+{SNS_PROMOTION.price.toLocaleString()}원</strong>
+        </SnsOption>
+        <PaymentConsentCheck
+          checked={paymentAgreed}
+          onChange={setPaymentAgreed}
+          refundHref={hrefOf('/refund-policy')}
+        />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
+          <PopupAction type="button" secondary onClick={() => setPaymentOpen(false)}>
+            취소
+          </PopupAction>
+          <PopupAction
+            type="button"
+            disabled={submitting || !paymentAgreed}
+            onClick={submitReservation}
+          >
+            {submitting ? '신청 중…' : '계약 신청'}
+          </PopupAction>
         </div>
       </PaymentPopup>
     </PaymentBackdrop>,
@@ -193,17 +227,105 @@ const PaymentBackdrop = styled.div({
   zIndex: 100,
   inset: 0,
   display: 'grid',
+  gridTemplateRows: 'minmax(0, 1fr)',
   placeItems: 'center',
   padding: 24,
   background: 'rgba(17, 24, 39, .46)',
 });
 const PaymentPopup = styled.div({
-  width: 'min(100%, 384px)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 20,
+  width: 'min(100%, 720px)',
+  maxHeight: '100%',
+  overflowY: 'auto',
   padding: 30,
   borderRadius: 9,
   background: c.white,
   boxShadow: '0 20px 48px rgba(17, 24, 39, .22)',
 });
+const TargetRow = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 12,
+  '& p': { flex: 1, margin: 0, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' },
+  '& button': { flexShrink: 0, padding: '0 16px' },
+});
+const ContestThumb = styled.img({
+  flexShrink: 0,
+  width: 48,
+  height: 48,
+  borderRadius: 6,
+  objectFit: 'cover',
+});
+const BannerThumb = styled.img({
+  flexShrink: 0,
+  height: 48,
+  maxWidth: 204,
+  borderRadius: 6,
+  objectFit: 'cover',
+});
+const Columns = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+  gap: 24,
+});
+const ColumnTitle = styled.h3({
+  display: 'block',
+  margin: '0 0 8px',
+  color: c.gray500,
+  ...textStyle.metaText,
+});
+const Summary = styled.div({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+  padding: 20,
+  border: `1px solid ${c.gray200}`,
+  borderRadius: 12,
+  background: c.white,
+});
+const SummaryRows = styled.dl({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 14,
+  margin: 0,
+  '& > div': {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  '& > div:last-of-type': { paddingTop: 14, borderTop: `1px solid ${c.gray200}` },
+  '& dt': { flexShrink: 0, color: c.gray500, ...textStyle.metaText },
+  '& dd': { margin: 0, color: c.gray900, textAlign: 'right', ...textStyle.subtitle },
+});
+const Amount = styled.dd({
+  '&&': {
+    color: c.primary,
+    fontSize: mobileFontSize(24),
+    fontWeight: 600,
+    lineHeight: 1.3,
+    letterSpacing: '-0.24px',
+  },
+});
+const Notice = styled.small({ color: c.gray500, wordBreak: 'keep-all', ...textStyle.metaText });
+const SnsOption = styled.label({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: 12,
+  padding: '14px 16px',
+  border: `1px solid ${c.gray200}`,
+  borderRadius: 12,
+  cursor: 'pointer',
+  '&:has(input:checked)': { borderColor: c.primary, background: c.paleBlue },
+  '&:focus-within': { borderColor: c.primary },
+  '& input': { margin: '3px 0 0', accentColor: c.primary, flexShrink: 0 },
+  '& > span': { flex: 1, display: 'flex', flexDirection: 'column', gap: 4 },
+  '& strong': { color: c.gray900, ...textStyle.subtitle },
+  '& small': { color: c.gray700, wordBreak: 'keep-all', ...textStyle.metaText },
+});
+const Links = styled.div({ display: 'flex', gap: 16, marginTop: 'auto' });
 const ProductLink = styled(Link)({
   alignSelf: 'flex-start',
   color: c.primary,
@@ -211,40 +333,27 @@ const ProductLink = styled(Link)({
   ...textStyle.subtitle,
   '&:hover': { textDecoration: 'underline' },
 });
-const PaymentDate = styled.div({
+const PeriodOptions = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: 8,
+});
+const PeriodOption = styled.button({
   display: 'flex',
+  flexDirection: 'column',
   alignItems: 'center',
   gap: 4,
-  color: c.gray900,
-  ...textStyle.metaText,
-});
-const PaymentDateText = styled.span({ color: c.gray900, ...textStyle.metaText });
-const CalendarToggle = styled('button', { shouldForwardProp: (prop) => prop !== 'active' })<{
-  active?: boolean;
-}>(({ active }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 22,
-  height: 22,
-  padding: 0,
-  border: 0,
+  padding: '10px 4px',
+  border: `1px solid ${c.gray200}`,
   borderRadius: 6,
-  background: active ? c.gray100 : 'transparent',
-  cursor: 'pointer',
-}));
-const CalendarIcon = styled.img({ width: 15, height: 15 });
-const CalendarPopover = styled.div({
-  position: 'absolute',
-  zIndex: 10,
-  top: 'calc(100% + 6px)',
-  left: 0,
-  width: 'max-content',
-  padding: 14,
-  borderRadius: 10,
   background: c.white,
-  border: `0.5px solid ${c.gray200}`,
-  boxShadow: '0 12px 28px rgba(17, 24, 39, .18)',
+  color: c.gray900,
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+  ...textStyle.metaText,
+  '&[aria-pressed=true]': { borderColor: c.primary, background: c.lightBlue, color: c.primary },
+  '&:disabled': { opacity: 0.4, cursor: 'not-allowed' },
+  '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: 2 },
 });
 const CalendarDayPicker = styled(DayPicker)({
   '--rdp-accent-color': c.primary,
@@ -262,9 +371,16 @@ const CalendarDayPicker = styled(DayPicker)({
   '--rdp-weekday-opacity': 1,
   '--rdp-outside-opacity': 1,
   fontFamily: textStyle.metaText.fontFamily,
+  '.rdp-months, .rdp-month, .rdp-month_grid': { width: '100%', maxWidth: 'none' },
   '.rdp-month_caption': { ...textStyle.subtitle, color: c.gray900, justifyContent: 'center' },
   '.rdp-weekday': { ...textStyle.label, color: c.gray500 },
-  '.rdp-day_button': { ...textStyle.metaText, color: c.gray900 },
+  '.rdp-day_button': { ...textStyle.metaText, margin: '0 auto', color: c.gray900 },
+  '.ad-period:not(.rdp-outside)': { background: c.lightBlue },
+  '.rdp-selected:not(.rdp-outside) .rdp-day_button': {
+    border: 0,
+    background: c.primary,
+    color: c.white,
+  },
   '.rdp-outside .rdp-day_button': { color: c.gray300 },
   '.rdp-chevron': { fill: c.gray700 },
 });
