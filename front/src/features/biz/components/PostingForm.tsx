@@ -895,10 +895,23 @@ export function PostingForm({
       ) : null}
       <UploadSection>
         <FieldLabel>포스터</FieldLabel>
-        <UploadHint>
-          포스터: 원본 세로 이미지(JPG·PNG·WebP, 20MB 이하) · 카드 썸네일 416×415px / 배너 광고: PC
-          822×193px, 모바일 350×100px
-        </UploadHint>
+        <SpecList aria-label="포스터 파일 규격">
+          <li>
+            <b>파일 형식</b> JPG · PNG · WebP (압축·변환 없이 원본 그대로 올라갑니다)
+          </li>
+          <li>
+            <b>용량</b> 20MB 이하
+          </li>
+          <li>
+            <b>권장 크기</b> 세로형 포스터, 가로 800px 이상(작으면 썸네일이 흐려 보일 수 있어요)
+          </li>
+          <li>
+            <b>카드 썸네일</b> 416×415px(약 1:1) — 업로드 후 카드에 보일 영역을 직접 고릅니다
+          </li>
+          <li>
+            <b>배너 광고</b> PC 822×193px · 모바일 350×100px
+          </li>
+        </SpecList>
         <Uploader hasPoster={Boolean(poster?.previewUrl || existingPosterUrl)}>
           <input
             type="file"
@@ -1336,9 +1349,15 @@ export function PostingForm({
               disabled={uploadingAttachments || attachments.length >= MAX_ATTACHMENTS}
               onFiles={(selected) => void uploadAttachments(selected)}
             />
-            <AttachHint>
-              PDF·한글·워드·엑셀·PPT·압축·이미지, 파일당 10MB 이하, 최대 {MAX_ATTACHMENTS}개
-            </AttachHint>
+            <SpecList aria-label="첨부파일 규격">
+              <li>
+                <b>파일 형식</b> PDF · HWP · HWPX · DOCX · XLSX · PPTX · ZIP · JPG · PNG · WebP
+              </li>
+              <li>
+                <b>용량·개수</b> 파일당 10MB 이하, 최대 {MAX_ATTACHMENTS}개
+              </li>
+              <li>DOC · XLS · PPT 등 구버전 오피스 파일은 새 형식으로 저장한 뒤 올려주세요</li>
+            </SpecList>
             {attachments.length > 0 && (
               <AttachList aria-label="첨부파일 목록">
                 {attachments.map((file) => (
@@ -1644,6 +1663,12 @@ export function PostingForm({
                 data-placeholder="내용을 입력해주세요"
               />
             </EditorBox>
+            <SpecList aria-label="본문 이미지 규격">
+              <li>
+                <b>본문 이미지</b> JPG · PNG · WebP 등 이미지 파일 — 긴 변 1920px 이하 WebP로 자동
+                변환됩니다
+              </li>
+            </SpecList>
           </FieldBlock>
         </Fields>
       </Body>
@@ -1707,9 +1732,17 @@ const UploadSection = styled.div({
   flexDirection: 'column',
   gap: 8,
 });
-const UploadHint = styled.span({
+// 업로드 영역 아래 파일 규격 안내 — 항목명(b)만 진하게 해 형식·용량을 빠르게 훑게 한다.
+const SpecList = styled.ul({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 2,
+  margin: 0,
+  paddingLeft: 16,
+  listStyle: 'disc',
   ...textStyle.caption,
   color: c.gray500,
+  '& b': { fontWeight: 600, color: c.gray700, marginRight: 4 },
 });
 const TitleCount = styled.span({
   alignSelf: 'flex-end',
@@ -1825,7 +1858,6 @@ const ScriptGlyph = styled.span({
   fontWeight: 600,
   color: c.gray900,
 });
-const AttachHint = styled.span({ fontSize: mobileFontSize(12), color: c.gray500 });
 const AttachList = styled.ul({
   display: 'flex',
   flexDirection: 'column',
