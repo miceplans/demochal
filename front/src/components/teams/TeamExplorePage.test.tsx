@@ -12,6 +12,7 @@ vi.mock('@/components/common/Primitives', () => {
   const Passthrough = ({ children }: { children: ReactNode }) => <div>{children}</div>;
   return {
     Button: ({ children }: { children: ReactNode }) => <button>{children}</button>,
+    Input: () => <input />,
     DesktopOnly: Passthrough,
     MobileOnly: Passthrough,
     Select: () => <select />,

@@ -5,6 +5,7 @@ import styled from '@emotion/styled';
 import { DayPicker } from 'react-day-picker';
 import { ko } from 'react-day-picker/locale';
 import 'react-day-picker/style.css';
+import { Button } from '@/components/common/Primitives';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -116,9 +117,14 @@ export function DatePickerField({
                 onChange={(m) => datePart && emit(datePart, `${hour}:${m}`)}
                 disabled={!datePart}
               />
-              <PickerDone type="button" onClick={() => setOpen(false)}>
+              <Button
+                small
+                style={{ marginLeft: 'auto' }}
+                type="button"
+                onClick={() => setOpen(false)}
+              >
                 확인
-              </PickerDone>
+              </Button>
             </PickerTime>
           )}
         </PickerPopover>
@@ -190,13 +196,4 @@ const PickerTime = styled.div({
   marginTop: 10,
   paddingTop: 10,
   borderTop: `0.5px solid ${c.gray200}`,
-});
-const PickerDone = styled.button({
-  marginLeft: 'auto',
-  height: 36,
-  padding: '0 14px',
-  border: 0,
-  borderRadius: 8,
-  background: c.primary,
-  color: c.white,
 });

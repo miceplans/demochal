@@ -7,8 +7,8 @@ import { generated } from '@semochal/api-client';
 import styled from '@emotion/styled';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { PrimaryButton, FieldInput, useBizHref } from '@/components/biz/BizShell';
-import { Icon, Toggle } from '@/components/common/Primitives';
+import { useBizHref } from '@/components/biz/BizShell';
+import { Input, IconButton, Button, Icon, Toggle } from '@/components/common/Primitives';
 import { clearFormDraft, readFormDraft, useFormDraftSaver } from '@/lib/form-draft';
 
 function XIcon({ size = 16 }: { size?: number }) {
@@ -139,20 +139,15 @@ const QuestionBlock = styled.div({
   gap: 8,
   paddingLeft: 40,
 });
-const DeleteQuestionButton = styled.button({
+const DeleteQuestionButton = styled(IconButton)({
   position: 'absolute',
   left: 0,
   top: 4,
   width: 36,
   height: 36,
-  border: 0,
-  background: 'none',
   padding: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+  flexShrink: 0,
   color: c.gray500,
-  cursor: 'pointer',
   '&:hover:not(:disabled)': { color: c.red },
   '&:disabled': { opacity: 0.3, cursor: 'not-allowed' },
 });
@@ -208,16 +203,11 @@ const DragHandle = styled.span({
   '&:hover': { color: c.gray500 },
   '&:active': { cursor: 'grabbing' },
 });
-const DeleteOptionButton = styled.button({
-  flexShrink: 0,
+const DeleteOptionButton = styled(IconButton)({
   width: 24,
   height: 24,
-  border: 0,
-  background: 'none',
   padding: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+  flexShrink: 0,
   color: c.gray300,
   '&:hover:not(:disabled)': { color: c.red },
   '&:disabled': { opacity: 0.3, cursor: 'not-allowed' },
@@ -282,18 +272,11 @@ const Toolbar = styled.aside({
   background: c.white,
   boxShadow: '0 4px 20px rgba(16,16,16,0.08)',
 });
-const ToolButton = styled.button({
+const ToolButton = styled(IconButton)({
   width: 40,
   height: 40,
-  border: 0,
-  borderRadius: 10,
-  background: 'none',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
   color: c.gray700,
   ...textStyle.overline,
-  '&:hover:not(:disabled)': { background: c.gray50 },
   '&:disabled': { opacity: 0.35, cursor: 'not-allowed' },
 });
 
@@ -311,9 +294,9 @@ export function BizApplicationFormPage() {
     return (
       <Message>
         공고를 불러오지 못했습니다.{' '}
-        <button type="button" onClick={() => void challengeQuery.refetch()}>
+        <Button tone="plain" small type="button" onClick={() => void challengeQuery.refetch()}>
           다시 시도
-        </button>
+        </Button>
       </Message>
     );
   }
@@ -461,13 +444,13 @@ function ApplicationFormEditor({ id, challenge }: { id: string; challenge: Chall
             <TitleInput value={title} readOnly aria-label="신청서 제목" />
             <MetaInput value={meta} readOnly aria-label="신청서 안내문구" />
           </TitleCol>
-          <PrimaryButton
-            style={{ height: 37, flexShrink: 0 }}
+          <Button
+            style={{ flexShrink: 0 }}
             onClick={() => void handlePublish()}
             disabled={updateChallenge.isPending}
           >
             {updateChallenge.isPending ? '게시 중…' : '신청서 게시'}
-          </PrimaryButton>
+          </Button>
         </TopBar>
 
         {questions.map((q, qi) => (
@@ -533,7 +516,7 @@ function ApplicationFormEditor({ id, challenge }: { id: string; challenge: Chall
                       >
                         <GripIcon />
                       </DragHandle>
-                      <FieldInput
+                      <Input
                         style={{ flex: 1 }}
                         value={opt}
                         onChange={changeOption(q.id, oi)}

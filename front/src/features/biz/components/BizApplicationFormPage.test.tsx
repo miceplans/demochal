@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ButtonHTMLAttributes, InputHTMLAttributes } from 'react';
 import { BizApplicationFormPage } from './BizApplicationFormPage';
 
 type FixtureQuestion = {
@@ -50,10 +49,6 @@ vi.mock('@semochal/api-client', () => ({
 }));
 
 vi.mock('@/components/biz/BizShell', () => ({
-  PrimaryButton: ({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
-  ),
-  FieldInput: (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
   useBizHref: () => (path: string) => path,
 }));
 

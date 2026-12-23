@@ -6,7 +6,7 @@ import styled from '@emotion/styled';
 import { UserShell, Content } from '@/components/common/UserShell';
 import { LoadingState } from '@/components/common/LoadingState';
 import { NotFound } from '@/components/common/NotFound';
-import { Muted, Tag } from '@/components/common/Primitives';
+import { Button, Muted, Tag } from '@/components/common/Primitives';
 import { BizOrgProfile } from '@/components/biz/BizOrgProfile';
 import { ContestGrid } from '@/components/contests/ContestCard';
 import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
@@ -168,33 +168,38 @@ function ChallengeSection({
       </ProfileContestGrid>
       {totalPages > 1 ? (
         <Pager aria-label="챌린지 페이지 이동">
-          <PageButton
+          <Button
+            tone="plain"
+            small
             type="button"
             aria-label="이전 페이지"
             disabled={current <= 1}
             onClick={() => setPage(current - 1)}
           >
             ‹
-          </PageButton>
+          </Button>
           {pageWindow(current, totalPages).map((n) => (
-            <PageButton
+            <Button
+              small
               key={n}
               type="button"
               aria-current={n === current ? 'page' : undefined}
-              data-active={n === current}
+              tone={n === current ? 'primary' : 'plain'}
               onClick={() => setPage(n)}
             >
               {n}
-            </PageButton>
+            </Button>
           ))}
-          <PageButton
+          <Button
+            tone="plain"
+            small
             type="button"
             aria-label="다음 페이지"
             disabled={current >= totalPages}
             onClick={() => setPage(current + 1)}
           >
             ›
-          </PageButton>
+          </Button>
         </Pager>
       ) : null}
     </Intro>
@@ -207,19 +212,6 @@ const Pager = styled.nav({
   alignItems: 'center',
   gap: 6,
   flexWrap: 'wrap',
-});
-const PageButton = styled.button({
-  ...textStyle.metaText,
-  minWidth: 32,
-  height: 32,
-  padding: '0 10px',
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
-  color: c.gray900,
-  cursor: 'pointer',
-  '&[data-active="true"]': { background: c.primary, color: c.white, borderColor: c.primary },
-  '&:disabled': { opacity: 0.4, cursor: 'default' },
 });
 const NameWrap = styled.span({ display: 'inline-flex', alignItems: 'center', gap: 8 });
 const VerifiedBadge = styled.span({

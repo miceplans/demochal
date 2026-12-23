@@ -25,12 +25,6 @@ vi.mock('./AdminShell', () => ({ useAdminHref: () => (path: string) => `/admin${
 
 vi.mock('./parts', () => ({
   AdminInlineNotice: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  ApproveButton: ({ children, ...props }: React.ComponentProps<'button'>) => (
-    <button {...props}>{children}</button>
-  ),
-  RejectButton: ({ children, ...props }: React.ComponentProps<'button'>) => (
-    <button {...props}>{children}</button>
-  ),
 }));
 
 vi.mock('@semochal/api-client', () => ({

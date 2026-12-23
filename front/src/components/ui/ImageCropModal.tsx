@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { cropErrorMessage, makeCroppedFile, type CropImage } from '@/lib/image-crop';
@@ -159,17 +160,12 @@ export function ImageCropModal({
         </CropFrame>
         {error ? <ErrorText role="alert">{error}</ErrorText> : null}
         <CropActions>
-          <CropButton type="button" onClick={close} disabled={processing}>
+          <Button tone="plain" type="button" onClick={close} disabled={processing}>
             취소
-          </CropButton>
-          <CropButton
-            type="button"
-            primary
-            onClick={() => void confirmCrop()}
-            disabled={processing}
-          >
+          </Button>
+          <Button type="button" onClick={() => void confirmCrop()} disabled={processing}>
             {processing ? '처리 중...' : '확인'}
-          </CropButton>
+          </Button>
         </CropActions>
       </CropDialog>
     </ModalBackdrop>,
@@ -219,18 +215,6 @@ const CropActions = styled.div({
   gap: 10,
   marginTop: 18,
 });
-const CropButton = styled('button', { shouldForwardProp: (prop) => prop !== 'primary' })<{
-  primary?: boolean;
-}>(({ primary }) => ({
-  height: 40,
-  border: primary ? 0 : `1px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: primary ? c.primary : c.white,
-  color: primary ? c.white : c.gray900,
-  cursor: 'pointer',
-  ...textStyle.label,
-  '&:disabled': { opacity: 0.55, cursor: 'not-allowed' },
-}));
 const ErrorText = styled.span({
   display: 'block',
   marginTop: 8,

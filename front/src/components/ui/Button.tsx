@@ -2,6 +2,7 @@
 
 import styled from '@emotion/styled';
 import type { ButtonHTMLAttributes } from 'react';
+import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
@@ -41,11 +42,9 @@ const StyledButton = styled.button<ButtonProps>`
     transform: scale(0.96);
   }
 
-  ${(p) => p.variant === 'primary' && `background: ${p.theme.colors.semo}; color: ${p.theme.colors.background};`}
-  ${(p) =>
-    p.variant === 'secondary' &&
-    `background: ${p.theme.colors.lightBlue}; color: ${p.theme.colors.semo};`}
-  ${(p) => p.variant === 'ghost' && `background: transparent; color: ${p.theme.colors.gray[700]};`}
+  ${(p) => p.variant === 'primary' && `background: ${c.primary}; color: ${c.white};`}
+  ${(p) => p.variant === 'secondary' && `background: ${c.lightBlue}; color: ${c.primary};`}
+  ${(p) => p.variant === 'ghost' && `background: transparent; color: ${c.gray700};`}
 
   ${(p) => p.fullWidth && 'width: 100%;'}
 `;

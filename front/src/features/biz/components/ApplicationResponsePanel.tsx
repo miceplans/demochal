@@ -2,17 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { formatDateDotKst } from '@/lib/date';
 import type { Application } from '@semochal/api-client';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { ApplicationAnswerList } from './ApplicationAnswers';
-import {
-  GhostButton,
-  EVALUATION_LABEL,
-  STATUS_LABEL,
-  applicationTeamLabel,
-} from './ApplicationTable';
+import { EVALUATION_LABEL, STATUS_LABEL, applicationTeamLabel } from './ApplicationTable';
 
 /** 선택한 신청서의 응답을 오른쪽 사이드 패널로 보여주고, 전체화면으로 넓혀 볼 수 있다. */
 export function ApplicationResponsePanel({
@@ -48,12 +44,12 @@ export function ApplicationResponsePanel({
           <Meta>신청자 {application.applicantName || '—'}</Meta>
         </div>
         <Actions>
-          <GhostButton type="button" onClick={() => setFullscreen((value) => !value)}>
+          <Button tone="plain" small type="button" onClick={() => setFullscreen((value) => !value)}>
             {fullscreen ? '전체화면 닫기' : '전체화면'}
-          </GhostButton>
-          <GhostButton type="button" aria-label="신청서 응답 닫기" onClick={onClose}>
+          </Button>
+          <Button tone="plain" small type="button" aria-label="신청서 응답 닫기" onClick={onClose}>
             닫기
-          </GhostButton>
+          </Button>
         </Actions>
       </Header>
       <Body>
@@ -105,8 +101,6 @@ const Actions = styled.div({
   display: 'flex',
   gap: 8,
   flexShrink: 0,
-  // 헤더도 gray100이라 버튼이 묻히지 않게 흰 배경을 준다.
-  '& button:not(:hover)': { background: c.white },
 });
 const Body = styled.div({
   flex: 1,

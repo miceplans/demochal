@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { generated } from '@semochal/api-client';
+import { Button } from '@/components/common/Primitives';
 import { BizChart } from '@/components/biz/BizChart';
 import { BizCard, CardTitle } from '@/components/biz/BizUi';
 import { LOCAL_ERROR_TOAST_META } from '@/components/common/Toast';
@@ -9,7 +10,7 @@ import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { LoadingState } from '@/components/common/LoadingState';
-import { OutlineButton, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
+import { useBizHref } from '@/components/biz/BizShell';
 import { Footnote, HeaderRow, ManageBody, ManageSection } from './BizAdsPage.styles';
 import { BizAdsTable } from './BizAdsTable';
 import type { BizAdsController } from './useBizAdsController';
@@ -40,9 +41,9 @@ export function BizAdDetailScreen({
   const bannerSrc = ad?.imageUrl ?? contestPoster;
   const daily = reportQuery.data?.status === 200 ? reportQuery.data.data.daily : [];
   const backButton = (
-    <OutlineButton type="button" onClick={() => router.push(hrefOf('/ads'))}>
+    <Button tone="plain" type="button" onClick={() => router.push(hrefOf('/ads'))}>
       광고 관리로 돌아가기
-    </OutlineButton>
+    </Button>
   );
 
   if (contractsLoading)
@@ -58,9 +59,9 @@ export function BizAdDetailScreen({
         {contractsError ? (
           <p role="alert">
             광고를 불러오지 못했어요.{' '}
-            <button type="button" onClick={() => void refetchContracts()}>
+            <Button tone="plain" small type="button" onClick={() => void refetchContracts()}>
               다시 시도
-            </button>
+            </Button>
           </p>
         ) : (
           <p>광고를 찾을 수 없어요.</p>
@@ -80,15 +81,20 @@ export function BizAdDetailScreen({
             현재 나의 광고
           </h1>
           <span style={{ display: 'flex', gap: 8 }}>
-            <EditButton type="button" disabled={!canEdit(ad)} onClick={() => startContent(ad)}>
+            <Button
+              tone="plain"
+              type="button"
+              disabled={!canEdit(ad)}
+              onClick={() => startContent(ad)}
+            >
               수정하기
-            </EditButton>
-            <PrimaryButton
+            </Button>
+            <Button
               type="button"
               onClick={() => router.push(hrefOf(`/reports?adId=${encodeURIComponent(ad.id)}`))}
             >
               리포트 보기
-            </PrimaryButton>
+            </Button>
           </span>
         </HeaderRow>
         <CurrentBanner contain={Boolean(ad.challengeId)}>
@@ -143,9 +149,6 @@ const weekdayLabel = (date: string) => {
   return `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}(${WEEKDAYS[day] ?? ''})`;
 };
 
-const EditButton = styled(OutlineButton)({
-  '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
-});
 const CurrentBanner = styled('div', { shouldForwardProp: (prop) => prop !== 'contain' })<{
   contain: boolean;
 }>(({ contain }) => ({

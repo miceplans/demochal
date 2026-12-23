@@ -374,8 +374,8 @@ export function ContestDetailPage({
                 </dl>
                 <div className="actions">
                   <HeaderButton
+                    small
                     type="button"
-                    className="primary"
                     disabled={!challenge.endDate}
                     onClick={addToCalendar}
                   >
@@ -386,6 +386,8 @@ export function ContestDetailPage({
                     </span>
                   </HeaderButton>
                   <HeaderButton
+                    tone="plain"
+                    small
                     type="button"
                     aria-pressed={saved}
                     disabled={!isBookmarkableId(bookmarkId) || isToggling}
@@ -686,31 +688,9 @@ const IntroTitle = styled.h1({
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 });
-// Figma headerBtns — 캘린더(파랑)·북마크·공유: 12px, 패딩 6/12, 라운드 8, 아이콘 14 + 간격 6.
-const HeaderButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  boxSizing: 'border-box',
-  height: 26,
-  padding: '0 12px',
-  borderRadius: 8,
-  border: `0.5px solid ${c.gray100}`,
-  background: c.white,
-  ...textStyle.metaText,
-  color: c.gray700,
+// 헤더 동작 버튼(캘린더·북마크·공유) — 공통 Button small에 아이콘 배치만 더한다.
+const HeaderButton = styled(Button)({
   whiteSpace: 'nowrap',
-  cursor: 'pointer',
-  transition: 'background 0.15s ease',
-  '&:hover:not(:disabled)': { background: c.gray50 },
-  '&:disabled': { cursor: 'default', opacity: 0.6 },
-  '&.primary': {
-    border: 0,
-    background: c.primary,
-    color: c.gray50,
-    fontWeight: 600,
-    '&:hover:not(:disabled)': { background: c.primaryHover },
-  },
   '.calendar-icon': {
     position: 'relative',
     width: 14,

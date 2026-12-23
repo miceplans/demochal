@@ -7,9 +7,9 @@ import styled from '@emotion/styled';
 import { formatDateDotKst, isPastDeadline } from '@/lib/date';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
-import { Icon } from '@/components/common/Primitives';
+import { Input, Button, Icon } from '@/components/common/Primitives';
 import { LoadingState } from '@/components/common/LoadingState';
-import { BizContent, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
+import { BizContent, useBizHref } from '@/components/biz/BizShell';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { siteHref } from '@/lib/biz';
 import { challengeEligibility } from '@/lib/challenge';
@@ -17,12 +17,7 @@ import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { BizApplicationEmailModal } from './BizApplicationEmailModal';
 import { ApplicationResponsePanel } from './ApplicationResponsePanel';
-import {
-  ApplicationTable,
-  GhostButton,
-  EVALUATION_LABEL,
-  type ApplicationPatch,
-} from './ApplicationTable';
+import { ApplicationTable, EVALUATION_LABEL, type ApplicationPatch } from './ApplicationTable';
 
 const FILTER_OPTIONS: DropdownOption[] = [
   { value: '', label: '전체' },
@@ -137,7 +132,8 @@ export function BizApplicationsEventPage() {
             접수기간 · {formatDate(challenge.startDate)} ~ {formatDate(challenge.endDate)}
           </Meta>
           <Buttons>
-            <GhostButton
+            <Button
+              tone="plain"
               type="button"
               onClick={() =>
                 window.open(
@@ -148,21 +144,21 @@ export function BizApplicationsEventPage() {
               }
             >
               행사 프리뷰
-            </GhostButton>
+            </Button>
             {externalRecruitUrl ? (
-              <PrimaryButton
+              <Button
                 type="button"
                 onClick={() => window.open(externalRecruitUrl, '_blank', 'noopener,noreferrer')}
               >
                 외부 신청서 보기
-              </PrimaryButton>
+              </Button>
             ) : (
-              <PrimaryButton
+              <Button
                 type="button"
                 onClick={() => router.push(hrefOf(`/postings/${challenge.id}/form`))}
               >
                 신청서 편집
-              </PrimaryButton>
+              </Button>
             )}
           </Buttons>
         </HeroInfo>
@@ -173,13 +169,9 @@ export function BizApplicationsEventPage() {
           {rows.length > 0 && (
             <EmailAction>
               {!recruitClosed && <Meta>접수가 끝나면 결과 메일을 보낼 수 있어요.</Meta>}
-              <PrimaryButton
-                type="button"
-                disabled={!recruitClosed}
-                onClick={() => setEmailOpen(true)}
-              >
+              <Button type="button" disabled={!recruitClosed} onClick={() => setEmailOpen(true)}>
                 결과 메일 보내기
-              </PrimaryButton>
+              </Button>
             </EmailAction>
           )}
         </SectionTop>
@@ -277,14 +269,5 @@ const SectionTop = styled.div({
 const EmailAction = styled.div({ display: 'flex', alignItems: 'center', gap: 12 });
 const SectionHeading = styled.h2({ margin: 0, ...textStyle.h1_2 });
 const Toolbar = styled.div({ display: 'flex', justifyContent: 'space-between', gap: 16 });
-const Search = styled.input({
-  width: 300,
-  height: 43,
-  border: 0,
-  background: c.gray100,
-  borderRadius: 12,
-  padding: '0 16px',
-  ...textStyle.metaText,
-  '&:focus': { outline: 'none', background: c.paleBlue },
-});
+const Search = styled(Input)({ width: 300 });
 const Message = styled.p({ margin: 0, color: c.gray500 });

@@ -3,11 +3,13 @@
 import { useMemo, useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { Modal } from '@/components/common/Feedback';
+import { Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { certificateTabs, type CertificateRow } from '@/data/admin-design';
 import { useToast } from '@/components/common/Toast';
-import { ApproveButton, FilterBar, RejectButton, SearchFilter, SelectFilter } from './parts';
+import { FilterBar, SearchFilter, SelectFilter } from './parts';
 import { TrophyIcon } from './AdminIcons';
 
 type CertificateFile = { fileUrl: string | null; fileContentType: string | null };
@@ -143,15 +145,16 @@ export function AdminCertificatesScreen() {
                 {row.category}
               </HistoryPill>
               <Actions>
-                <RejectButton
+                <Button
+                  tone="plain"
                   onClick={() => setRejectTarget(row)}
                   disabled={verifyMutation.isPending}
                 >
                   거부
-                </RejectButton>
-                <ApproveButton onClick={() => approve(row.id)} disabled={verifyMutation.isPending}>
+                </Button>
+                <Button onClick={() => approve(row.id)} disabled={verifyMutation.isPending}>
                   승인
-                </ApproveButton>
+                </Button>
               </Actions>
             </Item>
           ))}
@@ -163,9 +166,14 @@ export function AdminCertificatesScreen() {
             <Item style={{ justifyContent: 'center', color: c.gray500, ...textStyle.body }}>
               <span role="alert">
                 인증 요청을 불러오지 못했어요.{' '}
-                <button type="button" onClick={() => void certificatesQuery.refetch()}>
+                <Button
+                  tone="plain"
+                  small
+                  type="button"
+                  onClick={() => void certificatesQuery.refetch()}
+                >
                   다시 시도
-                </button>
+                </Button>
               </span>
             </Item>
           ) : rows.length === 0 ? (
@@ -177,78 +185,60 @@ export function AdminCertificatesScreen() {
       </div>
 
       {preview ? (
-        <Overlay
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${preview.user} 상장 미리보기`}
-          onClick={() => setPreviewId(null)}
+        <Modal
+          open
+          title={`${preview.user} 상장 미리보기`}
+          onClose={() => setPreviewId(null)}
+          width={320}
         >
-          <Dialog onClick={(event) => event.stopPropagation()}>
-            {(preview.files.length > 0 ? preview.files : [preview]).map((file, index) => (
-              <CertificateOriginal key={index} user={preview.user} file={file} />
-            ))}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-              <RejectButton
-                onClick={() => {
-                  setPreviewId(null);
-                  setRejectTarget(preview);
-                }}
-                disabled={verifyMutation.isPending}
-              >
-                거부
-              </RejectButton>
-              <ApproveButton
-                onClick={() => approve(preview.id)}
-                disabled={verifyMutation.isPending}
-              >
-                승인
-              </ApproveButton>
-            </div>
-          </Dialog>
-        </Overlay>
+          {(preview.files.length > 0 ? preview.files : [preview]).map((file, index) => (
+            <CertificateOriginal key={index} user={preview.user} file={file} />
+          ))}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <Button
+              tone="plain"
+              onClick={() => {
+                setPreviewId(null);
+                setRejectTarget(preview);
+              }}
+              disabled={verifyMutation.isPending}
+            >
+              거부
+            </Button>
+            <Button onClick={() => approve(preview.id)} disabled={verifyMutation.isPending}>
+              승인
+            </Button>
+          </div>
+        </Modal>
       ) : null}
 
       {rejectTarget ? (
-        <Overlay
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="certificate-reject-title"
-          onClick={closeReject}
-        >
-          <Dialog onClick={(event) => event.stopPropagation()} style={{ width: 360 }}>
-            <RejectTitle id="certificate-reject-title">인증을 거부할까요?</RejectTitle>
-            <RejectMeta>
-              {rejectTarget.user} · {rejectTarget.award}
-            </RejectMeta>
-            <RejectLabel htmlFor="certificate-reject-reason">거부 사유</RejectLabel>
-            <RejectTextarea
-              id="certificate-reject-reason"
-              value={rejectReason}
-              onChange={(event) => setRejectReason(event.target.value)}
-              placeholder="사용자에게 전달될 거부 사유를 입력해주세요"
-              rows={3}
-              autoFocus
-            />
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <ApproveButton
-                onClick={closeReject}
-                style={{
-                  background: c.white,
-                  color: c.gray700,
-                  border: `0.5px solid ${c.gray300}`,
-                }}
-              >
-                취소
-              </ApproveButton>
-              <RejectButton
-                onClick={submitReject}
-                disabled={verifyMutation.isPending || !rejectReason.trim()}
-              >
-                {verifyMutation.isPending ? '처리 중…' : '거부'}
-              </RejectButton>
-            </div>
-          </Dialog>
-        </Overlay>
+        <Modal open title="인증을 거부할까요?" onClose={closeReject} width={360}>
+          <RejectMeta>
+            {rejectTarget.user} · {rejectTarget.award}
+          </RejectMeta>
+          <RejectLabel htmlFor="certificate-reject-reason">거부 사유</RejectLabel>
+          <RejectTextarea
+            id="certificate-reject-reason"
+            value={rejectReason}
+            onChange={(event) => setRejectReason(event.target.value)}
+            placeholder="사용자에게 전달될 거부 사유를 입력해주세요"
+            rows={3}
+            autoFocus
+          />
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <Button tone="plain" onClick={closeReject}>
+              취소
+            </Button>
+            <Button
+              tone="plain"
+              onClick={submitReject}
+              disabled={verifyMutation.isPending || !rejectReason.trim()}
+            >
+              {verifyMutation.isPending ? '처리 중…' : '거부'}
+            </Button>
+          </div>
+        </Modal>
       ) : null}
     </>
   );
@@ -371,24 +361,6 @@ const HistoryPill = styled.span({
 });
 const Actions = styled.div({ display: 'flex', gap: 8, marginLeft: 'auto', flexShrink: 0 });
 
-const Overlay = styled.div({
-  position: 'fixed',
-  inset: 0,
-  background: c.overlayBlackSoft,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 100,
-});
-const Dialog = styled.div({
-  background: c.white,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  padding: 24,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-});
 const PreviewImage = styled.img({
   width: 258,
   height: 366,
@@ -422,7 +394,6 @@ const PreviewPlaceholder = styled.div({
   ...textStyle.body,
   '& a': { color: c.primary, textDecoration: 'underline' },
 });
-const RejectTitle = styled.h2({ margin: 0, ...textStyle.h3_2, color: c.gray900 });
 const RejectMeta = styled.span({ ...textStyle.metaText, color: c.gray500 });
 const RejectLabel = styled.label({ ...textStyle.metaText, color: c.gray500 });
 const RejectTextarea = styled.textarea({

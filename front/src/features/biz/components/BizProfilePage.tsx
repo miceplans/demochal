@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/common/Primitives';
 import { LoadingState } from '@/components/common/LoadingState';
 import styled from '@emotion/styled';
 import { ApiError, generated } from '@semochal/api-client';
 import { Modal } from '@/components/common/Feedback';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { BizOrgProfile } from '@/components/biz/BizOrgProfile';
-import { BizContent, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
+import { BizContent, useBizHref } from '@/components/biz/BizShell';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -99,9 +100,9 @@ export function BizProfilePage() {
           ))}
           <Row>
             <Label>비밀번호</Label>
-            <ResetButton type="button" onClick={() => setPasswordDialogOpen(true)}>
+            <Button type="button" onClick={() => setPasswordDialogOpen(true)}>
               재설정
-            </ResetButton>
+            </Button>
           </Row>
         </List>
       </section>
@@ -115,12 +116,12 @@ export function BizProfilePage() {
         phone={business.phone}
         email={business.email}
         action={
-          <PrimaryButton
+          <Button
             style={{ marginTop: 70 }}
             onClick={() => (window.location.href = hrefOf('/profile/edit'))}
           >
             내 기업 프로필 수정하기
-          </PrimaryButton>
+          </Button>
         }
       />
       <Modal
@@ -176,14 +177,15 @@ export function BizProfilePage() {
             <PasswordHint role="alert">새 비밀번호가 일치하지 않습니다.</PasswordHint>
           )}
           <PasswordActions>
-            <ResetButton
+            <Button
+              tone="plain"
               type="button"
               disabled={changePassword.isPending}
               onClick={closePasswordDialog}
             >
               취소
-            </ResetButton>
-            <ResetButton
+            </Button>
+            <Button
               type="submit"
               disabled={
                 changePassword.isPending ||
@@ -193,7 +195,7 @@ export function BizProfilePage() {
               }
             >
               {changePassword.isPending ? '변경 중…' : '변경하기'}
-            </ResetButton>
+            </Button>
           </PasswordActions>
         </PasswordForm>
       </Modal>
@@ -218,15 +220,6 @@ const Row = styled.div({
   '& + &': { borderTop: `0.5px solid ${c.gray100}` },
 });
 const Label = styled.span({ width: 80, flexShrink: 0 });
-const ResetButton = styled.button({
-  width: 89,
-  height: 37,
-  border: 0,
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
-});
 const PasswordForm = styled.form({ display: 'flex', flexDirection: 'column', gap: 14 });
 const PasswordField = styled.label({
   display: 'flex',
@@ -247,5 +240,4 @@ const PasswordActions = styled.div({
   display: 'flex',
   justifyContent: 'flex-end',
   gap: 8,
-  '& button:first-of-type': { background: c.gray100, color: c.gray700 },
 });

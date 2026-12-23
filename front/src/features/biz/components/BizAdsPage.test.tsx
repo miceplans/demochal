@@ -143,12 +143,6 @@ vi.mock('@/components/common/Toast', () => ({
 
 vi.mock('@/components/biz/BizShell', () => ({
   BizContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  OutlineButton: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
-  ),
-  PrimaryButton: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
-  ),
   useBizHref: () => (path: string) => path,
 }));
 
@@ -331,7 +325,8 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     fireEvent.click(within(dialog).getByRole('radio', { name: '접수 중 공모전' }));
     fireEvent.click(within(dialog).getByRole('button', { name: '기간 선택하기' }));
 
-    await screen.findByText('접수 중 공모전');
+    await screen.findByRole('button', { name: '계약 신청' });
+    expect(screen.queryByRole('dialog', { name: '광고할 공모전' })).toBeNull();
     agreePayment();
     fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
     await waitFor(() => expect(mocks.createAd).toHaveBeenCalled());

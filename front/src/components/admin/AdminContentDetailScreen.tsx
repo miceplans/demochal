@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/common/Primitives';
 import { RichDescription } from '@/components/common/RichDescription';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -10,7 +11,7 @@ import { generated } from '@semochal/api-client';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
-import { AdminInlineNotice, ApproveButton, RejectButton } from './parts';
+import { AdminInlineNotice } from './parts';
 import { useAdminHref } from './AdminShell';
 import { daysLeft, formatDateDot } from './AdminContentDetailScreen.logic';
 import type { ReportEntry } from './AdminContentDetailScreen.logic';
@@ -436,16 +437,17 @@ function ActionBar({
 }) {
   return (
     <Actions>
-      <RejectButton
+      <Button
+        tone="plain"
         type="button"
         disabled={rejected || pending || !reason.trim()}
         onClick={() => onReject(reason.trim())}
       >
         {rejected ? '반려됨' : pending ? '처리 중…' : '반려'}
-      </RejectButton>
-      <ApproveButton type="button" disabled={confirming || pending} onClick={onConfirm}>
+      </Button>
+      <Button type="button" disabled={confirming || pending} onClick={onConfirm}>
         {confirming ? '처리 중…' : '확인'}
-      </ApproveButton>
+      </Button>
     </Actions>
   );
 }

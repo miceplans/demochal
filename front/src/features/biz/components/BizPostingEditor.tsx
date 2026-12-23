@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
+import { Input, IconButton, Button } from '@/components/common/Primitives';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { escapeHtml, normalizeLinkUrl } from './BizPostingFormPage.logic';
 
@@ -364,7 +365,7 @@ export function LinkTool({
         >
           <LinkField>
             <LinkLabel htmlFor="link-url">링크 주소</LinkLabel>
-            <LinkInputBox
+            <Input
               id="link-url"
               ref={urlRef}
               value={url}
@@ -385,7 +386,7 @@ export function LinkTool({
           {!existing && !hasSelection && (
             <LinkField>
               <LinkLabel htmlFor="link-text">표시할 글자 (선택)</LinkLabel>
-              <LinkInputBox
+              <Input
                 id="link-text"
                 value={text}
                 onChange={(event) => setText(event.target.value)}
@@ -401,16 +402,16 @@ export function LinkTool({
           {error && <LinkError role="alert">{error}</LinkError>}
           <LinkActions>
             {existing && (
-              <LinkGhost type="button" onClick={remove}>
+              <Button tone="plain" small type="button" onClick={remove}>
                 링크 해제
-              </LinkGhost>
+              </Button>
             )}
-            <LinkGhost type="button" onClick={() => setOpen(false)}>
+            <Button tone="plain" small type="button" onClick={() => setOpen(false)}>
               취소
-            </LinkGhost>
-            <LinkApply type="button" onClick={apply}>
+            </Button>
+            <Button small type="button" onClick={apply}>
               {existing ? '수정' : '적용'}
-            </LinkApply>
+            </Button>
           </LinkActions>
         </LinkPopover>
       )}
@@ -436,46 +437,16 @@ const LinkPopover = styled.div({
 });
 const LinkField = styled.div({ display: 'flex', flexDirection: 'column', gap: 6 });
 const LinkLabel = styled.label({ fontSize: mobileFontSize(12), color: c.gray700 });
-const LinkInputBox = styled.input({
-  height: 36,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  padding: '0 12px',
-  '&:focus': { outline: 'none', borderColor: c.primary },
-  '&[aria-invalid=true]': { borderColor: c.red },
-});
 const LinkError = styled.p({ margin: 0, fontSize: mobileFontSize(12), color: c.red });
 const LinkActions = styled.div({ display: 'flex', justifyContent: 'flex-end', gap: 6 });
-const LinkGhost = styled.button({
-  height: 32,
-  padding: '0 12px',
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
-  color: c.gray900,
-  '&:hover': { background: c.gray50 },
-});
-const LinkApply = styled.button({
-  height: 32,
-  padding: '0 14px',
-  border: 0,
-  borderRadius: 8,
-  background: c.primary,
-  color: c.white,
-});
-const ToolButton = styled('button', { shouldForwardProp: (prop) => prop !== '$active' })<{
+const ToolButton = styled(IconButton, { shouldForwardProp: (prop) => prop !== '$active' })<{
   $active?: boolean;
 }>(({ $active }) => ({
   width: 28,
   height: 28,
-  border: 0,
-  borderRadius: 4,
+  padding: 0,
   background: $active ? c.lightBlue : 'transparent',
   color: $active ? c.primary : 'inherit',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  '&:hover': { background: c.gray100 },
   // 눌림 상태는 유지한 채 호버 배경이 덮이지 않게 한다.
   '&[aria-pressed=true]:hover': { background: c.lightBlue },
 }));
@@ -503,16 +474,11 @@ const TipWrap = styled.span({
   '&:hover::after': { opacity: 1 },
 });
 const PaletteRoot = styled.div({ position: 'relative', display: 'flex' });
-const PaletteTrigger = styled.button({
+const PaletteTrigger = styled(IconButton)({
   width: 28,
   height: 28,
-  border: 0,
-  borderRadius: 4,
-  background: 'transparent',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  '&:hover, &[aria-expanded=true]': { background: c.gray100 },
+  padding: 0,
+  '&[aria-expanded=true]': { background: c.gray100 },
 });
 const PaletteGrid = styled.div({
   position: 'absolute',

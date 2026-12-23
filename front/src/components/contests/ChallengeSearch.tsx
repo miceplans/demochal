@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from 'react';
 import styled from '@emotion/styled';
 import { ApiError, generated } from '@semochal/api-client';
+import { Input } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
@@ -130,18 +131,6 @@ const Root = styled.div<{ $full: boolean }>(({ $full }) => ({
   width: $full ? '100%' : undefined,
   minWidth: 0,
 }));
-const Input = styled.input({
-  boxSizing: 'border-box',
-  width: '100%',
-  height: 36,
-  padding: '0 14px',
-  background: c.white,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  ...textStyle.body,
-  '&::placeholder': { color: c.gray500 },
-  '&:focus-visible': { outline: `2px solid ${c.gray700}`, outlineOffset: -1 },
-});
 const Chosen = styled.div({
   display: 'flex',
   alignItems: 'center',

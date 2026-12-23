@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
 import { ThemeProvider } from '@emotion/react';
 import { theme } from '@/styles/theme';
 import { BizInquiryForm } from './BizInquiryForm';
@@ -27,11 +26,7 @@ vi.mock('@semochal/api-client', () => ({
     submitOperationsInquiry: mocks.submitOperationsInquiry,
   },
 }));
-vi.mock('@/components/biz/BizShell', () => ({
-  PrimaryButton: ({ children, ...props }: { children: ReactNode }) => (
-    <button {...props}>{children}</button>
-  ),
-}));
+vi.mock('@/components/biz/BizShell', () => ({}));
 vi.mock('@/components/common/Toast', () => ({
   useToast: () => ({ error: mocks.toastError, success: mocks.toastSuccess }),
 }));

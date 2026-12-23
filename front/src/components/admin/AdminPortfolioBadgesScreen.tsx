@@ -3,16 +3,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors } from '@/styles/design';
 import { normalizeLinkUrl } from '@/components/profile/link-model';
 import { useToast } from '@/components/common/Toast';
-import {
-  AdminInlineNotice,
-  AdminTable,
-  ApproveButton,
-  RejectButton,
-  type AdminColumn,
-} from './parts';
+import { AdminInlineNotice, AdminTable, type AdminColumn } from './parts';
 
 type RequestRow = { id: string; userId: string; userName: string; label: string; url: string };
 
@@ -66,7 +61,7 @@ export function AdminPortfolioBadgesScreen() {
       width: 200,
       render: (row) => (
         <div style={{ display: 'flex', gap: 8 }}>
-          <ApproveButton
+          <Button
             type="button"
             disabled={review.isPending}
             onClick={() =>
@@ -74,8 +69,9 @@ export function AdminPortfolioBadgesScreen() {
             }
           >
             승인
-          </ApproveButton>
-          <RejectButton
+          </Button>
+          <Button
+            tone="plain"
             type="button"
             disabled={review.isPending}
             onClick={() =>
@@ -83,7 +79,7 @@ export function AdminPortfolioBadgesScreen() {
             }
           >
             거부
-          </RejectButton>
+          </Button>
         </div>
       ),
     },

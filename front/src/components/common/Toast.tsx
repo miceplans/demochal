@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import styled from '@emotion/styled';
-import { Icon } from './Primitives';
+import { Button, Icon } from './Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
@@ -153,18 +153,11 @@ const Description = styled.p({
   color: c.gray900,
   [mobile]: { display: 'none' },
 });
-const ActionButton = styled.button({
+const ActionButton = styled(Button)({
   alignSelf: 'flex-start',
   marginTop: 2,
-  border: 0,
-  borderRadius: 6,
-  padding: '4px 10px',
-  background: c.primary,
-  color: c.white,
-  cursor: 'pointer',
-  ...textStyle.label,
   // 모바일 알약형 토스트에서는 메시지 옆 한 줄에 둔다.
-  [mobile]: { alignSelf: 'center', marginTop: 0, padding: '2px 8px', flexShrink: 0 },
+  [mobile]: { alignSelf: 'center', marginTop: 0, flexShrink: 0 },
 });
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -219,6 +212,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {t.description ? <Description>{t.description}</Description> : null}
               {t.action ? (
                 <ActionButton
+                  small
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();

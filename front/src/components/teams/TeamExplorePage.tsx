@@ -6,7 +6,7 @@ import { keyframes } from '@emotion/react';
 import { generated } from '@semochal/api-client';
 import { UserShell } from '@/components/common/UserShell';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
-import { EmptyState, Heading } from '@/components/common/Primitives';
+import { Button, EmptyState, Heading } from '@/components/common/Primitives';
 import { ChallengeSearch } from '@/components/contests/ChallengeSearch';
 import {
   CheckFilter,
@@ -109,8 +109,10 @@ export function TeamExplorePage({
           </MobileFilters>
           <TopBar>
             <CreateLink href="/teams/new">
-              <Image src="/assets/icons/figma-create-plus.svg" alt="" width={14} height={14} />
-              모집글 작성
+              <Button as="span">
+                <Image src="/assets/icons/figma-create-plus.svg" alt="" width={14} height={14} />
+                모집글 작성
+              </Button>
             </CreateLink>
           </TopBar>
           {teamsQuery.isPending ? (
@@ -196,17 +198,7 @@ const TopBar = styled.div({
   gap: 12,
   marginBottom: 20,
 });
-const CreateLink = styled(Link)({
-  marginLeft: 'auto',
-  ...textStyle.subtitle,
-  display: 'flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '8px 16px',
-  borderRadius: 8,
-  background: c.primary,
-  color: c.white,
-});
+const CreateLink = styled(Link)({ marginLeft: 'auto' });
 // Figma RightContent 패딩: 24/32.
 const Results = styled.div({
   boxSizing: 'border-box',

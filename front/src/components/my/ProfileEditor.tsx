@@ -3,6 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  IconButton,
   Button,
   Chip,
   Row,
@@ -484,10 +485,15 @@ function InlineLinks({
           </LinkRow>
         ))}
       </LinkList>
-      <LinkAddButton type="button" onClick={() => setRows((r) => [...r, { label: '', url: '' }])}>
+      <Button
+        tone="plain"
+        fullWidth
+        type="button"
+        onClick={() => setRows((r) => [...r, { label: '', url: '' }])}
+      >
         <Icon name="imgAddSlotIc" size={14} />
         링크 추가
-      </LinkAddButton>
+      </Button>
     </>
   );
 }
@@ -655,21 +661,8 @@ const SkillGrid = styled(Wrap)({ maxHeight: 220, overflowY: 'auto', alignItems: 
 const BioText = styled(Muted)({ cursor: 'text', borderRadius: 4 });
 const LinkList = styled.div({ display: 'flex', flexDirection: 'column', gap: 12 });
 const LinkRow = styled.div({ display: 'flex', alignItems: 'center', gap: 12 });
-const linkInput = {
-  height: 40,
-  padding: '0 14px',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  minWidth: 0,
-  font: 'inherit',
-  fontSize: mobileFontSize(15),
-  color: c.gray900,
-  background: 'transparent',
-  '&::placeholder': { color: c.gray200 },
-  '&:focus': { outline: 'none', borderColor: c.gray500 },
-} as const;
-const LinkLabelInput = styled.input({ ...linkInput, width: 101, flexShrink: 0 });
-const LinkUrlInput = styled.input({ ...linkInput, flex: 1 });
+const LinkLabelInput = styled(Input)({ width: 101, flexShrink: 0 });
+const LinkUrlInput = styled(Input)({ flex: 1 });
 const BadgeRequest = styled.label({
   display: 'inline-flex',
   alignItems: 'center',
@@ -679,34 +672,12 @@ const BadgeRequest = styled.label({
   color: c.gray500,
   cursor: 'pointer',
 });
-const LinkDeleteButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+const LinkDeleteButton = styled(IconButton)({
   width: 24,
   height: 24,
+  padding: 0,
   flexShrink: 0,
-  border: 0,
-  background: 'transparent',
   color: c.gray500,
-  cursor: 'pointer',
-  '&:hover': { color: c.gray900 },
-  '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
-});
-const LinkAddButton = styled.button({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  height: 40,
-  width: '100%',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: 'transparent',
-  color: c.gray500,
-  ...textStyle.caption,
-  cursor: 'pointer',
-  '&:hover': { background: c.gray50 },
   '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
 });
 const InlineEditForm = styled.form({ flex: 1 });

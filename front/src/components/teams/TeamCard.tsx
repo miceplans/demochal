@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import type { Team } from '@/data/user-design';
 import { colors as c, mobile } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -65,9 +66,15 @@ export function TeamCard({
             </RoleRow>
           </RoleBox>
           {manage ? (
-            <ApplyLink href={manage.href}>지원자 {manage.applicants}명 보기</ApplyLink>
+            <Link href={manage.href}>
+              <Button as="span" small>
+                지원자 {manage.applicants}명 보기
+              </Button>
+            </Link>
           ) : (
-            <Apply>지원하기</Apply>
+            <Button as="span" small>
+              지원하기
+            </Button>
           )}
         </BottomRow>
       </Body>
@@ -226,22 +233,6 @@ const FilledRole = styled.span({
   borderRadius: 26,
   background: c.green,
 });
-
-const Apply = styled.span({
-  ...textStyle.mBadgeText,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  height: 25,
-  padding: '6px 14px',
-  borderRadius: 8,
-  background: c.primary,
-  color: c.gray50,
-  whiteSpace: 'nowrap',
-  flexShrink: 0,
-});
-
-const ApplyLink = Apply.withComponent(Link);
 
 // Figma card/Thumnail(195:2930): 사진이 카드 전체를 채우고 하단 흰 본문(패딩 16, 간격 10)에
 // 팀명·챌린지 / 역할 칩(모집 완료=초록, 모집 중=회색) / 참여 인원·지원하기를 둔다.

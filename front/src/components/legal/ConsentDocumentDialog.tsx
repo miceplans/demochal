@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
-import { Button } from '@/components/common/Primitives';
+import { IconButton, Button } from '@/components/common/Primitives';
 import { LegalDocument, legalTitle, type LegalKind } from '@/components/my/pages/LegalPage';
 import { colors as c, shadows as s } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -132,15 +132,7 @@ const Header = styled.div({
   '& h2': { margin: 0, ...textStyle.h2, color: c.gray900 },
   [fullScreen]: { padding: 'calc(16px + env(safe-area-inset-top)) 16px 16px' },
 });
-const CloseButton = styled.button({
-  border: 0,
-  background: 'transparent',
-  padding: 4,
-  fontSize: 24,
-  lineHeight: 1,
-  color: c.gray500,
-  cursor: 'pointer',
-});
+const CloseButton = styled(IconButton)({ fontSize: 24, lineHeight: 1, color: c.gray500 });
 const Scroll = styled.div({
   flex: 1,
   minHeight: 0,

@@ -21,9 +21,6 @@ vi.mock('@semochal/api-client', async (importOriginal) => {
 
 vi.mock('./parts', () => ({
   AdminPageTitle: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
-  ApproveButton: ({ children, ...props }: { children: ReactNode }) => (
-    <button {...props}>{children}</button>
-  ),
 }));
 
 const useGetAdminSettingsMock = vi.mocked(generated.useGetAdminSettings);

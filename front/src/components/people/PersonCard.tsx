@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import type { PersonCardModel } from './person';
-import { Row, Tag, Wrap } from '@/components/common/Primitives';
+import { Button, Row, Tag, Wrap } from '@/components/common/Primitives';
 import { AwardBadgeImage } from '@/components/profile/ProfileCards';
 import { awardBadgeImage } from '@/data/award-badges';
 import { colors as c } from '@/styles/design';
@@ -54,28 +54,6 @@ const Actions = styled.div({
   visibility: 'hidden',
   '@media (hover: none)': { gridArea: 'auto', opacity: 1, visibility: 'visible' },
 });
-const actionStyle = (primary?: boolean) => ({
-  ...(primary ? textStyle.subtitle : textStyle.overline),
-  flex: 1,
-  minWidth: 0,
-  height: 37,
-  padding: '10px 12px',
-  borderRadius: 6,
-  border: primary ? 'none' : `0.5px solid ${c.gray200}`,
-  background: primary ? c.primary : c.white,
-  color: primary ? c.white : c.gray900,
-  cursor: 'pointer',
-  '&:hover:not(:disabled)': { background: primary ? c.primaryHover : c.gray50 },
-  '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
-});
-const ActionButton = styled.button<{ primary?: boolean }>(({ primary }) => actionStyle(primary));
-const ActionLink = styled(Link)({
-  ...actionStyle(),
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-});
-
 const DEFAULT_PROFILE_IMAGE = '/assets/default-profile.webp';
 const Avatar = styled.img({
   flexShrink: 0,
@@ -143,16 +121,22 @@ export function PersonCard({
           )}
         </Info>
         <Actions data-card-actions>
-          <ActionLink href={`/profile?id=${person.id}`}>프로필 보기</ActionLink>
+          <Link href={`/profile?id=${person.id}`} style={{ flex: 1 }}>
+            <Button as="span" tone="plain" small fullWidth>
+              프로필 보기
+            </Button>
+          </Link>
           {/* 내 팀에 이미 지원·초대된 사람은 스카우트를 ghost(외곽선) 버튼으로 낮춘다.
               다른 팀으로는 보낼 수 있어 창은 열고, 같은 팀 중복 제안은 스카우트 모달에서 막는다. */}
-          <ActionButton
+          <Button
+            small
+            style={{ flex: 1 }}
             type="button"
-            primary={!person.connectedToMyTeam}
+            tone={person.connectedToMyTeam ? 'plain' : 'primary'}
             onClick={() => onSelect(person)}
           >
             스카우트
-          </ActionButton>
+          </Button>
         </Actions>
       </Bottom>
     </Card>

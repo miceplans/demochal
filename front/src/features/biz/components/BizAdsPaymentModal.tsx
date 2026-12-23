@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { DayPicker } from 'react-day-picker';
 import { ko } from 'react-day-picker/locale';
 import 'react-day-picker/style.css';
+import { Modal } from '@/components/common/Feedback';
+import { Button } from '@/components/common/Primitives';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
@@ -19,7 +20,6 @@ import {
 } from '@/components/ads/AdPlacementPreview.logic';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
-import { PopupAction } from './BizAdsPage.styles';
 import type { BizAdsController } from './useBizAdsController';
 
 // 광고 계약 신청(결제 유도) 팝업: 기간 선택 달력과 예상 광고비, 계약 신청 액션을 렌더링한다.
@@ -69,181 +69,144 @@ function BizAdsPaymentPopup({
   const contestImage = selectedAd.contest?.thumbnailUrl ?? selectedAd.contest?.posterUrl;
   const draft = draftContent?.placement === placement ? draftContent : null;
   const bannerImage = draft && uploadedImages[draft.placement];
-  return createPortal(
-    <PaymentBackdrop role="presentation" onMouseDown={() => setPaymentOpen(false)}>
-      <PaymentPopup
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="biz-payment-popup-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <h2 id="biz-payment-popup-title" style={{ margin: 0, ...textStyle.h1_2 }}>
-          광고 계약 신청
-        </h2>
-        {selectedAd.contest && (
-          <TargetRow>
-            {contestImage && <ContestThumb src={contestImage} alt="" />}
-            <p>{selectedAd.contest.title}</p>
-            <PopupAction
-              type="button"
-              secondary
-              onClick={() => {
-                setPaymentOpen(false);
-                if (isContestPlacement(selectedAd.placement))
-                  setContestPickerPlacement(selectedAd.placement);
-              }}
-            >
-              공모전 변경
-            </PopupAction>
-          </TargetRow>
-        )}
-        {draft && (
-          <TargetRow>
-            {bannerImage && <BannerThumb src={bannerImage} alt="" />}
-            <p>{draft.title}</p>
-            <PopupAction
-              type="button"
-              secondary
-              onClick={() => {
-                setPaymentOpen(false);
-                setNameModalPlacement(draft.placement);
-              }}
-            >
-              광고 정보 수정
-            </PopupAction>
-          </TargetRow>
-        )}
-        <PeriodOptions role="group" aria-label="광고 기간">
-          {AD_PERIODS.map(({ value, label, days }) => (
-            <PeriodOption
-              key={value}
-              type="button"
-              aria-pressed={paymentPeriod === value}
-              disabled={!canSelectPeriod(value)}
-              onClick={() => selectPeriod(value)}
-            >
-              <span>{days > 1 ? `${label}(${days}일)` : label}</span>
-              <strong>{paymentPrices?.[value].toLocaleString()}원</strong>
-            </PeriodOption>
-          ))}
-        </PeriodOptions>
-        <Columns>
-          <section aria-labelledby="biz-payment-start-title">
-            <ColumnTitle id="biz-payment-start-title">광고 시작일</ColumnTitle>
-            <CalendarDayPicker
-              mode="single"
-              // 고른 기간 전체가 기존 예약·공모전 접수 마감일과 부딪히지 않는 날만 시작일로 고른다.
-              disabled={(date) =>
-                toDateKey(date) < toDateKey(new Date()) || !canStartOn(toDateKey(date))
-              }
-              locale={ko}
-              navLayout="around"
-              showOutsideDays
-              selected={startDate}
-              modifiers={{ adPeriod: { from: startDate, to: new Date(`${paymentEnd}T00:00:00`) } }}
-              modifiersClassNames={{ adPeriod: 'ad-period' }}
-              month={calendarViewMonth}
-              onMonthChange={setCalendarViewMonth}
-              onSelect={handleStartSelect}
-            />
-          </section>
-          <Summary>
-            <SummaryRows>
-              <div>
-                <dt>광고 위치</dt>
-                <dd>{placementName}</dd>
-              </div>
-              <div>
-                <dt>광고 기간</dt>
-                <dd>
-                  {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
-                </dd>
-              </div>
-              {snsPromotion && (
-                <div>
-                  <dt>SNS 홍보</dt>
-                  <dd>+{SNS_PROMOTION.price.toLocaleString()}원</dd>
-                </div>
-              )}
-              <div>
-                <dt>광고비</dt>
-                <Amount>{paymentAmount.toLocaleString()}원</Amount>
-              </div>
-            </SummaryRows>
-            <Notice>
-              기존 계약 종료일 다음 날부터 신청할 수 있습니다. 기존 계약의 금액과 기간은 유지됩니다.
-            </Notice>
-            {reserved.map((period, index) => (
-              <Notice key={`${period.startDate}-${index}`}>
-                예약 불가: {period.startDate.slice(0, 10)} ~ {period.endDate.slice(0, 10)}
-              </Notice>
-            ))}
-            <Links>
-              <ProductLink href={hrefOf('/advertising/products')}>상품 설명 &gt;</ProductLink>
-              <ProductLink href={hrefOf('/refund-policy')}>환불 정책 &gt;</ProductLink>
-            </Links>
-          </Summary>
-        </Columns>
-        <SnsOption>
-          <input
-            type="checkbox"
-            checked={snsPromotion}
-            onChange={(event) => setSnsPromotion(event.target.checked)}
-          />
-          <span>
-            <strong>SNS 홍보 추가</strong>
-            <small>
-              세모챌 인스타그램·페이스북에 1회 업로드하며, 광고 기간이 끝나도 계속 게시됩니다.
-            </small>
-            <small>업로드할 이미지는 결제 후 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</small>
-          </span>
-          <strong>+{SNS_PROMOTION.price.toLocaleString()}원</strong>
-        </SnsOption>
-        <PaymentConsentCheck
-          checked={paymentAgreed}
-          onChange={setPaymentAgreed}
-          refundHref={hrefOf('/refund-policy')}
-        />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
-          <PopupAction type="button" secondary onClick={() => setPaymentOpen(false)}>
-            취소
-          </PopupAction>
-          <PopupAction
+  return (
+    <Modal open title="광고 계약 신청" onClose={() => setPaymentOpen(false)} width={720}>
+      {selectedAd.contest && (
+        <TargetRow>
+          {contestImage && <ContestThumb src={contestImage} alt="" />}
+          <p>{selectedAd.contest.title}</p>
+          <Button
+            tone="plain"
             type="button"
-            disabled={submitting || !paymentAgreed}
-            onClick={submitReservation}
+            onClick={() => {
+              setPaymentOpen(false);
+              if (isContestPlacement(selectedAd.placement))
+                setContestPickerPlacement(selectedAd.placement);
+            }}
           >
-            {submitting ? '신청 중…' : '계약 신청'}
-          </PopupAction>
-        </div>
-      </PaymentPopup>
-    </PaymentBackdrop>,
-    document.body,
+            공모전 변경
+          </Button>
+        </TargetRow>
+      )}
+      {draft && (
+        <TargetRow>
+          {bannerImage && <BannerThumb src={bannerImage} alt="" />}
+          <p>{draft.title}</p>
+          <Button
+            tone="plain"
+            type="button"
+            onClick={() => {
+              setPaymentOpen(false);
+              setNameModalPlacement(draft.placement);
+            }}
+          >
+            광고 정보 수정
+          </Button>
+        </TargetRow>
+      )}
+      <PeriodOptions role="group" aria-label="광고 기간">
+        {AD_PERIODS.map(({ value, label, days }) => (
+          <PeriodOption
+            key={value}
+            type="button"
+            aria-pressed={paymentPeriod === value}
+            disabled={!canSelectPeriod(value)}
+            onClick={() => selectPeriod(value)}
+          >
+            <span>{days > 1 ? `${label}(${days}일)` : label}</span>
+            <strong>{paymentPrices?.[value].toLocaleString()}원</strong>
+          </PeriodOption>
+        ))}
+      </PeriodOptions>
+      <Columns>
+        <section aria-labelledby="biz-payment-start-title">
+          <ColumnTitle id="biz-payment-start-title">광고 시작일</ColumnTitle>
+          <CalendarDayPicker
+            mode="single"
+            // 고른 기간 전체가 기존 예약·공모전 접수 마감일과 부딪히지 않는 날만 시작일로 고른다.
+            disabled={(date) =>
+              toDateKey(date) < toDateKey(new Date()) || !canStartOn(toDateKey(date))
+            }
+            locale={ko}
+            navLayout="around"
+            showOutsideDays
+            selected={startDate}
+            modifiers={{ adPeriod: { from: startDate, to: new Date(`${paymentEnd}T00:00:00`) } }}
+            modifiersClassNames={{ adPeriod: 'ad-period' }}
+            month={calendarViewMonth}
+            onMonthChange={setCalendarViewMonth}
+            onSelect={handleStartSelect}
+          />
+        </section>
+        <Summary>
+          <SummaryRows>
+            <div>
+              <dt>광고 위치</dt>
+              <dd>{placementName}</dd>
+            </div>
+            <div>
+              <dt>광고 기간</dt>
+              <dd>
+                {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
+              </dd>
+            </div>
+            {snsPromotion && (
+              <div>
+                <dt>SNS 홍보</dt>
+                <dd>+{SNS_PROMOTION.price.toLocaleString()}원</dd>
+              </div>
+            )}
+            <div>
+              <dt>광고비</dt>
+              <Amount>{paymentAmount.toLocaleString()}원</Amount>
+            </div>
+          </SummaryRows>
+          <Notice>
+            기존 계약 종료일 다음 날부터 신청할 수 있습니다. 기존 계약의 금액과 기간은 유지됩니다.
+          </Notice>
+          {reserved.map((period, index) => (
+            <Notice key={`${period.startDate}-${index}`}>
+              예약 불가: {period.startDate.slice(0, 10)} ~ {period.endDate.slice(0, 10)}
+            </Notice>
+          ))}
+          <Links>
+            <ProductLink href={hrefOf('/advertising/products')}>상품 설명 &gt;</ProductLink>
+            <ProductLink href={hrefOf('/refund-policy')}>환불 정책 &gt;</ProductLink>
+          </Links>
+        </Summary>
+      </Columns>
+      <SnsOption>
+        <input
+          type="checkbox"
+          checked={snsPromotion}
+          onChange={(event) => setSnsPromotion(event.target.checked)}
+        />
+        <span>
+          <strong>SNS 홍보 추가</strong>
+          <small>
+            세모챌 인스타그램·페이스북에 1회 업로드하며, 광고 기간이 끝나도 계속 게시됩니다.
+          </small>
+          <small>업로드할 이미지는 결제 후 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</small>
+        </span>
+        <strong>+{SNS_PROMOTION.price.toLocaleString()}원</strong>
+      </SnsOption>
+      <PaymentConsentCheck
+        checked={paymentAgreed}
+        onChange={setPaymentAgreed}
+        refundHref={hrefOf('/refund-policy')}
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
+        <Button tone="plain" type="button" onClick={() => setPaymentOpen(false)}>
+          취소
+        </Button>
+        <Button type="button" disabled={submitting || !paymentAgreed} onClick={submitReservation}>
+          {submitting ? '신청 중…' : '계약 신청'}
+        </Button>
+      </div>
+    </Modal>
   );
 }
 
-const PaymentBackdrop = styled.div({
-  position: 'fixed',
-  zIndex: 100,
-  inset: 0,
-  display: 'grid',
-  gridTemplateRows: 'minmax(0, 1fr)',
-  placeItems: 'center',
-  padding: 24,
-  background: 'rgba(17, 24, 39, .46)',
-});
-const PaymentPopup = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 20,
-  width: 'min(100%, 720px)',
-  maxHeight: '100%',
-  overflowY: 'auto',
-  padding: 30,
-  borderRadius: 9,
-  background: c.white,
-  boxShadow: '0 20px 48px rgba(17, 24, 39, .22)',
-});
 const TargetRow = styled.div({
   display: 'flex',
   alignItems: 'center',

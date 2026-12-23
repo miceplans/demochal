@@ -87,10 +87,6 @@ vi.mock('@/components/biz/BizShell', () => ({
   BizLink: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={mocks.hrefOf(href)}>{children}</a>
   ),
-  OutlineButton: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
-  PrimaryButton: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
-  ),
   SectionHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SectionTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   useBizHref: () => mocks.hrefOf,

@@ -1,10 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { colors as c, shadows } from '@/styles/design';
+import { Modal } from '@/components/common/Feedback';
+import { Button } from '@/components/common/Primitives';
+import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { downloadCsv } from '@/lib/csv';
 import { AdminPageTitle, FilterBar, SearchFilter, SelectFilter } from './parts';
@@ -55,10 +56,10 @@ export function AdminReportsScreen() {
     <>
       <TitleRow>
         <AdminPageTitle>신고 처리</AdminPageTitle>
-        <ExportButton type="button" onClick={() => setExportOpen(true)}>
+        <Button tone="plain" type="button" onClick={() => setExportOpen(true)}>
           <DownloadIcon />
           내보내기
-        </ExportButton>
+        </Button>
       </TitleRow>
       <FilterBar>
         <SearchFilter
@@ -88,33 +89,22 @@ export function AdminReportsScreen() {
         />
       </FilterBar>
       <ReportLogTable params={params} />
-      {exportOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <Backdrop role="presentation" onMouseDown={closeExport}>
-            <Modal
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="report-export-title"
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              <ModalContent>
-                <ExcelLogo src="/assets/microsoft/exel.webp" alt="Excel" />
-                <ModalTitle id="report-export-title">CSV 파일로 다운로드</ModalTitle>
-                <ModalText>현재 필터가 적용된 신고 목록을 CSV 파일로 저장합니다.</ModalText>
-              </ModalContent>
-              <ModalActions>
-                <ModalButton type="button" onClick={closeExport}>
-                  취소
-                </ModalButton>
-                <ModalButton type="button" primary onClick={downloadReports}>
-                  다운로드
-                </ModalButton>
-              </ModalActions>
-            </Modal>
-          </Backdrop>,
-          document.body,
-        )}
+      {exportOpen && (
+        <Modal open title="CSV 파일로 다운로드" onClose={closeExport} width={416}>
+          <ModalContent>
+            <ExcelLogo src="/assets/microsoft/exel.webp" alt="Excel" />
+            <ModalText>현재 필터가 적용된 신고 목록을 CSV 파일로 저장합니다.</ModalText>
+          </ModalContent>
+          <ModalActions>
+            <Button tone="plain" type="button" onClick={closeExport}>
+              취소
+            </Button>
+            <Button type="button" onClick={downloadReports}>
+              다운로드
+            </Button>
+          </ModalActions>
+        </Modal>
+      )}
     </>
   );
 }
@@ -125,37 +115,6 @@ const TitleRow = styled.div({
   alignItems: 'center',
 });
 
-const ExportButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  height: 40,
-  padding: '0 16px',
-  border: `0.5px solid ${c.gray300}`,
-  borderRadius: 6,
-  background: c.white,
-  color: c.gray900,
-  cursor: 'pointer',
-  ...textStyle.subtitle,
-  '&:hover': { background: c.gray50 },
-});
-
-const Backdrop = styled.div({
-  position: 'fixed',
-  zIndex: 100,
-  inset: 0,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 24,
-  background: c.overlayDim,
-});
-const Modal = styled.div({
-  width: 'min(100%, 416px)',
-  padding: 28,
-  borderRadius: 12,
-  background: c.white,
-  boxShadow: shadows.modal,
-});
 const ModalContent = styled.div({
   display: 'flex',
   flexDirection: 'column',
@@ -163,23 +122,9 @@ const ModalContent = styled.div({
   textAlign: 'center',
 });
 const ExcelLogo = styled.img({ width: 64, height: 64, objectFit: 'contain' });
-const ModalTitle = styled.h2({ margin: '16px 0 0', ...textStyle.h2_2, color: c.gray900 });
-const ModalText = styled.p({ margin: '10px 0 0', color: c.gray500, ...textStyle.body });
+const ModalText = styled.p({ margin: '16px 0 0', color: c.gray500, ...textStyle.body });
 const ModalActions = styled.div({
   display: 'flex',
   justifyContent: 'center',
   gap: 8,
-  marginTop: 28,
 });
-const ModalButton = styled('button', { shouldForwardProp: (prop) => prop !== 'primary' })<{
-  primary?: boolean;
-}>(({ primary }) => ({
-  height: 40,
-  padding: '0 18px',
-  border: primary ? 0 : `0.5px solid ${c.gray300}`,
-  borderRadius: 6,
-  background: primary ? c.primary : c.white,
-  color: primary ? c.white : c.gray900,
-  cursor: 'pointer',
-  ...textStyle.subtitle,
-}));

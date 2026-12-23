@@ -75,12 +75,6 @@ vi.mock('./parts', () => ({
     <div {...props}>{children}</div>
   ),
   AdminPageTitle: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
-  ApproveButton: ({ children, ...props }: { children: ReactNode }) => (
-    <button {...props}>{children}</button>
-  ),
-  RejectButton: ({ children, ...props }: { children: ReactNode }) => (
-    <button {...props}>{children}</button>
-  ),
   FieldLabel: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   SelectFilter: ({
     label,

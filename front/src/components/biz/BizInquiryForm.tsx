@@ -4,9 +4,9 @@ import { useForm, useWatch, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { Input, Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { PrimaryButton } from '@/components/biz/BizShell';
 import { useToast } from '@/components/common/Toast';
 import { apiErrorMessage } from '@/lib/api-error';
 import { clearFormDraft, readFormDraft, useFormDraftSaver } from '@/lib/form-draft';
@@ -115,7 +115,7 @@ export function BizInquiryForm() {
       >
         <FieldGroup>
           <FieldLabel htmlFor="op-name">소속 및 성함</FieldLabel>
-          <TextInput
+          <Input
             id="op-name"
             autoComplete="name"
             aria-invalid={Boolean(errors.name)}
@@ -127,7 +127,7 @@ export function BizInquiryForm() {
         </FieldGroup>
         <FieldGroup>
           <FieldLabel htmlFor="op-contact">연락처</FieldLabel>
-          <TextInput
+          <Input
             id="op-contact"
             autoComplete="tel"
             aria-invalid={Boolean(errors.contact)}
@@ -139,7 +139,7 @@ export function BizInquiryForm() {
         </FieldGroup>
         <FieldGroup>
           <FieldLabel htmlFor="op-email">이메일</FieldLabel>
-          <TextInput
+          <Input
             id="op-email"
             type="email"
             autoComplete="email"
@@ -162,9 +162,14 @@ export function BizInquiryForm() {
           />
         </FieldGroup>
       </Form>
-      <SubmitButton type="submit" form="operations-inquiry" disabled={isSubmitting}>
+      <Button
+        style={{ width: 183, marginTop: 8 }}
+        type="submit"
+        form="operations-inquiry"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? '문의 접수 중...' : '문의하기'}
-      </SubmitButton>
+      </Button>
       <Status role="status" aria-live="polite">
         {status}
       </Status>
@@ -206,15 +211,6 @@ const FieldLabel = styled.label({
   color: c.gray900,
   '&::after': { content: '" *"', color: c.primary },
 });
-const TextInput = styled.input({
-  height: 40,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  padding: '0 14px',
-  background: c.white,
-  '&::placeholder': { color: c.gray500 },
-  '&:focus': { outline: 'none', borderColor: c.primary },
-});
 const TextArea = styled.textarea({
   height: 118,
   border: `0.5px solid ${c.gray200}`,
@@ -226,5 +222,4 @@ const TextArea = styled.textarea({
   '&::placeholder': { color: c.gray500 },
   '&:focus': { outline: 'none', borderColor: c.primary },
 });
-const SubmitButton = styled(PrimaryButton)({ width: 183, height: 40, marginTop: 8 });
 const Status = styled.p({ minHeight: 20, margin: 0, color: c.gray700, ...textStyle.metaText });

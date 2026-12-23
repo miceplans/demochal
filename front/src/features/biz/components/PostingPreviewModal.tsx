@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { RichDescription } from '@/components/common/RichDescription';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -65,9 +66,9 @@ export function PostingPreviewModal({
         <Bar>
           <strong>미리보기</strong>
           <Note>저장되지 않은 작성 내용입니다. 실제 공고 화면과 거의 같게 보여줍니다.</Note>
-          <CloseButton type="button" aria-label="미리보기 닫기" onClick={onClose}>
+          <Button tone="plain" small type="button" aria-label="미리보기 닫기" onClick={onClose}>
             닫기
-          </CloseButton>
+          </Button>
         </Bar>
         <Scroll>
           <Intro>
@@ -151,7 +152,9 @@ export function PostingPreviewModal({
               <Muted>{data.inquiryContact}</Muted>
             </Section>
           )}
-          <Apply as="span">{data.externalUrl ? '외부 링크로 신청하기' : '참가 신청하기'}</Apply>
+          <Button as="span" fullWidth>
+            {data.externalUrl ? '외부 링크로 신청하기' : '참가 신청하기'}
+          </Button>
         </Scroll>
       </Panel>
     </Backdrop>
@@ -196,15 +199,6 @@ const Bar = styled.div({
   borderBottom: `0.5px solid ${c.gray200}`,
 });
 const Note = styled.span({ flex: 1, ...textStyle.caption, color: c.gray500 });
-const CloseButton = styled.button({
-  height: 32,
-  padding: '0 14px',
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
-  color: c.gray900,
-  '&:hover': { background: c.gray50 },
-});
 const Scroll = styled.div({
   display: 'flex',
   flexDirection: 'column',
@@ -249,14 +243,4 @@ const Facts = styled.dl({
 const Section = styled.section({
   h3: { margin: '0 0 10px', fontSize: mobileFontSize(15) },
   ul: { margin: 0, paddingLeft: 18 },
-});
-const Apply = styled.button({
-  height: 44,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: 8,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
 });

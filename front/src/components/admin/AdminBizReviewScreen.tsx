@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { IconButton } from '@/components/common/Primitives';
 import type { BizRow } from '@/data/admin-design';
 import { maskBizNumber } from '@/lib/mask';
 import { MaskedText } from '@/components/ui/MaskedText';
@@ -229,17 +230,13 @@ const PanelHeader = styled.div({
   justifyContent: 'space-between',
   gap: 8,
 });
-const CloseButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+const CloseButton = styled(IconButton)({
   width: 26,
   height: 26,
-  border: 0,
-  borderRadius: 6,
-  background: 'transparent',
+  padding: 0,
+  flexShrink: 0,
   color: c.gray500,
-  '&:hover': { background: c.gray100, color: c.gray900 },
+  '&:hover': { background: c.gray50, color: c.gray900 },
 });
 const PanelTitle = styled.strong({ ...textStyle.h3_2, color: c.gray900, lineHeight: 1.35 });
 const TitleRow = styled.div({ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 });

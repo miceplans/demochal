@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
+import { IconButton } from '@/components/common/Primitives';
 import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { DefaultAvatarIcon, Icon, Row, MobileOnly, Input, Button } from './Primitives';
@@ -153,20 +154,11 @@ const MyProfilePlaceholder = styled.div({
   overflow: 'hidden',
   flexShrink: 0,
 });
-const LogoutButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+const LogoutButton = styled(IconButton)({
   width: 32,
   height: 32,
   padding: 0,
-  border: 0,
-  borderRadius: 6,
-  background: 'transparent',
   color: c.gray700,
-  cursor: 'pointer',
-  transition: 'background 0.15s ease, color 0.15s ease',
-  '&:hover:not(:disabled)': { background: c.gray100, color: c.gray900 },
   '&:disabled': { cursor: 'default', opacity: 0.6 },
 });
 // 로그아웃 아이콘(문 밖으로 나가는 화살표). 색은 버튼 color를 따른다.

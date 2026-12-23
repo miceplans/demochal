@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
+import { Button } from '@/components/common/Primitives';
 import { BizContent, useBizHref } from '@/components/biz/BizShell';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { adError } from '@/lib/api-error';
@@ -99,9 +100,9 @@ export function BizPostingEditPage() {
       <BizContent>
         <Message>
           공고를 불러오지 못했습니다.{' '}
-          <button type="button" onClick={() => void challengeQuery.refetch()}>
+          <Button tone="plain" small type="button" onClick={() => void challengeQuery.refetch()}>
             다시 시도
-          </button>
+          </Button>
         </Message>
       </BizContent>
     );

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
+import { Input, Chip, IconButton, Button } from '@/components/common/Primitives';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -14,7 +15,6 @@ import {
   AdminInlineNotice,
   AdminPageTitle,
   Badge,
-  ApproveButton,
   FilterBar,
   SearchFilter,
   SelectFilter,
@@ -63,9 +63,9 @@ export function AdminEmailsScreen() {
       <TitleRow>
         <AdminPageTitle>메일함</AdminPageTitle>
         {mailbox === 'support' ? (
-          <ApproveButton type="button" onClick={() => router.push('/admin/emails/compose')}>
+          <Button type="button" onClick={() => router.push('/admin/emails/compose')}>
             + 새 메일
-          </ApproveButton>
+          </Button>
         ) : null}
       </TitleRow>
       <MailboxTabs role="tablist" aria-label="메일함 구분">
@@ -115,15 +115,15 @@ function PromotionMailbox() {
     <>
       <ChipRow role="group" aria-label="홍보 메일 구분">
         {PROMOTION_VIEWS.map((item) => (
-          <StatusChip
+          <Chip
             key={item.key}
             type="button"
             aria-pressed={view === item.key}
-            active={view === item.key}
+            selected={view === item.key}
             onClick={() => setView(item.key)}
           >
             {item.label}
-          </StatusChip>
+          </Chip>
         ))}
       </ChipRow>
       {view === 'sent' ? <SentPromotions /> : <ThreadMailbox mailbox="promotion" />}
@@ -301,16 +301,16 @@ function ThreadMailbox({ mailbox }: { mailbox: 'support' | 'promotion' }) {
         />
         <ChipRow role="group" aria-label="상태 필터">
           {STATUS_FILTERS.map((filter) => (
-            <StatusChip
+            <Chip
               key={filter.key || 'all'}
               type="button"
               aria-pressed={status === filter.key}
-              active={status === filter.key}
+              selected={status === filter.key}
               onClick={() => setStatus(filter.key)}
             >
               {filter.label}
               <ChipCount>{counts[filter.key]}</ChipCount>
-            </StatusChip>
+            </Chip>
           ))}
         </ChipRow>
       </ToolRow>
@@ -549,7 +549,7 @@ function ComposePanel({
     >
       <Field>
         <AdminFieldLabel>받는 사람</AdminFieldLabel>
-        <ComposeInput
+        <Input
           id="compose-to"
           type="email"
           required
@@ -560,7 +560,7 @@ function ComposePanel({
       </Field>
       <Field>
         <AdminFieldLabel>제목</AdminFieldLabel>
-        <ComposeInput
+        <Input
           id="compose-subject"
           required
           placeholder="문의 답변을 입력하세요"
@@ -579,12 +579,9 @@ function ComposePanel({
       <ComposeFooter>
         <CharacterCount>{text.length.toLocaleString()} / 100,000자</CharacterCount>
         {error ? <Error role="alert">{error}</Error> : null}
-        <ApproveButton
-          type="submit"
-          disabled={sending || !to.trim() || !subject.trim() || !text.trim()}
-        >
+        <Button type="submit" disabled={sending || !to.trim() || !subject.trim() || !text.trim()}>
           {sending ? '발송 중…' : '메일 보내기'}
-        </ApproveButton>
+        </Button>
       </ComposeFooter>
     </ComposeForm>
   );
@@ -682,11 +679,11 @@ function ThreadDetail({
       <ReplyBox aria-label="답장 작성">
         <ReplyField>
           <AdminFieldLabel>받는 사람</AdminFieldLabel>
-          <ComposeInput aria-label="받는 사람" readOnly value={thread.customerEmail ?? ''} />
+          <Input aria-label="받는 사람" readOnly value={thread.customerEmail ?? ''} />
         </ReplyField>
         <ReplyField>
           <AdminFieldLabel>제목</AdminFieldLabel>
-          <ComposeInput aria-label="답장 제목" readOnly value={replySubject(thread.subject)} />
+          <Input aria-label="답장 제목" readOnly value={replySubject(thread.subject)} />
         </ReplyField>
         <ComposeTextarea
           aria-label="답장 내용"
@@ -697,7 +694,7 @@ function ThreadDetail({
         />
         {error ? <Error role="alert">{error}</Error> : null}
         <ReplyActions>
-          <ApproveButton
+          <Button
             type="button"
             disabled={sending || !text.trim()}
             onClick={() => {
@@ -707,7 +704,7 @@ function ThreadDetail({
             }}
           >
             {sending ? '발송 중…' : '답장 보내기'}
-          </ApproveButton>
+          </Button>
         </ReplyActions>
       </ReplyBox>
     </>
@@ -739,33 +736,14 @@ const MailboxTab = styled('button', { shouldForwardProp: (prop) => prop !== 'act
 const TabAddress = styled.span({ ...textStyle.metaText, color: c.gray500 });
 const Panel = styled.div({ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 });
 const PageHeadingWithBack = styled.div({ display: 'flex', alignItems: 'center', gap: 8 });
-const BackGlyph = styled.button({
-  border: 0,
+const BackGlyph = styled(IconButton)({
   padding: 0,
-  background: 'transparent',
   color: c.gray700,
-  cursor: 'pointer',
   fontSize: mobileFontSize(28),
   lineHeight: 1,
 });
 const ToolRow = styled.div({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 });
 const ChipRow = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 8 });
-const StatusChip = styled('button', { shouldForwardProp: (prop) => prop !== 'active' })<{
-  active: boolean;
-}>(({ active }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '7px 14px',
-  border: `0.5px solid ${active ? c.primary : c.gray200}`,
-  borderRadius: 999,
-  background: active ? c.primary : c.white,
-  color: active ? c.white : c.gray700,
-  cursor: 'pointer',
-  ...textStyle.subtitle,
-  fontWeight: 600,
-  '&:hover': { background: active ? c.primaryDark : c.gray50 },
-}));
 const ChipCount = styled.span({ ...textStyle.metaText, color: 'inherit' });
 const ListSummary = styled.span({
   alignSelf: 'center',
@@ -889,14 +867,6 @@ const ComposeForm = styled.form({
   background: c.white,
 });
 const Field = styled.label({ display: 'flex', flexDirection: 'column', gap: 7 });
-const ComposeInput = styled.input({
-  padding: '10px 12px',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 10,
-  outline: 'none',
-  ...textStyle.body,
-  '&:focus': { borderColor: c.primary },
-});
 const ComposeTextarea = styled.textarea({
   minHeight: 140,
   padding: '10px 12px',

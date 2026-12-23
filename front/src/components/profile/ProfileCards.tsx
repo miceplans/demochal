@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import type { ReactNode } from 'react';
-import { Icon, Tag, Wrap } from '@/components/common/Primitives';
+import { IconButton, Icon, Tag, Wrap } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { awardBadgeImage } from '@/data/award-badges';
@@ -21,21 +21,12 @@ export type ProfileUserData = {
   awardHistory?: ProfileAward[];
 };
 
-export const AddButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+export const AddButton = styled(IconButton)({
   width: 26,
   height: 26,
+  padding: 0,
   flexShrink: 0,
-  border: 0,
-  borderRadius: 8,
-  background: 'transparent',
   color: c.gray500,
-  cursor: 'pointer',
-  transition: 'background 0.15s ease, color 0.15s ease, transform 0.1s ease',
-  '&:hover': { background: c.gray50, color: c.gray700 },
-  '&:active': { transform: 'scale(0.85)' },
 });
 
 function badgeIcon(badge: string) {

@@ -3,22 +3,12 @@
 import { useState } from 'react';
 import styled from '@emotion/styled';
 import { generated, type ApplicationFormAnswer } from '@semochal/api-client';
+import { Button } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import { fileAnswerIds } from '@/components/applications/ApplicationQuestions';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
-const AttachmentButton = styled.button({
-  border: 0,
-  borderRadius: 6,
-  background: c.paleBlue,
-  color: c.primary,
-  ...textStyle.overline,
-  padding: '8px 12px',
-  cursor: 'pointer',
-  '&:hover:not(:disabled)': { background: c.lightBlue },
-  '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
-});
 const AnswerTitle = styled.dt({ ...textStyle.subtitle, color: c.gray700 });
 
 function Attachment({
@@ -45,9 +35,9 @@ function Attachment({
     }
   };
   return (
-    <AttachmentButton type="button" disabled={pending} onClick={() => void openFile()}>
+    <Button tone="outline" small type="button" disabled={pending} onClick={() => void openFile()}>
       {pending ? '불러오는 중…' : label}
-    </AttachmentButton>
+    </Button>
   );
 }
 

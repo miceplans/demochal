@@ -21,7 +21,6 @@ vi.mock('@/components/biz/BizShell', () => ({
   BizContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   BizLink: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
   PageTitle: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,
-  PrimaryButton: (props: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props} />,
 }));
 vi.mock('@/components/biz/BizChart', () => ({
   BizChart: ({ ariaLabel, labels }: { ariaLabel: string; labels: string[] }) => (

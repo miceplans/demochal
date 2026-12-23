@@ -10,7 +10,7 @@ import {
   type ChallengeThemeSlug,
 } from '@/components/categories/challenge-themes';
 import { CardSkeleton, Grid, PageNav } from '@/components/categories/ChallengeListPage';
-import { EmptyState, Muted } from '@/components/common/Primitives';
+import { Button, EmptyState, Muted } from '@/components/common/Primitives';
 import { SkeletonStatus } from '@/components/common/Skeleton';
 import { Content, UserShell } from '@/components/common/UserShell';
 import { ScrollRail } from '@/components/ui/ScrollRail';
@@ -128,9 +128,9 @@ function InterestNotice() {
     return (
       <Notice>
         로그인하면 관심분야까지 반영해드려요.
-        <button type="button" onClick={() => loginRedirect('action')}>
+        <Button tone="plain" small type="button" onClick={() => loginRedirect('action')}>
           로그인
-        </button>
+        </Button>
       </Notice>
     );
   }

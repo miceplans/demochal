@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import styled from '@emotion/styled';
 import { keepPreviousData } from '@tanstack/react-query';
+import { Input, Button } from '@/components/common/Primitives';
 import { LoadingState } from '@/components/common/LoadingState';
 import { generated } from '@semochal/api-client';
 import { BizChart } from '@/components/biz/BizChart';
-import { BizContent, BizLink, PageTitle, PrimaryButton } from '@/components/biz/BizShell';
+import { BizContent, BizLink, PageTitle } from '@/components/biz/BizShell';
 import {
   AdStatusBadge,
   BizCard,
@@ -18,7 +19,6 @@ import {
   KpiValue,
   Segments,
   TextLink,
-  BIZ_CONTROL_RADIUS,
   bizBorder,
 } from '@/components/biz/BizUi';
 import { won } from '@/data/biz-design';
@@ -503,9 +503,9 @@ export function BizDashboardPage() {
         ) : (
           <>
             <Muted>등록된 결제수단이 없어요.</Muted>
-            <PrimaryButton type="button" disabled={registering} onClick={() => void register()}>
+            <Button type="button" disabled={registering} onClick={() => void register()}>
               {registering ? '처리 중…' : '결제수단 등록'}
-            </PrimaryButton>
+            </Button>
           </>
         )}
         <Divider aria-hidden />
@@ -607,16 +607,7 @@ const TableRow = styled.div({
 });
 const RangeBar = styled.div({ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' });
 const DateFields = styled.div({ display: 'flex', alignItems: 'center', gap: 6, color: c.gray500 });
-const DateInput = styled.input({
-  height: 36,
-  padding: '0 10px',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: BIZ_CONTROL_RADIUS,
-  background: c.white,
-  ...textStyle.caption,
-  color: c.gray900,
-  '&:focus': { outline: 'none', borderColor: c.primary },
-});
+const DateInput = styled(Input)({ width: 'auto', padding: '0 10px' });
 const ErrorText = styled.p({ margin: 0, ...textStyle.metaText, color: c.red });
 const PeriodSummary = styled.div({
   display: 'flex',

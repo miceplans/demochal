@@ -61,9 +61,9 @@ export function BizAdsTable({
         <TableRow role="row">
           <span>
             광고 목록을 불러오지 못했어요.{' '}
-            <button type="button" onClick={() => void refetchContracts()}>
+            <Button tone="plain" small type="button" onClick={() => void refetchContracts()}>
               다시 시도
-            </button>
+            </Button>
           </span>
         </TableRow>
       )}

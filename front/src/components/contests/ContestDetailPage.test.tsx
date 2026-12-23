@@ -20,8 +20,18 @@ vi.mock('@/components/common/UserShell', () => ({
 vi.mock('@/components/common/Primitives', () => {
   const Passthrough = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
-    Button: ({ children, disabled }: { children?: ReactNode; disabled?: boolean }) => (
-      <button disabled={disabled}>{children}</button>
+    Button: ({
+      children,
+      disabled,
+      onClick,
+    }: {
+      children?: ReactNode;
+      disabled?: boolean;
+      onClick?: () => void;
+    }) => (
+      <button disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
     ),
     DesktopOnly: Passthrough,
     MobileOnly: () => null,
