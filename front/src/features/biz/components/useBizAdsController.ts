@@ -132,9 +132,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentStart, setPaymentStart] = useState(() => toDateKey(new Date()));
   const [paymentPeriod, setPaymentPeriod] = useState<AdPeriodUnit>('day');
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => new Date());
-  const datePickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // 결제 초안은 새 광고 신청용이라 목록에서만 복원한다. 광고별 상세는 새 신청을 시작하지 않는다.
     const draft = adId ? null : readAdPaymentDraft();
@@ -191,7 +189,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       });
       setPaymentStart(start);
       setPaymentPeriod('day');
-      setDatePickerOpen(false);
+      setCalendarViewMonth(new Date(`${start}T00:00:00`));
       setPaymentOpen(true);
       return true;
     } catch (error) {
@@ -219,6 +217,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     if (!start || !canSelectPeriod(period)) return;
     setPaymentPeriod(period);
     setPaymentStart(start);
+    if (start !== paymentStart) setCalendarViewMonth(new Date(`${start}T00:00:00`));
   };
 
   const placementOfAd = (ad: Ad): AdPlacement | null => {
@@ -245,7 +244,6 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     setAdContest(null);
     setSelectedAd(null);
     setPaymentOpen(false);
-    setDatePickerOpen(false);
   };
 
   const openProducts = () => {
@@ -456,26 +454,9 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     }
   };
 
-  useEffect(() => {
-    if (!datePickerOpen) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (datePickerRef.current && !datePickerRef.current.contains(event.target as Node)) {
-        setDatePickerOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, [datePickerOpen]);
-
-  const toggleDatePicker = () => {
-    if (!datePickerOpen) setCalendarViewMonth(new Date(`${paymentStart}T00:00:00`));
-    setDatePickerOpen(!datePickerOpen);
-  };
-
   const handleStartSelect = (date: Date | undefined) => {
     if (!date) return;
     setPaymentStart(toDateKey(date));
-    setDatePickerOpen(false);
   };
 
   const isEnded = (ad: Ad) => isAdEnded(ad, toDateKey(new Date()));
@@ -529,11 +510,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     reserved,
     paymentStart,
     paymentEnd,
-    datePickerOpen,
     calendarViewMonth,
     setCalendarViewMonth,
-    datePickerRef,
-    toggleDatePicker,
     handleStartSelect,
     draftContent,
     submitting,

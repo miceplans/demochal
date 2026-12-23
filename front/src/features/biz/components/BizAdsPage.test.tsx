@@ -434,7 +434,6 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     await openPaymentForDraft('hero');
 
     fireEvent.click(screen.getByRole('button', { name: /일주일\(7일\)/ }));
-    fireEvent.click(screen.getByRole('button', { name: '광고 시작일 선택' }));
     const label = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(start);
     fireEvent.click(
       screen

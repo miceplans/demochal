@@ -114,7 +114,7 @@ const Backdrop = styled.div({
   background: c.overlayScrim,
 });
 const Popup = styled.div({
-  width: 'min(100%, 427px)',
+  width: 'min(100%, 720px)',
   padding: 30,
   borderRadius: 9,
   background: c.white,
