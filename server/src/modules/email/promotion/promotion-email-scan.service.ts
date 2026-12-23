@@ -3,6 +3,7 @@ import { count, gte } from 'drizzle-orm';
 import { env } from '../../../config/env.js';
 import { DRIZZLE, type Database } from '../../../db/drizzle.provider.js';
 import { promotionEmails } from '../../../db/schema.js';
+import { isKoreanHoliday } from './korean-holidays.js';
 import { PromotionEmailService } from './promotion-email.service.js';
 import { selectPromotionRecipients } from './promotion-recipients.js';
 
@@ -11,8 +12,6 @@ const SEND_HOUR_KST = 10;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const SHEET_TIMEOUT_MS = 30_000;
 
-// TODO: 공휴일은 거르지 않는다. 필요하면 공공데이터포털 특일 정보 API를 붙인다.
-// https://www.data.go.kr/data/15012690/openapi.do
 @Injectable()
 export class PromotionEmailScanService {
   constructor(
@@ -21,7 +20,7 @@ export class PromotionEmailScanService {
   ) {}
 
   /**
-   * 평일 10시대(KST)에만 그날 남은 수량을 대기열에 넣는다. 오늘 보낸 수를 DB에서 세므로
+   * 공휴일을 뺀 평일 10시대(KST)에만 그날 남은 수량을 대기열에 넣는다. 오늘 보낸 수를 DB에서 세므로
    * 10시대에 워커가 재시작하거나 스캔이 여러 번 돌아도 하루 상한을 넘지 않는다.
    */
   async scan(now = new Date()): Promise<{ queued: number }> {
@@ -38,6 +37,7 @@ export class PromotionEmailScanService {
       .where(gte(promotionEmails.createdAt, new Date(`${today}T00:00:00+09:00`)));
     const remaining = PROMOTION_DAILY_LIMIT - (sentToday?.value ?? 0);
     if (remaining <= 0) return { queued: 0 };
+    if (await isKoreanHoliday(today)) return { queued: 0 };
 
     const response = await fetch(env.promotionSheetCsvUrl, {
       signal: AbortSignal.timeout(SHEET_TIMEOUT_MS),
