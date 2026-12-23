@@ -494,6 +494,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     prices,
     uploadPlacement,
     uploadedImages,
+    contentAd,
     processing,
     handleSelectPlacement,
     handleImagePicked,

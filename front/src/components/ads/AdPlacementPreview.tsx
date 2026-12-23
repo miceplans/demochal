@@ -45,7 +45,7 @@ type Props = {
   } | null;
 };
 
-/** 광고 신청 화면: 실제 페이지에서 회색으로 비운 광고 자리를 눌러 신청한다. */
+/** 광고 신청 화면: 실제 페이지의 광고 자리를 눌러 신청한다. */
 export function AdPlacementPreview({
   view,
   prices,
@@ -92,6 +92,7 @@ export function AdPlacementPreview({
                 </li>
               ))}
             </PriceList>
+            <SlotAction>신청하기</SlotAction>
           </>
         )}
       </SlotButton>
@@ -140,19 +141,18 @@ const SlotButton = styled.button({
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: 10,
+  gap: 12,
   width: '100%',
   height: '100%',
-  padding: 8,
+  padding: 10,
   overflow: 'hidden',
-  border: 0,
+  border: `1.5px solid ${c.primary}`,
   borderRadius: 8,
-  // 배경 이미지의 회색 칸이 그대로 비친다.
-  background: 'transparent',
+  background: c.paleBlue,
   color: c.gray900,
   cursor: 'pointer',
-  transition: 'box-shadow 180ms ease',
-  '&:hover': { boxShadow: `inset 0 0 0 2px ${c.primary}` },
+  transition: 'background 180ms ease',
+  '&:hover': { background: c.lightBlue },
   '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: -2 },
   '& > img': {
     display: 'block',
@@ -163,6 +163,13 @@ const SlotButton = styled.button({
   },
 });
 const SlotName = styled.span({ ...textStyle.subtitle, overflowWrap: 'anywhere' });
+const SlotAction = styled.span({
+  padding: '5px 14px',
+  borderRadius: 999,
+  background: c.primary,
+  color: c.white,
+  ...textStyle.label,
+});
 const PriceList = styled('ul', { shouldForwardProp: (prop) => prop !== '$row' })<{
   $row: boolean;
 }>(({ $row }) => ({
@@ -184,6 +191,7 @@ const PriceList = styled('ul', { shouldForwardProp: (prop) => prop !== '$row' })
     whiteSpace: 'nowrap',
   },
   span: { color: c.gray700 },
+  // 한 줄 배치는 낮은 배너 칸이라, 좁아지면 신청하기 표시를 뺀다.
   // 모바일 배너 칸처럼 좁으면 세 가격이 한 줄에 들어가게 간격만 줄인다.
-  '@container (max-width: 400px)': $row ? { gap: 12 } : {},
+  '@container (max-width: 400px)': $row ? { gap: 12, '& + span': { display: 'none' } } : {},
 }));

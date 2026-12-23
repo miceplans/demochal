@@ -11,7 +11,7 @@ import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
 import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
-import { AD_PERIODS, isContestPlacement } from '@/components/ads/AdPlacementPreview.logic';
+import { AD_PERIODS, adInfo, isContestPlacement } from '@/components/ads/AdPlacementPreview.logic';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
 import { PopupAction } from './BizAdsPage.styles';
@@ -47,6 +47,7 @@ function BizAdsPaymentPopup({
     setCalendarViewMonth,
     handleStartSelect,
     draftContent,
+    uploadedImages,
     setNameModalPlacement,
     setContestPickerPlacement,
     submitting,
@@ -56,6 +57,11 @@ function BizAdsPaymentPopup({
   // 계약 신청(결제) 전에 주문 내용 확인·결제 동의를 받는다. 팝업을 다시 열면 새로 받는다.
   const [paymentAgreed, setPaymentAgreed] = useState(false);
   const startDate = new Date(`${paymentStart}T00:00:00`);
+  const { placement } = selectedAd;
+  const placementName = placement === 'gallery' ? selectedAd.name : adInfo[placement].name;
+  const contestImage = selectedAd.contest?.thumbnailUrl ?? selectedAd.contest?.posterUrl;
+  const draft = draftContent?.placement === placement ? draftContent : null;
+  const bannerImage = draft && uploadedImages[draft.placement];
   return createPortal(
     <PaymentBackdrop role="presentation" onMouseDown={() => setPaymentOpen(false)}>
       <PaymentPopup
@@ -68,7 +74,8 @@ function BizAdsPaymentPopup({
           광고 계약 신청
         </h2>
         {selectedAd.contest && (
-          <ContestRow>
+          <TargetRow>
+            {contestImage && <ContestThumb src={contestImage} alt="" />}
             <p>{selectedAd.contest.title}</p>
             <PopupAction
               type="button"
@@ -81,7 +88,23 @@ function BizAdsPaymentPopup({
             >
               공모전 변경
             </PopupAction>
-          </ContestRow>
+          </TargetRow>
+        )}
+        {draft && (
+          <TargetRow>
+            {bannerImage && <BannerThumb src={bannerImage} alt="" />}
+            <p>{draft.title}</p>
+            <PopupAction
+              type="button"
+              secondary
+              onClick={() => {
+                setPaymentOpen(false);
+                setNameModalPlacement(draft.placement);
+              }}
+            >
+              광고 정보 수정
+            </PopupAction>
+          </TargetRow>
         )}
         <PeriodOptions role="group" aria-label="광고 기간">
           {AD_PERIODS.map(({ value, label, days }) => (
@@ -118,16 +141,22 @@ function BizAdsPaymentPopup({
             />
           </section>
           <Summary>
-            <div>
-              <ColumnTitle as="span">광고 기간</ColumnTitle>
-              <p>
-                {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
-              </p>
-            </div>
-            <div>
-              <ColumnTitle as="span">광고비</ColumnTitle>
-              <Amount>{paymentAmount.toLocaleString()}원</Amount>
-            </div>
+            <SummaryRows>
+              <div>
+                <dt>광고 위치</dt>
+                <dd>{placementName}</dd>
+              </div>
+              <div>
+                <dt>광고 기간</dt>
+                <dd>
+                  {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
+                </dd>
+              </div>
+              <div>
+                <dt>광고비</dt>
+                <Amount>{paymentAmount.toLocaleString()}원</Amount>
+              </div>
+            </SummaryRows>
             <Notice>
               기존 계약 종료일 다음 날부터 신청할 수 있습니다. 기존 계약의 금액과 기간은 유지됩니다.
             </Notice>
@@ -142,18 +171,6 @@ function BizAdsPaymentPopup({
             </Links>
           </Summary>
         </Columns>
-        {draftContent && draftContent.placement === selectedAd.placement && (
-          <PopupAction
-            type="button"
-            secondary
-            onClick={() => {
-              setPaymentOpen(false);
-              setNameModalPlacement(draftContent.placement);
-            }}
-          >
-            광고 정보 수정
-          </PopupAction>
-        )}
         <PaymentConsentCheck
           checked={paymentAgreed}
           onChange={setPaymentAgreed}
@@ -177,8 +194,6 @@ function BizAdsPaymentPopup({
   );
 }
 
-// 두 열이 들어가지 않는 폭에서는 한 열로 쌓는다.
-const narrow = '@media (max-width: 680px)';
 const PaymentBackdrop = styled.div({
   position: 'fixed',
   zIndex: 100,
@@ -200,21 +215,32 @@ const PaymentPopup = styled.div({
   borderRadius: 9,
   background: c.white,
   boxShadow: '0 20px 48px rgba(17, 24, 39, .22)',
-  [narrow]: { padding: 20 },
 });
-const ContestRow = styled.div({
+const TargetRow = styled.div({
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 16,
-  '& p': { margin: 0, minWidth: 0, wordBreak: 'keep-all' },
+  gap: 12,
+  '& p': { flex: 1, margin: 0, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' },
   '& button': { flexShrink: 0, padding: '0 16px' },
+});
+const ContestThumb = styled.img({
+  flexShrink: 0,
+  width: 48,
+  height: 48,
+  borderRadius: 6,
+  objectFit: 'cover',
+});
+const BannerThumb = styled.img({
+  flexShrink: 0,
+  height: 48,
+  maxWidth: 204,
+  borderRadius: 6,
+  objectFit: 'cover',
 });
 const Columns = styled.div({
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
   gap: 24,
-  [narrow]: { gridTemplateColumns: 'minmax(0, 1fr)' },
 });
 const ColumnTitle = styled.h3({
   display: 'block',
@@ -225,18 +251,35 @@ const ColumnTitle = styled.h3({
 const Summary = styled.div({
   display: 'flex',
   flexDirection: 'column',
-  gap: 16,
+  gap: 12,
   padding: 20,
-  borderRadius: 8,
-  background: c.gray100,
-  '& p': { margin: 0, color: c.gray900 },
+  border: `1px solid ${c.gray200}`,
+  borderRadius: 12,
+  background: c.white,
 });
-const Amount = styled.strong({
-  display: 'block',
-  fontSize: mobileFontSize(24),
-  fontWeight: 600,
-  lineHeight: 1.3,
-  letterSpacing: '-0.24px',
+const SummaryRows = styled.dl({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 14,
+  margin: 0,
+  '& > div': {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  '& > div:last-of-type': { paddingTop: 14, borderTop: `1px solid ${c.gray200}` },
+  '& dt': { flexShrink: 0, color: c.gray500, ...textStyle.metaText },
+  '& dd': { margin: 0, color: c.gray900, textAlign: 'right', ...textStyle.subtitle },
+});
+const Amount = styled.dd({
+  '&&': {
+    color: c.primary,
+    fontSize: mobileFontSize(24),
+    fontWeight: 600,
+    lineHeight: 1.3,
+    letterSpacing: '-0.24px',
+  },
 });
 const Notice = styled.small({ color: c.gray500, wordBreak: 'keep-all', ...textStyle.metaText });
 const Links = styled.div({ display: 'flex', gap: 16, marginTop: 'auto' });
