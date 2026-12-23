@@ -1,14 +1,30 @@
-import { generated } from '@semochal/api-client';
-
 export type AdPreviewView = 'mobile' | 'pc';
 export type AdPlacement = 'hero' | 'gallery';
-/** 판매하는 노출 위치 전체. recommend는 이미지 대신 공모전을 노출한다. */
-export type AdProductPlacement = AdPlacement | 'recommend';
+/** 이미지 대신 공모전 카드를 노출하는 위치. */
+export type AdContestPlacement = 'recommend' | 'explore';
+/** 판매하는 노출 위치 전체. */
+export type AdProductPlacement = AdPlacement | AdContestPlacement;
+export type AdPeriodUnit = 'day' | 'week' | 'month';
+export type AdPeriodPrices = Record<AdPeriodUnit, number>;
 
-const artwork = {
-  pc: { width: 1200, background: '/assets/pc-screen.webp' },
-  mobile: { width: 358, background: '/assets/mobile-screen.webp' },
-} as const;
+/** 판매하는 광고 기간. 일수는 서버(server/src/modules/ads/ad-period.ts AD_PERIOD_DAYS)와 맞춘다. */
+export const AD_PERIODS: readonly { value: AdPeriodUnit; label: string; days: number }[] = [
+  { value: 'day', label: '하루', days: 1 },
+  { value: 'week', label: '일주일', days: 7 },
+  { value: 'month', label: '한 달', days: 30 },
+];
+
+export function isContestPlacement(placement: string): placement is AdContestPlacement {
+  return placement === 'recommend' || placement === 'explore';
+}
+
+export function periodPrices(product: {
+  dailyPrice: number;
+  weeklyPrice: number;
+  monthlyPrice: number;
+}): AdPeriodPrices {
+  return { day: product.dailyPrice, week: product.weeklyPrice, month: product.monthlyPrice };
+}
 
 // 업로드 크롭 프레임은 각 뷰가 실제 홈에서 광고를 노출하는 비율과 같아야 한다 —
 // AdCarousel의 히어로·갤러리 레이아웃(히어로 PC 822:193·모바일 3.5:1, 갤러리 315:190·240:145)과 동기화한다.
@@ -21,32 +37,74 @@ export const GALLERY_CROP_SPEC = {
   mobile: { aspectRatio: 240 / 145, previewWidth: 240 },
 } as const;
 
-// 배경 이미지(artwork) 안에서 'AI 추천' 첫 카드가 놓인 자리. 배경 이미지를 바꾸면 함께 맞춘다.
-export const RECOMMEND_SLOT_RECT = {
-  pc: { top: '13.4%', left: 0, width: '34.8%', height: '38.2%' },
-  mobile: { top: '4.3%', left: 0, width: '49.6%', height: '26.4%' },
-} as const;
-
-type PreviewAd = {
-  src: string;
-  alt: string;
-  type?: 'image' | 'video';
+/** 신청 화면에서 고를 수 있는 광고 자리. */
+export type AdSlotPlacement = 'hero' | AdContestPlacement;
+type SlotRect = { top: string; left: string; width: string; height: string };
+type AdScreen = {
+  title: string;
+  image: Record<AdPreviewView, string>;
+  slots: { placement: AdSlotPlacement; rect: Record<AdPreviewView, SlotRect> }[];
 };
 
-function toPreviewAds(
-  response: Awaited<ReturnType<typeof generated.listPublicAds>> | undefined,
-): PreviewAd[] | undefined {
-  if (response?.status !== 200 || response.data.length === 0) return undefined;
-  return response.data.map((ad) => ({ src: ad.imageUrl, alt: ad.title }));
-}
+export const PREVIEW_WIDTH: Record<AdPreviewView, number> = { pc: 1200, mobile: 358 };
 
-// fallbackPrice는 서버 기본 상품(server/src/modules/ads/ads.service.ts DEFAULT_PRODUCTS)의
-// dailyPrice와 맞춘다. 상품 조회 전이나 실패 시에만 쓰인다.
-const adInfo = {
-  hero: { name: '홈 상단 배너 광고', fallbackPrice: 100000 },
-  gallery: { name: '홈 중간 이미지 광고', fallbackPrice: 50000 },
-  recommend: { name: 'AI 추천 맨 앞 공모전 광고', fallbackPrice: 50000 },
-} as const;
+// 실제 화면에서 광고 자리만 회색으로 비운 이미지와, 이미지 안에서 그 회색 칸이 놓인 자리.
+// 이미지를 바꾸면 rect도 함께 맞춘다.
+export const AD_SCREENS: readonly AdScreen[] = [
+  {
+    title: '메인페이지',
+    image: {
+      pc: '/assets/ads/slots-home-pc.webp',
+      mobile: '/assets/ads/slots-home-mobile.webp',
+    },
+    slots: [
+      {
+        placement: 'hero',
+        rect: {
+          pc: { top: '14.36%', left: '21.46%', width: '57.07%', height: '16.06%' },
+          mobile: { top: '10.82%', left: '0%', width: '100%', height: '10.13%' },
+        },
+      },
+      {
+        placement: 'recommend',
+        rect: {
+          pc: { top: '53.45%', left: '7.92%', width: '20.68%', height: '34.62%' },
+          mobile: { top: '35.49%', left: '4.1%', width: '44.87%', height: '26.87%' },
+        },
+      },
+    ],
+  },
+  {
+    title: '전체 챌린지',
+    image: {
+      pc: '/assets/ads/slots-explore-pc.webp',
+      mobile: '/assets/ads/slots-explore-mobile.webp',
+    },
+    slots: [
+      {
+        placement: 'explore',
+        rect: {
+          pc: { top: '51.21%', left: '76.14%', width: '15.09%', height: '25.3%' },
+          mobile: { top: '56.26%', left: '51.03%', width: '44.87%', height: '30.14%' },
+        },
+      },
+    ],
+  },
+];
 
-export { artwork, toPreviewAds };
-export { adInfo };
+// fallbackPrices는 서버 기본 상품(server/src/modules/ads/ads.service.ts DEFAULT_PRODUCTS)과
+// 맞춘다. 상품 조회 전이나 실패 시에만 쓰인다.
+export const adInfo: Record<AdSlotPlacement, { name: string; fallbackPrices: AdPeriodPrices }> = {
+  hero: {
+    name: '메인 상단 배너',
+    fallbackPrices: { day: 100_000, week: 600_000, month: 2_000_000 },
+  },
+  recommend: {
+    name: 'AI 추천 첫 번째 카드',
+    fallbackPrices: { day: 50_000, week: 300_000, month: 1_000_000 },
+  },
+  explore: {
+    name: '전체 챌린지 첫 줄',
+    fallbackPrices: { day: 30_000, week: 180_000, month: 600_000 },
+  },
+};

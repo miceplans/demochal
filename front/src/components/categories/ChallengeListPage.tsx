@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { SponsoredContestCard } from '@/components/ads/SponsoredContestCard';
 import { UserShell } from '@/components/common/UserShell';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import { EmptyState, HeartIcon, SectionHeading } from '@/components/common/Primitives';
@@ -152,6 +153,15 @@ export function ChallengeListPage({
   );
   const top = (topQuery.data?.data.items ?? []).map((x) => challengeToContest(x, renderedAt));
   const contests = (listQuery.data?.data.items ?? []).map((x) => challengeToContest(x, renderedAt));
+  // 전체 챌린지 첫 화면(필터 없는 1페이지)의 첫 줄 맨 오른쪽은 공모전 광고 자리다. 광고가 없으면 일반 목록 그대로 둔다.
+  const showAd = !theme && isDefaultList && page === 1;
+  const adQuery = generated.useListExploreAds({
+    query: { enabled: showAd, meta: { silentError: true } },
+  });
+  const ad = showAd && adQuery.data?.status === 200 ? adQuery.data.data[0] : undefined;
+  const adContest = ad && challengeToContest(ad.challenge, renderedAt);
+  // 광고로 띄운 공모전은 목록에서 한 번만 보여준다.
+  const listed = contests.filter((contest) => contest.id !== adContest?.id);
   const total = listQuery.data?.data.total;
   const totalPages = Math.ceil((total ?? 0) / EXPLORE_PAGE_SIZE);
   const prizeActive = prize[0] > PRIZE_MIN || prize[1] < PRIZE_MAX;
@@ -203,6 +213,13 @@ export function ChallengeListPage({
       </button>
     );
   };
+  const renderCard = (contest: Contest) => (
+    <ResponsiveContestCard
+      key={contest.id}
+      contest={contest}
+      desktop={view === 'list' ? 'row' : 'card'}
+    />
+  );
   const topTitle = theme ? `${theme.label} 인기 TOP 10` : '인기 TOP 10';
 
   return (
@@ -384,14 +401,18 @@ export function ChallengeListPage({
                 </Grid>
               </SkeletonStatus>
             ) : (
-              <Grid $list={view === 'list'}>
-                {contests.map((contest) => (
-                  <ResponsiveContestCard
-                    key={contest.id}
-                    contest={contest}
-                    desktop={view === 'list' ? 'row' : 'card'}
-                  />
-                ))}
+              <Grid $list={view === 'list'} $ad={Boolean(adContest)}>
+                {listed.slice(0, AD_INDEX).map(renderCard)}
+                {ad && adContest && (
+                  <AdCell key={ad.adId} $list={view === 'list'}>
+                    <SponsoredContestCard
+                      adId={ad.adId}
+                      contest={adContest}
+                      desktop={view === 'list' ? 'row' : 'card'}
+                    />
+                  </AdCell>
+                )}
+                {listed.slice(AD_INDEX).map(renderCard)}
               </Grid>
             )}
             {listQuery.isSuccess && contests.length === 0 && <EmptyState />}
@@ -504,6 +525,8 @@ function TopItem({ contest, rank }: { contest: Contest; rank: number }) {
 }
 
 const TOP_GAP = 16;
+// 데스크톱 4열 그리드의 첫 줄 맨 오른쪽 칸.
+const AD_INDEX = 3;
 
 // 좌우 끝은 헤더 기준선(1200px)과 맞춘다.
 const Tabs = styled.nav({
@@ -730,13 +753,31 @@ const ListHeader = styled.div({
   '.end': { display: 'flex', alignItems: 'center', gap: 12 },
   '.end > span': { ...textStyle.caption, color: c.gray500, whiteSpace: 'nowrap' },
 });
-export const Grid = styled('div', { shouldForwardProp: (prop) => prop !== '$list' })<{
+export const Grid = styled('div', {
+  shouldForwardProp: (prop) => prop !== '$list' && prop !== '$ad',
+})<{
   $list?: boolean;
-}>(({ $list }) => ({
+  /** 광고 칸(AdCell)이 있으면 모바일에서 첫 공모전을 광고 앞에 둔다. */
+  $ad?: boolean;
+}>(({ $list, $ad }) => ({
   display: 'grid',
   gridTemplateColumns: $list ? 'minmax(0, 1fr)' : 'repeat(4, minmax(0, 1fr))',
   gap: $list ? 12 : 16,
-  [mobile]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 },
+  [mobile]: {
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: 8,
+    // 카드 하나가 데스크톱·모바일용 div 두 개라 앞의 두 개가 첫 공모전이다.
+    ...($ad ? { '& > div:nth-of-type(-n + 2)': { order: -2 } } : {}),
+  },
+}));
+// 모바일(2열)은 첫 줄 오른쪽인 두 번째 칸, 데스크톱 목록 보기(1열)는 첫 줄로 옮긴다.
+const AdCell = styled('div', { shouldForwardProp: (prop) => prop !== '$list' })<{
+  $list: boolean;
+}>(({ $list }) => ({
+  display: 'grid',
+  minWidth: 0,
+  order: $list ? -1 : 0,
+  [mobile]: { order: -1 },
 }));
 const ViewToggle = styled.div({
   display: 'flex',

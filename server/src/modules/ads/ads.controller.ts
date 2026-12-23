@@ -49,8 +49,19 @@ export class AdsController {
   /** 홈 AI 추천 맨 앞 공모전 광고. 접수가 끝났거나 비공개로 바뀐 공모전은 빠진다. */
   @Public()
   @Get('recommended')
-  async listRecommended() {
-    const active = await this.adsService.listActiveRecommendAds();
+  listRecommended() {
+    return this.listContestAds('recommend');
+  }
+
+  /** 전체 챌린지 첫 줄 맨 오른쪽 공모전 광고. 게재 중인 광고가 없으면 빈 배열. */
+  @Public()
+  @Get('explore')
+  listExplore() {
+    return this.listContestAds('explore');
+  }
+
+  private async listContestAds(placement: 'recommend' | 'explore') {
+    const active = await this.adsService.listActiveContestAds(placement);
     const cards = await this.challengesService.listOpenCards(active.map((ad) => ad.challengeId));
     const byId = new Map(cards.map((card) => [card.id, card]));
     return active.flatMap(({ adId, challengeId }) => {

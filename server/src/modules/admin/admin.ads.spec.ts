@@ -29,12 +29,12 @@ describe('AdminService — ad pricing', () => {
     const { service } = createService(db);
 
     const result = await service.updateAdPricing([
-      { slot: 'hero', dailyPrice: 5000 },
-      { slot: 'team', dailyPrice: 7000 },
+      { slot: 'hero', dailyPrice: 5000, weeklyPrice: 30000, monthlyPrice: 100000 },
+      { slot: 'team', dailyPrice: 7000, weeklyPrice: 42000, monthlyPrice: 140000 },
     ]);
 
-    expect(setCalls[0]).toEqual([{ dailyPrice: 5000 }]);
-    expect(setCalls[1]).toEqual([{ dailyPrice: 7000 }]);
+    expect(setCalls[0]).toEqual([{ dailyPrice: 5000, weeklyPrice: 30000, monthlyPrice: 100000 }]);
+    expect(setCalls[1]).toEqual([{ dailyPrice: 7000, weeklyPrice: 42000, monthlyPrice: 140000 }]);
     expect(result.map((row) => [row.slot, row.dailyPrice])).toEqual([
       ['hero', 5000],
       ['gallery', 2000],
@@ -49,8 +49,8 @@ describe('AdminService — ad pricing', () => {
 
     await expect(
       service.updateAdPricing([
-        { slot: 'hero', dailyPrice: 1 },
-        { slot: 'hero', dailyPrice: 2 },
+        { slot: 'hero', dailyPrice: 1, weeklyPrice: 6, monthlyPrice: 20 },
+        { slot: 'hero', dailyPrice: 2, weeklyPrice: 12, monthlyPrice: 40 },
       ]),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(setCalls).toHaveLength(0);
@@ -61,7 +61,9 @@ describe('AdminService — ad pricing', () => {
     const { service } = createService(db);
 
     await expect(
-      service.updateAdPricing([{ slot: 'moon' as never, dailyPrice: 1 }]),
+      service.updateAdPricing([
+        { slot: 'moon' as never, dailyPrice: 1, weeklyPrice: 6, monthlyPrice: 20 },
+      ]),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(setCalls).toHaveLength(0);
   });

@@ -1,5 +1,6 @@
 import {
   IsDateString,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -9,6 +10,7 @@ import {
   IsUUID,
   Matches,
 } from 'class-validator';
+import type { AdPeriodUnit } from '../ad-period.js';
 
 export class CreateAdDto {
   // ad_products.id is a stable string slot ID (for example, "hero"), not a UUID.
@@ -25,7 +27,7 @@ export class CreateAdDto {
   @IsUUID()
   imageFileId?: string;
 
-  // AI 추천 맨 앞(recommend) 상품 전용 — 노출할 내 공모전. 이 상품은 이미지 대신 공모전 카드를 쓴다.
+  // 공모전 카드 상품(recommend·explore) 전용 — 노출할 내 공모전. 이미지 대신 공모전 카드를 쓴다.
   @IsOptional()
   @IsUUID()
   challengeId?: string;
@@ -39,12 +41,13 @@ export class CreateAdDto {
   @IsDateString()
   startDate!: string;
 
-  @IsDateString()
-  endDate!: string;
+  // 하루·일주일(7일)·한 달(30일) 상품. 종료일은 서버가 시작일에서 계산한다.
+  @IsIn(['day', 'week', 'month'])
+  period!: AdPeriodUnit;
 
-  // Required: the price the buyer confirmed before submitting. The server
+  // Required: the price the buyer confirmed for the chosen period. The server
   // rejects the request (409) if it no longer matches the product's price.
   @IsInt()
   @IsPositive()
-  expectedDailyPrice!: number;
+  expectedPrice!: number;
 }

@@ -1,31 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildPreviewAds, fallbackAds, fillWithFallback } from './fallback-ads';
+import { fallbackAds, fillWithFallback } from './fallback-ads';
 
 const live = [
   { src: 'a.webp', alt: 'A' },
   { src: 'b.webp', alt: 'B' },
   { src: 'c.webp', alt: 'C' },
 ];
-const uploaded = { src: 'blob:uploaded', alt: '업로드한 광고 이미지' };
-
-describe('buildPreviewAds', () => {
-  it('노출 목록이 없거나 비어 있으면 fallback을 그대로 쓴다', () => {
-    expect(buildPreviewAds(undefined, live, undefined)).toEqual(live);
-    expect(buildPreviewAds([], live, undefined)).toEqual(live);
-  });
-
-  it('업로드가 없으면 노출 목록을 그대로 쓴다', () => {
-    expect(buildPreviewAds(live, live, undefined)).toEqual(live);
-  });
-
-  it('노출 N개에 업로드하면 첫 슬롯만 교체하고 나머지는 노출 목록을 유지한다', () => {
-    expect(buildPreviewAds(live, live, uploaded)).toEqual([uploaded, live[1], live[2]]);
-  });
-
-  it('노출 1개에 업로드하면 첫 슬롯만 교체하고 나머지는 기본 광고로 채운다', () => {
-    expect(buildPreviewAds([live[0]], live, uploaded)).toEqual([uploaded, live[1], live[2]]);
-  });
-});
 
 describe('fillWithFallback', () => {
   it('노출 광고가 없으면 기본 세트를 그대로 쓴다', () => {

@@ -18,7 +18,7 @@
  */
 
 /**
- * 노출 위치 — hero: 홈 상단, gallery: 홈 중간 갤러리, team: 팀 탐색 페이지, recommend: 홈 AI 추천 맨 앞 공모전
+ * 노출 위치 — hero: 홈 상단, gallery: 홈 중간 갤러리, team: 팀 탐색 페이지, recommend: 홈 AI 추천 맨 앞 공모전, explore: 전체 챌린지 첫 줄 맨 오른쪽 공모전
  */
 export type AdProductPlacement = typeof AdProductPlacement[keyof typeof AdProductPlacement];
 
@@ -28,4 +28,5 @@ export const AdProductPlacement = {
   gallery: 'gallery',
   team: 'team',
   recommend: 'recommend',
+  explore: 'explore',
 } as const;

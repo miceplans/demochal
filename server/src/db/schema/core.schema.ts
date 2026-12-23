@@ -414,9 +414,12 @@ export const adProducts = pgTable('ad_products', {
   id: varchar('id', { length: 50 }).primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   description: text('description'),
-  // 유효값: hero | gallery | team | recommend(홈 AI 추천 맨 앞 공모전)
+  // 유효값: hero | gallery | team | recommend(홈 AI 추천 맨 앞 공모전) | explore(전체 챌린지 첫 줄 맨 오른쪽 공모전)
   placement: varchar('placement', { length: 20 }).notNull(),
   dailyPrice: integer('daily_price').notNull(),
+  // 일주일(7일)·한 달(30일) 상품 가격. 0은 미설정이며 판매하지 않는다.
+  weeklyPrice: integer('weekly_price').notNull().default(0),
+  monthlyPrice: integer('monthly_price').notNull().default(0),
   previewImageUrl: text('preview_image_url'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -433,7 +436,7 @@ export const ads = pgTable(
       .references(() => adProducts.id),
     title: varchar('title', { length: 200 }).notNull(),
     imageFileId: uuid('image_file_id'),
-    // AI 추천 맨 앞(placement 'recommend') 광고가 노출할 공모전. 이미지 배너 광고는 null.
+    // 공모전 광고(placement 'recommend' | 'explore')가 노출할 공모전. 이미지 배너 광고는 null.
     challengeId: uuid('challenge_id').references(() => challenges.id),
     landingUrl: text('landing_url'),
     startDate: timestamp('start_date').notNull(),

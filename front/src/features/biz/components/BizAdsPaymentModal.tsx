@@ -11,6 +11,7 @@ import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
 import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
+import { AD_PERIODS, isContestPlacement } from '@/components/ads/AdPlacementPreview.logic';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
 import { PopupAction } from './BizAdsPage.styles';
@@ -33,21 +34,24 @@ function BizAdsPaymentPopup({
 }) {
   const {
     setPaymentOpen,
-    paymentDays,
     paymentAmount,
+    paymentPrices,
+    paymentPeriod,
+    selectPeriod,
+    canSelectPeriod,
+    canStartOn,
     reserved,
     paymentStart,
     paymentEnd,
     datePickerOpen,
-    pendingRange,
     calendarViewMonth,
     setCalendarViewMonth,
     datePickerRef,
     toggleDatePicker,
-    handleRangeSelect,
+    handleStartSelect,
     draftContent,
     setNameModalPlacement,
-    setContestPickerOpen,
+    setContestPickerPlacement,
     submitting,
     submitReservation,
   } = controller;
@@ -70,10 +74,20 @@ function BizAdsPaymentPopup({
             {selectedAd.contest && (
               <p style={{ margin: 0 }}>광고할 공모전: {selectedAd.contest.title}</p>
             )}
-            <p style={{ margin: 0 }}>
-              새 계약 하루 광고비 {selectedAd.product.dailyPrice.toLocaleString()}원 · 종료일 포함{' '}
-              {paymentDays}일
-            </p>
+            <PeriodOptions role="group" aria-label="광고 기간">
+              {AD_PERIODS.map(({ value, label, days }) => (
+                <PeriodOption
+                  key={value}
+                  type="button"
+                  aria-pressed={paymentPeriod === value}
+                  disabled={!canSelectPeriod(value)}
+                  onClick={() => selectPeriod(value)}
+                >
+                  <span>{days > 1 ? `${label}(${days}일)` : label}</span>
+                  <strong>{paymentPrices?.[value].toLocaleString()}원</strong>
+                </PeriodOption>
+              ))}
+            </PeriodOptions>
             <p style={{ margin: 0 }}>
               기존 계약 종료일 다음 날부터 신청할 수 있습니다. 기존 계약의 금액과 기간은 유지됩니다.
             </p>
@@ -92,37 +106,29 @@ function BizAdsPaymentPopup({
                 <CalendarToggle
                   type="button"
                   active={datePickerOpen}
-                  aria-label="광고 기간 선택"
+                  aria-label="광고 시작일 선택"
                   aria-expanded={datePickerOpen}
                   onClick={toggleDatePicker}
                 >
                   <CalendarIcon src="/assets/icons/figma-role-calendar.svg" alt="" />
                 </CalendarToggle>
-                <span>까지 광고비</span>
+                <span>광고비</span>
               </PaymentDate>
               {datePickerOpen && (
-                <CalendarPopover role="dialog" aria-label="광고 기간 달력">
+                <CalendarPopover role="dialog" aria-label="광고 시작일 달력">
                   <CalendarDayPicker
-                    mode="range"
-                    disabled={[
-                      { before: new Date(`${toDateKey(new Date())}T00:00:00`) },
-                      // 공모전 광고는 접수 마감일까지만 게재한다.
-                      ...(selectedAd.contest
-                        ? [{ after: new Date(selectedAd.contest.endDate) }]
-                        : []),
-                      ...reserved.map((period) => ({
-                        from: new Date(`${period.startDate.slice(0, 10)}T00:00:00`),
-                        to: new Date(`${period.endDate.slice(0, 10)}T00:00:00`),
-                      })),
-                    ]}
-                    excludeDisabled
+                    mode="single"
+                    // 고른 기간 전체가 기존 예약·공모전 접수 마감일과 부딪히지 않는 날만 시작일로 고른다.
+                    disabled={(date) =>
+                      toDateKey(date) < toDateKey(new Date()) || !canStartOn(toDateKey(date))
+                    }
                     locale={ko}
                     navLayout="around"
                     showOutsideDays
-                    selected={pendingRange}
+                    selected={new Date(`${paymentStart}T00:00:00`)}
                     month={calendarViewMonth}
                     onMonthChange={setCalendarViewMonth}
-                    onSelect={handleRangeSelect}
+                    onSelect={handleStartSelect}
                   />
                 </CalendarPopover>
               )}
@@ -158,7 +164,8 @@ function BizAdsPaymentPopup({
               secondary
               onClick={() => {
                 setPaymentOpen(false);
-                setContestPickerOpen(true);
+                if (isContestPlacement(selectedAd.placement))
+                  setContestPickerPlacement(selectedAd.placement);
               }}
             >
               공모전 변경
@@ -210,6 +217,28 @@ const ProductLink = styled(Link)({
   textDecoration: 'none',
   ...textStyle.subtitle,
   '&:hover': { textDecoration: 'underline' },
+});
+const PeriodOptions = styled.div({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: 8,
+});
+const PeriodOption = styled.button({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 4,
+  padding: '10px 4px',
+  border: `1px solid ${c.gray200}`,
+  borderRadius: 6,
+  background: c.white,
+  color: c.gray900,
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+  ...textStyle.metaText,
+  '&[aria-pressed=true]': { borderColor: c.primary, background: c.lightBlue, color: c.primary },
+  '&:disabled': { opacity: 0.4, cursor: 'not-allowed' },
+  '&:focus-visible': { outline: `2px solid ${c.primary}`, outlineOffset: 2 },
 });
 const PaymentDate = styled.div({
   display: 'flex',

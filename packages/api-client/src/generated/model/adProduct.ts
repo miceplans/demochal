@@ -27,10 +27,14 @@ export interface AdProduct {
   name: string;
   /** 노출 설명 (예: 홈 상단 대형 배너, 마감 임박 공고 우선 노출) */
   description?: string;
-  /** 노출 위치 — hero: 홈 상단, gallery: 홈 중간 갤러리, team: 팀 탐색 페이지, recommend: 홈 AI 추천 맨 앞 공모전 */
+  /** 노출 위치 — hero: 홈 상단, gallery: 홈 중간 갤러리, team: 팀 탐색 페이지, recommend: 홈 AI 추천 맨 앞 공모전, explore: 전체 챌린지 첫 줄 맨 오른쪽 공모전 */
   placement: AdProductPlacement;
-  /** 일일 광고비 (원, 관리자가 설정한 단가) */
+  /** 하루 광고비 (원, 관리자가 설정한 가격) */
   dailyPrice: number;
+  /** 일주일(7일) 광고비 (원) */
+  weeklyPrice: number;
+  /** 한 달(30일) 광고비 (원) */
+  monthlyPrice: number;
   /** PC/모바일 뷰 미리보기 이미지 */
   previewImageUrl?: string;
 }

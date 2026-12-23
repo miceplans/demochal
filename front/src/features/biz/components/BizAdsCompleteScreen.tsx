@@ -8,7 +8,7 @@ import type { BizAdsController } from './useBizAdsController';
 
 // 광고 계약 신청 완료 화면: 결제 대기 안내와 광고 관리로의 이동을 담당한다.
 export function BizAdsCompleteScreen({ controller }: { controller: BizAdsController }) {
-  const { selectedAd, setScreen } = controller;
+  const { selectedAd, setScreen, paymentStart, paymentEnd, paymentAmount } = controller;
   if (!selectedAd) return null;
   return (
     <CheckoutBody style={{ alignItems: 'center', paddingTop: 110 }}>
@@ -16,7 +16,7 @@ export function BizAdsCompleteScreen({ controller }: { controller: BizAdsControl
       <div style={{ textAlign: 'center' }}>
         <h1 style={{ margin: 0, ...textStyle.h1_2 }}>광고 계약 신청이 완료되었습니다</h1>
         <p>
-          {selectedAd.name} · {selectedAd.period} · {selectedAd.price.toLocaleString()}원
+          {selectedAd.name} · {paymentStart} ~ {paymentEnd} · {paymentAmount.toLocaleString()}원
         </p>
         <p>결제 대기 중입니다. 결제 확인 후 계약 기간에 광고가 진행됩니다.</p>
       </div>

@@ -23,8 +23,12 @@ import type { AdSlotPricingSlot } from './adSlotPricingSlot';
  */
 export interface AdSlotPricing {
   slot?: AdSlotPricingSlot;
-  /** 일일 광고비 (원) */
+  /** 하루 광고비 (원) */
   dailyPrice?: number;
+  /** 일주일(7일) 광고비 (원) */
+  weeklyPrice?: number;
+  /** 한 달(30일) 광고비 (원) */
+  monthlyPrice?: number;
   /** @nullable */
   currentAdId?: string | null;
   /**

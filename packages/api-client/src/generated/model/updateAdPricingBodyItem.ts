@@ -21,9 +21,21 @@ import type { UpdateAdPricingBodyItemSlot } from './updateAdPricingBodyItemSlot'
 export type UpdateAdPricingBodyItem = {
   slot: UpdateAdPricingBodyItemSlot;
   /**
-     * 일일 광고비 (원)
+     * 하루 광고비 (원)
      * @minimum 1
      * @maximum 100000000
      */
   dailyPrice: number;
+  /**
+     * 일주일(7일) 광고비 (원)
+     * @minimum 1
+     * @maximum 100000000
+     */
+  weeklyPrice: number;
+  /**
+     * 한 달(30일) 광고비 (원)
+     * @minimum 1
+     * @maximum 100000000
+     */
+  monthlyPrice: number;
 };

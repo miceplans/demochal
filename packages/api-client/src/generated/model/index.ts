@@ -132,6 +132,7 @@ export * from './contentBlock';
 export * from './contentBlockContent';
 export * from './contentBlockType';
 export * from './createAdBody';
+export * from './createAdBodyPeriod';
 export * from './createAdminAdBody';
 export * from './createAdminEmail';
 export * from './createCertificateRequest';

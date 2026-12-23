@@ -16,21 +16,23 @@
  *
  * OpenAPI spec version: 0.0.1
  */
+import type { CreateAdBodyPeriod } from './createAdBodyPeriod';
 
 export type CreateAdBody = {
   productId: string;
   /**
-     * 화면에서 확인한 단가. 최신 단가와 다르면 409로 재확인 요청.
-     * @minimum 0
+     * 화면에서 확인한 선택 기간의 가격. 최신 가격과 다르면 409로 재확인 요청.
+     * @minimum 1
      */
-  expectedDailyPrice?: number;
+  expectedPrice: number;
+  /** 광고 기간 — day: 1일, week: 7일, month: 30일. 종료일은 서버가 계산한다. */
+  period: CreateAdBodyPeriod;
   imageFileId?: string;
-  /** recommend 상품 필수 — 노출할 내 공모전. 접수 중인 공개 공모전만 가능하고 광고 종료일은 접수 마감일을 넘을 수 없다. */
+  /** recommend·explore 상품 필수 — 노출할 내 공모전. 접수 중인 공개 공모전만 가능하고 광고 종료일은 접수 마감일을 넘을 수 없다. */
   challengeId?: string;
   /** http/https 스킴만 허용. */
   landingUrl?: string;
   startDate: string;
-  endDate: string;
   /** implemented 확장 — 원 스키마엔 title/challengeId가 없어 Ad.title의 출처가 비어 있었음. 생략 시 "{상품명} 광고"로 대체. */
   title?: string;
 };

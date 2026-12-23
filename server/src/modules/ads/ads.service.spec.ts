@@ -449,8 +449,8 @@ describe('AdsService.create', () => {
         {
           productId: 'unknown-product',
           startDate: '2026-10-26',
-          endDate: '2026-10-26',
-          expectedDailyPrice: 100_000,
+          period: 'day',
+          expectedPrice: 100_000,
         },
         'biz-1',
         'user-1',
@@ -461,7 +461,14 @@ describe('AdsService.create', () => {
   });
 
   it('다른 업체가 같은 위치에 광고 중인 기간이면 주문을 만들지 않고 거부한다', async () => {
-    const product = { id: 'hero', name: '홈 히어로 배너', placement: 'hero', dailyPrice: 100_000 };
+    const product = {
+      id: 'hero',
+      name: '홈 히어로 배너',
+      placement: 'hero',
+      dailyPrice: 100_000,
+      weeklyPrice: 600_000,
+      monthlyPrice: 2_000_000,
+    };
     const day = adToday();
     const overlapWhere = vi.fn((_condition: unknown) =>
       Promise.resolve([{ businessId: 'biz-other', startDate: day, endDate: day }]),
@@ -485,7 +492,7 @@ describe('AdsService.create', () => {
 
     await expect(
       service.create(
-        { productId: 'hero', startDate: today, endDate: today, expectedDailyPrice: 100_000 },
+        { productId: 'hero', startDate: today, period: 'day', expectedPrice: 100_000 },
         'biz-1',
         'user-1',
       ),
@@ -502,7 +509,14 @@ describe('AdsService.createByAdmin', () => {
     date.setUTCDate(date.getUTCDate() + 1);
     return date.toISOString().slice(0, 10);
   };
-  const PRODUCT = { id: 'hero', name: '홈 히어로 배너', placement: 'hero', dailyPrice: 100_000 };
+  const PRODUCT = {
+    id: 'hero',
+    name: '홈 히어로 배너',
+    placement: 'hero',
+    dailyPrice: 100_000,
+    weeklyPrice: 600_000,
+    monthlyPrice: 2_000_000,
+  };
   const FILE = { id: 'file-1', uploaderUserId: 'admin-1', bucket: 'public', uploadStatus: 'ready' };
   const DTO = () => ({
     businessId: '00000000-0000-4000-8000-000000000001',
@@ -596,6 +610,8 @@ describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
     name: 'AI 추천 맨 앞 공모전',
     placement: 'recommend',
     dailyPrice: 50_000,
+    weeklyPrice: 300_000,
+    monthlyPrice: 1_000_000,
   };
   const CHALLENGE = {
     id: 'challenge-1',
@@ -642,8 +658,8 @@ describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
     productId: 'recommend',
     challengeId: 'challenge-1',
     startDate: dateKey(1),
-    endDate: dateKey(2),
-    expectedDailyPrice: 50_000,
+    period: 'day' as const,
+    expectedPrice: 50_000,
     ...extra,
   });
 
@@ -657,9 +673,69 @@ describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
       imageFileId: null,
       title: '공공데이터 공모전',
       status: 'preparing',
-      paidAmount: 100_000,
+      paidAmount: 50_000,
+      startDate: new Date(dateKey(1)),
+      endDate: new Date(dateKey(1)),
     });
     expect(values).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['week', 300_000, 7],
+    ['month', 1_000_000, 30],
+  ] as const)('%s 상품은 기간 정액과 종료일(포함)로 주문을 만든다', async (period, price, days) => {
+    const open = { ...CHALLENGE, endDate: new Date(adToday().getTime() + 60 * DAY_MS) };
+    const { db, values } = stub([[PRODUCT], [], [open]]);
+
+    await service(db).create(bizDto({ period, expectedPrice: price }), 'biz-1', 'user-1');
+
+    expect(values.mock.calls[0]![1]).toMatchObject({
+      paidAmount: price,
+      endDate: new Date(dateKey(days)),
+    });
+    expect(values.mock.calls[1]![1]).toMatchObject({ amount: price });
+  });
+
+  it('확인한 가격이 선택 기간의 현재 가격과 다르면 409로 거부한다', async () => {
+    const { db, values } = stub([[PRODUCT]]);
+
+    await expect(
+      service(db).create(bizDto({ period: 'week', expectedPrice: 50_000 }), 'biz-1', 'user-1'),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(values).not.toHaveBeenCalled();
+  });
+
+  it('가격이 없는 기간은 0원 주문을 만들지 않고 거부한다', async () => {
+    const { db, values } = stub([[{ ...PRODUCT, monthlyPrice: 0 }]]);
+
+    await expect(
+      service(db).create(bizDto({ period: 'month', expectedPrice: 0 }), 'biz-1', 'user-1'),
+    ).rejects.toThrow('판매하지 않는');
+    expect(values).not.toHaveBeenCalled();
+  });
+
+  it('전체 챌린지 자리는 하나라 관리자 등록도 다른 공모전 광고와 겹치면 거부한다', async () => {
+    const day = new Date(dateKey(1));
+    const { db, values, wheres } = stub([
+      [{ ...PRODUCT, id: 'explore', placement: 'explore' }],
+      [CHALLENGE],
+      [{ challengeId: 'challenge-2', startDate: day, endDate: day }],
+    ]);
+
+    await expect(
+      service(db).createByAdmin(
+        {
+          productId: 'explore',
+          challengeId: 'challenge-1',
+          title: '목록 광고',
+          startDate: dateKey(1),
+          endDate: dateKey(1),
+        },
+        'admin-1',
+      ),
+    ).rejects.toThrow('이미 예약된 기간과 겹칩니다');
+    expect(referencesColumn(wheres[2], ads.challengeId)).toBe(false);
+    expect(values).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -668,7 +744,12 @@ describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
     ['비공개 공모전', bizDto(), { ...CHALLENGE, visibility: 'private' }, '접수 중인 공개'],
     ['게시 전 공모전', bizDto(), { ...CHALLENGE, status: 'draft' }, '접수 중인 공개'],
     ['접수 마감 공모전', bizDto(), { ...CHALLENGE, endDate: new Date(0) }, '접수 중인 공개'],
-    ['접수 마감 뒤까지 광고', bizDto({ endDate: dateKey(9) }), CHALLENGE, '접수 마감일을'],
+    [
+      '접수 마감 뒤까지 광고',
+      bizDto({ period: 'week', expectedPrice: 300_000 }),
+      CHALLENGE,
+      '접수 마감일을',
+    ],
   ])('%s이면 주문을 만들지 않고 거부한다', async (_name, dto, challenge, message) => {
     const { db, values } = stub([[PRODUCT], [], [challenge]]);
 
@@ -723,7 +804,7 @@ describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
       select: vi.fn(() => ({ from: vi.fn(() => ({ innerJoin: vi.fn(() => ({ where })) })) })),
     };
 
-    expect(await service(db).listActiveRecommendAds()).toEqual([
+    expect(await service(db).listActiveContestAds('recommend')).toEqual([
       { adId: 'ad-1', challengeId: 'c1' },
       { adId: 'ad-4', challengeId: 'c2' },
     ]);
@@ -735,7 +816,14 @@ describe('AdsService — AI 추천 맨 앞 공모전(recommend)', () => {
 });
 
 describe('AdsService.listProducts', () => {
-  const PRODUCT = { id: 'hero', name: '홈 히어로 배너', placement: 'hero', dailyPrice: 100_000 };
+  const PRODUCT = {
+    id: 'hero',
+    name: '홈 히어로 배너',
+    placement: 'hero',
+    dailyPrice: 100_000,
+    weeklyPrice: 600_000,
+    monthlyPrice: 2_000_000,
+  };
 
   it('모든 업체의 예약 기간을 업체 식별 정보 없이 내려준다', async () => {
     const reservedAd = {
