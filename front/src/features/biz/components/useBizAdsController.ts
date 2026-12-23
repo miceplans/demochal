@@ -211,9 +211,12 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     canStartOn(paymentStart, period)
       ? paymentStart
       : firstAvailableAdStart(reserved, toDateKey(new Date()), period, lastAdDate);
+  // 가격 0은 서버와 같이 판매하지 않는 기간으로 본다.
+  const canSelectPeriod = (period: AdPeriodUnit) =>
+    (paymentPrices?.[period] ?? 0) > 0 && startForPeriod(period) !== null;
   const selectPeriod = (period: AdPeriodUnit) => {
     const start = startForPeriod(period);
-    if (!start) return;
+    if (!start || !canSelectPeriod(period)) return;
     setPaymentPeriod(period);
     setPaymentStart(start);
   };
@@ -521,7 +524,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     paymentPrices,
     paymentPeriod,
     selectPeriod,
-    canSelectPeriod: (period: AdPeriodUnit) => startForPeriod(period) !== null,
+    canSelectPeriod,
     canStartOn,
     reserved,
     paymentStart,

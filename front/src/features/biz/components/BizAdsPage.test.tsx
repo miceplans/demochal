@@ -473,6 +473,25 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     myChallenges[0]!.endDate = original;
   });
 
+  it('가격이 0인 기간은 고를 수 없다', async () => {
+    const recommend = products[2]!;
+    const original = recommend.weeklyPrice;
+    recommend.weeklyPrice = 0;
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '광고 추가' }));
+    fireEvent.click(screen.getByRole('button', { name: 'recommend 선택' }));
+    const dialog = await screen.findByRole('dialog', { name: '광고할 공모전' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: '접수 중 공모전' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '기간 선택하기' }));
+
+    const week = await screen.findByRole('button', { name: /일주일/ });
+    expect((week as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /한 달/ }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    recommend.weeklyPrice = original;
+  });
+
   it('상품을 선택하면 결제 전에 이미지를 업로드할 수 있다', async () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: '광고 추가' }));
