@@ -7,7 +7,7 @@ import { LoadingState } from '@/components/common/LoadingState';
 import { Button } from '@/components/common/Primitives';
 import { useBizHref } from '@/components/biz/BizShell';
 import { AdStatusBadge, BIZ_RADIUS, bizBorder } from '@/components/biz/BizUi';
-import { SNS_PROMOTION } from '@/components/ads/AdPlacementPreview.logic';
+import { AD_PROMOTIONS, PROMOTION_EMAIL } from '@/components/ads/AdPlacementPreview.logic';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import type { Ad } from './BizAdsPage.logic';
@@ -87,9 +87,11 @@ export function BizAdsTable({
                   .filter(Boolean)
                   .join(' · ')}
               </RowMeta>
-              {ad.snsPromotion && (
-                <RowMeta>SNS 홍보 이미지는 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</RowMeta>
-              )}
+              {AD_PROMOTIONS.filter(({ key }) => ad[key]).map(({ key, name, material }) => (
+                <RowMeta key={key}>
+                  {name}: {material} {PROMOTION_EMAIL}으로 보내 주세요.
+                </RowMeta>
+              ))}
             </span>
             <span role="cell">{ad.paidAmount.toLocaleString()}원</span>
             <StatusCell role="cell">

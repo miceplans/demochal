@@ -5,9 +5,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   isContestPlacement,
   periodPrices,
-  SNS_PROMOTION,
+  AD_PROMOTIONS,
   type AdPeriodPrices,
   type AdPeriodUnit,
+  type AdPromotionKey,
 } from '@/components/ads/AdPlacementPreview.logic';
 import type {
   AdContestPlacement,
@@ -47,6 +48,11 @@ import {
 
 // 광고 관리 화면의 상태·쿼리·액션을 한곳에 모은 컨트롤러 훅.
 // 화면(목록/상품/결제/광고명) 컴포넌트는 이 훅이 돌려주는 값만 받아 렌더링한다.
+const NO_PROMOTIONS: Record<AdPromotionKey, boolean> = {
+  snsPromotion: false,
+  blogPromotion: false,
+};
+
 export function useBizAdsController({ adId }: { adId?: string } = {}) {
   // 광고 목록은 TanStack Query가 한 번만 불러오고, 실패 시 재시도는 refetch로만 한다.
   // 오류 토스트는 전역 QueryCache onError가 담당한다(401은 제외).
@@ -133,7 +139,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentStart, setPaymentStart] = useState(() => toDateKey(new Date()));
   const [paymentPeriod, setPaymentPeriod] = useState<AdPeriodUnit>('day');
-  const [snsPromotion, setSnsPromotion] = useState(false);
+  const [promotions, setPromotions] = useState(NO_PROMOTIONS);
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => new Date());
   useEffect(() => {
     // 결제 초안은 새 광고 신청용이라 목록에서만 복원한다. 광고별 상세는 새 신청을 시작하지 않는다.
@@ -191,7 +197,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
       });
       setPaymentStart(start);
       setPaymentPeriod('day');
-      setSnsPromotion(false);
+      setPromotions(NO_PROMOTIONS);
       setCalendarViewMonth(new Date(`${start}T00:00:00`));
       setPaymentOpen(true);
       return true;
@@ -203,7 +209,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
   const paymentEnd = adPeriodEnd(paymentStart, paymentPeriod);
   const paymentPrices = selectedAd ? periodPrices(selectedAd.product) : null;
   const paymentAmount =
-    (paymentPrices?.[paymentPeriod] ?? 0) + (snsPromotion ? SNS_PROMOTION.price : 0);
+    (paymentPrices?.[paymentPeriod] ?? 0) +
+    AD_PROMOTIONS.reduce((sum, { key, price }) => sum + (promotions[key] ? price : 0), 0);
   const reserved = selectedAd?.product.reservedPeriods ?? [];
   const lastAdDate = selectedAd?.contest && toDateKey(new Date(selectedAd.contest.endDate));
   const canStartOn = (dateKey: string, period = paymentPeriod) =>
@@ -412,7 +419,7 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
           startDate: paymentStart,
           period: paymentPeriod,
           expectedPrice: paymentAmount,
-          snsPromotion,
+          ...promotions,
           ...(selectedAd.contest
             ? { challengeId: selectedAd.contest.id, title: selectedAd.contest.title }
             : {}),
@@ -512,8 +519,8 @@ export function useBizAdsController({ adId }: { adId?: string } = {}) {
     paymentPeriod,
     selectPeriod,
     canSelectPeriod,
-    snsPromotion,
-    setSnsPromotion,
+    promotions,
+    setPromotions,
     canStartOn,
     reserved,
     paymentStart,

@@ -37,6 +37,8 @@ export interface AdminAdEntry {
   paidAmount?: number;
   /** SNS 홍보 옵션 구매 여부 (금액은 paidAmount에 포함) */
   snsPromotion?: boolean;
+  /** 블로그 홍보 옵션 구매 여부 (금액은 paidAmount에 포함) */
+  blogPromotion?: boolean;
   /** 광고를 등록한 기관명 */
   organization?: string;
   /** 광고 상품(슬롯)명 */

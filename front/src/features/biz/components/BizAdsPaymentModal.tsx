@@ -13,9 +13,10 @@ import { useBizHref } from '@/components/biz/BizShell';
 import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
 import {
   AD_PERIODS,
+  AD_PROMOTIONS,
   adInfo,
   isContestPlacement,
-  SNS_PROMOTION,
+  PROMOTION_EMAIL,
 } from '@/components/ads/AdPlacementPreview.logic';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
@@ -44,8 +45,8 @@ function BizAdsPaymentPopup({
     paymentPeriod,
     selectPeriod,
     canSelectPeriod,
-    snsPromotion,
-    setSnsPromotion,
+    promotions,
+    setPromotions,
     canStartOn,
     reserved,
     paymentStart,
@@ -159,12 +160,12 @@ function BizAdsPaymentPopup({
                   {formatSlash(paymentStart)}~{formatSlash(paymentEnd)}
                 </dd>
               </div>
-              {snsPromotion && (
-                <div>
-                  <dt>SNS 홍보</dt>
-                  <dd>+{SNS_PROMOTION.price.toLocaleString()}원</dd>
+              {AD_PROMOTIONS.filter(({ key }) => promotions[key]).map(({ key, name, price }) => (
+                <div key={key}>
+                  <dt>{name}</dt>
+                  <dd>+{price.toLocaleString()}원</dd>
                 </div>
-              )}
+              ))}
               <div>
                 <dt>광고비</dt>
                 <Amount>{paymentAmount.toLocaleString()}원</Amount>
@@ -184,21 +185,25 @@ function BizAdsPaymentPopup({
             </Links>
           </Summary>
         </Columns>
-        <SnsOption>
-          <input
-            type="checkbox"
-            checked={snsPromotion}
-            onChange={(event) => setSnsPromotion(event.target.checked)}
-          />
-          <span>
-            <strong>SNS 홍보 추가</strong>
-            <small>
-              세모챌 인스타그램·페이스북에 1회 업로드하며, 광고 기간이 끝나도 계속 게시됩니다.
-            </small>
-            <small>업로드할 이미지는 결제 후 {SNS_PROMOTION.imageEmail}으로 보내 주세요.</small>
-          </span>
-          <strong>+{SNS_PROMOTION.price.toLocaleString()}원</strong>
-        </SnsOption>
+        <PromotionOptions>
+          {AD_PROMOTIONS.map(({ key, label, price, description, material }) => (
+            <PromotionOption key={key}>
+              <input
+                type="checkbox"
+                checked={promotions[key]}
+                onChange={(event) => setPromotions({ ...promotions, [key]: event.target.checked })}
+              />
+              <span>
+                <strong>{label}</strong>
+                <small>{description}</small>
+                <small>
+                  {material} 결제 후 {PROMOTION_EMAIL}으로 보내 주세요.
+                </small>
+              </span>
+              <strong>+{price.toLocaleString()}원</strong>
+            </PromotionOption>
+          ))}
+        </PromotionOptions>
         <PaymentConsentCheck
           checked={paymentAgreed}
           onChange={setPaymentAgreed}
@@ -235,7 +240,7 @@ const PaymentBackdrop = styled.div({
 const PaymentPopup = styled.div({
   display: 'flex',
   flexDirection: 'column',
-  gap: 20,
+  gap: 16,
   width: 'min(100%, 720px)',
   maxHeight: '100%',
   overflowY: 'auto',
@@ -310,11 +315,12 @@ const Amount = styled.dd({
   },
 });
 const Notice = styled.small({ color: c.gray500, wordBreak: 'keep-all', ...textStyle.metaText });
-const SnsOption = styled.label({
+const PromotionOptions = styled.div({ display: 'flex', flexDirection: 'column', gap: 8 });
+const PromotionOption = styled.label({
   display: 'flex',
   alignItems: 'flex-start',
   gap: 12,
-  padding: '14px 16px',
+  padding: '12px 16px',
   border: `1px solid ${c.gray200}`,
   borderRadius: 12,
   cursor: 'pointer',

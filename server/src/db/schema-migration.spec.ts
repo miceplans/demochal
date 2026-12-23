@@ -58,13 +58,16 @@ describe('baseline schema migration', () => {
   });
 });
 
-describe('0069_ads_sns_promotion migration', () => {
-  it('adds the SNS promotion flag as not purchased for existing ads', () => {
+describe('0069_ads_promotion_options migration', () => {
+  it('adds the SNS/blog promotion flags as not purchased for existing ads', () => {
     const tag = journal.entries[69]?.tag;
-    expect(tag).toBe('0069_ads_sns_promotion');
+    expect(tag).toBe('0069_ads_promotion_options');
     const sql = readFileSync(resolve(drizzleDirectory, `${tag}.sql`), 'utf8');
     expect(sql).toContain(
       'ADD COLUMN IF NOT EXISTS "sns_promotion" boolean DEFAULT false NOT NULL',
+    );
+    expect(sql).toContain(
+      'ADD COLUMN IF NOT EXISTS "blog_promotion" boolean DEFAULT false NOT NULL',
     );
   });
 });
