@@ -208,7 +208,7 @@ const FieldLabel = styled.label({
 });
 const TextInput = styled.input({
   height: 40,
-  border: `1px solid ${c.gray200}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '0 14px',
   background: c.white,
@@ -217,7 +217,7 @@ const TextInput = styled.input({
 });
 const TextArea = styled.textarea({
   height: 118,
-  border: `1px solid ${c.gray200}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '14px',
   resize: 'none',

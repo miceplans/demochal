@@ -610,7 +610,7 @@ const DateFields = styled.div({ display: 'flex', alignItems: 'center', gap: 6, c
 const DateInput = styled.input({
   height: 36,
   padding: '0 10px',
-  border: bizBorder,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: BIZ_CONTROL_RADIUS,
   background: c.white,
   ...textStyle.caption,

@@ -396,7 +396,7 @@ const RefundTitle = styled.h2({ margin: 0, ...textStyle.h3_2, color: c.gray900 }
 const RefundTextarea = styled.textarea({
   resize: 'vertical',
   padding: '10px 12px',
-  border: bizBorder,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   color: c.gray900,
   ...textStyle.bodySmall,
