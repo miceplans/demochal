@@ -6,21 +6,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { generated } from '@semochal/api-client';
+import { Input, Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
 import { useToast } from '@/components/common/Toast';
 import type { PasskeyRegistrationBody } from '../mfa-types';
-import {
-  Field,
-  Hint,
-  Input,
-  Label,
-  LinkButton,
-  PrimaryButton,
-  RecoveryCodesPanel,
-  SecondaryButton,
-} from './MfaStep';
+import { Field, Hint, Label, LinkButton, RecoveryCodesPanel } from './MfaStep';
 
 type PendingAction =
   | { kind: 'delete-totp' }
@@ -150,13 +142,14 @@ export function MfaSettingsCard() {
             삭제
           </LinkButton>
         ) : (
-          <SecondaryButton
+          <Button
+            tone="outline"
             type="button"
             disabled={busy}
             onClick={() => setPending({ kind: 'add-totp' })}
           >
             등록
-          </SecondaryButton>
+          </Button>
         )}
       </Row>
       {setup && (
@@ -174,9 +167,9 @@ export function MfaSettingsCard() {
               onChange={(event) => setCode(event.target.value)}
             />
           </Field>
-          <PrimaryButton type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             등록 완료
-          </PrimaryButton>
+          </Button>
         </form>
       )}
       {(status?.passkeys ?? []).map((passkey, index) => (
@@ -192,19 +185,20 @@ export function MfaSettingsCard() {
       ))}
       <Row>
         <span>패스키 추가</span>
-        <SecondaryButton
+        <Button
+          tone="outline"
           type="button"
           disabled={busy}
           onClick={() => setPending({ kind: 'add-passkey' })}
         >
           추가
-        </SecondaryButton>
+        </Button>
       </Row>
       <Row>
         <span>남은 복구 코드: {status?.recoveryCodesRemaining ?? 0}개</span>
-        <SecondaryButton type="button" onClick={() => setPending({ kind: 'regenerate' })}>
+        <Button tone="outline" type="button" onClick={() => setPending({ kind: 'regenerate' })}>
           재발급
-        </SecondaryButton>
+        </Button>
       </Row>
       {pending && (
         <form onSubmit={confirmPending} noValidate>
@@ -218,9 +212,9 @@ export function MfaSettingsCard() {
               onChange={(event) => setPassword(event.target.value)}
             />
           </Field>
-          <PrimaryButton type="submit" disabled={busy || !password}>
+          <Button type="submit" disabled={busy || !password}>
             확인
-          </PrimaryButton>{' '}
+          </Button>{' '}
           <LinkButton
             type="button"
             onClick={() => {

@@ -2,7 +2,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
-import { Button, Icon } from '@/components/common/Primitives';
+import { IconButton, Button, Icon } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -42,14 +42,10 @@ const Header = styled.div({
   marginBottom: 20,
   h2: { margin: 0, ...textStyle.h3_2 },
 });
-const CloseButton = styled.button({
-  border: 0,
-  background: 'transparent',
-  padding: 4,
+const CloseButton = styled(IconButton)({
   fontSize: mobileFontSize(24),
   lineHeight: 1,
   color: c.gray500,
-  cursor: 'pointer',
 });
 const Targets = styled.div({
   display: 'flex',

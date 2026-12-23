@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
+import { Input, Button } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,13 +14,7 @@ import { textStyle } from '@/styles/typography';
 import { StepProgressBar } from '@/components/ui/StepProgressBar';
 import { useToast } from '@/components/common/Toast';
 import { invalidateAuth, useAuth } from '@/features/auth/AuthProvider';
-import {
-  BizGlobalStyles,
-  Logo,
-  PrimaryButton,
-  OutlineButton,
-  useBizHref,
-} from '@/components/biz/BizShell';
+import { BizGlobalStyles, Logo, useBizHref } from '@/components/biz/BizShell';
 import { ConsentDocumentDialog } from '@/components/legal/ConsentDocumentDialog';
 import { useConsentChecklist } from '@/components/legal/useConsentChecklist';
 import type { LegalKind } from '@/components/my/pages/LegalPage';
@@ -427,31 +422,32 @@ export function BizSignupFlow() {
         </Content>
         <Actions single={current === 0}>
           {current > 0 && (
-            <ActionOutline
+            <Button
+              tone="plain"
               type="button"
               onClick={() => setStep(socialMode && current === 2 ? 0 : current - 1)}
             >
               이전
-            </ActionOutline>
+            </Button>
           )}
           {current === 0 && (
-            <ActionPrimary
+            <Button
               type="button"
               disabled={agreed.length < agreements.length}
               onClick={() => setStep(socialMode ? 2 : 1)}
             >
               다음
-            </ActionPrimary>
+            </Button>
           )}
           {current === 1 && (
-            <ActionPrimary type="button" onClick={goToOrgStep}>
+            <Button type="button" onClick={goToOrgStep}>
               다음
-            </ActionPrimary>
+            </Button>
           )}
           {current === 2 && (
-            <ActionPrimary type="button" disabled={submitting} onClick={() => void submit()}>
+            <Button type="button" disabled={submitting} onClick={() => void submit()}>
               다음
-            </ActionPrimary>
+            </Button>
           )}
         </Actions>
         <ExistingAccount>
@@ -577,40 +573,13 @@ const CheckLabel = styled.label({
 const Form = styled.div({ display: 'flex', flexDirection: 'column', gap: 32 });
 const FieldBox = styled.div({ display: 'flex', flexDirection: 'column', gap: 10 });
 const FieldLabel = styled.p({ margin: 0, ...textStyle.mBodyText, color: c.gray900 });
-const TextInput = styled.input({
-  width: '100%',
-  minWidth: 0,
-  flexShrink: 0,
-  height: 44,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  padding: '0 14px',
-  background: c.white,
-  ...textStyle.mListText,
-  color: c.gray900,
-  '&::placeholder': { color: c.gray500 },
-  '&:focus': { outline: 'none', boxShadow: s.focus },
-});
+const TextInput = styled(Input)({ flexShrink: 0 });
 const Actions = styled('div', { shouldForwardProp: (prop) => prop !== 'single' })<{
   single: boolean;
 }>(({ single }) => ({
   display: 'flex',
   justifyContent: single ? 'flex-end' : 'space-between',
 }));
-const ActionPrimary = styled(PrimaryButton)({
-  width: 94,
-  height: 37,
-  ...textStyle.mFeatureTitle,
-  transition: 'transform 100ms ease',
-  '&:active:not(:disabled)': { transform: 'scale(0.96)' },
-});
-const ActionOutline = styled(OutlineButton)({
-  width: 94,
-  height: 37,
-  ...textStyle.mCounterText,
-  transition: 'transform 100ms ease',
-  '&:active:not(:disabled)': { transform: 'scale(0.96)' },
-});
 const ExistingAccount = styled.p({
   margin: 0,
   textAlign: 'center',

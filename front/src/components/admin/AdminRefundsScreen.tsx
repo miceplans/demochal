@@ -4,12 +4,14 @@ import { useState } from 'react';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
+import { Modal } from '@/components/common/Feedback';
+import { Button } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import { apiErrorMessage } from '@/lib/api-error';
 import { won } from '@/data/biz-design';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { AdminPageTitle, ApproveButton, RejectButton } from './parts';
+import { AdminPageTitle } from './parts';
 
 type AdminRefundRequest = Awaited<
   ReturnType<typeof generated.listAdminRefundRequests>
@@ -107,12 +109,12 @@ export function AdminRefundsScreen() {
               </Amount>
               {row.status === 'requested' && (
                 <Actions>
-                  <RejectButton onClick={() => setRejectTarget(row)} disabled={pending}>
+                  <Button tone="plain" onClick={() => setRejectTarget(row)} disabled={pending}>
                     반려
-                  </RejectButton>
-                  <ApproveButton onClick={() => setApproveTarget(row)} disabled={pending}>
+                  </Button>
+                  <Button onClick={() => setApproveTarget(row)} disabled={pending}>
                     승인
-                  </ApproveButton>
+                  </Button>
                 </Actions>
               )}
             </Item>
@@ -122,9 +124,9 @@ export function AdminRefundsScreen() {
           ) : listQuery.isError ? (
             <Empty role="alert">
               환불 요청을 불러오지 못했어요.{' '}
-              <button type="button" onClick={() => void listQuery.refetch()}>
+              <Button tone="plain" small type="button" onClick={() => void listQuery.refetch()}>
                 다시 시도
-              </button>
+              </Button>
             </Empty>
           ) : rows.length === 0 ? (
             <Empty>환불 요청이 없습니다.</Empty>
@@ -133,62 +135,49 @@ export function AdminRefundsScreen() {
       </ListBox>
 
       {approveTarget && (
-        <Overlay
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="refund-approve-title"
-          onClick={() => setApproveTarget(null)}
-        >
-          <Dialog onClick={(event) => event.stopPropagation()} style={{ width: 360 }}>
-            <DialogTitle id="refund-approve-title">환불을 승인할까요?</DialogTitle>
-            <Meta>
-              {approveTarget.requesterName ?? '탈퇴한 사용자'} ·{' '}
-              {won(approveTarget.refundableAmount)}
-            </Meta>
-            <Notice>
-              토스페이먼츠 결제가 즉시 취소되고 되돌릴 수 없어요. 광고 주문이면 진행 중인 광고도
-              종료돼요.
-            </Notice>
-            <Buttons>
-              <CancelButton onClick={() => setApproveTarget(null)}>취소</CancelButton>
-              <ApproveButton
-                onClick={() => approveMutation.mutate({ id: approveTarget.id })}
-                disabled={pending}
-              >
-                {approveMutation.isPending ? '처리 중…' : '승인하고 결제 취소'}
-              </ApproveButton>
-            </Buttons>
-          </Dialog>
-        </Overlay>
+        <Modal open title="환불을 승인할까요?" onClose={() => setApproveTarget(null)} width={360}>
+          <Meta>
+            {approveTarget.requesterName ?? '탈퇴한 사용자'} · {won(approveTarget.refundableAmount)}
+          </Meta>
+          <Notice>
+            토스페이먼츠 결제가 즉시 취소되고 되돌릴 수 없어요. 광고 주문이면 진행 중인 광고도
+            종료돼요.
+          </Notice>
+          <Buttons>
+            <Button tone="plain" onClick={() => setApproveTarget(null)}>
+              취소
+            </Button>
+            <Button
+              onClick={() => approveMutation.mutate({ id: approveTarget.id })}
+              disabled={pending}
+            >
+              {approveMutation.isPending ? '처리 중…' : '승인하고 결제 취소'}
+            </Button>
+          </Buttons>
+        </Modal>
       )}
 
       {rejectTarget && (
-        <Overlay
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="refund-reject-title"
-          onClick={closeReject}
-        >
-          <Dialog onClick={(event) => event.stopPropagation()} style={{ width: 360 }}>
-            <DialogTitle id="refund-reject-title">환불 요청을 반려할까요?</DialogTitle>
-            <Label htmlFor="refund-reject-reason">반려 사유</Label>
-            <Textarea
-              id="refund-reject-reason"
-              value={rejectReason}
-              onChange={(event) => setRejectReason(event.target.value)}
-              placeholder="구매자에게 전달될 반려 사유를 입력해주세요"
-              rows={3}
-              maxLength={1000}
-              autoFocus
-            />
-            <Buttons>
-              <CancelButton onClick={closeReject}>취소</CancelButton>
-              <RejectButton onClick={submitReject} disabled={pending || !rejectReason.trim()}>
-                {rejectMutation.isPending ? '처리 중…' : '반려'}
-              </RejectButton>
-            </Buttons>
-          </Dialog>
-        </Overlay>
+        <Modal open title="환불 요청을 반려할까요?" onClose={closeReject} width={360}>
+          <Label htmlFor="refund-reject-reason">반려 사유</Label>
+          <Textarea
+            id="refund-reject-reason"
+            value={rejectReason}
+            onChange={(event) => setRejectReason(event.target.value)}
+            placeholder="구매자에게 전달될 반려 사유를 입력해주세요"
+            rows={3}
+            maxLength={1000}
+            autoFocus
+          />
+          <Buttons>
+            <Button tone="plain" onClick={closeReject}>
+              취소
+            </Button>
+            <Button tone="plain" onClick={submitReject} disabled={pending || !rejectReason.trim()}>
+              {rejectMutation.isPending ? '처리 중…' : '반려'}
+            </Button>
+          </Buttons>
+        </Modal>
       )}
     </>
   );
@@ -258,32 +247,8 @@ const Empty = styled.li({
   color: c.gray500,
   ...textStyle.body,
 });
-const Overlay = styled.div({
-  position: 'fixed',
-  inset: 0,
-  background: c.overlayBlackSoft,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 100,
-});
-const Dialog = styled.div({
-  background: c.white,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  padding: 24,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-});
-const DialogTitle = styled.h2({ margin: 0, ...textStyle.h3_2, color: c.gray900 });
 const Notice = styled.p({ margin: 0, ...textStyle.bodySmall, color: c.gray700 });
 const Buttons = styled.div({ display: 'flex', gap: 8, justifyContent: 'flex-end' });
-const CancelButton = styled(ApproveButton)({
-  background: c.white,
-  color: c.gray700,
-  border: `0.5px solid ${c.gray300}`,
-});
 const Label = styled.label({ ...textStyle.metaText, color: c.gray500 });
 const Textarea = styled.textarea({
   resize: 'vertical',

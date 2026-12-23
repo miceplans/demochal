@@ -9,6 +9,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
 import { generated } from '@semochal/api-client';
+import { Input, Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -116,9 +117,9 @@ function Verification({ challenge, onAuthenticated, onCancel }: MfaStepProps) {
         </Tabs>
       )}
       {method === 'passkey' ? (
-        <PrimaryButton type="button" disabled={busy} onClick={() => void submitPasskey()}>
+        <Button type="button" disabled={busy} onClick={() => void submitPasskey()}>
           {busy ? '확인 중...' : '패스키로 인증'}
-        </PrimaryButton>
+        </Button>
       ) : (
         <form onSubmit={submitCode} noValidate>
           <Field>
@@ -133,9 +134,9 @@ function Verification({ challenge, onAuthenticated, onCancel }: MfaStepProps) {
               onChange={(event) => setCode(event.target.value)}
             />
           </Field>
-          <PrimaryButton type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {busy ? '확인 중...' : '인증'}
-          </PrimaryButton>
+          </Button>
         </form>
       )}
       <LinkButton type="button" onClick={onCancel}>
@@ -243,9 +244,9 @@ function Enrollment({ challenge, onAuthenticated, onCancel }: MfaStepProps) {
               onChange={(event) => setCode(event.target.value)}
             />
           </Field>
-          <PrimaryButton type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {busy ? '확인 중...' : '등록 완료'}
-          </PrimaryButton>
+          </Button>
         </form>
         <LinkButton type="button" onClick={() => setStage('choose')}>
           다른 수단 선택
@@ -261,12 +262,12 @@ function Enrollment({ challenge, onAuthenticated, onCancel }: MfaStepProps) {
         관리자·기업 계정은 2단계 인증 등록이 필요해요. 사용할 수단을 선택해 주세요. (나중에 다른
         수단도 추가할 수 있어요.)
       </Hint>
-      <PrimaryButton type="button" disabled={busy} onClick={() => void startTotp()}>
+      <Button type="button" disabled={busy} onClick={() => void startTotp()}>
         인증 앱(TOTP)으로 등록
-      </PrimaryButton>
-      <SecondaryButton type="button" disabled={busy} onClick={() => void registerPasskey()}>
+      </Button>
+      <Button tone="outline" type="button" disabled={busy} onClick={() => void registerPasskey()}>
         패스키로 등록
-      </SecondaryButton>
+      </Button>
       <LinkButton type="button" onClick={onCancel}>
         처음으로 돌아가기
       </LinkButton>
@@ -319,9 +320,9 @@ export function RecoveryCodesPanel({
         <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
         복구 코드를 안전한 곳에 저장했어요
       </CheckRow>
-      <PrimaryButton type="button" disabled={!saved} onClick={onDone}>
+      <Button type="button" disabled={!saved} onClick={onDone}>
         {doneLabel}
-      </PrimaryButton>
+      </Button>
     </>
   );
 }
@@ -341,29 +342,6 @@ export const Field = styled.div({
   marginBottom: 16,
 });
 export const Label = styled.label({ ...textStyle.mBodyText, color: c.gray900 });
-export const Input = styled.input({
-  height: 44,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  padding: '0 14px',
-  ...textStyle.mListText,
-  color: c.gray900,
-  '&:focus': { outline: 'none' },
-});
-export const PrimaryButton = styled.button({
-  height: 44,
-  border: 'none',
-  borderRadius: 8,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.buttonLabel,
-  cursor: 'pointer',
-  '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
-});
-export const SecondaryButton = styled(PrimaryButton)({
-  background: c.lightBlue,
-  color: c.primary,
-});
 export const LinkButton = styled.button({
   border: 'none',
   background: 'none',

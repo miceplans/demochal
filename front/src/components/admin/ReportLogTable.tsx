@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { IconButton, Button } from '@/components/common/Primitives';
 import type { ReportRow } from '@/data/admin-design';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -116,17 +117,23 @@ function ReportDetailPanel({
       </BodySection>
       {row.status === '대기' ? (
         <ActionRow>
-          <ActionButton type="button" disabled={pending} onClick={() => onResolve('dismiss')}>
-            거부
-          </ActionButton>
-          <ActionButton
+          <Button
+            tone="plain"
+            style={{ flex: 1 }}
             type="button"
-            primary
+            disabled={pending}
+            onClick={() => onResolve('dismiss')}
+          >
+            거부
+          </Button>
+          <Button
+            style={{ flex: 1 }}
+            type="button"
             disabled={pending}
             onClick={() => onResolve('resolve')}
           >
             승인
-          </ActionButton>
+          </Button>
         </ActionRow>
       ) : null}
     </Panel>
@@ -197,9 +204,9 @@ export function ReportLogTable({
         {reports === undefined && reportsQuery.isError ? (
           <AdminInlineNotice role="alert">
             신고 목록을 불러오지 못했어요.{' '}
-            <button type="button" onClick={() => void reportsQuery.refetch()}>
+            <Button tone="plain" small type="button" onClick={() => void reportsQuery.refetch()}>
               다시 시도
-            </button>
+            </Button>
           </AdminInlineNotice>
         ) : null}
         <AdminTable
@@ -253,17 +260,13 @@ const PanelHeader = styled.div({
   justifyContent: 'space-between',
   gap: 8,
 });
-const CloseButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+const CloseButton = styled(IconButton)({
   width: 26,
   height: 26,
-  border: 0,
-  borderRadius: 6,
-  background: 'transparent',
+  padding: 0,
+  flexShrink: 0,
   color: c.gray500,
-  '&:hover': { background: c.gray100, color: c.gray900 },
+  '&:hover': { background: c.gray50, color: c.gray900 },
 });
 const PanelTitle = styled.strong({ ...textStyle.h3_2, color: c.gray900, lineHeight: 1.35 });
 const TitleRow = styled.div({ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 });
@@ -314,14 +317,3 @@ const ActionRow = styled.div({
   marginTop: 'auto',
   paddingTop: 4,
 });
-const ActionButton = styled.button<{ primary?: boolean }>(({ primary }) => ({
-  flex: 1,
-  height: 36,
-  padding: '0 16px',
-  border: primary ? 0 : `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: primary ? c.primary : c.white,
-  color: primary ? c.white : c.gray700,
-  ...textStyle.buttonLabel,
-  '&:hover': { background: primary ? c.primaryDark : c.gray100 },
-}));

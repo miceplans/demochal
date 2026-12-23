@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { Modal } from '@/components/common/Feedback';
+import { Input, Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { AdContestList, type AdContest } from '@/components/ads/AdContestList';
@@ -25,7 +26,6 @@ type Props = {
 // 다이얼로그 모양은 같은 광고 메뉴의 광고비 수정 다이얼로그(AdminAdPricingScreen)를 따른다.
 export function AdminAdCreateModal({ onClose, onCreated }: Props) {
   const toast = useToast();
-  const titleId = useId();
   const today = toDateKey(new Date());
   const [businessId, setBusinessId] = useState('');
   const [productId, setProductId] = useState('');
@@ -61,14 +61,6 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
         toast.error('광고 추가에 실패했어요', apiErrorMessage(error, '잠시 후 다시 시도해주세요')),
     },
   });
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
 
   const changeProduct = (value: string) => {
     setProductId(value);
@@ -148,123 +140,109 @@ export function AdminAdCreateModal({ onClose, onCreated }: Props) {
         ? '광고 이미지를 업로드해 주세요'
         : '위치를 먼저 선택해 주세요';
 
-  if (typeof document === 'undefined') return null;
-  return createPortal(
-    <Backdrop role="presentation" onMouseDown={onClose}>
-      <Dialog
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <DialogTitle id={titleId}>광고 추가</DialogTitle>
-        <ModalText>결제 없이 바로 진행중 광고로 등록돼요.</ModalText>
+  return (
+    <Modal open title="광고 추가" onClose={onClose} width={606}>
+      <ModalText>결제 없이 바로 진행중 광고로 등록돼요.</ModalText>
 
-        {!isRecommend && (
-          <Field>
-            <FieldLabel>기관</FieldLabel>
-            <Dropdown
-              aria-label="기관"
-              placeholder="기관 선택"
-              options={businesses.map((business) => ({
-                value: business.id ?? '',
-                label: business.org ?? '',
-              }))}
-              value={businessId}
-              onChange={setBusinessId}
-            />
-          </Field>
-        )}
-
+      {!isRecommend && (
         <Field>
-          <FieldLabel>위치</FieldLabel>
+          <FieldLabel>기관</FieldLabel>
           <Dropdown
-            aria-label="위치"
-            placeholder="위치 선택"
-            options={products.map((item) => ({ value: item.id, label: item.name }))}
-            value={productId}
-            onChange={changeProduct}
+            aria-label="기관"
+            placeholder="기관 선택"
+            options={businesses.map((business) => ({
+              value: business.id ?? '',
+              label: business.org ?? '',
+            }))}
+            value={businessId}
+            onChange={setBusinessId}
           />
         </Field>
+      )}
 
-        {isRecommend && <ContestField value={contest} onChange={pickContest} />}
+      <Field>
+        <FieldLabel>위치</FieldLabel>
+        <Dropdown
+          aria-label="위치"
+          placeholder="위치 선택"
+          options={products.map((item) => ({ value: item.id, label: item.name }))}
+          value={productId}
+          onChange={changeProduct}
+        />
+      </Field>
 
+      {isRecommend && <ContestField value={contest} onChange={pickContest} />}
+
+      <Field as="label">
+        <FieldLabel>광고명</FieldLabel>
+        <Input
+          aria-label="광고명"
+          value={title}
+          maxLength={200}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="광고명을 입력해 주세요"
+        />
+      </Field>
+
+      {!isRecommend && (
         <Field as="label">
-          <FieldLabel>광고명</FieldLabel>
-          <InputBox>
-            <Input
-              aria-label="광고명"
-              value={title}
-              maxLength={200}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="광고명을 입력해 주세요"
-            />
-          </InputBox>
+          <FieldLabel>링크 (선택)</FieldLabel>
+          <Input
+            aria-label="링크"
+            type="url"
+            value={landingUrl}
+            onChange={(event) => setLandingUrl(event.target.value)}
+            placeholder="https://"
+          />
         </Field>
+      )}
 
-        {!isRecommend && (
-          <Field as="label">
-            <FieldLabel>링크 (선택)</FieldLabel>
-            <InputBox>
-              <Input
-                aria-label="링크"
-                type="url"
-                value={landingUrl}
-                onChange={(event) => setLandingUrl(event.target.value)}
-                placeholder="https://"
-              />
-            </InputBox>
-          </Field>
-        )}
+      <Field>
+        <FieldLabel>기간</FieldLabel>
+        <DateRow>
+          <DatePickerField
+            aria-label="시작일"
+            size="L"
+            value={startDate}
+            minDate={today}
+            onChange={setStartDate}
+          />
+          <DateDivider>~</DateDivider>
+          <DatePickerField
+            aria-label="종료일"
+            size="L"
+            value={endDate}
+            minDate={startDate || today}
+            invalid={!!startDate && !!endDate && endDate < startDate}
+            onChange={setEndDate}
+          />
+        </DateRow>
+      </Field>
 
+      {!isRecommend && (
         <Field>
-          <FieldLabel>기간</FieldLabel>
-          <DateRow>
-            <DatePickerField
-              aria-label="시작일"
-              size="L"
-              value={startDate}
-              minDate={today}
-              onChange={setStartDate}
-            />
-            <DateDivider>~</DateDivider>
-            <DatePickerField
-              aria-label="종료일"
-              size="L"
-              value={endDate}
-              minDate={startDate || today}
-              invalid={!!startDate && !!endDate && endDate < startDate}
-              onChange={setEndDate}
-            />
-          </DateRow>
+          <FieldLabel>이미지</FieldLabel>
+          <FileUploader
+            aria-label="광고 이미지"
+            accept="image/*"
+            label={uploaderLabel}
+            disabled={!product || uploading}
+            onFiles={([file]) => {
+              if (file) void handleImage(file);
+            }}
+          />
         </Field>
+      )}
 
-        {!isRecommend && (
-          <Field>
-            <FieldLabel>이미지</FieldLabel>
-            <FileUploader
-              aria-label="광고 이미지"
-              accept="image/*"
-              label={uploaderLabel}
-              disabled={!product || uploading}
-              onFiles={([file]) => {
-                if (file) void handleImage(file);
-              }}
-            />
-          </Field>
-        )}
-
-        <DialogActions>
-          <DialogButton type="button" onClick={onClose}>
-            취소
-          </DialogButton>
-          <DialogButton type="button" primary disabled={!canSubmit} onClick={submit}>
-            {createMutation.isPending ? '저장 중…' : '추가'}
-          </DialogButton>
-        </DialogActions>
-      </Dialog>
-    </Backdrop>,
-    document.body,
+      <DialogActions>
+        <Button tone="plain" style={{ flex: 1 }} type="button" onClick={onClose}>
+          취소
+        </Button>
+        <Button style={{ flex: 1 }} type="button" disabled={!canSubmit} onClick={submit}>
+          {createMutation.isPending ? '저장 중…' : '추가'}
+        </Button>
+      </DialogActions>
+    </Modal>
   );
 }
 
@@ -295,15 +273,13 @@ function ContestField({
   return (
     <Field>
       <FieldLabel>공모전</FieldLabel>
-      <InputBox>
-        <Input
-          type="search"
-          aria-label="공모전 검색"
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
-          placeholder="공모전 이름으로 검색"
-        />
-      </InputBox>
+      <Input
+        type="search"
+        aria-label="공모전 검색"
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
+        placeholder="공모전 이름으로 검색"
+      />
       <AdContestList
         contests={contests}
         value={value?.id ?? ''}
@@ -320,67 +296,9 @@ function ContestField({
   );
 }
 
-// 다이얼로그 틀·버튼은 AdminAdPricingScreen의 광고비 수정 다이얼로그와 같은 값이다.
-const Backdrop = styled.div({
-  position: 'fixed',
-  zIndex: 100,
-  inset: 0,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 24,
-  background: 'rgba(17, 17, 17, 0.2)',
-});
-const Dialog = styled.div({
-  width: 'min(100%, 606px)',
-  // 공모전 목록까지 펼쳐도 작은 화면에서 버튼에 닿을 수 있게 안에서 스크롤한다.
-  maxHeight: 'calc(100dvh - 48px)',
-  overflowY: 'auto',
-  padding: 30,
-  borderRadius: 9,
-  background: c.white,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 15,
-});
-const DialogTitle = styled.h2({ margin: 0, ...textStyle.h1_2, color: c.gray900 });
 const ModalText = styled.p({ margin: 0, ...textStyle.caption, color: c.gray900 });
 const Field = styled.div({ display: 'grid', gap: 8 });
 const FieldLabel = styled.span({ ...textStyle.subtitle, color: c.gray900 });
-const InputBox = styled.div({
-  display: 'flex',
-  alignItems: 'center',
-  overflow: 'hidden',
-  // Dropdown size L·DatePickerField size L과 같은 높이로 맞춘다.
-  height: 44,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
-  '&:focus-within': { borderColor: c.primary, boxShadow: `0 0 0 3px ${c.primary}20` },
-});
-const Input = styled.input({
-  width: '100%',
-  minWidth: 0,
-  height: '100%',
-  padding: '0 14px',
-  border: 0,
-  outline: 0,
-  color: c.gray900,
-  background: 'transparent',
-  ...textStyle.body,
-});
 const DateRow = styled.div({ display: 'flex', alignItems: 'center', gap: 8 });
 const DateDivider = styled.span({ ...textStyle.body, color: c.gray500 });
 const DialogActions = styled.div({ display: 'flex', gap: 15 });
-const DialogButton = styled('button', { shouldForwardProp: (prop) => prop !== 'primary' })<{
-  primary?: boolean;
-}>(({ primary }) => ({
-  flex: 1,
-  height: 37,
-  border: primary ? 0 : `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: primary ? c.primary : c.white,
-  color: primary ? c.white : c.gray900,
-  cursor: 'pointer',
-  ...(primary ? textStyle.mFeatureTitle : textStyle.overline),
-  '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
-}));

@@ -8,6 +8,7 @@ import { generated } from '@semochal/api-client';
 import { BizContent, SectionTitle } from '@/components/biz/BizShell';
 import { MetricChart } from '@/components/biz/MetricChart';
 import { BizPaymentCard } from '@/components/biz/BizPaymentCard';
+import { Modal } from '@/components/common/Feedback';
 import { Button } from '@/components/common/Primitives';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
@@ -209,12 +210,14 @@ export function BizBillingPage() {
                 {won(p.amount)}
               </span>
               {p.status === 'paid' && (
-                <RefundButton
+                <Button
+                  tone="plain"
+                  small
                   type="button"
                   onClick={() => setRefundTarget({ orderId: p.orderId, name: p.name })}
                 >
                   환불 요청
-                </RefundButton>
+                </Button>
               )}
             </PaymentItem>
           ))}
@@ -222,43 +225,35 @@ export function BizBillingPage() {
         </PaymentList>
       </Column>
       {refundTarget && (
-        <RefundOverlay
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="refund-request-title"
-          onClick={() => setRefundTarget(null)}
-        >
-          <RefundDialog onClick={(event) => event.stopPropagation()}>
-            <RefundTitle id="refund-request-title">환불을 요청할까요?</RefundTitle>
-            <StatusText>{refundTarget.name}</StatusText>
-            <StatusText>관리자가 확인한 뒤 승인하면 결제가 취소돼요.</StatusText>
-            <RefundTextarea
-              aria-label="환불 사유"
-              value={refundReason}
-              onChange={(event) => setRefundReason(event.target.value)}
-              placeholder="환불 사유를 입력해주세요"
-              rows={3}
-              maxLength={1000}
-              autoFocus
-            />
-            <RefundActions>
-              <Button tone="outline" onClick={() => setRefundTarget(null)}>
-                취소
-              </Button>
-              <Button
-                disabled={refundMutation.isPending || !refundReason.trim()}
-                onClick={() =>
-                  refundMutation.mutate({
-                    id: refundTarget.orderId,
-                    data: { reason: refundReason.trim() },
-                  })
-                }
-              >
-                {refundMutation.isPending ? '요청 중…' : '환불 요청'}
-              </Button>
-            </RefundActions>
-          </RefundDialog>
-        </RefundOverlay>
+        <Modal open title="환불을 요청할까요?" onClose={() => setRefundTarget(null)} width={360}>
+          <StatusText>{refundTarget.name}</StatusText>
+          <StatusText>관리자가 확인한 뒤 승인하면 결제가 취소돼요.</StatusText>
+          <RefundTextarea
+            aria-label="환불 사유"
+            value={refundReason}
+            onChange={(event) => setRefundReason(event.target.value)}
+            placeholder="환불 사유를 입력해주세요"
+            rows={3}
+            maxLength={1000}
+            autoFocus
+          />
+          <RefundActions>
+            <Button tone="outline" onClick={() => setRefundTarget(null)}>
+              취소
+            </Button>
+            <Button
+              disabled={refundMutation.isPending || !refundReason.trim()}
+              onClick={() =>
+                refundMutation.mutate({
+                  id: refundTarget.orderId,
+                  data: { reason: refundReason.trim() },
+                })
+              }
+            >
+              {refundMutation.isPending ? '요청 중…' : '환불 요청'}
+            </Button>
+          </RefundActions>
+        </Modal>
       )}
     </BizContent>
   );
@@ -361,38 +356,6 @@ const Ellipsis = styled.span({
   whiteSpace: 'nowrap',
 });
 const Empty = styled.li({ padding: 16, listStyle: 'none', color: c.gray500 });
-const RefundButton = styled.button({
-  flexShrink: 0,
-  height: 32,
-  padding: '0 12px',
-  border: bizBorder,
-  borderRadius: 6,
-  background: c.white,
-  color: c.gray700,
-  cursor: 'pointer',
-  ...textStyle.bodySmall,
-  '&:hover': { background: c.gray50 },
-});
-const RefundOverlay = styled.div({
-  position: 'fixed',
-  inset: 0,
-  zIndex: 100,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  background: 'rgba(0,0,0,0.2)',
-});
-const RefundDialog = styled.div({
-  width: 400,
-  maxWidth: 'calc(100vw - 32px)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 12,
-  padding: 24,
-  borderRadius: 12,
-  background: c.white,
-});
-const RefundTitle = styled.h2({ margin: 0, ...textStyle.h3_2, color: c.gray900 });
 const RefundTextarea = styled.textarea({
   resize: 'vertical',
   padding: '10px 12px',

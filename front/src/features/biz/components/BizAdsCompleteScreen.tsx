@@ -1,9 +1,10 @@
 'use client';
 
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { BizContent, PrimaryButton } from '@/components/biz/BizShell';
+import { BizContent } from '@/components/biz/BizShell';
 import type { BizAdsController } from './useBizAdsController';
 
 // 광고 계약 신청 완료 화면: 결제 대기 안내와 광고 관리로의 이동을 담당한다.
@@ -20,9 +21,9 @@ export function BizAdsCompleteScreen({ controller }: { controller: BizAdsControl
         </p>
         <p>결제 대기 중입니다. 결제 확인 후 계약 기간에 광고가 진행됩니다.</p>
       </div>
-      <PrimaryButton type="button" onClick={() => setScreen('manage')}>
+      <Button type="button" onClick={() => setScreen('manage')}>
         광고 관리로 이동
-      </PrimaryButton>
+      </Button>
     </CheckoutBody>
   );
 }

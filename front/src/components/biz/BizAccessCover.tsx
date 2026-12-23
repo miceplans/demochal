@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
-import { PrimaryButton, OutlineButton, useBizHref } from './BizShell';
+import { useBizHref } from './BizShell';
+import { Button } from '@/components/common/Primitives';
 import { useAuthGate } from '@/components/auth/RequireAuth';
 
 export function BizAccessCover({ children }: { children: ReactNode }) {
@@ -22,14 +23,14 @@ export function BizAccessCover({ children }: { children: ReactNode }) {
         <img src="/assets/SEMOBIZ.png" alt="SEMO.BIZ" style={{ height: 26, width: 'auto' }} />
         <CoverActions>
           <Link href={hrefOf('/login')}>
-            <PrimaryButton as="span" style={{ width: 130, textAlign: 'center' }}>
+            <Button as="span" style={{ width: 130, textAlign: 'center' }}>
               로그인
-            </PrimaryButton>
+            </Button>
           </Link>
           <Link href={hrefOf('/signup')}>
-            <OutlineButton as="span" style={{ width: 130, textAlign: 'center' }}>
+            <Button tone="plain" as="span" style={{ width: 130, textAlign: 'center' }}>
               회원가입 하기
-            </OutlineButton>
+            </Button>
           </Link>
         </CoverActions>
       </Cover>

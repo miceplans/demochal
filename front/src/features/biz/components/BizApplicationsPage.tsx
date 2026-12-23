@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { formatDateDotKst } from '@/lib/date';
 import { generated } from '@semochal/api-client';
 import { LoadingState } from '@/components/common/LoadingState';
@@ -115,13 +116,15 @@ export function BizApplicationsPage() {
           })}
         </List>
         {challengesQuery.hasNextPage && (
-          <MoreButton
+          <Button
+            tone="plain"
+            style={{ alignSelf: 'center' }}
             type="button"
             onClick={() => void challengesQuery.fetchNextPage()}
             disabled={challengesQuery.isFetchingNextPage}
           >
             {challengesQuery.isFetchingNextPage ? '불러오는 중...' : '행사 더 보기'}
-          </MoreButton>
+          </Button>
         )}
       </section>
     </Content>
@@ -204,17 +207,5 @@ const Go = styled.span({
   borderRadius: 6,
   background: c.paleBlue,
   whiteSpace: 'nowrap',
-});
-const MoreButton = styled.button({
-  ...textStyle.overline,
-  alignSelf: 'center',
-  padding: '10px 24px',
-  border: 0,
-  borderRadius: 8,
-  background: c.gray100,
-  color: c.gray900,
-  cursor: 'pointer',
-  '&:hover:not(:disabled)': { background: c.paleBlue },
-  '&:disabled': { cursor: 'default', color: c.gray500 },
 });
 const Message = styled.p({ margin: 0, color: c.gray500 });

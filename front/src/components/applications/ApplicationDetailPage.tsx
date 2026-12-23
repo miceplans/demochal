@@ -76,21 +76,6 @@ const MemberName = styled(Input)({
   height: 40,
   [mobile]: { height: 44, textAlign: 'center', borderRadius: 10, padding: '0 12px' },
 });
-const AddMember = styled.button({
-  display: 'flex',
-  width: '100%',
-  height: 44,
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  border: `0.5px solid ${c.gray100}`,
-  borderRadius: 10,
-  background: c.white,
-  color: c.gray500,
-  fontSize: mobileFontSize(13),
-  cursor: 'pointer',
-  '& span': { color: c.gray700, fontSize: mobileFontSize(18), fontWeight: 300, lineHeight: 1 },
-});
 const DeleteButton = styled(IconButton)({
   width: 16,
   height: 16,
@@ -135,18 +120,6 @@ const ActionButton = styled(Button)({
   fontSize: mobileFontSize(12),
   [mobile]: { minHeight: 52, borderRadius: 12, fontSize: mobileFontSize(15) },
 });
-const AttachmentButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  padding: '6px 10px',
-  border: `0.5px solid ${c.gray100}`,
-  borderRadius: 8,
-  background: c.white,
-  color: c.gray700,
-  fontSize: mobileFontSize(13),
-  cursor: 'pointer',
-  '&:disabled': { cursor: 'not-allowed', color: c.gray500 },
-});
 
 function Attachment({
   applicationId,
@@ -172,9 +145,9 @@ function Attachment({
     }
   };
   return (
-    <AttachmentButton type="button" disabled={pending} onClick={() => void openFile()}>
+    <Button tone="plain" small type="button" disabled={pending} onClick={() => void openFile()}>
       {pending ? '불러오는 중…' : label}
-    </AttachmentButton>
+    </Button>
   );
 }
 
@@ -466,9 +439,14 @@ export function ApplicationDetailPage({ applicationId }: { applicationId: string
                     </DeleteButton>
                   </MemberRow>
                 ))}
-                <AddMember type="button" onClick={() => setMembers([...members, ''])}>
+                <Button
+                  tone="plain"
+                  fullWidth
+                  type="button"
+                  onClick={() => setMembers([...members, ''])}
+                >
                   <span aria-hidden="true">+</span>팀원 추가
-                </AddMember>
+                </Button>
               </MemberList>
             </Section>
             <Section>

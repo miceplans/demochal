@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@/components/common/Primitives';
 import { LoadingState } from '@/components/common/LoadingState';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { BizOrgProfile } from '@/components/biz/BizOrgProfile';
-import { BizContent, OutlineButton, PrimaryButton, useBizHref } from '@/components/biz/BizShell';
+import { BizContent, useBizHref } from '@/components/biz/BizShell';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { useToast } from '@/components/common/Toast';
 import { AD_IMAGE_PRESETS, compressToWebP, formatBytes } from '@/lib/image-compression';
@@ -231,16 +232,20 @@ export function BizProfileEditPage() {
         />
       ) : null}
       <Actions>
-        <OutlineButton type="button" onClick={() => (window.location.href = hrefOf('/profile'))}>
+        <Button
+          tone="plain"
+          type="button"
+          onClick={() => (window.location.href = hrefOf('/profile'))}
+        >
           취소
-        </OutlineButton>
-        <PrimaryButton
+        </Button>
+        <Button
           type="button"
           disabled={updateBusiness.isPending || uploading !== null}
           onClick={() => void save()}
         >
           {updateBusiness.isPending ? '저장 중…' : '저장'}
-        </PrimaryButton>
+        </Button>
       </Actions>
       {/* TODO: Figma 하단 플로팅 툴바(링크·텍스트·파일·레이아웃·이미지)로 contentBlocks 편집 — 블록 에디터 미구현 */}
       <BizOrgProfile

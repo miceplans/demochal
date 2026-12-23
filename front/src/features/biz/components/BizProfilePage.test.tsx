@@ -19,9 +19,6 @@ vi.mock('@semochal/api-client', async (importOriginal) => ({
 }));
 vi.mock('@/components/biz/BizShell', () => ({
   BizContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  PrimaryButton: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
-  ),
   useBizHref: () => (path: string) => path,
 }));
 vi.mock('@/components/biz/BizOrgProfile', () => ({ BizOrgProfile: () => <div /> }));

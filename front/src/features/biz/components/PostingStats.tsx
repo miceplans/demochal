@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Primitives';
 import { BizChart } from '@/components/biz/BizChart';
 import { BIZ_RADIUS, bizBorder } from '@/components/biz/BizUi';
 import styled from '@emotion/styled';
@@ -13,9 +14,9 @@ export function PostingStats({ id }: { id: string }) {
     return (
       <Panel role="alert">
         통계를 불러오지 못했습니다.{' '}
-        <button type="button" onClick={() => void query.refetch()}>
+        <Button tone="plain" small type="button" onClick={() => void query.refetch()}>
           다시 시도
-        </button>
+        </Button>
       </Panel>
     );
   const stats = query.data.data;

@@ -3,7 +3,7 @@
 import styled from '@emotion/styled';
 import { Fragment } from 'react';
 import { ApplicationAnswers } from './ApplicationAnswers';
-import { OutlineButton as ShellOutlineButton } from '@/components/biz/BizShell';
+import { Button } from '@/components/common/Primitives';
 import type { Application, generated } from '@semochal/api-client';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { formatDateDotKst } from '@/lib/date';
@@ -46,11 +46,6 @@ const EVALUATION_OPTIONS: DropdownOption[] = (['undecided', 'pass', 'fail'] as c
   (value) => ({ value, label: EVALUATION_LABEL[value] }),
 );
 
-export const GhostButton = styled(ShellOutlineButton)({
-  border: 0,
-  background: c.gray100,
-  '&:hover': { background: c.paleBlue, color: c.primary },
-});
 const Box = styled.div({
   width: '100%',
   borderRadius: 12,
@@ -65,8 +60,6 @@ const Row = styled.div({
   gap: 16,
   ...textStyle.body,
   '&:hover': { background: c.gray100 },
-  // 행도 gray100이 되므로 "응답 보기" 버튼이 묻히지 않게 흰 배경을 준다.
-  '&:hover button[aria-pressed="false"]:not(:hover)': { background: c.white },
 });
 const HeadRow = styled(Row)({
   '&:hover': { background: c.gray100 },
@@ -170,7 +163,9 @@ export function ApplicationTable({
             {showEmailStatus && <Cell w={130}>{applicationEmailLabel(row)}</Cell>}
             {onOpen && (
               <Cell w={96}>
-                <GhostButton
+                <Button
+                  tone="plain"
+                  small
                   type="button"
                   aria-label={`${row.id} 신청서 응답 보기`}
                   aria-pressed={selectedId === row.id}
@@ -180,7 +175,7 @@ export function ApplicationTable({
                   onClick={() => onOpen(row.id)}
                 >
                   응답 보기
-                </GhostButton>
+                </Button>
               </Cell>
             )}
           </Row>

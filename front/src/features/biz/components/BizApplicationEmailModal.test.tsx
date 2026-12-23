@@ -13,10 +13,6 @@ vi.mock('@semochal/api-client', () => ({
   },
 }));
 vi.mock('@/components/common/Toast', () => ({ useToast: () => ({ success: mocks.success }) }));
-vi.mock('@/components/biz/BizShell', async () => {
-  const { default: styled } = await import('@emotion/styled');
-  return { OutlineButton: styled.button({}), PrimaryButton: styled.button({}) };
-});
 
 const row = (id: string, applicantName: string, extra: Partial<Application> = {}): Application => ({
   id,

@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { Modal } from '@/components/common/Feedback';
+import { Button } from '@/components/common/Primitives';
 import { colors as c, shadows, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { desktopContests, teams } from '@/data/user-design';
@@ -295,24 +296,6 @@ const TeamGrid = styled.div({
 });
 const TeamStack = styled.div({ display: 'flex', flexDirection: 'column', gap: 12 });
 
-const Backdrop = styled.div({
-  position: 'fixed',
-  zIndex: 100,
-  inset: 0,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 24,
-  background: c.overlayScrim,
-});
-const Dialog = styled.div({
-  width: 'min(100%, 606px)',
-  padding: 30,
-  borderRadius: 9,
-  background: c.white,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 15,
-});
 const DialogThumb = styled.div({
   width: '100%',
   height: PRICING_DIALOG_THUMB.height,
@@ -322,7 +305,6 @@ const DialogThumb = styled.div({
   backgroundPosition: 'center',
 });
 const DialogBody = styled.div({ display: 'flex', flexDirection: 'column', gap: 15 });
-const DialogTitle = styled.h2({ margin: 0, ...textStyle.h1_2, color: c.gray900 });
 const InfoRow = styled.div({
   display: 'flex',
   justifyContent: 'space-between',
@@ -337,30 +319,7 @@ const InfoLabel = styled.span({
   color: c.gray900,
 });
 const InfoValue = styled.span({ ...textStyle.caption, color: c.gray900 });
-const ReportLink = styled(Link)({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '10px 12px',
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  textDecoration: 'none',
-  ...textStyle.mFeatureTitle,
-});
 const DialogActions = styled.div({ display: 'flex', gap: 15 });
-const DialogButton = styled('button', { shouldForwardProp: (prop) => prop !== 'primary' })<{
-  primary?: boolean;
-}>(({ primary }) => ({
-  flex: 1,
-  height: 37,
-  border: primary ? 0 : `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: primary ? c.primary : c.white,
-  color: primary ? c.white : c.gray900,
-  cursor: 'pointer',
-  ...(primary ? textStyle.mFeatureTitle : textStyle.overline),
-}));
 const ModalText = styled.p({ margin: 0, ...textStyle.caption, color: c.gray900 });
 const PriceField = styled.div({
   display: 'flex',
@@ -403,7 +362,6 @@ export function AdminAdPricingScreen() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const toast = useToast();
-  const titleId = useId();
   const inputId = useId();
   const hrefOf = useAdminHref();
 
@@ -441,18 +399,6 @@ export function AdminAdPricingScreen() {
   });
 
   const dialogOpen = detailAd !== null;
-  useEffect(() => {
-    if (!dialogOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (editing) setEditing(false);
-        else setDetailAd(null);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [dialogOpen, editing]);
-
   const openDetail = (adNumber: number, slot: PricingSlot = 'hero') => {
     setEditing(false);
     setDetailSlot(slot);
@@ -765,98 +711,102 @@ export function AdminAdPricingScreen() {
         )}
       </PreviewStage>
 
-      {dialogOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <Backdrop
-            role="presentation"
-            onMouseDown={() => {
-              if (editing) setEditing(false);
-              else setDetailAd(null);
-            }}
-          >
-            <Dialog
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              {editing ? (
-                <DialogBody>
-                  <DialogTitle id={titleId}>광고비 수정</DialogTitle>
-                  <ModalText>
-                    {SLOT_LABEL[detailSlot].product} 상품의 새 계약에 적용할 하루 광고비를 설정해
-                    주세요. 기존 계약의 결제 금액은 유지됩니다.
-                  </ModalText>
-                  <label style={{ display: 'grid', gap: 8 }} htmlFor={inputId}>
-                    <span style={{ ...textStyle.subtitle, color: c.gray900 }}>하루 광고비</span>
-                    <PriceField>
-                      <PriceInput
-                        id={inputId}
-                        inputMode="numeric"
-                        autoFocus
-                        value={draft ? Number(digitsOnly(draft)).toLocaleString() : ''}
-                        onChange={(event) => setDraft(digitsOnly(event.target.value))}
-                        aria-label="하루 광고비"
-                      />
-                      <Won>원</Won>
-                    </PriceField>
-                  </label>
-                  <DialogActions>
-                    <DialogButton type="button" onClick={() => setEditing(false)}>
-                      취소
-                    </DialogButton>
-                    <DialogButton
-                      type="button"
-                      primary
-                      disabled={updatePricingMutation.isPending || !current}
-                      onClick={savePrice}
-                    >
-                      {updatePricingMutation.isPending ? '저장 중…' : '저장'}
-                    </DialogButton>
-                  </DialogActions>
-                </DialogBody>
-              ) : (
-                <>
-                  {detailSlot === 'hero' && <DialogThumb aria-hidden="true" />}
-                  <DialogBody>
-                    <DialogTitle id={titleId}>
-                      {detailSlot === 'hero'
-                        ? `빅배너 -${detailAd}번 금액`
-                        : `${SLOT_LABEL[detailSlot].short} 금액`}
-                    </DialogTitle>
-                    <InfoRow>
-                      <InfoList>
-                        <InfoItem>
-                          <InfoLabel>현재 광고사</InfoLabel>
-                          <InfoValue>{current?.organization ?? '현재 광고 없음'}</InfoValue>
-                        </InfoItem>
-                        <InfoItem>
-                          <InfoLabel>광고 기간</InfoLabel>
-                          <InfoValue>{current?.period ?? '-'}</InfoValue>
-                        </InfoItem>
-                      </InfoList>
-                      {current?.currentAdId && (
-                        <ReportLink href={hrefOf(`/analytics?ad=${current.currentAdId}`)}>
-                          리포트 보기
-                        </ReportLink>
-                      )}
-                    </InfoRow>
-                    <DialogActions>
-                      <DialogButton type="button" onClick={() => setDetailAd(null)}>
-                        취소
-                      </DialogButton>
-                      <DialogButton type="button" primary onClick={startEditing}>
-                        금액 수정하기
-                      </DialogButton>
-                    </DialogActions>
-                  </DialogBody>
-                </>
-              )}
-            </Dialog>
-          </Backdrop>,
-          document.body,
-        )}
+      {dialogOpen && (
+        <Modal
+          open
+          title={
+            editing
+              ? '광고비 수정'
+              : detailSlot === 'hero'
+                ? `빅배너 -${detailAd}번 금액`
+                : `${SLOT_LABEL[detailSlot].short} 금액`
+          }
+          onClose={() => {
+            if (editing) setEditing(false);
+            else setDetailAd(null);
+          }}
+          width={606}
+        >
+          {editing ? (
+            <DialogBody>
+              <ModalText>
+                {SLOT_LABEL[detailSlot].product} 상품의 새 계약에 적용할 하루 광고비를 설정해
+                주세요. 기존 계약의 결제 금액은 유지됩니다.
+              </ModalText>
+              <label style={{ display: 'grid', gap: 8 }} htmlFor={inputId}>
+                <span style={{ ...textStyle.subtitle, color: c.gray900 }}>하루 광고비</span>
+                <PriceField>
+                  <PriceInput
+                    id={inputId}
+                    inputMode="numeric"
+                    autoFocus
+                    value={draft ? Number(digitsOnly(draft)).toLocaleString() : ''}
+                    onChange={(event) => setDraft(digitsOnly(event.target.value))}
+                    aria-label="하루 광고비"
+                  />
+                  <Won>원</Won>
+                </PriceField>
+              </label>
+              <DialogActions>
+                <Button
+                  tone="plain"
+                  style={{ flex: 1 }}
+                  type="button"
+                  onClick={() => setEditing(false)}
+                >
+                  취소
+                </Button>
+                <Button
+                  style={{ flex: 1 }}
+                  type="button"
+                  disabled={updatePricingMutation.isPending || !current}
+                  onClick={savePrice}
+                >
+                  {updatePricingMutation.isPending ? '저장 중…' : '저장'}
+                </Button>
+              </DialogActions>
+            </DialogBody>
+          ) : (
+            <>
+              {detailSlot === 'hero' && <DialogThumb aria-hidden="true" />}
+              <DialogBody>
+                <InfoRow>
+                  <InfoList>
+                    <InfoItem>
+                      <InfoLabel>현재 광고사</InfoLabel>
+                      <InfoValue>{current?.organization ?? '현재 광고 없음'}</InfoValue>
+                    </InfoItem>
+                    <InfoItem>
+                      <InfoLabel>광고 기간</InfoLabel>
+                      <InfoValue>{current?.period ?? '-'}</InfoValue>
+                    </InfoItem>
+                  </InfoList>
+                  {current?.currentAdId && (
+                    <Link href={hrefOf(`/analytics?ad=${current.currentAdId}`)}>
+                      <Button as="span" small>
+                        리포트 보기
+                      </Button>
+                    </Link>
+                  )}
+                </InfoRow>
+                <DialogActions>
+                  <Button
+                    tone="plain"
+                    style={{ flex: 1 }}
+                    type="button"
+                    onClick={() => setDetailAd(null)}
+                  >
+                    취소
+                  </Button>
+                  <Button style={{ flex: 1 }} type="button" onClick={startEditing}>
+                    금액 수정하기
+                  </Button>
+                </DialogActions>
+              </DialogBody>
+            </>
+          )}
+        </Modal>
+      )}
     </Screen>
   );
 }

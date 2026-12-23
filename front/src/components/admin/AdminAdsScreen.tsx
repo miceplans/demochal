@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { colors as c } from '@/styles/design';
-import { textStyle } from '@/styles/typography';
+import { Button } from '@/components/common/Primitives';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import {
   AdminInlineNotice,
@@ -41,17 +40,7 @@ const PricingLink = styled(Link)({
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  height: 37,
-  borderRadius: 6,
-  padding: '0 16px',
-  background: c.primary,
-  color: c.white,
-  textDecoration: 'none',
   whiteSpace: 'nowrap',
-  ...textStyle.mFeatureTitle,
 });
 
 type AdRow = {
@@ -213,7 +202,9 @@ export function AdminAdsScreen() {
           sizes="1220px"
           style={{ objectFit: 'cover' }}
         />
-        <PricingLink href={hrefOf('/ad-pricing/pricing')}>광고비 관리</PricingLink>
+        <PricingLink href={hrefOf('/ad-pricing/pricing')}>
+          <Button as="span">광고비 관리</Button>
+        </PricingLink>
       </Preview>
     </Page>
   );

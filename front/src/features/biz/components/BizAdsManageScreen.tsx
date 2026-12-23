@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { textStyle } from '@/styles/typography';
 import { colors as c } from '@/styles/design';
-import { PrimaryButton } from '@/components/biz/BizShell';
 import { FilterBar, SearchInput, Segments } from '@/components/biz/BizUi';
 import { Footnote, HeaderRow, ManageBody, ManageSection } from './BizAdsPage.styles';
 import { BizAdsTable } from './BizAdsTable';
@@ -58,9 +58,9 @@ export function BizAdsManageScreen({ controller }: { controller: BizAdsControlle
           <h1 id="ad-management-title" style={{ margin: 0, ...textStyle.h1_2 }}>
             광고 관리
           </h1>
-          <PrimaryButton type="button" onClick={openProducts}>
+          <Button type="button" onClick={openProducts}>
             광고 추가
-          </PrimaryButton>
+          </Button>
         </HeaderRow>
         <FilterBar>
           <SearchInput

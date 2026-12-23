@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { Modal } from '@/components/common/Feedback';
+import { Button } from '@/components/common/Primitives';
 import { AdContestList, type AdContest } from '@/components/ads/AdContestList';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { PopupAction } from './BizAdsPage.styles';
 import type { BizAdsController } from './useBizAdsController';
 
 const PAGE_SIZE = 40;
@@ -51,71 +51,42 @@ function BizAdsContestPopup({ controller }: { controller: BizAdsController }) {
     setOpening(false);
   };
 
-  return createPortal(
-    <Backdrop role="presentation" onMouseDown={close}>
-      <Popup
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ad-contest-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <h2 id="ad-contest-title" style={{ margin: 0, ...textStyle.display }}>
-          광고할 공모전
-        </h2>
-        <Description>홈 AI 추천 목록 맨 앞에 보여줄 공모전을 골라주세요.</Description>
-        <AdContestList
-          contests={contests}
-          value={selected?.id ?? ''}
-          onChange={setSelected}
-          message={
-            query.isPending
-              ? '공모전을 불러오는 중이에요.'
-              : query.isError
-                ? '공모전을 불러오지 못했어요. 잠시 후 다시 시도해주세요.'
-                : '접수 중인 공개 공모전이 없어요.'
-          }
-        />
-        {query.hasNextPage && (
-          <PopupAction
-            type="button"
-            secondary
-            disabled={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-          >
-            {query.isFetchingNextPage ? '불러오는 중…' : '공모전 더 불러오기'}
-          </PopupAction>
-        )}
-        <Actions>
-          <PopupAction type="button" secondary onClick={close}>
-            취소
-          </PopupAction>
-          <PopupAction type="button" disabled={!selected || opening} onClick={() => void submit()}>
-            기간 선택하기
-          </PopupAction>
-        </Actions>
-      </Popup>
-    </Backdrop>,
-    document.body,
+  return (
+    <Modal open title="광고할 공모전" onClose={close} width={427}>
+      <Description>홈 AI 추천 목록 맨 앞에 보여줄 공모전을 골라주세요.</Description>
+      <AdContestList
+        contests={contests}
+        value={selected?.id ?? ''}
+        onChange={setSelected}
+        message={
+          query.isPending
+            ? '공모전을 불러오는 중이에요.'
+            : query.isError
+              ? '공모전을 불러오지 못했어요. 잠시 후 다시 시도해주세요.'
+              : '접수 중인 공개 공모전이 없어요.'
+        }
+      />
+      {query.hasNextPage && (
+        <Button
+          tone="plain"
+          type="button"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {query.isFetchingNextPage ? '불러오는 중…' : '공모전 더 불러오기'}
+        </Button>
+      )}
+      <Actions>
+        <Button tone="plain" type="button" onClick={close}>
+          취소
+        </Button>
+        <Button type="button" disabled={!selected || opening} onClick={() => void submit()}>
+          기간 선택하기
+        </Button>
+      </Actions>
+    </Modal>
   );
 }
 
-const Backdrop = styled.div({
-  position: 'fixed',
-  zIndex: 100,
-  inset: 0,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 24,
-  background: c.overlayScrim,
-});
-const Popup = styled.div({
-  width: 'min(100%, 427px)',
-  padding: 30,
-  borderRadius: 9,
-  background: c.white,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-});
 const Description = styled.p({ margin: 0, ...textStyle.caption, color: c.gray500 });
 const Actions = styled.div({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 });

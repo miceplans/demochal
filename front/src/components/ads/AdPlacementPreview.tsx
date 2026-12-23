@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
-import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
+import { Modal } from '@/components/common/Feedback';
+import { Button } from '@/components/common/Primitives';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { MovingAds } from './MovingAds';
@@ -406,37 +407,22 @@ export function AdPlacementPreview({
           )}
         </TooltipCard>
       )}
-      {active &&
-        isPricingPreview &&
-        createPortal(
-          <PaymentOverlay role="presentation" onClick={() => setActive(null)}>
-            <PaymentDialog
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="ad-payment-title"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <h2 id="ad-payment-title" style={{ margin: 0, ...textStyle.h2_2 }}>
-                단기 결제
-              </h2>
-              <p style={{ margin: '10px 0 4px', color: c.gray500, ...textStyle.caption }}>
-                1일 광고비
-              </p>
-              <strong style={{ fontSize: mobileFontSize(18) }}>
-                {priceOf(active).toLocaleString()}원
-              </strong>
-              <PaymentActions>
-                <PaymentButton type="button" onClick={() => setActive(null)}>
-                  취소
-                </PaymentButton>
-                <PaymentButton type="button" primary onClick={() => setActive(null)}>
-                  결제하기
-                </PaymentButton>
-              </PaymentActions>
-            </PaymentDialog>
-          </PaymentOverlay>,
-          document.body,
-        )}
+      {active && isPricingPreview && (
+        <Modal open title="단기 결제" onClose={() => setActive(null)} width={404}>
+          <p style={{ margin: '10px 0 4px', color: c.gray500, ...textStyle.caption }}>1일 광고비</p>
+          <strong style={{ fontSize: mobileFontSize(18) }}>
+            {priceOf(active).toLocaleString()}원
+          </strong>
+          <PaymentActions>
+            <Button tone="plain" small type="button" onClick={() => setActive(null)}>
+              취소
+            </Button>
+            <Button small type="button" onClick={() => setActive(null)}>
+              결제하기
+            </Button>
+          </PaymentActions>
+        </Modal>
+      )}
     </Canvas>
   );
 }
@@ -676,36 +662,9 @@ const PriceAction = styled.button({
   cursor: 'pointer',
   ...textStyle.label,
 });
-const PaymentOverlay = styled.div({
-  position: 'fixed',
-  zIndex: 100,
-  inset: 0,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 24,
-  background: 'rgba(0, 0, 0, .2)',
-});
-const PaymentDialog = styled.div({
-  width: 'min(100%, 404px)',
-  padding: 20,
-  borderRadius: 10,
-  background: c.white,
-  boxShadow: '0 12px 32px rgba(0, 0, 0, .16)',
-});
 const PaymentActions = styled.div({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
   gap: 10,
   marginTop: 12,
 });
-const PaymentButton = styled('button', { shouldForwardProp: (prop) => prop !== 'primary' })<{
-  primary?: boolean;
-}>(({ primary }) => ({
-  height: 26,
-  border: primary ? 0 : `0.5px solid ${c.gray200}`,
-  borderRadius: 4,
-  background: primary ? c.primary : c.white,
-  color: primary ? c.white : c.gray900,
-  cursor: 'pointer',
-  ...textStyle.caption,
-}));

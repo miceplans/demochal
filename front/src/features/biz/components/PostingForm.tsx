@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styled from '@emotion/styled';
+import { Input, Chip, Button } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import { normalizeTopic } from '@/lib/topics';
 import { adError } from '@/lib/api-error';
@@ -1014,7 +1015,7 @@ export function PostingForm({
         <Fields>
           <FieldBlock>
             <FieldLabel>설명문구를 적어주세요.</FieldLabel>
-            <LineInput
+            <Input
               aria-label="설명문구"
               value={summary}
               maxLength={300}
@@ -1023,7 +1024,7 @@ export function PostingForm({
           </FieldBlock>
           <FieldBlock>
             <FieldLabel>해시태그를 적어주세요.</FieldLabel>
-            <LineInput
+            <Input
               aria-label="해시태그"
               value={hashtags}
               aria-invalid={isInvalid('hashtags')}
@@ -1082,7 +1083,7 @@ export function PostingForm({
               </ChipRow>
             </Chips>
             {targets.includes('기타') && (
-              <LineInput
+              <Input
                 aria-label="대상 기타 내용"
                 value={targetOther}
                 maxLength={100}
@@ -1093,7 +1094,7 @@ export function PostingForm({
 
           <FieldBlock>
             <FieldLabel>주최 (필수)</FieldLabel>
-            <LineInput
+            <Input
               aria-label="주최"
               value={host}
               maxLength={200}
@@ -1107,7 +1108,7 @@ export function PostingForm({
           </FieldBlock>
           <FieldBlock>
             <FieldLabel>주관</FieldLabel>
-            <LineInput
+            <Input
               aria-label="주관"
               value={supervisor}
               maxLength={200}
@@ -1116,7 +1117,7 @@ export function PostingForm({
           </FieldBlock>
           <FieldBlock>
             <FieldLabel>협찬</FieldLabel>
-            <LineInput
+            <Input
               aria-label="협찬"
               value={sponsor}
               maxLength={200}
@@ -1125,7 +1126,7 @@ export function PostingForm({
           </FieldBlock>
           <FieldBlock>
             <FieldLabel>후원</FieldLabel>
-            <LineInput
+            <Input
               aria-label="후원"
               value={supporter}
               maxLength={200}
@@ -1148,7 +1149,7 @@ export function PostingForm({
           </FieldBlock>
           <FieldBlock wide>
             <FieldLabel>총상금(만원)</FieldLabel>
-            <LineInput
+            <Input
               type="number"
               min={0}
               step={1}
@@ -1164,7 +1165,7 @@ export function PostingForm({
 
           <FieldBlock wide>
             <FieldLabel>참가비(원)</FieldLabel>
-            <LineInput
+            <Input
               type="number"
               min={0}
               step={1}
@@ -1196,7 +1197,7 @@ export function PostingForm({
                 {feePaymentMethod === 'bank_transfer' && (
                   <TwoCol>
                     <FieldBlock>
-                      <LineInput
+                      <Input
                         aria-label="은행명"
                         placeholder="은행명"
                         value={feeBankName}
@@ -1209,7 +1210,7 @@ export function PostingForm({
                       />
                     </FieldBlock>
                     <FieldBlock>
-                      <LineInput
+                      <Input
                         aria-label="계좌번호"
                         placeholder="계좌번호"
                         inputMode="numeric"
@@ -1223,7 +1224,7 @@ export function PostingForm({
                       />
                     </FieldBlock>
                     <FieldBlock>
-                      <LineInput
+                      <Input
                         aria-label="예금주"
                         placeholder="예금주"
                         value={feeAccountHolder}
@@ -1249,7 +1250,7 @@ export function PostingForm({
                     자체 결제 링크
                   </RadioOption>
                   {feePaymentMethod === 'external_link' && (
-                    <LinkInput
+                    <Input
                       type="url"
                       aria-label="참가비 결제 링크"
                       value={feePaymentUrl}
@@ -1292,7 +1293,7 @@ export function PostingForm({
                   외부 링크 추가
                 </RadioOption>
                 {recruit === 'external' && (
-                  <LinkInput
+                  <Input
                     type="url"
                     aria-label="외부 링크"
                     value={recruitUrl}
@@ -1312,7 +1313,7 @@ export function PostingForm({
 
           <FieldBlock wide>
             <FieldLabel>홈페이지 링크</FieldLabel>
-            <LineInput
+            <Input
               type="url"
               aria-label="홈페이지 링크"
               value={homepageUrl}
@@ -1363,7 +1364,7 @@ export function PostingForm({
 
           <FieldBlock>
             <FieldLabel>문의연락처</FieldLabel>
-            <ContactInput
+            <Input
               aria-label="문의연락처"
               value={inquiryContact}
               maxLength={200}
@@ -1650,13 +1651,14 @@ export function PostingForm({
 
       {shownError && <Error role="alert">{shownError}</Error>}
       <Actions>
-        <CancelButton type="button" onClick={() => router.back()}>
+        <Button tone="plain" style={{ width: 183 }} type="button" onClick={() => router.back()}>
           취소하기
-        </CancelButton>
-        <CancelButton type="button" onClick={openPreview}>
+        </Button>
+        <Button tone="plain" style={{ width: 183 }} type="button" onClick={openPreview}>
           미리보기
-        </CancelButton>
-        <PublishButton
+        </Button>
+        <Button
+          style={{ width: 183 }}
           type="button"
           disabled={
             disabled || submitting || uploadingPoster || uploadingImage || uploadingAttachments
@@ -1664,7 +1666,7 @@ export function PostingForm({
           onClick={() => void submit()}
         >
           {submitting ? submittingLabel : submitLabel}
-        </PublishButton>
+        </Button>
       </Actions>
       {preview && <PostingPreviewModal data={preview} onClose={() => setPreview(null)} />}
       {pendingDraft && (
@@ -1782,15 +1784,6 @@ const FieldLabel = styled.span({
   letterSpacing: '-0.01em',
   color: c.gray900,
 });
-const LineInput = styled.input({
-  width: '100%',
-  height: 40,
-  border: `0.5px solid ${c.gray300}`,
-  borderRadius: 8,
-  padding: '0 14px',
-  '&:focus': { outline: 'none', borderColor: c.primary },
-  '&[aria-invalid=true]': { borderColor: c.red },
-});
 
 /* ---------- 텍스트 에디터 ---------- */
 const EditorBox = styled.div({
@@ -1865,16 +1858,6 @@ const TwoCol = styled.div({
 const Chips = styled.div({ display: 'flex', flexDirection: 'column', gap: 10 });
 const TopicChips = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 8 });
 const ChipRow = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 8 });
-const Chip = styled.button<{ selected?: boolean }>(({ selected }) => ({
-  padding: '8px 10px',
-  borderRadius: 20,
-  border: selected ? '1px solid transparent' : `1px solid ${c.gray300}`,
-  background: selected ? c.primary : c.white,
-  color: selected ? c.white : c.gray700,
-  fontSize: mobileFontSize(12),
-  fontWeight: selected ? 600 : 400,
-  '&:hover': { borderColor: selected ? 'transparent' : c.primary },
-}));
 
 /* ---------- 라디오 ---------- */
 const RadioColumn = styled.div({ display: 'flex', flexDirection: 'column', gap: 16 });
@@ -1895,25 +1878,8 @@ const RadioInput = styled.input({
   clip: 'rect(0 0 0 0)',
 });
 const RadioIcon = styled.img({ width: 16, height: 16, objectFit: 'contain', flexShrink: 0 });
-const LinkInput = styled.input({
-  width: '100%',
-  height: 40,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  padding: '0 14px',
-  '&:focus': { outline: 'none', borderColor: c.primary },
-  '&[aria-invalid=true]': { borderColor: c.red },
-});
 
 /* ---------- 문의연락처 ---------- */
-const ContactInput = styled.input({
-  width: '100%',
-  height: 40,
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 8,
-  padding: '0 14px',
-  '&:focus': { outline: 'none', borderColor: c.primary },
-});
 
 /* ---------- 하단 버튼 ---------- */
 const Actions = styled.div({
@@ -1921,26 +1887,6 @@ const Actions = styled.div({
   justifyContent: 'center',
   alignItems: 'center',
   gap: 8,
-});
-const CancelButton = styled.button({
-  width: 183,
-  height: 37,
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: c.white,
-  color: c.gray900,
-  ...textStyle.overline,
-  '&:hover': { background: c.gray50 },
-});
-const PublishButton = styled.button({
-  width: 183,
-  height: 37,
-  border: 0,
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
-  '&:hover': { background: '#005ee0' },
 });
 
 function toLocalBoundary(value: string, endOfDay: boolean) {

@@ -47,7 +47,6 @@ vi.mock('@/components/biz/BizShell', async () => {
   return {
     BizContent: styled.div({}),
     StatBox: styled.div({}),
-    OutlineButton: styled.button({}),
     useBizHref: () => (path: string) => `/biz${path}`,
   };
 });

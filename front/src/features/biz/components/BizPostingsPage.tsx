@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { generated } from '@semochal/api-client';
+import { Button } from '@/components/common/Primitives';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
 import styled from '@emotion/styled';
 import { colors as c, mobile } from '@/styles/design';
@@ -9,8 +10,6 @@ import { textStyle } from '@/styles/typography';
 import {
   BizContent,
   BizLink,
-  OutlineButton,
-  PrimaryButton,
   SectionHeader,
   SectionTitle,
   useBizHref,
@@ -133,11 +132,13 @@ export function BizPostingsPage() {
           <Message>등록된 공고가 없습니다.</Message>
           <EmptyActions>
             <BizLink href="/applications">
-              <OutlineButton as="span">지원자 관리</OutlineButton>
+              <Button tone="plain" as="span">
+                지원자 관리
+              </Button>
             </BizLink>
-            <PrimaryButton onClick={() => (window.location.href = hrefOf('/postings/new'))}>
+            <Button onClick={() => (window.location.href = hrefOf('/postings/new'))}>
               챌린지 추가
-            </PrimaryButton>
+            </Button>
           </EmptyActions>
         </EmptyState>
       )}
@@ -148,11 +149,13 @@ export function BizPostingsPage() {
               <SectionTitle>내가 게시한 공고</SectionTitle>
               <HeaderActions>
                 <BizLink href="/applications">
-                  <OutlineButton as="span">지원자 관리</OutlineButton>
+                  <Button tone="plain" as="span">
+                    지원자 관리
+                  </Button>
                 </BizLink>
-                <PrimaryButton onClick={() => (window.location.href = hrefOf('/postings/new'))}>
+                <Button onClick={() => (window.location.href = hrefOf('/postings/new'))}>
                   챌린지 추가
-                </PrimaryButton>
+                </Button>
               </HeaderActions>
             </SectionHeader>
             <FilterBar style={{ marginBottom: 24 }}>
@@ -236,9 +239,9 @@ export function BizPostingsPage() {
             {isFetchNextPageError && !isFetchingNextPage && (
               <Message role="alert">
                 공고를 더 불러오지 못했습니다.{' '}
-                <RetryButton type="button" onClick={() => void fetchNextPage()}>
+                <Button tone="plain" small type="button" onClick={() => void fetchNextPage()}>
                   다시 시도
-                </RetryButton>
+                </Button>
               </Message>
             )}
           </section>
@@ -269,13 +272,6 @@ const EmptyState = styled.section({
 });
 const HeaderActions = styled.span({ display: 'flex', gap: 8, alignItems: 'center' });
 const EmptyActions = styled.div({ display: 'flex', gap: 8, justifyContent: 'center' });
-const RetryButton = styled.button({
-  border: 0,
-  background: 'none',
-  color: c.primary,
-  cursor: 'pointer',
-  font: 'inherit',
-});
 // 포스터는 제목이 위쪽에 있는 경우가 많아 가운데가 아니라 위를 기준으로 자른다.
 const PosterImg = styled.img({
   position: 'absolute',

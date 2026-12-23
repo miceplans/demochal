@@ -7,7 +7,7 @@ import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
 import { UserShell } from '@/components/common/UserShell';
 import { Shimmer, SkeletonStatus } from '@/components/common/Skeleton';
-import { EmptyState, HeartIcon, SectionHeading } from '@/components/common/Primitives';
+import { Button, EmptyState, HeartIcon, SectionHeading } from '@/components/common/Primitives';
 import { ResponsiveContestCard } from '@/components/contests/ResponsiveContestCard';
 import {
   Checkbox,
@@ -249,6 +249,7 @@ export function ChallengeListPage({
             </SideBox>
           )}
           <FilterToggle
+            tone="plain"
             type="button"
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((open) => !open)}
@@ -570,17 +571,10 @@ const SideBox = styled.div({
   [mobile]: { padding: 14, gap: 10 },
 });
 // 모바일은 목록이 먼저 보이도록 '필터' 버튼으로 접어 둔다.
-const FilterToggle = styled.button({
-  ...textStyle.buttonLabel,
+const FilterToggle = styled(Button)({
   display: 'none',
-  height: 40,
   flexShrink: 0,
-  borderRadius: 8,
-  border: `0.5px solid ${c.gray200}`,
-  background: c.white,
-  color: c.gray700,
-  cursor: 'pointer',
-  [mobile]: { display: 'block' },
+  [mobile]: { display: 'inline-flex' },
 });
 const FilterBox = styled(SideBox, { shouldForwardProp: (prop) => prop !== '$open' })<{
   $open: boolean;

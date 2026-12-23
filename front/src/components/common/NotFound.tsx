@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
@@ -28,16 +29,6 @@ const Message = styled.p({
   whiteSpace: 'pre-line',
   marginTop: 4,
 });
-const HomeLink = styled(Link)({
-  ...textStyle.bodyLarge,
-  fontWeight: 600,
-  lineHeight: 1.4,
-  background: c.primary,
-  color: c.white,
-  borderRadius: 8,
-  padding: '11px 16px',
-  textDecoration: 'none',
-});
 
 export function NotFound({
   homeHref = '/',
@@ -53,7 +44,9 @@ export function NotFound({
           <Image src="/assets/404.webp" alt="404" width={598} height={228} />
           <Message>{'앗, 여긴 아무것도 없어요. \n홈으로 돌아가실래요?'}</Message>
         </div>
-        <HomeLink href={homeHref}>{buttonText}</HomeLink>
+        <Link href={homeHref}>
+          <Button as="span">{buttonText}</Button>
+        </Link>
       </Inner>
     </Page>
   );

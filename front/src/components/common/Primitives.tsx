@@ -105,13 +105,20 @@ export function Icon({
 }
 export const Button = styled(BaseButton, {
   shouldForwardProp: (prop) => !['tone', 'small'].includes(prop),
-})<{ tone?: 'primary' | 'outline' | 'plain'; small?: boolean; as?: ElementType }>(
+})<{ tone?: 'primary' | 'outline' | 'plain' | 'danger'; small?: boolean; as?: ElementType }>(
   ({ tone = 'primary', small }) => ({
     borderRadius: 8,
-    border: `0.5px solid ${tone === 'plain' ? c.gray100 : c.primary}`,
+    border: `0.5px solid ${tone === 'plain' ? c.gray100 : tone === 'danger' ? c.red : c.primary}`,
     padding: small ? '6px 12px' : '12px 24px',
     background: tone === 'primary' ? c.primary : c.white,
-    color: tone === 'primary' ? c.white : tone === 'outline' ? c.primary : c.gray700,
+    color:
+      tone === 'primary'
+        ? c.white
+        : tone === 'outline'
+          ? c.primary
+          : tone === 'danger'
+            ? c.red
+            : c.gray700,
     fontSize: small ? textStyle.overline.fontSize : textStyle.buttonLabel.fontSize,
     fontWeight: 600,
     minHeight: small ? 28 : 44,
@@ -130,6 +137,7 @@ export const Input = styled.input({
   '&:hover:not(:focus)': { borderColor: c.gray300 },
   '&::placeholder': { color: c.gray500 },
   '&:focus': { outline: 'none', boxShadow: s.focus },
+  '&[aria-invalid=true]': { borderColor: c.red },
 });
 export const Row = styled.div<{ gap?: number }>(({ gap = 12 }) => ({
   display: 'flex',

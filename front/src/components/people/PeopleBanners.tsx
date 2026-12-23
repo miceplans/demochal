@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { PASS_RATE_HREF } from '@/components/contests/explore-queries';
 
@@ -53,16 +54,6 @@ const UseButton = styled(Link)({
   position: 'absolute',
   left: 26,
   bottom: 24,
-  padding: 10,
-  border: 0,
-  borderRadius: 8,
-  background: c.primary,
-  color: c.white,
-  fontSize: mobileFontSize(14),
-  fontWeight: 600,
-  lineHeight: 'normal',
-  textDecoration: 'none',
-  '&:hover': { background: c.primaryHover },
   [mobile]: { left: 20, bottom: 16 },
 });
 
@@ -169,7 +160,9 @@ export function PeopleBanners() {
           추천기능으로 찾아보세요
         </TeamTitle>
         {/* 레이더 로딩 후 나와 맞는 사람 목록을 보여주는 전용 페이지(PeopleMatchPage)로 이동한다. */}
-        <UseButton href="/people/match">지금 사용하기</UseButton>
+        <UseButton href="/people/match">
+          <Button as="span">지금 사용하기</Button>
+        </UseButton>
       </TeamBanner>
       <ContestBanner href={PASS_RATE_HREF} aria-label="합격 확률 높은 공모전 추천">
         <Layer style={{ left: -13, top: -717.5, width: 632, height: 1122, opacity: 0.12 }}>

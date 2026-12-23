@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import styled from '@emotion/styled';
-import { Icon } from '@/components/common/Primitives';
+import { IconButton, Icon } from '@/components/common/Primitives';
 import { colors as c, shadows } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 
@@ -88,19 +88,11 @@ export function MoreMenu({ onShare, reportHref, onDelete }: MoreMenuProps) {
 
 const Root = styled.div({ position: 'relative', display: 'inline-flex' });
 // Figma 1744:8869 — 헤더 오른쪽 위 24×24 세로 점 아이콘(테두리·배경 없음).
-const Trigger = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+const Trigger = styled(IconButton)({
   width: 24,
   height: 24,
   padding: 0,
-  border: 0,
-  borderRadius: 4,
-  background: 'transparent',
-  cursor: 'pointer',
-  transition: 'background 0.15s ease',
-  '&:hover, &[aria-expanded="true"]': { background: c.gray50 },
+  '&[aria-expanded="true"]': { background: c.gray50 },
 });
 const Menu = styled.div({
   position: 'absolute',

@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import styled from '@emotion/styled';
 import { generated, type Application } from '@semochal/api-client';
-import { OutlineButton, PrimaryButton } from '@/components/biz/BizShell';
+import { Modal } from '@/components/common/Feedback';
+import { Input, Button } from '@/components/common/Primitives';
 import { Segments } from '@/components/biz/BizUi';
 import { useToast } from '@/components/common/Toast';
 import { colors as c } from '@/styles/design';
@@ -104,164 +104,140 @@ export function BizApplicationEmailModal({
   };
 
   const sample = recipients[0];
-  return createPortal(
-    <Backdrop>
-      <Panel role="dialog" aria-modal="true" aria-labelledby="application-email-title">
-        <Heading id="application-email-title">
-          {requestId ? '보내기 전 확인' : '결과 메일 보내기'}
-        </Heading>
-        {requestId && sample ? (
-          <Scroll>
-            <Muted>
-              받는 사람 {recipients.length.toLocaleString()}명 ·{' '}
-              {sample.applicantName?.trim() || '지원자'}님이 받는 내용입니다.
-            </Muted>
-            <Preview>
-              <strong>{fillTemplate(subject.trim(), sample, challengeTitle)}</strong>
-              <p>{fillTemplate(body.trim(), sample, challengeTitle)}</p>
-            </Preview>
-            {publishResult && hasDecided && (
-              <Muted>보내는 즉시 지원자의 지원현황에도 합격·불합격이 표시됩니다.</Muted>
-            )}
-            <Muted>보낸 메일은 취소할 수 없습니다.</Muted>
-          </Scroll>
-        ) : (
-          <Scroll>
-            <FieldBlock>
-              <Label>받는 사람</Label>
-              <Segments
-                label="받는 사람 구분"
-                value={group}
-                onChange={changeGroup}
-                options={GROUPS.map(({ value, label }) => ({
-                  value,
-                  label: `${label} ${rows.filter((row) => inGroup(row, value)).length.toLocaleString()}`,
-                }))}
-              />
-              <Recipients>
-                {candidates.length === 0 && <Muted>해당하는 지원자가 없습니다.</Muted>}
-                {candidates.length > 0 && (
-                  <CheckRow>
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={() =>
-                        setSelectedIds(new Set(allSelected ? [] : candidates.map((row) => row.id)))
-                      }
-                    />
-                    <span>
-                      모두 선택 ({recipients.length.toLocaleString()}/
-                      {candidates.length.toLocaleString()})
-                    </span>
-                  </CheckRow>
-                )}
-                {candidates.map((row) => (
-                  <CheckRow key={row.id}>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.has(row.id)}
-                      onChange={() => toggle(row.id)}
-                    />
-                    <span>{row.applicantName || '—'}</span>
-                    <Muted as="span">
-                      {RESULT_LABEL[applicationResult(row)]}
-                      {!needsEmail(row) && ' · 이미 보냄'}
-                    </Muted>
-                  </CheckRow>
-                ))}
-              </Recipients>
-            </FieldBlock>
-            <FieldBlock as="label">
-              <Label>제목</Label>
-              <Input
-                value={subject}
-                maxLength={150}
-                onChange={(event) => setSubject(event.target.value)}
-              />
-            </FieldBlock>
-            <FieldBlock as="label">
-              <Label>내용</Label>
-              <TextArea
-                value={body}
-                maxLength={5000}
-                rows={9}
-                onChange={(event) => setBody(event.target.value)}
-              />
-            </FieldBlock>
-            <Muted>{'{이름}, {행사명}, {결과}를 쓰면 지원자마다 알맞은 내용으로 바뀝니다.'}</Muted>
-            <CheckRow>
-              <input
-                type="checkbox"
-                checked={publishResult}
-                onChange={(event) => setPublishResult(event.target.checked)}
-              />
-              <span>지원자의 지원현황에도 합격·불합격 표시하기</span>
-            </CheckRow>
-            {error && <ErrorText role="alert">{error}</ErrorText>}
-          </Scroll>
-        )}
-        <Actions>
-          {requestId ? (
-            <>
-              <OutlineButton
-                type="button"
-                disabled={sendMutation.isPending}
-                onClick={() => setRequestId(null)}
-              >
-                수정하기
-              </OutlineButton>
-              <PrimaryButton
-                type="button"
-                disabled={sendMutation.isPending}
-                onClick={() => void send()}
-              >
-                {sendMutation.isPending
-                  ? '보내는 중'
-                  : `${recipients.length.toLocaleString()}명에게 보내기`}
-              </PrimaryButton>
-            </>
-          ) : (
-            <>
-              <OutlineButton type="button" onClick={onClose}>
-                취소
-              </OutlineButton>
-              <PrimaryButton
-                type="button"
-                disabled={!canPreview}
-                onClick={() => setRequestId(crypto.randomUUID())}
-              >
-                미리보기
-              </PrimaryButton>
-            </>
+  return (
+    <Modal
+      open
+      title={requestId ? '보내기 전 확인' : '결과 메일 보내기'}
+      onClose={onClose}
+      width={600}
+      dismissible={false}
+    >
+      {requestId && sample ? (
+        <Scroll>
+          <Muted>
+            받는 사람 {recipients.length.toLocaleString()}명 ·{' '}
+            {sample.applicantName?.trim() || '지원자'}님이 받는 내용입니다.
+          </Muted>
+          <Preview>
+            <strong>{fillTemplate(subject.trim(), sample, challengeTitle)}</strong>
+            <p>{fillTemplate(body.trim(), sample, challengeTitle)}</p>
+          </Preview>
+          {publishResult && hasDecided && (
+            <Muted>보내는 즉시 지원자의 지원현황에도 합격·불합격이 표시됩니다.</Muted>
           )}
-        </Actions>
-      </Panel>
-    </Backdrop>,
-    document.body,
+          <Muted>보낸 메일은 취소할 수 없습니다.</Muted>
+        </Scroll>
+      ) : (
+        <Scroll>
+          <FieldBlock>
+            <Label>받는 사람</Label>
+            <Segments
+              label="받는 사람 구분"
+              value={group}
+              onChange={changeGroup}
+              options={GROUPS.map(({ value, label }) => ({
+                value,
+                label: `${label} ${rows.filter((row) => inGroup(row, value)).length.toLocaleString()}`,
+              }))}
+            />
+            <Recipients>
+              {candidates.length === 0 && <Muted>해당하는 지원자가 없습니다.</Muted>}
+              {candidates.length > 0 && (
+                <CheckRow>
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={() =>
+                      setSelectedIds(new Set(allSelected ? [] : candidates.map((row) => row.id)))
+                    }
+                  />
+                  <span>
+                    모두 선택 ({recipients.length.toLocaleString()}/
+                    {candidates.length.toLocaleString()})
+                  </span>
+                </CheckRow>
+              )}
+              {candidates.map((row) => (
+                <CheckRow key={row.id}>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(row.id)}
+                    onChange={() => toggle(row.id)}
+                  />
+                  <span>{row.applicantName || '—'}</span>
+                  <Muted as="span">
+                    {RESULT_LABEL[applicationResult(row)]}
+                    {!needsEmail(row) && ' · 이미 보냄'}
+                  </Muted>
+                </CheckRow>
+              ))}
+            </Recipients>
+          </FieldBlock>
+          <FieldBlock as="label">
+            <Label>제목</Label>
+            <Input
+              value={subject}
+              maxLength={150}
+              onChange={(event) => setSubject(event.target.value)}
+            />
+          </FieldBlock>
+          <FieldBlock as="label">
+            <Label>내용</Label>
+            <TextArea
+              value={body}
+              maxLength={5000}
+              rows={9}
+              onChange={(event) => setBody(event.target.value)}
+            />
+          </FieldBlock>
+          <Muted>{'{이름}, {행사명}, {결과}를 쓰면 지원자마다 알맞은 내용으로 바뀝니다.'}</Muted>
+          <CheckRow>
+            <input
+              type="checkbox"
+              checked={publishResult}
+              onChange={(event) => setPublishResult(event.target.checked)}
+            />
+            <span>지원자의 지원현황에도 합격·불합격 표시하기</span>
+          </CheckRow>
+          {error && <ErrorText role="alert">{error}</ErrorText>}
+        </Scroll>
+      )}
+      <Actions>
+        {requestId ? (
+          <>
+            <Button
+              tone="plain"
+              type="button"
+              disabled={sendMutation.isPending}
+              onClick={() => setRequestId(null)}
+            >
+              수정하기
+            </Button>
+            <Button type="button" disabled={sendMutation.isPending} onClick={() => void send()}>
+              {sendMutation.isPending
+                ? '보내는 중'
+                : `${recipients.length.toLocaleString()}명에게 보내기`}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button tone="plain" type="button" onClick={onClose}>
+              취소
+            </Button>
+            <Button
+              type="button"
+              disabled={!canPreview}
+              onClick={() => setRequestId(crypto.randomUUID())}
+            >
+              미리보기
+            </Button>
+          </>
+        )}
+      </Actions>
+    </Modal>
   );
 }
 
-const Backdrop = styled.div({
-  position: 'fixed',
-  inset: 0,
-  zIndex: 100,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 16,
-  background: c.overlayDim,
-});
-const Panel = styled.div({
-  width: '100%',
-  maxWidth: 600,
-  maxHeight: 'calc(100dvh - 32px)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 20,
-  padding: 24,
-  borderRadius: 16,
-  background: c.white,
-});
-const Heading = styled.h2({ margin: 0, ...textStyle.h1_2, color: c.gray900 });
 const Scroll = styled.div({
   display: 'flex',
   flexDirection: 'column',
@@ -289,17 +265,6 @@ const CheckRow = styled.label({
   ...textStyle.bodySmall,
   color: c.gray900,
   cursor: 'pointer',
-});
-const Input = styled.input({
-  width: '100%',
-  height: 44,
-  padding: '0 14px',
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
-  color: c.gray900,
-  ...textStyle.body,
-  '&:focus': { outline: 'none', borderColor: c.primary },
 });
 const TextArea = styled.textarea({
   width: '100%',

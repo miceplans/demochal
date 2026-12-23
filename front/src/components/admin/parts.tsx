@@ -291,23 +291,4 @@ export const AdminInlineNotice = styled.div({
   color: c.gray500,
 });
 
-export const ApproveButton = styled.button({
-  border: 0,
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
-  padding: '8px 16px',
-  '&:hover': { background: c.primaryDark },
-});
-export const RejectButton = styled.button({
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: c.white,
-  color: c.gray900,
-  ...textStyle.subtitle,
-  padding: '8px 16px',
-  '&:hover': { background: c.gray50 },
-});
-
 export const FieldLabel = styled.span({ ...textStyle.subtitle, color: c.gray700 });

@@ -4,22 +4,13 @@ import { Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import styled from '@emotion/styled';
 import { generated } from '@semochal/api-client';
-import { colors as c, mobileFontSize } from '@/styles/design';
+import { Button } from '@/components/common/Primitives';
+import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { downloadCsv } from '@/lib/csv';
 import { AdminPageTitle, AdminSectionTitle, SectionHeader, StatCard, StatRow } from './parts';
 import { ActivityChart, AdReportChart } from './charts';
-
-const ExportButton = styled.button({
-  border: 0,
-  borderRadius: 10,
-  background: c.primary,
-  color: c.white,
-  padding: '12px 20px',
-  ...({ fontSize: mobileFontSize(14), fontWeight: 600 } as const),
-  '&:hover': { background: c.primaryDark },
-});
 
 const AdReportBlock = styled.div({ display: 'flex', flexDirection: 'column', gap: 24 });
 
@@ -110,9 +101,9 @@ function AdminAnalyticsContent() {
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 24 }}>
-        <ExportButton type="button" onClick={downloadAnalytics}>
+        <Button type="button" onClick={downloadAnalytics}>
           내보내기
-        </ExportButton>
+        </Button>
       </div>
       <AdReportSection report={analytics?.adReport} />
       <StatRow>

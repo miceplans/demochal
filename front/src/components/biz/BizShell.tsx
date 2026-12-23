@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
-import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
+import { Button, IconButton } from '@/components/common/Primitives';
+import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { usePathname, useRouter } from 'next/navigation';
 import { generated } from '@semochal/api-client';
@@ -111,33 +112,6 @@ const LandingHeaderBar = styled.header<{ progress: number; width: string }>(
   }),
 );
 const HeaderCtas = styled.div({ display: 'flex', gap: 8 });
-const HeaderJoin = styled(BizLink)({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 130,
-  height: 37,
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
-  fontSize: mobileFontSize(13),
-  [mobile]: { width: 'auto', padding: '0 12px' },
-});
-const HeaderSignup = styled(BizLink)({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 130,
-  height: 37,
-  borderRadius: 6,
-  background: c.white,
-  border: `0.5px solid ${c.gray200}`,
-  color: c.gray900,
-  ...textStyle.overline,
-  fontSize: mobileFontSize(12),
-  [mobile]: { width: 'auto', padding: '0 12px' },
-});
 
 export function BizLandingHeader() {
   const [progress, setProgress] = useState(0);
@@ -173,8 +147,16 @@ export function BizLandingHeader() {
     <LandingHeaderBar progress={progress} width={width}>
       <Logo size={26} />
       <HeaderCtas>
-        <HeaderJoin href="/#inquiry">챌린지 문의하기</HeaderJoin>
-        <HeaderSignup href="/login">가입하기</HeaderSignup>
+        <BizLink href="/#inquiry">
+          <Button as="span" small>
+            챌린지 문의하기
+          </Button>
+        </BizLink>
+        <BizLink href="/login">
+          <Button as="span" tone="plain" small>
+            가입하기
+          </Button>
+        </BizLink>
       </HeaderCtas>
     </LandingHeaderBar>
   );
@@ -231,13 +213,7 @@ const Avatar = styled.span({
   ...textStyle.caption2,
   '& img': { width: '100%', height: '100%', objectFit: 'cover' },
 });
-const LogoutIcon = styled.button({
-  display: 'inline-flex',
-  color: c.gray500,
-  background: 'none',
-  border: 0,
-  padding: 0,
-});
+const LogoutIcon = styled(IconButton)({ padding: 0, color: c.gray500 });
 
 // 콘솔 업무 메뉴를 먼저 두고, 대행 문의(영업 성격)는 맨 아래에 둔다.
 const BIZ_MENU: [string, string][] = [
@@ -419,34 +395,6 @@ export const SectionHeader = styled.div({
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
-});
-export const PrimaryButton = styled.button({
-  border: 0,
-  borderRadius: 8,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
-  padding: '10px 12px',
-  '&:hover:not(:disabled)': { background: c.primaryHover },
-  '&:disabled': { opacity: 0.5, cursor: 'not-allowed' },
-});
-export const OutlineButton = styled.button({
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 8,
-  background: c.white,
-  color: c.gray900,
-  ...textStyle.overline,
-  padding: '10px 12px',
-  '&:hover': { background: c.gray50 },
-});
-export const FieldInput = styled.input({
-  height: 40,
-  border: `1px solid ${c.gray200}`,
-  borderRadius: 8,
-  padding: '0 14px',
-  background: c.white,
-  '&::placeholder': { color: c.gray500 },
-  '&:focus': { outline: 'none', boxShadow: s.focus },
 });
 export const StatBox = styled.div({
   display: 'flex',

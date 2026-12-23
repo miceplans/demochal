@@ -1,6 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
+import { Button } from '@/components/common/Primitives';
 import { LoadingState } from '@/components/common/LoadingState';
 import { useQueryClient } from '@tanstack/react-query';
 import styled from '@emotion/styled';
@@ -62,9 +63,9 @@ export function BizPostingManagePage() {
       <BizContent>
         <Message>
           {loadError}
-          <button type="button" onClick={retry}>
+          <Button tone="plain" small type="button" onClick={retry}>
             다시 시도
-          </button>
+          </Button>
         </Message>
       </BizContent>
     );
@@ -107,11 +108,24 @@ export function BizPostingManagePage() {
               ))}
             </Facts>
             <ActionRow>
-              <EditLink href={`/postings/${challenge.id}/edit`}>챌린지 편집하기</EditLink>
-              <EditLink href={`/postings/${challenge.id}/form`}>신청폼 만들기</EditLink>
-              <ViewLink href={siteHref(`/contests/${challenge.publicNo ?? challenge.id}`)}>
-                자세히 보기
-              </ViewLink>
+              <EditLink href={`/postings/${challenge.id}/edit`}>
+                <Button as="span" tone="plain" fullWidth>
+                  챌린지 편집하기
+                </Button>
+              </EditLink>
+              <EditLink href={`/postings/${challenge.id}/form`}>
+                <Button as="span" tone="plain" fullWidth>
+                  신청폼 만들기
+                </Button>
+              </EditLink>
+              <a
+                style={{ flex: 1 }}
+                href={siteHref(`/contests/${challenge.publicNo ?? challenge.id}`)}
+              >
+                <Button as="span" fullWidth>
+                  자세히 보기
+                </Button>
+              </a>
             </ActionRow>
           </HeaderInfo>
         </HeaderRow>
@@ -172,30 +186,7 @@ const Facts = styled.dl({
   a: { color: c.primary, textDecoration: 'underline' },
 });
 const ActionRow = styled.div({ display: 'flex', gap: 9, width: '100%' });
-const EditLink = styled(BizLink)({
-  flex: 1,
-  height: 37,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  border: `0.5px solid ${c.gray200}`,
-  borderRadius: 6,
-  background: c.white,
-  color: c.gray900,
-  ...textStyle.overline,
-});
-const ViewLink = styled.a({
-  flex: 1,
-  height: 37,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  border: 0,
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
-});
+const EditLink = styled(BizLink)({ flex: 1 });
 
 const Message = styled.div({
   padding: 40,
@@ -203,10 +194,6 @@ const Message = styled.div({
   color: c.gray700,
   '& button': {
     marginLeft: 12,
-    color: c.primary,
-    textDecoration: 'underline',
-    background: 'none',
-    border: 0,
   },
 });
 const Error = styled.p({ color: c.red, marginBottom: 16 });

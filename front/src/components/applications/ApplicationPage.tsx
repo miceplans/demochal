@@ -279,9 +279,14 @@ function ApplicationForm({ challengeId }: { challengeId: string | null }) {
           {challengeId && challengeQuery.isError && (
             <p role="alert">
               공고 정보를 불러오지 못했습니다.{' '}
-              <button type="button" onClick={() => void challengeQuery.refetch()}>
+              <Button
+                tone="plain"
+                small
+                type="button"
+                onClick={() => void challengeQuery.refetch()}
+              >
                 다시 시도
-              </button>
+              </Button>
             </p>
           )}
         </Content>

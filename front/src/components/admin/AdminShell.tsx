@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Global } from '@emotion/react';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { adminMenu } from '@/data/admin-design';
@@ -121,9 +122,9 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
     return (
       <GateBox role="alert">
         <p>관리자 정보를 확인하지 못했어요.</p>
-        <button type="button" onClick={() => void refetch()}>
+        <Button tone="plain" small type="button" onClick={() => void refetch()}>
           다시 시도
-        </button>
+        </Button>
       </GateBox>
     );
   }
@@ -131,9 +132,9 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
     return (
       <GateBox role="alert">
         <p>관리자 계정으로만 접근할 수 있어요.</p>
-        <button type="button" onClick={logout}>
+        <Button tone="plain" small type="button" onClick={logout}>
           로그아웃
-        </button>
+        </Button>
       </GateBox>
     );
   }

@@ -6,8 +6,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { generated } from '@semochal/api-client';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { AdminPageTitle, ApproveButton } from './parts';
-import { Input, Toggle } from '@/components/common/Primitives';
+import { AdminPageTitle } from './parts';
+import { Button, Input, Toggle } from '@/components/common/Primitives';
 import { useToast } from '@/components/common/Toast';
 import {
   MAINTENANCE_END_KEY,
@@ -184,9 +184,9 @@ export function AdminSettingsScreen() {
         </Card>
       ))}
       <div>
-        <ApproveButton disabled={updateSettingsMutation.isPending || !hasPending} onClick={submit}>
+        <Button disabled={updateSettingsMutation.isPending || !hasPending} onClick={submit}>
           {updateSettingsMutation.isPending ? '저장 중…' : '저장하기'}
-        </ApproveButton>
+        </Button>
       </div>
     </>
   );

@@ -37,6 +37,17 @@ vi.mock('@/components/common/Primitives', () => ({
   Muted: ({ children, ...props }: { children: ReactNode } & Record<string, unknown>) => (
     <p {...props}>{children}</p>
   ),
+  Button: ({ children, ...props }: React.ComponentProps<'button'>) => (
+    <button
+      type="button"
+      aria-label={props['aria-label']}
+      aria-current={props['aria-current']}
+      disabled={props.disabled}
+      onClick={props.onClick}
+    >
+      {children}
+    </button>
+  ),
   Tag: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));
 

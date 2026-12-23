@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import {
@@ -29,31 +30,7 @@ const Hero = styled.section({
 const HeroCopy = styled.div({ display: 'flex', flexDirection: 'column', gap: 36 });
 const HeroTitle = styled.h1({ ...textStyle.display, fontWeight: 400 });
 const BrandRow = styled.div({ display: 'flex', alignItems: 'center', gap: 36 });
-const CtaRow = styled.div({ display: 'flex', gap: 16 });
-const Join = styled(BizLink)({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 180,
-  height: 52,
-  borderRadius: 6,
-  background: c.primary,
-  color: c.white,
-  ...textStyle.subtitle,
-  fontSize: mobileFontSize(18),
-});
-const Consult = styled.button({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 180,
-  height: 52,
-  borderRadius: 6,
-  background: c.white,
-  border: `0.5px solid ${c.gray200}`,
-  ...textStyle.overline,
-  fontSize: mobileFontSize(17),
-});
+const CtaRow = styled.div({ display: 'flex', flexWrap: 'wrap', gap: 16 });
 const FlowLabel = styled.span({ ...textStyle.overline, color: c.gray700 });
 const Intro = styled.section({
   background:
@@ -337,8 +314,14 @@ export function BizLanding() {
             </BrandRow>
           </HeroCopy>
           <CtaRow data-reveal-item>
-            <Join href="/login">지금 가입하기</Join>
-            <Consult
+            <BizLink href="/login">
+              <Button as="span" style={{ width: 180 }}>
+                지금 가입하기
+              </Button>
+            </BizLink>
+            <Button
+              tone="plain"
+              style={{ width: 180 }}
               type="button"
               onClick={() =>
                 document.getElementById('inquiry')?.scrollIntoView({
@@ -349,7 +332,7 @@ export function BizLanding() {
               }
             >
               운영 문의하기
-            </Consult>
+            </Button>
           </CtaRow>
         </Hero>
       </RevealOnScroll>

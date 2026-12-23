@@ -2,6 +2,7 @@
 
 import styled from '@emotion/styled';
 import type { ReactNode } from 'react';
+import { Input } from '@/components/common/Primitives';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -146,15 +147,4 @@ export const FilterBar = styled.div({
   gap: 8,
   flexWrap: 'wrap',
 });
-export const SearchInput = styled.input({
-  flex: '1 1 240px',
-  maxWidth: 360,
-  height: 40,
-  padding: '0 14px',
-  border: bizBorder,
-  borderRadius: BIZ_CONTROL_RADIUS,
-  background: c.white,
-  ...textStyle.caption,
-  '&::placeholder': { color: c.gray500 },
-  '&:focus': { outline: 'none', borderColor: c.primary },
-});
+export const SearchInput = styled(Input)({ flex: '1 1 240px', maxWidth: 360 });

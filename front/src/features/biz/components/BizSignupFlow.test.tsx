@@ -42,12 +42,6 @@ vi.mock('next/link', () => ({
 vi.mock('@/components/biz/BizShell', () => ({
   BizGlobalStyles: null,
   Logo: () => <div />,
-  PrimaryButton: ({ children, ...props }: { children: ReactNode }) => (
-    <button {...props}>{children}</button>
-  ),
-  OutlineButton: ({ children, ...props }: { children: ReactNode }) => (
-    <button {...props}>{children}</button>
-  ),
   useBizHref: () => (path: string) => `/biz${path}`,
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }));

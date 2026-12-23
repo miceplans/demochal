@@ -7,13 +7,13 @@ import styled from '@emotion/styled';
 import { DayPicker } from 'react-day-picker';
 import { ko } from 'react-day-picker/locale';
 import 'react-day-picker/style.css';
+import { IconButton, Button } from '@/components/common/Primitives';
 import { colors as c, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
 import { useBizHref } from '@/components/biz/BizShell';
 import { PaymentConsentCheck } from '@/components/legal/PaymentConsentCheck';
 import { toDateKey } from '@/lib/date';
 import { formatSlash } from './BizAdsPage.logic';
-import { PopupAction } from './BizAdsPage.styles';
 import type { BizAdsController } from './useBizAdsController';
 
 // 광고 계약 신청(결제 유도) 팝업: 기간 선택 달력과 예상 광고비, 계약 신청 액션을 렌더링한다.
@@ -141,28 +141,28 @@ function BizAdsPaymentPopup({
             </div>
           </div>
           {draftContent && draftContent.placement === selectedAd.placement && (
-            <PopupAction
+            <Button
+              tone="plain"
               type="button"
-              secondary
               onClick={() => {
                 setPaymentOpen(false);
                 setNameModalPlacement(draftContent.placement);
               }}
             >
               광고 정보 수정
-            </PopupAction>
+            </Button>
           )}
           {selectedAd.contest && (
-            <PopupAction
+            <Button
+              tone="plain"
               type="button"
-              secondary
               onClick={() => {
                 setPaymentOpen(false);
                 setContestPickerOpen(true);
               }}
             >
               공모전 변경
-            </PopupAction>
+            </Button>
           )}
           <PaymentConsentCheck
             checked={paymentAgreed}
@@ -170,16 +170,16 @@ function BizAdsPaymentPopup({
             refundHref={hrefOf('/refund-policy')}
           />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
-            <PopupAction type="button" secondary onClick={() => setPaymentOpen(false)}>
+            <Button tone="plain" type="button" onClick={() => setPaymentOpen(false)}>
               취소
-            </PopupAction>
-            <PopupAction
+            </Button>
+            <Button
               type="button"
               disabled={submitting || !paymentAgreed}
               onClick={submitReservation}
             >
               {submitting ? '신청 중…' : '계약 신청'}
-            </PopupAction>
+            </Button>
           </div>
         </div>
       </PaymentPopup>
@@ -219,19 +219,13 @@ const PaymentDate = styled.div({
   ...textStyle.metaText,
 });
 const PaymentDateText = styled.span({ color: c.gray900, ...textStyle.metaText });
-const CalendarToggle = styled('button', { shouldForwardProp: (prop) => prop !== 'active' })<{
+const CalendarToggle = styled(IconButton, { shouldForwardProp: (prop) => prop !== 'active' })<{
   active?: boolean;
 }>(({ active }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
   width: 22,
   height: 22,
   padding: 0,
-  border: 0,
-  borderRadius: 6,
   background: active ? c.gray100 : 'transparent',
-  cursor: 'pointer',
 }));
 const CalendarIcon = styled.img({ width: 15, height: 15 });
 const CalendarPopover = styled.div({

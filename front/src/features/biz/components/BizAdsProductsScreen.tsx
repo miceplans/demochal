@@ -1,9 +1,10 @@
 'use client';
 
 import styled from '@emotion/styled';
+import { Button } from '@/components/common/Primitives';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { BizContent, OutlineButton } from '@/components/biz/BizShell';
+import { BizContent } from '@/components/biz/BizShell';
 import { AdPlacementPreview } from '@/components/ads/AdPlacementPreview';
 import { BizAdsContestModal } from './BizAdsContestModal';
 import { BizAdsNameModal } from './BizAdsNameModal';
@@ -28,9 +29,9 @@ export function BizAdsProductsScreen({ controller }: { controller: BizAdsControl
   return (
     <BizContent style={{ maxWidth: 1220, gap: 32, alignItems: 'center' }}>
       <HeaderRow style={{ width: '100%' }}>
-        <OutlineButton type="button" onClick={() => setScreen('manage')}>
+        <Button tone="plain" type="button" onClick={() => setScreen('manage')}>
           광고 관리로 돌아가기
-        </OutlineButton>
+        </Button>
         <ViewToggle role="tablist" aria-label="광고 노출 화면">
           <ViewTab
             type="button"
