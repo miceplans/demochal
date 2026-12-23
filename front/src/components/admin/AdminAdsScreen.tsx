@@ -48,6 +48,7 @@ type AdRow = {
   location: string;
   title: string;
   price: string;
+  sns: string;
   status: string;
   rawStatus: string;
 };
@@ -102,6 +103,7 @@ export function AdminAdsScreen() {
         location: ad.productName || ad.productId || '',
         title: ad.title ?? '',
         price: formatPrice(ad.paidAmount ?? 0),
+        sns: ad.snsPromotion ? '구매' : '-',
         status: statusLabelOf[ad.status ?? ''] ?? ad.status ?? '',
         rawStatus: ad.status ?? '',
       })),
@@ -142,6 +144,7 @@ export function AdminAdsScreen() {
     { key: 'location', header: '위치', width: 180 },
     { key: 'title', header: '제목', width: 220 },
     { key: 'price', header: '금액', width: 140 },
+    { key: 'sns', header: 'SNS 홍보', width: 100 },
     {
       key: 'status',
       header: '상태',

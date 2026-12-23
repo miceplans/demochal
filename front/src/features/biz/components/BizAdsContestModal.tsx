@@ -12,15 +12,16 @@ import type { BizAdsController } from './useBizAdsController';
 
 const PAGE_SIZE = 40;
 
-// AI 추천 맨 앞 광고에 띄울 내 공모전을 고르는 모달. 선택하면 기간·결제 단계로 넘어간다.
+// 공모전 카드 광고에 띄울 내 공모전을 고르는 모달. 선택하면 기간·결제 단계로 넘어간다.
 export function BizAdsContestModal({ controller }: { controller: BizAdsController }) {
-  if (!controller.contestPickerOpen || typeof document === 'undefined') return null;
+  if (!controller.contestPickerPlacement || typeof document === 'undefined') return null;
   // 열 때마다 새로 마운트해 그 시점의 공고 목록과 이전 선택으로 시작한다.
   return <BizAdsContestPopup controller={controller} />;
 }
 
 function BizAdsContestPopup({ controller }: { controller: BizAdsController }) {
-  const { adContest, setContestPickerOpen, submitContest } = controller;
+  const { adContest, contestPickerPlacement, setContestPickerPlacement, submitContest } =
+    controller;
   const [selected, setSelected] = useState<AdContest | null>(adContest);
   const [opening, setOpening] = useState(false);
   const [now] = useState(() => Date.now());
@@ -43,7 +44,7 @@ function BizAdsContestPopup({ controller }: { controller: BizAdsController }) {
         item.visibility !== 'private' &&
         new Date(item.endDate).getTime() > now,
     );
-  const close = () => setContestPickerOpen(false);
+  const close = () => setContestPickerPlacement(null);
   const submit = async () => {
     if (!selected || opening) return;
     setOpening(true);
@@ -52,8 +53,12 @@ function BizAdsContestPopup({ controller }: { controller: BizAdsController }) {
   };
 
   return (
-    <Modal open title="광고할 공모전" onClose={close} width={427}>
-      <Description>홈 AI 추천 목록 맨 앞에 보여줄 공모전을 골라주세요.</Description>
+    <Modal open title="광고할 공모전" onClose={close} width={720}>
+      <Description>
+        {contestPickerPlacement === 'explore'
+          ? '전체 챌린지 첫 줄 맨 오른쪽에 보여줄 공모전을 골라주세요.'
+          : '홈 AI 추천 목록 맨 앞에 보여줄 공모전을 골라주세요.'}
+      </Description>
       <AdContestList
         contests={contests}
         value={selected?.id ?? ''}

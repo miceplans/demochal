@@ -13,6 +13,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { ContestCard } from '@/components/contests/ContestCard';
 import { TeamCard } from '@/components/teams/TeamCard';
 import { GALLERY_CROP_SPEC, HERO_CROP_SPEC } from '@/components/ads/AdPlacementPreview';
+import { AD_PERIODS, type AdPeriodUnit } from '@/components/ads/AdPlacementPreview.logic';
 import { MovingAds } from '@/components/ads/MovingAds';
 import { LOCAL_ERROR_TOAST_META, useToast } from '@/components/common/Toast';
 import { useAdminHref } from './AdminShell';
@@ -20,10 +21,11 @@ import { ScrollRail } from '@/components/ui/ScrollRail';
 
 type PreviewView = 'mobile' | 'pc';
 // 이 화면에서 단가를 고치는 광고 자리.
-type PricingSlot = 'hero' | 'recommend';
+type PricingSlot = 'hero' | 'recommend' | 'explore';
 const SLOT_LABEL: Record<PricingSlot, { short: string; product: string }> = {
   hero: { short: '빅배너', product: '홈 상단 배너' },
   recommend: { short: 'AI 추천 맨 앞 공모전', product: 'AI 추천 맨 앞 공모전' },
+  explore: { short: '전체 챌린지 첫 줄 공모전', product: '전체 챌린지 첫 줄 공모전' },
 };
 
 const HERO_IMAGE = '/assets/figma-ads/home-hero.png';
@@ -360,7 +362,11 @@ export function AdminAdPricingScreen() {
   const [detailAd, setDetailAd] = useState<number | null>(null);
   const [detailSlot, setDetailSlot] = useState<PricingSlot>('hero');
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState<Record<AdPeriodUnit, string>>({
+    day: '',
+    week: '',
+    month: '',
+  });
   const toast = useToast();
   const inputId = useId();
   const hrefOf = useAdminHref();
@@ -368,8 +374,9 @@ export function AdminAdPricingScreen() {
   const pricingQuery = generated.useGetAdPricing({ query: { meta: LOCAL_ERROR_TOAST_META } });
   const hero = pricingQuery.data?.data.find((item) => item.slot === 'hero');
   const recommend = pricingQuery.data?.data.find((item) => item.slot === 'recommend');
+  const explore = pricingQuery.data?.data.find((item) => item.slot === 'explore');
   // 상세·수정 다이얼로그가 다루는 자리.
-  const current = detailSlot === 'recommend' ? recommend : hero;
+  const current = { hero, recommend, explore }[detailSlot];
   const priceLabel = (item: typeof hero) =>
     item
       ? `${(item.dailyPrice ?? 0).toLocaleString()}원`
@@ -386,12 +393,12 @@ export function AdminAdPricingScreen() {
   const updatePricingMutation = generated.useUpdateAdPricing({
     mutation: {
       onSuccess: (_data, variables) => {
-        const nextPrice = variables.data[0]?.dailyPrice ?? 0;
+        const next = variables.data[0];
         pricingQuery.refetch();
         setDetailAd(null);
         toast.success(
           '광고비가 수정되었습니다',
-          `${SLOT_LABEL[detailSlot].short} 하루 광고비 ${nextPrice.toLocaleString()}원`,
+          `${SLOT_LABEL[detailSlot].short} 하루 ${(next?.dailyPrice ?? 0).toLocaleString()}원 · 일주일 ${(next?.weeklyPrice ?? 0).toLocaleString()}원 · 한 달 ${(next?.monthlyPrice ?? 0).toLocaleString()}원`,
         );
       },
       onError: () => toast.error('광고비 수정 실패', '잠시 후 다시 시도해주세요'),
@@ -405,17 +412,25 @@ export function AdminAdPricingScreen() {
     setDetailAd(adNumber);
   };
   const startEditing = () => {
-    setDraft(String(current?.dailyPrice ?? 0));
+    setDraft({
+      day: String(current?.dailyPrice ?? 0),
+      week: String(current?.weeklyPrice ?? 0),
+      month: String(current?.monthlyPrice ?? 0),
+    });
     setEditing(true);
   };
   const savePrice = () => {
     if (updatePricingMutation.isPending) return;
-    const nextPrice = Number(digitsOnly(draft));
-    if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+    const next = {
+      dailyPrice: Number(draft.day),
+      weeklyPrice: Number(draft.week),
+      monthlyPrice: Number(draft.month),
+    };
+    if (Object.values(next).some((price) => !Number.isFinite(price) || price <= 0)) {
       toast.error('광고비를 확인해주세요', '0원보다 큰 금액을 입력해 주세요');
       return;
     }
-    updatePricingMutation.mutate({ data: [{ slot: detailSlot, dailyPrice: nextPrice }] });
+    updatePricingMutation.mutate({ data: [{ slot: detailSlot, ...next }] });
   };
 
   const renderDots = (activeIndex: number, label: string, goTo: (index: number) => void) => (
@@ -453,6 +468,17 @@ export function AdminAdPricingScreen() {
     >
       <HeroLabel compact>맨 앞 공모전 · 하루 광고비</HeroLabel>
       <HeroPrice compact>{priceLabel(recommend)}</HeroPrice>
+    </RecommendCard>
+  );
+
+  const exploreSlot = (
+    <RecommendCard
+      type="button"
+      onClick={() => openDetail(1, 'explore')}
+      aria-label="전체 챌린지 첫 줄 공모전 광고 자리"
+    >
+      <HeroLabel compact>첫 줄 맨 오른쪽 · 하루 광고비</HeroLabel>
+      <HeroPrice compact>{priceLabel(explore)}</HeroPrice>
     </RecommendCard>
   );
 
@@ -566,6 +592,10 @@ export function AdminAdPricingScreen() {
                     </ScrollRail>
                   </Section>
                   <Section>
+                    <SectionHeading title="전체 챌린지" />
+                    {exploreSlot}
+                  </Section>
+                  <Section>
                     <SectionHeading title="마감임박 D-7" />
                     <ScrollRail as={Rail} aria-label="마감임박 목록">
                       {desktopContests.slice(0, 6).map((contest) => (
@@ -657,6 +687,10 @@ export function AdminAdPricingScreen() {
                   </ScrollRail>
                 </Section>
                 <Section>
+                  <SectionHeading title="전체 챌린지" />
+                  {exploreSlot}
+                </Section>
+                <Section>
                   <SectionHeading title="마감임박 D-7" />
                   <ScrollRail as={MobileRail} aria-label="마감임박 목록">
                     {desktopContests.slice(0, 6).map((contest) => (
@@ -730,23 +764,35 @@ export function AdminAdPricingScreen() {
           {editing ? (
             <DialogBody>
               <ModalText>
-                {SLOT_LABEL[detailSlot].product} 상품의 새 계약에 적용할 하루 광고비를 설정해
+                {SLOT_LABEL[detailSlot].product} 상품의 새 계약에 적용할 기간별 광고비를 설정해
                 주세요. 기존 계약의 결제 금액은 유지됩니다.
               </ModalText>
-              <label style={{ display: 'grid', gap: 8 }} htmlFor={inputId}>
-                <span style={{ ...textStyle.subtitle, color: c.gray900 }}>하루 광고비</span>
-                <PriceField>
-                  <PriceInput
-                    id={inputId}
-                    inputMode="numeric"
-                    autoFocus
-                    value={draft ? Number(digitsOnly(draft)).toLocaleString() : ''}
-                    onChange={(event) => setDraft(digitsOnly(event.target.value))}
-                    aria-label="하루 광고비"
-                  />
-                  <Won>원</Won>
-                </PriceField>
-              </label>
+              {AD_PERIODS.map(({ value, label, days }, index) => {
+                const fieldLabel = `${days > 1 ? `${label}(${days}일)` : label} 광고비`;
+                return (
+                  <label
+                    key={value}
+                    style={{ display: 'grid', gap: 8 }}
+                    htmlFor={`${inputId}-${value}`}
+                  >
+                    <span style={{ ...textStyle.subtitle, color: c.gray900 }}>{fieldLabel}</span>
+                    <PriceField>
+                      <PriceInput
+                        id={`${inputId}-${value}`}
+                        inputMode="numeric"
+                        autoFocus={index === 0}
+                        value={draft[value] ? Number(draft[value]).toLocaleString() : ''}
+                        onChange={(event) => {
+                          const next = digitsOnly(event.target.value);
+                          setDraft((prev) => ({ ...prev, [value]: next }));
+                        }}
+                        aria-label={fieldLabel}
+                      />
+                      <Won>원</Won>
+                    </PriceField>
+                  </label>
+                );
+              })}
               <DialogActions>
                 <Button
                   tone="plain"

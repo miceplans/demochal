@@ -16,10 +16,14 @@ export function BizAdsNameModal({ controller }: { controller: BizAdsController }
     setAdLink,
     submitting,
     submitContent,
+    uploadedImages,
+    contentAd,
   } = controller;
   if (!nameModalPlacement || typeof document === 'undefined') return null;
+  const image = uploadedImages[nameModalPlacement] ?? contentAd?.imageUrl;
   return (
-    <Modal open title="광고명" onClose={() => setNameModalPlacement(null)} width={427}>
+    <Modal open title="광고명" onClose={() => setNameModalPlacement(null)} width={720}>
+      {image && <Preview src={image} alt="" />}
       <NameFields>
         <Input
           value={adName}
@@ -53,5 +57,12 @@ export function BizAdsNameModal({ controller }: { controller: BizAdsController }
   );
 }
 
+const Preview = styled.img({
+  display: 'block',
+  width: '100%',
+  maxHeight: 240,
+  borderRadius: 8,
+  objectFit: 'contain',
+});
 const NameFields = styled.div({ display: 'flex', flexDirection: 'column', gap: 8 });
 const PopupActions = styled.div({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 });

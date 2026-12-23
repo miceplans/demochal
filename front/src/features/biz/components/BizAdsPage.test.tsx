@@ -43,6 +43,8 @@ const products = [
     name: '홈 히어로 배너',
     placement: 'hero',
     dailyPrice: 100000,
+    weeklyPrice: 600000,
+    monthlyPrice: 2000000,
     reservedPeriods: [],
   },
   {
@@ -50,6 +52,8 @@ const products = [
     name: '갤러리 노출',
     placement: 'gallery',
     dailyPrice: 50000,
+    weeklyPrice: 300000,
+    monthlyPrice: 1000000,
     reservedPeriods: [],
   },
   {
@@ -57,6 +61,8 @@ const products = [
     name: 'AI 추천 맨 앞 공모전',
     placement: 'recommend',
     dailyPrice: 30000,
+    weeklyPrice: 180000,
+    monthlyPrice: 600000,
     reservedPeriods: [],
   },
 ];
@@ -299,8 +305,8 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
         imageFileId: 'file-1',
         landingUrl: 'https://example.com/new',
         startDate: expect.any(String),
-        endDate: expect.any(String),
-        expectedDailyPrice: 100000,
+        period: 'day',
+        expectedPrice: 100000,
       }),
     );
     expect(mocks.requestPayment).toHaveBeenCalledWith(
@@ -319,7 +325,8 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     fireEvent.click(within(dialog).getByRole('radio', { name: '접수 중 공모전' }));
     fireEvent.click(within(dialog).getByRole('button', { name: '기간 선택하기' }));
 
-    await screen.findByText('광고할 공모전: 접수 중 공모전');
+    await screen.findByRole('button', { name: '계약 신청' });
+    expect(screen.queryByRole('dialog', { name: '광고할 공모전' })).toBeNull();
     agreePayment();
     fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
     await waitFor(() => expect(mocks.createAd).toHaveBeenCalled());
@@ -328,7 +335,8 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
       productId: 'recommend',
       challengeId: 'c-open',
       title: '접수 중 공모전',
-      expectedDailyPrice: 30000,
+      period: 'day',
+      expectedPrice: 30000,
     });
     expect(data).not.toHaveProperty('imageFileId');
   });
@@ -414,30 +422,83 @@ describe('BizAdsPage 결제 단계 (이미지 업로드 → 광고명 → 결제
     expect(refundLink.getAttribute('href')).toBe('/refund-policy');
   });
 
-  it('선택한 광고 기간이 늘어나면 표시 금액과 신청 기간이 함께 늘어난다', async () => {
+  it('기간 상품과 시작일을 고르면 정액 가격과 기간으로 신청한다', async () => {
     const start = new Date();
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
+    start.setDate(start.getDate() + 1);
     renderPage();
     await openPaymentForDraft('hero');
 
-    expect(await screen.findByText('100,000원')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '광고 기간 선택' }));
-    const endLabel = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(
-      end,
-    );
-    const dayButton = (label: string) =>
+    fireEvent.click(screen.getByRole('button', { name: /일주일\(7일\)/ }));
+    const label = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(start);
+    fireEvent.click(
       screen
         .getAllByRole('button')
-        .find((button) => button.getAttribute('aria-label')?.includes(label)) as HTMLElement;
-    fireEvent.click(dayButton(endLabel));
+        .find((button) => button.getAttribute('aria-label')?.includes(label)) as HTMLElement,
+    );
 
-    expect(await screen.findByText('200,000원')).toBeTruthy();
+    // 기간 버튼과 합계에 같은 가격이 보인다.
+    expect(screen.getAllByText('600,000원')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
     await waitFor(() => expect(mocks.createAd).toHaveBeenCalled());
-    expect(mocks.createAd.mock.calls[0][0].data).toEqual(
-      expect.objectContaining({ startDate: toDateKey(start), endDate: toDateKey(end) }),
+    expect(mocks.createAd.mock.calls[0][0].data).toMatchObject({
+      startDate: toDateKey(start),
+      period: 'week',
+      expectedPrice: 600000,
+    });
+  });
+
+  it('공모전 마감 전에 끝낼 수 없는 기간은 고를 수 없다', async () => {
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 10);
+    const original = myChallenges[0]!.endDate;
+    myChallenges[0]!.endDate = soon.toISOString();
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '광고 추가' }));
+    fireEvent.click(screen.getByRole('button', { name: 'recommend 선택' }));
+    const dialog = await screen.findByRole('dialog', { name: '광고할 공모전' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: '접수 중 공모전' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '기간 선택하기' }));
+
+    const month = await screen.findByRole('button', { name: /한 달/ });
+    expect((month as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /일주일/ }) as HTMLButtonElement).disabled).toBe(
+      false,
     );
+    myChallenges[0]!.endDate = original;
+  });
+
+  it('SNS 홍보를 고르면 30만 원을 더하고 이미지 보낼 이메일을 안내한다', async () => {
+    renderPage();
+    await openPaymentForDraft('hero');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /SNS 홍보 추가/ }));
+    expect(screen.getByText('400,000원')).toBeTruthy();
+    expect(screen.getByText(/mice@miceplans\.com으로 보내 주세요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '계약 신청' }));
+    await waitFor(() => expect(mocks.createAd).toHaveBeenCalled());
+    expect(mocks.createAd.mock.calls[0][0].data).toMatchObject({
+      snsPromotion: true,
+      expectedPrice: 400000,
+    });
+  });
+
+  it('가격이 0인 기간은 고를 수 없다', async () => {
+    const recommend = products[2]!;
+    const original = recommend.weeklyPrice;
+    recommend.weeklyPrice = 0;
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '광고 추가' }));
+    fireEvent.click(screen.getByRole('button', { name: 'recommend 선택' }));
+    const dialog = await screen.findByRole('dialog', { name: '광고할 공모전' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: '접수 중 공모전' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '기간 선택하기' }));
+
+    const week = await screen.findByRole('button', { name: /일주일/ });
+    expect((week as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /한 달/ }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    recommend.weeklyPrice = original;
   });
 
   it('상품을 선택하면 결제 전에 이미지를 업로드할 수 있다', async () => {

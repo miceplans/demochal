@@ -1,51 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
-  adDays,
   adNeedsContent,
-  adPaymentAmount,
+  adPeriodEnd,
   adStatusLabel,
   firstAvailableAdStart,
   isAdEnded,
 } from './BizAdsPage.logic';
 import type { Ad } from './BizAdsPage.logic';
 
-describe('광고 결제 기간 금액 계산', () => {
-  it('시작일과 종료일을 모두 포함해 일수를 계산한다', () => {
-    expect(adDays('2026-11-11', '2026-11-11')).toBe(1);
-    expect(adDays('2026-11-11', '2026-11-12')).toBe(2);
-  });
-
-  it('선택 일수에 일 단가를 곱한다', () => {
-    expect(adPaymentAmount('2026-11-11', '2026-11-13', 100_000)).toBe(300_000);
-  });
-
-  it('잘못된 날짜는 결제 화면에서 최소 1일로 취급한다', () => {
-    expect(adDays('invalid', '2026-11-13')).toBe(1);
+describe('adPeriodEnd', () => {
+  it('시작일을 포함해 하루·7일·30일 뒤 종료일을 구한다', () => {
+    expect(adPeriodEnd('2026-12-23', 'day')).toBe('2026-12-23');
+    expect(adPeriodEnd('2026-12-23', 'week')).toBe('2026-12-29');
+    expect(adPeriodEnd('2026-12-23', 'month')).toBe('2027-01-21');
   });
 });
 
 describe('firstAvailableAdStart', () => {
+  const reserved = [
+    { startDate: '2026-11-16T00:00:00.000Z', endDate: '2026-11-20T00:00:00.000Z' },
+    { startDate: '2026-11-10', endDate: '2026-11-11' },
+  ];
+
   it('예약이 없으면 오늘부터 시작한다', () => {
-    expect(firstAvailableAdStart([], '2026-11-11')).toBe('2026-11-11');
-    expect(firstAvailableAdStart(undefined, '2026-11-11')).toBe('2026-11-11');
+    expect(firstAvailableAdStart(undefined, '2026-11-11', 'month')).toBe('2026-11-11');
   });
 
-  it('오늘을 포함한 예약이 있으면 그 예약 종료 다음 날부터 시작한다', () => {
-    const reserved = [{ startDate: '2026-11-10', endDate: '2026-11-15' }];
-    expect(firstAvailableAdStart(reserved, '2026-11-11')).toBe('2026-11-16');
+  it('기간 전체가 들어가는 빈 구간을 찾는다', () => {
+    // 11/12~11/15(4일)는 하루 상품만 들어간다.
+    expect(firstAvailableAdStart(reserved, '2026-11-11', 'day')).toBe('2026-11-12');
+    expect(firstAvailableAdStart(reserved, '2026-11-11', 'week')).toBe('2026-11-21');
   });
 
-  it('연속된 예약을 모두 건드리고 시작일을 정한다', () => {
-    const reserved = [
-      { startDate: '2026-11-16T00:00:00.000Z', endDate: '2026-11-20T00:00:00.000Z' },
-      { startDate: '2026-11-10', endDate: '2026-11-15' },
-    ];
-    expect(firstAvailableAdStart(reserved, '2026-11-11')).toBe('2026-11-21');
-  });
-
-  it('오늘과 겹치지 않는 예약은 시작일을 미루지 않는다', () => {
-    const reserved = [{ startDate: '2026-12-01', endDate: '2026-12-31' }];
-    expect(firstAvailableAdStart(reserved, '2026-11-11')).toBe('2026-11-11');
+  it('접수 마감일 안에 끝낼 수 없으면 null이다', () => {
+    expect(firstAvailableAdStart([], '2026-11-11', 'week', '2026-11-17')).toBe('2026-11-11');
+    expect(firstAvailableAdStart([], '2026-11-11', 'week', '2026-11-16')).toBeNull();
   });
 });
 

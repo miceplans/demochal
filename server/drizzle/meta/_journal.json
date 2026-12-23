@@ -469,6 +469,20 @@
       "when": 1796714872000,
       "tag": "0067_promotion_mailbox_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796714932000,
+      "tag": "0068_ad_products_period_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796714992000,
+      "tag": "0069_ads_sns_promotion",
+      "breakpoints": true
     }
   ]
 }

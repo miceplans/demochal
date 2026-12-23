@@ -18,7 +18,7 @@ export function BizAdsProductsScreen({ controller }: { controller: BizAdsControl
     setScreen,
     view,
     setView,
-    dailyPrices,
+    prices,
     handleSelectPlacement,
     uploadPlacement,
     uploadedImages,
@@ -55,14 +55,15 @@ export function BizAdsProductsScreen({ controller }: { controller: BizAdsControl
       </HeaderRow>
       <AdPlacementPreview
         view={view}
-        dailyPrices={dailyPrices}
+        prices={prices}
         onSelect={handleSelectPlacement}
         uploadPlacement={uploadPlacement}
         uploadedImages={uploadedImages}
         onImagePicked={handleImagePicked}
         processing={processing}
-        recommendContest={
+        selectedContest={
           adContest && {
+            placement: adContest.placement,
             title: adContest.title,
             imageUrl: adContest.thumbnailUrl ?? adContest.posterUrl,
           }

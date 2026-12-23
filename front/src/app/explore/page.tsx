@@ -51,10 +51,21 @@ async function loadExploreQueries(category: string | undefined, page: number, sk
   const state = await prefetchServerQueries(
     skip
       ? []
-      : lists.map((params) => ({
-          queryKey: generated.getListChallengesQueryKey(params),
-          fetch: (signal: AbortSignal) => generated.listChallenges(params, { signal }),
-        })),
+      : [
+          ...lists.map((params) => ({
+            queryKey: generated.getListChallengesQueryKey(params),
+            fetch: (signal: AbortSignal) => generated.listChallenges(params, { signal }),
+          })),
+          // 첫 줄 맨 오른쪽 광고는 필터 없는 1페이지에만 나온다. 늦게 끼어들어 목록이 밀리지 않게 함께 채운다.
+          ...(page === 1 && !category
+            ? [
+                {
+                  queryKey: generated.getListExploreAdsQueryKey(),
+                  fetch: (signal: AbortSignal) => generated.listExploreAds({ signal }),
+                },
+              ]
+            : []),
+        ],
   );
   // 공고가 마감돼 줄어든 뒤의 빈 페이지는 200(soft 404) 대신 404로 응답한다.
   const outOfRange =

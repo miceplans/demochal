@@ -9,9 +9,14 @@ const Dialog = styled.dialog<{ width: number }>(({ width }) => ({
   borderRadius: 12,
   width,
   maxWidth: 'calc(100vw - 32px)',
+  overflow: 'hidden',
   color: c.gray900,
   '&::backdrop': { background: 'rgb(0 0 0 / .3)', animation: 'semo-backdrop-in .2s ease-out' },
-  '&[open]': { animation: 'semo-modal-in .22s cubic-bezier(0.22, 1, 0.36, 1)' },
+  '&[open]': {
+    display: 'flex',
+    flexDirection: 'column',
+    animation: 'semo-modal-in .22s cubic-bezier(0.22, 1, 0.36, 1)',
+  },
   '@keyframes semo-modal-in': {
     from: { opacity: 0, transform: 'translateY(12px) scale(0.97)' },
     to: { opacity: 1, transform: 'none' },
@@ -21,11 +26,13 @@ const Dialog = styled.dialog<{ width: number }>(({ width }) => ({
     to: { opacity: 1 },
   },
 }));
-// 여백을 안쪽에 둬야 배경(dialog 자신)과 내용 클릭을 구분할 수 있다.
+// 여백과 스크롤을 안쪽에 둬야 배경(dialog 자신)과 내용·스크롤바 클릭을 구분할 수 있다.
 const Body = styled.div({
   display: 'flex',
   flexDirection: 'column',
   gap: 16,
+  minHeight: 0,
+  overflowY: 'auto',
   padding: 24,
   [mobile]: { padding: 18 },
 });

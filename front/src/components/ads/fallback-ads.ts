@@ -14,15 +14,12 @@ const HERO_SLOT_COUNT = 5;
 const GALLERY_SLOT_COUNT = 6;
 
 /**
- * 홈 중간 광고(gallery) 섹션 노출 여부. 유저 홈(HomePage)과 BIZ 광고 위치 미리보기
- * (AdPlacementPreview)가 함께 따른다. 다시 노출하려면 true로 바꾼다.
+ * 홈 중간 광고(gallery) 섹션 노출 여부. 다시 노출하려면 true로 바꾼다.
  */
 export const HOME_GALLERY_AD_VISIBLE = false;
 
 /**
  * 홈에 게재 중인 광고가 없거나 조회에 실패하면 보여주는 기본 광고 세트입니다.
- * 홈(HomePage)과 BIZ 콘솔의 광고 추가 미리보기(AdPlacementPreview)가 항상 같은
- * 목록을 보여주도록 여기서 단일 소스로 관리합니다.
  */
 export const fallbackAds: Record<'hero' | 'gallery', AdCarouselItem[]> = {
   hero: Array.from({ length: HERO_SLOT_COUNT }, () => ({ ...AD_INQUIRY_BANNER })),
@@ -44,22 +41,4 @@ export function fillWithFallback(
   const liveSrcs = new Set(liveAds.map((ad) => ad.src));
   const fillers = fallback.filter((ad) => !liveSrcs.has(ad.src)).slice(0, missing);
   return [...liveAds, ...fillers];
-}
-
-/**
- * 광고 추가 미리보기에 보여줄 슬롯 목록을 만든다. 실제 홈 노출 목록(없으면
- * fallback)과 같은 개수를 유지하고, 업로드한 이미지는 지정한 슬롯 하나만 교체한다.
- * 한 장을 올려도 나머지 슬롯이 기존 광고(부족하면 기본 광고)로 보여야 미리보기가 홈과 같다.
- */
-export function buildPreviewAds(
-  liveAds: AdCarouselItem[] | undefined,
-  fallback: AdCarouselItem[],
-  uploaded: AdCarouselItem | undefined,
-  slotIndex = 0,
-): AdCarouselItem[] {
-  const base = fillWithFallback(liveAds, fallback);
-  if (!uploaded) return base;
-  // 업로드 시점에 선택한 칸에 결과를 표시한다. 범위를 벗어나면 첫 칸으로 낮춘다.
-  const index = Math.min(Math.max(slotIndex, 0), base.length - 1);
-  return base.map((ad, i) => (i === index ? uploaded : ad));
 }

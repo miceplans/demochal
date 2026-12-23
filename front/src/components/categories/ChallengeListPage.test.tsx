@@ -48,7 +48,12 @@ vi.mock('@/features/bookmarks/useBookmarks', () => ({
 }));
 vi.mock('@semochal/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@semochal/api-client')>()),
-  generated: { useListChallenges: vi.fn() },
+  generated: {
+    useListChallenges: vi.fn(),
+    useListExploreAds: vi.fn(),
+    recordAdImpression: vi.fn(async () => ({})),
+    recordAdClick: vi.fn(async () => ({})),
+  },
 }));
 
 const now = Date.parse('2026-12-10T00:00:00Z');
@@ -74,6 +79,14 @@ beforeEach(() => {
       disconnect() {}
     },
   );
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.mocked(generated.useListExploreAds).mockReturnValue({ data: undefined } as never);
   vi.mocked(generated.useListChallenges).mockImplementation(((params: { sort?: string }) => ({
     isPending: false,
     isSuccess: true,
@@ -118,6 +131,34 @@ describe('ChallengeListPage', () => {
     expect(generated.useListChallenges).toHaveBeenCalledWith(
       initialExploreChallengeParams(undefined, 'design'),
     );
+  });
+
+  it('puts the ad in the last cell of the first row, only on the unfiltered /explore first page', () => {
+    vi.mocked(generated.useListExploreAds).mockReturnValue({
+      data: {
+        status: 200,
+        data: [{ adId: 'ad-1', challenge: { ...items(1, '목록')[0], title: '광고 공모전' } }],
+      },
+    } as never);
+    const renderList = (props: Partial<Parameters<typeof ChallengeListPage>[0]> = {}) =>
+      render(
+        <ThemeProvider theme={appTheme}>
+          <ChallengeListPage renderedAt={now} {...props} />
+        </ThemeProvider>,
+      );
+    const titles = () => screen.getAllByTestId('contest-card').map((card) => card.textContent);
+
+    renderList();
+    expect(titles().slice(0, 5)).toEqual(['목록 1', '목록 2', '목록 3', '광고 공모전', '목록 4']);
+    expect(titles()).not.toContain('목록 0');
+    expect(screen.getByText('광고')).toBeTruthy();
+    cleanup();
+
+    for (const props of [{ theme: design }, { initialPage: 2 }, { initialCategory: 'IT/과학' }]) {
+      renderList(props);
+      expect(titles()).not.toContain('광고 공모전');
+      cleanup();
+    }
   });
 
   it('narrows the list by subcategory and returns to the first page', () => {

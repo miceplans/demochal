@@ -1,6 +1,7 @@
 import { generated } from '@semochal/api-client';
 import { apiErrorMessage } from '@/lib/api-error';
 import type { AdContest } from '@/components/ads/AdContestList';
+import { AD_PERIODS, type AdPeriodUnit } from '@/components/ads/AdPlacementPreview.logic';
 import type { AdPlacement, AdProductPlacement } from '@/components/ads/AdPlacementPreview';
 
 type Ad = Awaited<ReturnType<typeof generated.listMyAds>>['data'][number];
@@ -11,10 +12,8 @@ type SelectedAd = {
   placement: AdProductPlacement;
   name: string;
   landingUrl?: string;
-  price: number;
-  period: string;
   product: AdProduct;
-  /** recommend 상품이 노출할 공모전. 이미지 배너 상품은 없다. */
+  /** 공모전 카드 상품(recommend·explore)이 노출할 공모전. 이미지 배너 상품은 없다. */
   contest?: AdContest;
 };
 
@@ -33,16 +32,17 @@ function dateKeyTime(dateKey: string) {
     : Number.NaN;
 }
 
-/** 광고 기간은 시작일과 종료일을 모두 포함한다. 잘못된 입력도 최소 1일로 표시한다. */
-function adDays(startDate: string, endDate: string) {
-  const start = dateKeyTime(startDate);
-  const end = dateKeyTime(endDate);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return 1;
-  return Math.max(1, Math.floor((end - start) / DAY_MS) + 1);
+function addDays(dateKey: string, days: number) {
+  return new Date(dateKeyTime(dateKey) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-function adPaymentAmount(startDate: string, endDate: string, dailyPrice: number) {
-  return adDays(startDate, endDate) * dailyPrice;
+function periodDays(period: AdPeriodUnit) {
+  return AD_PERIODS.find(({ value }) => value === period)!.days;
+}
+
+/** 기간 상품의 종료일(포함). 서버 adPeriodEnd와 같은 규칙이다. */
+function adPeriodEnd(startDate: string, period: AdPeriodUnit) {
+  return addDays(startDate, periodDays(period) - 1);
 }
 
 // 서버가 남긴 message가 있으면 그대로 보여주고, 없으면 네트워크 오류 구분 후 공통 안내 문구로 대체한다.
@@ -55,22 +55,44 @@ function extractErrorMessage(error: unknown): string {
 
 type ReservedPeriod = { startDate: string; endDate: string };
 
-// 기존 계약이 잡고 있는 기간을 건드리지 않는 가장 이른 시작일을 찾는다.
+function overlapsReserved(
+  reservedPeriods: readonly ReservedPeriod[] | undefined,
+  startDate: string,
+  endDate: string,
+) {
+  return (reservedPeriods ?? []).some(
+    (period) =>
+      period.startDate.slice(0, 10) <= endDate && period.endDate.slice(0, 10) >= startDate,
+  );
+}
+
+/** startDate에 시작하는 기간 상품이 기존 예약과 겹치지 않고 공모전 접수 마감일 안에 끝나는지 확인한다. */
+function canStartAd(
+  startDate: string,
+  period: AdPeriodUnit,
+  reservedPeriods: readonly ReservedPeriod[] | undefined,
+  lastDate?: string,
+) {
+  const end = adPeriodEnd(startDate, period);
+  return !(lastDate && end > lastDate) && !overlapsReserved(reservedPeriods, startDate, end);
+}
+
+/** 기간 상품을 통째로 넣을 수 있는 가장 이른 시작일. 접수 마감일 안에 없으면 null. */
 function firstAvailableAdStart(
   reservedPeriods: readonly ReservedPeriod[] | undefined,
   fromDateKey: string,
-) {
+  period: AdPeriodUnit,
+  lastDate?: string,
+): string | null {
   let start = fromDateKey;
-  for (const period of [...(reservedPeriods ?? [])].sort((a, b) =>
+  for (const reserved of [...(reservedPeriods ?? [])].sort((a, b) =>
     a.startDate.localeCompare(b.startDate),
   )) {
-    if (period.startDate.slice(0, 10) <= start && period.endDate.slice(0, 10) >= start) {
-      start = new Date(new Date(period.endDate.slice(0, 10)).getTime() + DAY_MS)
-        .toISOString()
-        .slice(0, 10);
+    if (overlapsReserved([reserved], start, adPeriodEnd(start, period))) {
+      start = addDays(reserved.endDate.slice(0, 10), 1);
     }
   }
-  return start;
+  return canStartAd(start, period, reservedPeriods, lastDate) ? start : null;
 }
 
 function isAdEnded(ad: Ad, todayKey: string) {
@@ -95,10 +117,10 @@ function adStatusLabel(ad: Ad, needsContent: boolean, todayKey: string) {
 
 export type { Ad, AdProduct, AdsScreen, SelectedAd };
 export {
-  adDays,
+  adPeriodEnd,
   adNeedsContent,
-  adPaymentAmount,
   adStatusLabel,
+  canStartAd,
   extractErrorMessage,
   firstAvailableAdStart,
   formatSlash,

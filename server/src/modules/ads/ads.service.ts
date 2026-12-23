@@ -21,7 +21,7 @@ import {
 } from '../../db/schema.js';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
-import { adPeriod, adToday } from './ad-period.js';
+import { adPeriod, adPeriodEnd, adToday, SNS_PROMOTION_PRICE } from './ad-period.js';
 import { buildCardImageUrl, buildPublicFileUrl } from '../files/public-file-url.js';
 import type { CreateAdDto } from './dto/create-ad.dto.js';
 import type { AdminCreateAdDto } from '../admin/dto/admin-create-ad.dto.js';
@@ -42,6 +42,8 @@ const DEFAULT_PRODUCTS = [
     name: '홈 히어로 배너',
     placement: 'hero',
     dailyPrice: 100_000,
+    weeklyPrice: 600_000,
+    monthlyPrice: 2_000_000,
     description: '홈 화면 최상단 히어로 배너 노출',
   },
   {
@@ -49,6 +51,8 @@ const DEFAULT_PRODUCTS = [
     name: '갤러리 노출',
     placement: 'gallery',
     dailyPrice: 50_000,
+    weeklyPrice: 300_000,
+    monthlyPrice: 1_000_000,
     description: '홈 화면 갤러리 영역 노출',
   },
   {
@@ -56,6 +60,8 @@ const DEFAULT_PRODUCTS = [
     name: '팀 모집 홍보',
     placement: 'team',
     dailyPrice: 30_000,
+    weeklyPrice: 180_000,
+    monthlyPrice: 600_000,
     description: '팀원 모집 영역 홍보',
   },
   {
@@ -63,12 +69,30 @@ const DEFAULT_PRODUCTS = [
     name: 'AI 추천 맨 앞 공모전',
     placement: 'recommend',
     dailyPrice: 50_000,
+    weeklyPrice: 300_000,
+    monthlyPrice: 1_000_000,
     description: '홈 AI 추천 목록 맨 앞에 선택한 공모전 노출',
+  },
+  {
+    id: 'explore',
+    name: '전체 챌린지 첫 줄 공모전',
+    placement: 'explore',
+    dailyPrice: 30_000,
+    weeklyPrice: 180_000,
+    monthlyPrice: 600_000,
+    description: '전체 챌린지 목록 첫 줄 맨 오른쪽에 선택한 공모전 노출',
   },
 ];
 
 // 이미지 배너가 아니라 공모전 카드를 노출하는 상품의 placement.
 const RECOMMEND_PLACEMENT = 'recommend';
+// 전체 챌린지 첫 줄 맨 오른쪽. 자리가 하나뿐이라 관리자 등록도 다른 광고와 기간이 겹칠 수 없다.
+const EXPLORE_PLACEMENT = 'explore';
+type ContestPlacement = typeof RECOMMEND_PLACEMENT | typeof EXPLORE_PLACEMENT;
+
+function isContestPlacement(placement: string): placement is ContestPlacement {
+  return placement === RECOMMEND_PLACEMENT || placement === EXPLORE_PLACEMENT;
+}
 type AdsTx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 const SEOUL_TIME_ZONE = 'Asia/Seoul';
@@ -172,8 +196,10 @@ export class AdsService implements OnModuleInit {
       }));
   }
 
-  /** 홈 AI 추천 맨 앞에 게재 중인 광고와 공모전 id(시작일 순). 같은 공모전은 먼저 시작한 광고 하나만 쓴다. */
-  async listActiveRecommendAds(): Promise<{ adId: string; challengeId: string }[]> {
+  /** 공모전 카드 자리에 게재 중인 광고와 공모전 id(시작일 순). 같은 공모전은 먼저 시작한 광고 하나만 쓴다. */
+  async listActiveContestAds(
+    placement: ContestPlacement,
+  ): Promise<{ adId: string; challengeId: string }[]> {
     const today = adToday();
     const rows = await this.db
       .select({ adId: ads.id, challengeId: ads.challengeId })
@@ -182,7 +208,7 @@ export class AdsService implements OnModuleInit {
       .where(
         and(
           eq(ads.status, 'active'),
-          eq(adProducts.placement, RECOMMEND_PLACEMENT),
+          eq(adProducts.placement, placement),
           lte(ads.startDate, today),
           gte(ads.endDate, today),
         ),
@@ -197,7 +223,7 @@ export class AdsService implements OnModuleInit {
   }
 
   /**
-   * recommend 상품이 노출할 공모전을 확인한다. 게시·공개 중이고 접수가 끝나지 않아야 홈에 노출되므로,
+   * 공모전 카드 상품이 노출할 공모전을 확인한다. 게시·공개 중이고 접수가 끝나지 않아야 노출되므로,
    * 접수 마감(KST 날짜)을 넘는 광고 기간은 받지 않는다. businessId를 주면 그 기관의 공모전만 허용한다.
    */
   private async advertisableChallenge(
@@ -275,16 +301,28 @@ export class AdsService implements OnModuleInit {
         .limit(1);
       if (!product) throw new NotFoundException('광고 상품을 찾을 수 없습니다.');
 
-      if (dto.expectedDailyPrice !== product.dailyPrice) {
+      const periodPrice = {
+        day: product.dailyPrice,
+        week: product.weeklyPrice,
+        month: product.monthlyPrice,
+      }[dto.period];
+      // paidAmount 0은 관리자 무료 등록의 표식이므로(isAdminGranted) 가격이 없는 기간은 팔지 않는다.
+      if (periodPrice <= 0) throw new BadRequestException('판매하지 않는 광고 기간입니다.');
+      const snsPromotion = dto.snsPromotion ?? false;
+      const paidAmount = periodPrice + (snsPromotion ? SNS_PROMOTION_PRICE : 0);
+      if (dto.expectedPrice !== paidAmount) {
         throw new ConflictException({
-          message: '조회하신 이후 광고 단가가 변경되었습니다. 다시 확인해 주세요.',
-          currentDailyPrice: product.dailyPrice,
+          message: '조회하신 이후 광고 가격이 변경되었습니다. 다시 확인해 주세요.',
+          currentPrice: paidAmount,
         });
       }
 
       // 오늘(KST) 이후의 올바른 기간만 허용한다 — 결제 확정(settleOrderPaid)이 이미
       // 지난 기간을 거절하므로, 생성 단계에서 같은 기준으로 막아 결제 후 환불을 방지한다.
-      const { startDate, endDate, days } = adPeriod(dto.startDate, dto.endDate);
+      const { startDate, endDate } = adPeriod(
+        dto.startDate,
+        adPeriodEnd(dto.startDate, dto.period),
+      );
 
       const reserving = await tx
         .select()
@@ -295,15 +333,13 @@ export class AdsService implements OnModuleInit {
         throw new BadRequestException('선택한 날짜가 이미 예약된 기간과 겹칩니다.');
       }
 
-      const isRecommend = product.placement === RECOMMEND_PLACEMENT;
-      if (!isRecommend && dto.challengeId) {
+      const isContestAd = isContestPlacement(product.placement);
+      if (!isContestAd && dto.challengeId) {
         throw new BadRequestException('이 광고 상품에는 공모전을 지정할 수 없습니다.');
       }
-      const challenge = isRecommend
+      const challenge = isContestAd
         ? await this.advertisableChallenge(tx, dto.challengeId, endDate, businessId)
         : null;
-
-      const paidAmount = days * product.dailyPrice;
 
       const [ad] = await tx
         .insert(ads)
@@ -311,7 +347,7 @@ export class AdsService implements OnModuleInit {
           businessId,
           productId: dto.productId,
           title: dto.title ?? challenge?.title ?? product.name,
-          // recommend 광고는 공모전 카드가 소재이고 공모전 상세로 이동한다.
+          // 공모전 광고는 공모전 카드가 소재이고 공모전 상세로 이동한다.
           imageFileId: challenge ? null : dto.imageFileId,
           challengeId: challenge?.id ?? null,
           landingUrl: challenge ? null : dto.landingUrl,
@@ -320,6 +356,7 @@ export class AdsService implements OnModuleInit {
           status: 'preparing',
           expiresAt: new Date(Date.now() + PREPARING_TTL_MS),
           paidAmount,
+          snsPromotion,
         })
         .returning();
 
@@ -361,12 +398,12 @@ export class AdsService implements OnModuleInit {
 
       const { startDate, endDate } = adPeriod(dto.startDate, dto.endDate);
 
-      const isRecommend = product.placement === RECOMMEND_PLACEMENT;
-      if (!isRecommend && dto.challengeId) {
+      const isContestAd = isContestPlacement(product.placement);
+      if (!isContestAd && dto.challengeId) {
         throw new BadRequestException('이 광고 상품에는 공모전을 지정할 수 없습니다.');
       }
-      // recommend는 공모전을 등록한 기관의 광고로, 그 밖에는 선택한 기관·이미지로 만든다.
-      const challenge = isRecommend
+      // 공모전 카드 상품은 공모전을 등록한 기관의 광고로, 그 밖에는 선택한 기관·이미지로 만든다.
+      const challenge = isContestAd
         ? await this.advertisableChallenge(tx, dto.challengeId, endDate)
         : null;
       const businessId =
@@ -379,13 +416,20 @@ export class AdsService implements OnModuleInit {
           and(
             eq(ads.productId, dto.productId),
             // 한 기관의 여러 공모전을 함께 노출할 수 있으므로 recommend는 같은 공모전끼리만 겹침을 막는다.
-            challenge ? eq(ads.challengeId, challenge.id) : eq(ads.businessId, businessId),
+            // explore는 자리가 하나라 어떤 광고와도 겹칠 수 없다.
+            product.placement === EXPLORE_PLACEMENT
+              ? undefined
+              : challenge
+                ? eq(ads.challengeId, challenge.id)
+                : eq(ads.businessId, businessId),
             this.reservingCondition(),
           ),
         );
       if (reserving.some((ad) => ad.startDate <= endDate && ad.endDate >= startDate)) {
         throw new BadRequestException(
-          `선택한 날짜가 이 ${challenge ? '공모전' : '기관'}의 기존 광고 기간과 겹칩니다.`,
+          product.placement === EXPLORE_PLACEMENT
+            ? '선택한 날짜가 이미 예약된 기간과 겹칩니다.'
+            : `선택한 날짜가 이 ${challenge ? '공모전' : '기관'}의 기존 광고 기간과 겹칩니다.`,
         );
       }
 
