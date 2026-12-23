@@ -229,6 +229,20 @@ describe('공개 푸터 정책 링크', () => {
     expect(screen.getByText('호스팅 제공자 Amazon Web Services')).not.toBeNull();
   });
 
+  it('푸터에서 네이버 블로그를 새 창으로 연다', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <UserShell navigation={false}>
+          <div />
+        </UserShell>
+      </ThemeProvider>,
+    );
+
+    const link = screen.getByRole('link', { name: '네이버 블로그' });
+    expect(link.getAttribute('href')).toContain('blogId=miceplans2012');
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
   it('푸터에 마이스플랜즈 광고 배너를 노출하지 않는다', () => {
     render(
       <ThemeProvider theme={theme}>

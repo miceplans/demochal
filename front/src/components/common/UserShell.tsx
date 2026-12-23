@@ -465,6 +465,21 @@ export function Footer() {
             >
               <Image src="/assets/icons/figma-footer/instagram.svg" alt="" width={24} height={24} />
             </a>
+            <a
+              href="https://blog.naver.com/PostList.nhn?blogId=miceplans2012&from=postList&categoryNo=8&parentCategoryNo=8"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="네이버 블로그"
+            >
+              <SocialCircle>
+                <Image
+                  src="/assets/icons/figma-footer/naver-blog.svg"
+                  alt=""
+                  width={12}
+                  height={12}
+                />
+              </SocialCircle>
+            </a>
           </FooterSocialLinks>
           <FooterCopyright>© MICEPLANS. ALL Rights Reserved.</FooterCopyright>
         </FooterSocial>
