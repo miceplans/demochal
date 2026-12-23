@@ -69,7 +69,7 @@ function BizAdsPaymentPopup({
         </h2>
         {selectedAd.contest && (
           <ContestRow>
-            <p>광고할 공모전: {selectedAd.contest.title}</p>
+            <p>{selectedAd.contest.title}</p>
             <PopupAction
               type="button"
               secondary
