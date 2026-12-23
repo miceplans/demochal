@@ -213,7 +213,7 @@ const FieldLabel = styled.label({
 });
 const TextArea = styled.textarea({
   height: 118,
-  border: `1px solid ${c.gray200}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '14px',
   resize: 'none',

@@ -10,11 +10,13 @@ const AGREED = {
   age14: '2026-12-02T00:00:00.000Z',
 };
 let pathname = '/';
+let segment: string | null = null;
 
 vi.mock('@/features/auth/AuthProvider', () => import('@/test/auth-mock'));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace }),
   usePathname: () => pathname,
+  useSelectedLayoutSegment: () => segment,
 }));
 
 vi.mock('@semochal/api-client', () => ({
@@ -32,6 +34,7 @@ describe('OnboardingGate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pathname = '/';
+    segment = null;
   });
 
   afterEach(() => cleanup());
@@ -87,11 +90,16 @@ describe('OnboardingGate', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('biz 경로에서는 본내지 않는다(온볼딩 미완료 회원의 기업 회원가입 진입 보장)', () => {
-    mockMe({ role: 'user', onboardingSurvey: null });
-    pathname = '/biz/signup';
-    render(<OnboardingGate>내용</OnboardingGate>);
-    expect(replace).not.toHaveBeenCalled();
-    expect(screen.getByText('내용')).toBeTruthy();
-  });
+  it.each(['/biz/signup', '/signup', '/dashboard'])(
+    'biz 화면(%s)에서는 호스트와 상관없이 보내지 않는다',
+    (path) => {
+      // biz 호스트는 프록시가 /signup을 app/biz/signup으로 rewrite해 pathname에 /biz가 없다.
+      mockMe({ role: 'user', onboardingSurvey: null, termsAgreements: null });
+      pathname = path;
+      segment = 'biz';
+      render(<OnboardingGate>내용</OnboardingGate>);
+      expect(replace).not.toHaveBeenCalled();
+      expect(screen.getByText('내용')).toBeTruthy();
+    },
+  );
 });

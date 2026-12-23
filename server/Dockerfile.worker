@@ -1,7 +1,7 @@
 # Build context is the monorepo root: docker build -f server/Dockerfile.worker .
 FROM node:20-slim AS build
 WORKDIR /repo
-RUN corepack enable && corepack prepare pnpm@12.3.4 --activate
+RUN corepack enable && corepack prepare pnpm@12.10.1 --activate
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY packages/config/package.json packages/config/
 COPY server/package.json server/

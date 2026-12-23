@@ -126,6 +126,7 @@ export function BizAdDetailScreen({
                 format: (value) => `${value}%`,
               },
             ]}
+            height={240}
             emptyText="최근 7일 광고 노출이 없어요."
           />
         </BizCard>

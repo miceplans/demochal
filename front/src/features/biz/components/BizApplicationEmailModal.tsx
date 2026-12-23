@@ -269,7 +269,7 @@ const CheckRow = styled.label({
 const TextArea = styled.textarea({
   width: '100%',
   padding: 14,
-  border: `1px solid ${c.gray200}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   background: c.white,
   color: c.gray900,

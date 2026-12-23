@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import styled from '@emotion/styled';
 import { colors as c } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
@@ -16,17 +16,23 @@ export type ChartSeries = {
   format?: (value: number) => string;
 };
 
-const W = 640;
+/** 폭을 재기 전(SSR·첫 렌더) 기본값. 이후에는 실제 폭을 써서 글자가 확대되지 않는다. */
+const DEFAULT_WIDTH = 640;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 28;
 const PAD_SIDE = 44;
 const TICKS = 4;
+const MAX_BAR_WIDTH = 40;
 /** 이 개수 이하의 점은 그래프 대신 숫자로 보여준다. */
 export const MIN_CHART_POINTS = 4;
 
 const BAR_COLORS = [c.lightBlue, c.paleBlue];
-// 여러 공고를 겹쳐 그릴 때를 위해 5색까지 둔다(앞 두 색은 기존 조회·신청 조합 그대로).
-const LINE_COLORS = [c.primaryDark, c.amber, c.green, c.red, c.gray500];
+// 선끼리의 순서로 고른다. 여러 공고를 겹쳐 그릴 때를 위해 5색까지 둔다.
+const LINE_COLORS = [c.primaryDark, c.green, c.gray500, c.gray900, c.red];
+
+/** 12px 라벨의 대략적인 폭(한글 12px, 숫자·기호 7px) + 좌우 여백. 좁을 때 겹치는 라벨을 솎는 데 쓴다. */
+const labelWidth = (label: string) =>
+  [...label].reduce((sum, ch) => sum + (/[가-힣]/.test(ch) ? 12 : 7), 8);
 
 /** 눈금 4칸이 깔끔한 배수로 떨어지는 최소 상한. 정수 데이터는 눈금도 정수로 둔다. */
 export function niceMax(value: number) {
@@ -67,6 +73,15 @@ export function BizChart({
   emptyText?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  const [width, setWidth] = useState(DEFAULT_WIDTH);
+  const measureRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width > 0) setWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const n = labels.length;
   const hasData = series.some((s) => s.values.some((v) => v > 0));
   if (n === 0 || !hasData) return <EmptyNote>{emptyText}</EmptyNote>;
@@ -74,7 +89,7 @@ export function BizChart({
 
   const hasRight = series.some((s) => s.axis === 'right');
   const left = PAD_SIDE;
-  const right = W - (hasRight ? PAD_SIDE : 12);
+  const right = width - (hasRight ? PAD_SIDE : 12);
   const plotW = right - left;
   const plotH = height - PAD_TOP - PAD_BOTTOM;
   const slot = plotW / n;
@@ -87,9 +102,14 @@ export function BizChart({
     PAD_TOP + plotH - (value / max[axis]) * plotH;
   const xCenter = (i: number) => left + slot * (i + 0.5);
   const bars = series.filter((s) => s.kind === 'bar');
-  const barGroupW = slot * 0.64;
+  const lines = series.filter((s) => s.kind === 'line');
+  const lineColor = (s: ChartSeries) => LINE_COLORS[lines.indexOf(s) % LINE_COLORS.length];
+  const barGroupW = Math.min(slot * 0.64, MAX_BAR_WIDTH * Math.max(1, bars.length));
   const barW = barGroupW / Math.max(1, bars.length);
-  const labelEvery = Math.ceil(n / 10);
+  const labelEvery = Math.max(
+    Math.ceil(n / 10),
+    Math.ceil(Math.max(...labels.map(labelWidth)) / slot),
+  );
   const leftFormat = series.find((s) => (s.axis ?? 'left') === 'left')?.format;
   const rightFormat = series.find((s) => s.axis === 'right')?.format;
 
@@ -97,15 +117,13 @@ export function BizChart({
     <Wrap>
       {series.length > 1 && (
         <Legend aria-hidden>
-          {series.map((s, i) => (
+          {series.map((s) => (
             <span key={s.label}>
               <i
                 data-kind={s.kind}
                 style={{
                   background:
-                    s.kind === 'bar'
-                      ? (BAR_COLORS[bars.indexOf(s)] ?? c.lightBlue)
-                      : LINE_COLORS[i % LINE_COLORS.length],
+                    s.kind === 'bar' ? (BAR_COLORS[bars.indexOf(s)] ?? c.lightBlue) : lineColor(s),
                 }}
               />
               {s.label}
@@ -113,8 +131,15 @@ export function BizChart({
           ))}
         </Legend>
       )}
-      <div style={{ position: 'relative' }} onMouseLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${height}`} width="100%" role="img" aria-label={ariaLabel}>
+      <div ref={measureRef} style={{ position: 'relative' }} onMouseLeave={() => setHover(null)}>
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          width="100%"
+          height={height}
+          style={{ display: 'block' }}
+          role="img"
+          aria-label={ariaLabel}
+        >
           {Array.from({ length: TICKS + 1 }, (_, i) => {
             const ratio = i / TICKS;
             const ty = PAD_TOP + plotH * (1 - ratio);
@@ -159,9 +184,9 @@ export function BizChart({
               );
             }),
           )}
-          {series.map((s, si) => {
+          {series.map((s) => {
             if (s.kind !== 'line') return null;
-            const color = LINE_COLORS[si % LINE_COLORS.length];
+            const color = lineColor(s);
             const points = s.values.map((v, i) => [xCenter(i), y(v, s.axis ?? 'left')] as const);
             return (
               <g key={s.label}>
@@ -173,13 +198,21 @@ export function BizChart({
                   strokeLinejoin="round"
                 />
                 {points.map(([px, py], i) => (
-                  <circle key={i} cx={px} cy={py} r={hover === i ? 4 : 2.5} fill={color} />
+                  <circle
+                    key={i}
+                    cx={px}
+                    cy={py}
+                    r={hover === i ? 5 : 3.5}
+                    fill={color}
+                    stroke={c.white}
+                    strokeWidth={1.5}
+                  />
                 ))}
               </g>
             );
           })}
           {labels.map((label, i) =>
-            i % labelEvery === 0 || i === n - 1 ? (
+            i === n - 1 || (i % labelEvery === 0 && n - 1 - i >= labelEvery) ? (
               <text
                 key={`${label}-${i}`}
                 x={xCenter(i)}
@@ -202,18 +235,14 @@ export function BizChart({
               height={height}
               fill="transparent"
               onMouseEnter={() => setHover(i)}
-            >
-              <title>{`${label} ${series
-                .map((s) => `${s.label} ${(s.format ?? defaultFormat)(s.values[i] ?? 0)}`)
-                .join(', ')}`}</title>
-            </rect>
+            />
           ))}
         </svg>
         {hover !== null && (
           <Tooltip
             role="status"
             style={{
-              left: `${(xCenter(hover) / W) * 100}%`,
+              left: `${(xCenter(hover) / width) * 100}%`,
               transform: `translateX(${hover > n / 2 ? '-105%' : '5%'})`,
             }}
           >

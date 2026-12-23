@@ -142,7 +142,7 @@ const PickerTrigger = styled('button', {
 }>(({ hasValue, size }) => ({
   width: '100%',
   height: size === 'L' ? 44 : 32,
-  border: `0.5px solid ${size === 'L' ? c.gray200 : c.gray300}`,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   padding: '0 14px',
   background: c.white,

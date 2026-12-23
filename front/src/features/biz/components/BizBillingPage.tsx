@@ -359,7 +359,7 @@ const Empty = styled.li({ padding: 16, listStyle: 'none', color: c.gray500 });
 const RefundTextarea = styled.textarea({
   resize: 'vertical',
   padding: '10px 12px',
-  border: bizBorder,
+  border: `0.5px solid ${c.gray200}`,
   borderRadius: 8,
   color: c.gray900,
   ...textStyle.bodySmall,
