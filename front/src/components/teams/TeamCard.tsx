@@ -5,6 +5,7 @@ import styled from '@emotion/styled';
 import { Button } from '@/components/common/Primitives';
 import type { Team } from '@/data/user-design';
 import { colors as c, mobile } from '@/styles/design';
+import { thumbnailZoom } from '@/styles/thumbnail-zoom';
 import { textStyle } from '@/styles/typography';
 
 export function TeamCard({
@@ -23,14 +24,10 @@ export function TeamCard({
   const content = (
     <>
       {poster ? (
-        // eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다.
-        <img
-          className="team-artwork"
-          src={poster}
-          alt={team.challenge || team.name}
-          width={400}
-          height={135}
-        />
+        <span className="team-artwork">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 업로드·외부 URL(호스트가 환경별로 다름)이라 next/image 최적화 대상이 아니다. */}
+          <img src={poster} alt={team.challenge || team.name} width={400} height={135} />
+        </span>
       ) : (
         <PosterPlaceholder role="img" aria-label={`${team.challenge || team.name} 대표 이미지`}>
           <PosterInitial>{(team.challenge || team.name).slice(0, 1)}</PosterInitial>
@@ -103,18 +100,22 @@ const Card = styled.article({
   border: `0.5px solid ${c.gray100}`,
   borderRadius: 14,
   overflow: 'hidden',
-  // ContestCard와 같은 hover lift로 카드 인터랙션 톤을 맞춘다.
-  transition: 'box-shadow 0.2s ease, transform 0.2s ease',
-  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgb(0 0 0 / 8%)' },
-  '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   h3: { ...textStyle.mTabLabel, color: c.gray900, minWidth: 0 },
   '.team-artwork': {
-    width: '100%',
+    display: 'block',
+    flexShrink: 0,
     height: 135,
+    background: c.gray100,
+    overflow: 'hidden',
+  },
+  '.team-artwork img': {
+    width: '100%',
+    height: '100%',
     objectFit: 'cover',
     objectPosition: 'center top',
-    background: c.gray100,
+    display: 'block',
   },
+  ...thumbnailZoom('.team-artwork img'),
   [mobile]: { '.team-artwork': { display: 'none' } },
 });
 
@@ -292,12 +293,15 @@ const ThumbCard = styled.article({
   border: `0.5px solid ${c.gray200}`,
   background: c.white,
   overflow: 'hidden',
-  transition: 'box-shadow 0.2s ease, transform 0.2s ease',
-  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgb(0 0 0 / 8%)' },
-  '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   // 사진은 공모전 카드(contestCard/normal) 사진 영역과 같은 298:315 비율, 본문은 그 아래에 쌓는다.
-  '.thumb-art': { display: 'block', aspectRatio: '298 / 315', background: c.gray100 },
+  '.thumb-art': {
+    display: 'block',
+    aspectRatio: '298 / 315',
+    background: c.gray100,
+    overflow: 'hidden',
+  },
   '.thumb-artwork': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  ...thumbnailZoom('.thumb-artwork'),
 });
 
 const ThumbLink = styled(Link)({

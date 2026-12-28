@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import styled from '@emotion/styled';
 import { colors as c, mobile, mobileFontSize } from '@/styles/design';
+import { thumbnailZoom } from '@/styles/thumbnail-zoom';
 import { textStyle } from '@/styles/typography';
 import { type Contest } from '@/data/user-design';
 import {
@@ -75,8 +76,6 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
   overflow: 'hidden',
   minWidth: 0,
   background: c.white,
-  transition: 'box-shadow 0.2s ease, transform 0.2s ease',
-  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgb(0 0 0 / 8%)' },
   // 인라인 링크 안의 블록 썸네일은 모바일에서 높이·aspect-ratio 기준으로 축소될 수 있다.
   // 링크 자체를 블록으로 만들어 카드 폭을 기준으로 포스터를 배치한다.
   '> a:first-of-type': { display: 'block' },
@@ -101,6 +100,7 @@ const Card = styled.article<{ horizontal?: boolean; row?: boolean }>(({ horizont
     ...textStyle.h3_2,
   },
   '.artwork img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  ...thumbnailZoom('.artwork img'),
   '.dday-hover': {
     position: 'absolute',
     top: 10,
@@ -399,11 +399,6 @@ export function ContestCard({
     </Card>
   );
 }
-const cardHover = {
-  transition: 'box-shadow 0.2s ease, transform 0.2s ease',
-  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgb(0 0 0 / 8%)' },
-  '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
-} as const;
 const Stats = styled.div({
   display: 'flex',
   alignItems: 'center',
@@ -467,7 +462,6 @@ const PosterCard = styled.article({
   borderRadius: 12,
   background: c.white,
   overflow: 'hidden',
-  ...cardHover,
   '.poster-link': {
     position: 'relative',
     display: 'block',
@@ -477,6 +471,7 @@ const PosterCard = styled.article({
     overflow: 'hidden',
   },
   '.poster-link img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  ...thumbnailZoom('.poster-link img'),
   '.dday-hover': {
     position: 'absolute',
     top: 10,
@@ -527,7 +522,6 @@ const ListCard = styled.article({
   borderRadius: 12,
   background: c.white,
   minWidth: 0,
-  ...cardHover,
   // 높이를 고정하지 않으면 img의 고유 종횡비가 flex 컨테이너 높이 계산에 반영돼 카드마다 높이가 달라진다.
   '.list-artwork': {
     flex: '0 0 141px',
@@ -539,6 +533,7 @@ const ListCard = styled.article({
     overflow: 'hidden',
   },
   '.list-artwork img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  ...thumbnailZoom('.list-artwork img'),
   '.title-link': { display: 'block', minWidth: 0 },
   h3: { minHeight: 0 },
   '.list-dday': { lineHeight: '20.25px' },
