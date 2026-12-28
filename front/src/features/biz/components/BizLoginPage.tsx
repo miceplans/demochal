@@ -52,7 +52,9 @@ export function BizLoginPage() {
               provider={provider}
               onClick={() => startSocialLogin(provider)}
             >
-              <Icon {...SOCIAL_ICONS[provider]} />
+              <SocialIcon>
+                <Icon {...SOCIAL_ICONS[provider]} />
+              </SocialIcon>
               <span>{provider}계정으로 계속하기</span>
             </SocialButton>
           ))}
@@ -69,16 +71,22 @@ const Wrap = styled.div({
   minHeight: '100vh',
   display: 'flex',
   justifyContent: 'center',
+  alignItems: 'center',
   padding: '80px 120px',
-  background: c.white,
+  background: c.gray50,
   [mobile]: { padding: '40px 16px' },
 });
 const Card = styled.div({
   width: '100%',
-  maxWidth: 426,
+  maxWidth: 440,
   display: 'flex',
   flexDirection: 'column',
-  gap: 36,
+  gap: 40,
+  padding: '48px 40px',
+  border: `1px solid ${c.gray100}`,
+  borderRadius: 16,
+  background: c.white,
+  [mobile]: { padding: '40px 20px' },
 });
 const Header = styled.div({
   display: 'flex',
@@ -92,17 +100,20 @@ const SocialSection = styled.section({ display: 'flex', flexDirection: 'column',
 const SocialButton = styled('button', { shouldForwardProp: (prop) => prop !== 'provider' })<{
   provider: SocialProvider;
 }>(({ provider }) => ({
+  position: 'relative',
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
-  gap: 12,
-  height: 44,
-  borderRadius: 8,
+  height: 50,
+  borderRadius: 12,
   ...textStyle.mListText,
+  fontWeight: 700,
   background: provider === 'Kakao' ? '#fee500' : provider === 'Naver' ? '#06be34' : c.white,
   color: provider === 'Naver' ? c.white : c.gray900,
   border: provider === 'Google' ? `0.5px solid ${c.gray200}` : 0,
 }));
+// 아이콘은 버튼 왼쪽에 고정하고 글자는 버튼 가운데에 둔다.
+const SocialIcon = styled.span({ position: 'absolute', left: 20, display: 'flex' });
 const SignupPrompt = styled.p({
   margin: 0,
   textAlign: 'center',
