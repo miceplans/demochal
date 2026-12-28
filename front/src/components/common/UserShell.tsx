@@ -8,7 +8,7 @@ import styled from '@emotion/styled';
 import { IconButton } from '@/components/common/Primitives';
 import { colors as c, shadows as s, mobile, mobileFontSize } from '@/styles/design';
 import { textStyle } from '@/styles/typography';
-import { DefaultAvatarIcon, Icon, Row, MobileOnly, Input, Button } from './Primitives';
+import { DEFAULT_PROFILE_IMAGE, Icon, Row, MobileOnly, Input, Button } from './Primitives';
 import { useUserStore } from '@/stores/useUserStore';
 import { useNotificationStream } from '@/lib/useNotificationStream';
 import { MegaMenu, type MegaMenuTab } from './MegaMenu';
@@ -143,16 +143,6 @@ const MyProfileAvatar = styled.img({
   height: 40,
   borderRadius: '50%',
   objectFit: 'cover',
-});
-const MyProfilePlaceholder = styled.div({
-  width: 40,
-  height: 40,
-  borderRadius: '50%',
-  background: c.gray100,
-  display: 'grid',
-  placeItems: 'center',
-  overflow: 'hidden',
-  flexShrink: 0,
 });
 const LogoutButton = styled(IconButton)({
   width: 32,
@@ -777,13 +767,7 @@ export function MyShell({
         <MyAside>
           <Link href="/my">
             <Row>
-              {profileImageUrl ? (
-                <MyProfileAvatar src={profileImageUrl} alt="" />
-              ) : (
-                <MyProfilePlaceholder data-testid="my-profile-placeholder">
-                  <DefaultAvatarIcon size={32} />
-                </MyProfilePlaceholder>
-              )}
+              <MyProfileAvatar src={profileImageUrl ?? DEFAULT_PROFILE_IMAGE} alt="" />
               {userName}
             </Row>
           </Link>

@@ -390,15 +390,14 @@ describe('MyPage 프로필 아바타', () => {
 
   afterEach(cleanup);
 
-  it('프로필 사진이 없으면 기본 사람 아이콘을 보여준다', () => {
+  it('프로필 사진이 없으면 기본 프로필 이미지를 보여준다', () => {
     renderMyPage();
 
     const picker = screen.getByLabelText('프로필 이미지 변경');
-    expect(picker.querySelector('svg')).not.toBeNull();
-    expect(picker.querySelector('img')).toBeNull();
+    expect(picker.querySelector('img')?.getAttribute('src')).toBe('/assets/default-profile.webp');
   });
 
-  it('프로필 사진이 있으면 기본 아이콘 대신 업로드한 사진을 보여준다', () => {
+  it('프로필 사진이 있으면 기본 이미지 대신 업로드한 사진을 보여준다', () => {
     mocks.me = { ...mocks.me, profileImageUrl: 'https://cdn.test/me.webp' };
     renderMyPage();
 
