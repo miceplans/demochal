@@ -7,6 +7,14 @@ import { useBizHref } from './BizShell';
 import { Button } from '@/components/common/Primitives';
 import { useAuthGate } from '@/components/auth/RequireAuth';
 
+// 기본 좌우 여백(24px)이면 130px 폭에서 '회원가입 하기'가 두 줄로 꺾인다.
+const coverButtonStyle = {
+  width: 130,
+  paddingInline: 12,
+  textAlign: 'center',
+  whiteSpace: 'nowrap',
+} as const;
+
 export function BizAccessCover({ children }: { children: ReactNode }) {
   const hrefOf = useBizHref();
   // 접근 판단은 공통 useAuthGate, 비허용 시 보여주는 방식만 기업 콘솔 디자인 커버다.
@@ -23,12 +31,12 @@ export function BizAccessCover({ children }: { children: ReactNode }) {
         <img src="/assets/SEMOBIZ.png" alt="SEMO.BIZ" style={{ height: 26, width: 'auto' }} />
         <CoverActions>
           <Link href={hrefOf('/login')}>
-            <Button as="span" style={{ width: 130, textAlign: 'center' }}>
+            <Button as="span" style={coverButtonStyle}>
               로그인
             </Button>
           </Link>
           <Link href={hrefOf('/signup')}>
-            <Button tone="plain" as="span" style={{ width: 130, textAlign: 'center' }}>
+            <Button tone="plain" as="span" style={coverButtonStyle}>
               회원가입 하기
             </Button>
           </Link>
