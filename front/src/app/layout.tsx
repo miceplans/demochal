@@ -25,7 +25,12 @@ export function buildVerification(
   const naver = env.NAVER_SITE_VERIFICATION?.trim() || DEFAULT_NAVER_SITE_VERIFICATION;
   return {
     google: env.GOOGLE_SITE_VERIFICATION,
-    other: { 'naver-site-verification': naver },
+    other: {
+      'naver-site-verification': naver,
+      ...(env.BING_SITE_VERIFICATION?.trim()
+        ? { 'msvalidate.01': env.BING_SITE_VERIFICATION.trim() }
+        : {}),
+    },
   };
 }
 
@@ -66,12 +71,6 @@ const siteJsonLd = {
       description: SITE_DESCRIPTION,
       inLanguage: 'ko-KR',
       publisher: { '@id': `${ORIGIN}/#organization` },
-      // 사이트 내 검색(/explore?q=) — 검색 결과의 사이트링크 검색창 후보로 쓰인다.
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: { '@type': 'EntryPoint', urlTemplate: `${ORIGIN}/explore?q={search_term_string}` },
-        'query-input': 'required name=search_term_string',
-      },
     },
     {
       '@type': 'Organization',

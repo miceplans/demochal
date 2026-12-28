@@ -71,6 +71,7 @@ export default async function Page({ params, searchParams }: Props) {
   if (missing) notFound();
   if (ref) await redirectToCanonical(routeId, ref.key, searchParams);
   const id = ref?.id ?? routeId;
+  const url = `${ORIGIN}/contests/${ref?.key ?? id}`;
   const { state, renderedAt } = await loadDetailQueries(id, challenge);
   return (
     <HydrationBoundary state={state}>
@@ -78,17 +79,32 @@ export default async function Page({ params, searchParams }: Props) {
         <JsonLd
           data={{
             '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: '홈', item: ORIGIN },
-              { '@type': 'ListItem', position: 2, name: '공모전 찾기', item: `${ORIGIN}/explore` },
-              {
-                '@type': 'ListItem',
-                position: 3,
-                name: challenge.title,
-                item: `${ORIGIN}/contests/${ref?.key ?? id}`,
-              },
-            ],
+            '@type': 'WebPage',
+            '@id': url + '#webpage',
+            url,
+            name: challenge.title,
+            inLanguage: 'ko-KR',
+            isPartOf: { '@id': ORIGIN + '/#website' },
+            dateModified: challenge.updatedAt,
+            breadcrumb: {
+              '@id': url + '#breadcrumb',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: '홈', item: ORIGIN },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: '공모전 찾기',
+                  item: `${ORIGIN}/explore`,
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: challenge.title,
+                  item: url,
+                },
+              ],
+            },
           }}
         />
       )}

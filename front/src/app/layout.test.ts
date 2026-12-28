@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import sitemap from './sitemap';
+import { GET as sitemap } from './sitemap.xml/route';
 import robots from './robots';
 import { buildVerification, metadata } from './layout';
 
@@ -39,9 +39,17 @@ describe('root layout metadata', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     try {
-      const entries = await sitemap();
-      expect(entries.some((entry) => entry.url.endsWith('/explore'))).toBe(true);
-      expect(entries.some((entry) => entry.url.endsWith('/explore/pass-rate'))).toBe(true);
+      const index = await sitemap(new Request('https://example.org/sitemap.xml'));
+      expect(await index.text()).toContain('/sitemap.xml?part=static');
+      const entries = await sitemap(new Request('https://example.org/sitemap.xml?part=static'));
+      const body = await entries.text();
+      expect(body).toContain('/explore</loc>');
+      expect(body).toContain('/explore/pass-rate</loc>');
+      expect(robots().rules).toMatchObject({
+        userAgent: '*',
+        allow: '/',
+        disallow: expect.arrayContaining(['/my', '/admin', '/payments']),
+      });
       expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);
     } finally {
       vi.unstubAllGlobals();
