@@ -95,7 +95,7 @@ export class BusinessesService {
           verificationStatus: 'verified',
         })
         .returning();
-      // 기업을 등록한 일반 회원은 기업 회원이 된다(BizAccessCover가 role로 콘솔 접근을 판단).
+      // 기업을 등록한 일반 회원은 기업 회원이 된다(BizAccessGate가 role로 콘솔 접근을 판단).
       // 관리자 권한은 낮추지 않는다.
       await tx
         .update(users)
