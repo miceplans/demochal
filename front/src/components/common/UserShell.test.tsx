@@ -317,7 +317,7 @@ describe('로그인 사용자 프로필 아바타', () => {
     expect(screen.getAllByRole('link', { name: '내 프로필' })[0]?.getAttribute('href')).toBe('/my');
   });
 
-  it('사진이 없으면 기존 헤더 아이콘과 MY 기본 아바타 아이콘을 보여준다', () => {
+  it('사진이 없으면 기존 헤더 아이콘과 MY 기본 프로필 이미지를 보여준다', () => {
     const { container } = render(
       <>
         <UserShell footer={false} navigation={false}>
@@ -330,8 +330,9 @@ describe('로그인 사용자 프로필 아바타', () => {
     );
 
     expect(screen.getByAltText('프로필').getAttribute('src')).toBe('/assets/icons/profile.webp');
-    expect(container.querySelector('aside a[href="/my"] img')).toBeNull();
-    expect(screen.getByTestId('my-profile-placeholder').querySelector('svg')).not.toBeNull();
+    expect(container.querySelector('aside a[href="/my"] img')?.getAttribute('src')).toBe(
+      '/assets/default-profile.webp',
+    );
   });
 
   it('로그인 시 헤더 오른쪽은 알림·로그아웃 아이콘·프로필 순이고 프로필이 맨 오른쪽이다', () => {
@@ -410,7 +411,7 @@ describe('로그인 사용자 프로필 아바타', () => {
     expect(screen.queryByRole('button', { name: '로그아웃' })).toBeNull();
   });
 
-  it('인증 정보를 아직 받지 못했으면 로그인 진입점과 MY 플레이스홀더를 유지한다', () => {
+  it('인증 정보를 아직 받지 못했으면 로그인 진입점과 MY 기본 프로필 이미지를 유지한다', () => {
     mocks.auth = undefined;
     const { container } = render(
       <ThemeProvider theme={theme}>
@@ -428,6 +429,8 @@ describe('로그인 사용자 프로필 아바타', () => {
     expect(screen.getByRole('link', { name: '로그인/회원가입' }).getAttribute('href')).toBe(
       '/login',
     );
-    expect(container.querySelector('aside a[href="/my"] img')).toBeNull();
+    expect(container.querySelector('aside a[href="/my"] img')?.getAttribute('src')).toBe(
+      '/assets/default-profile.webp',
+    );
   });
 });
