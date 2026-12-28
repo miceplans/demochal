@@ -292,6 +292,30 @@ describe('ContestCard poster link', () => {
     expect(touchMedia?.cssText).toContain('display: none');
   });
 
+  it.each([undefined, 'poster', 'list'] as const)(
+    '호버하면 카드는 그대로 두고 썸네일 이미지만 확대한다(%s)',
+    (variant) => {
+      const { container } = render(
+        <ContestCard
+          variant={variant}
+          contest={{ id: 'contest-1', title: '확대', category: '기획', days: 3 }}
+        />,
+      );
+      const classes = Array.from(container.querySelector('article')!.classList);
+      const hoverRules = Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .flatMap((rule) => (rule instanceof CSSMediaRule ? Array.from(rule.cssRules) : [rule]))
+        .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
+        .filter((rule) => classes.some((name) => rule.selectorText.includes(`.${name}:hover`)));
+      expect(hoverRules.some((rule) => classes.includes(rule.selectorText.slice(1, -6)))).toBe(
+        false,
+      );
+      const zoom = hoverRules.filter((rule) => rule.style.transform === 'scale(1.05)');
+      expect(zoom.length).toBeGreaterThan(0);
+      expect(zoom.every((rule) => rule.selectorText.endsWith(' img'))).toBe(true);
+    },
+  );
+
   it('카드 높이를 100%로 맞추고 조회수 눈 아이콘과 북마크 버튼을 함께 보여준다', () => {
     const { container } = render(
       <ContestCard
