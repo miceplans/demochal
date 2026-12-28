@@ -13,9 +13,8 @@ export function loginHref(next: string | null | undefined, loginPath = '/login')
  * 비로그인 사용자를 로그인 화면으로 보내는 **유일한** 리다이렉트 규칙.
  * - `'guard'`(화면 진입 차단): `replace` — 뒤로가기로 차단된 화면에 다시 들어오지 않게 한다.
  * - `'action'`(북마크·지원 등 버튼 동작): `push` — 뒤로가기로 보던 화면에 돌아올 수 있게 한다.
- * 기본으로 현재 경로를 `next`로 붙인다. 관리자 콘솔처럼 로그인 화면이 다르면 `loginPath`를,
+ * 기본으로 현재 경로를 `next`로 붙인다. 관리자·기업 콘솔처럼 로그인 화면이 다르면 `loginPath`를,
  * 돌아올 경로가 의미 없으면 `withNext: false`를 쓴다.
- * (기업 콘솔은 리다이렉트 대신 BizAccessCover 디자인 커버로 로그인/가입을 안내한다.)
  */
 export function useLoginRedirect(options?: { loginPath?: string; withNext?: boolean }) {
   const router = useRouter();
@@ -36,7 +35,7 @@ export type AuthGate = 'loading' | 'allowed' | 'unauthenticated' | 'forbidden' |
 
 /**
  * 모든 접근 가드(RequireAuth·관리자 콘솔·기업 콘솔)가 공유하는 접근 판단.
- * 화면마다 보여주는 방식(리다이렉트·안내 박스·디자인 커버)만 다르고 판단 규칙은 여기 하나다.
+ * 화면마다 보여주는 방식(리다이렉트·안내 박스)만 다르고 판단 규칙은 여기 하나다.
  * - role을 주면 그 역할의 로그인 사용자만 allowed, 다른 역할은 forbidden.
  */
 export function useAuthGate(role?: AuthUser['role']): {
