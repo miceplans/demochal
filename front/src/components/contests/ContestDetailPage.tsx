@@ -356,9 +356,9 @@ export function ContestDetailPage({
                 />
               </div>
               <div className="meta">
-                <dl className="facts">
+                <dl className="facts" aria-label="공모전 참가 조건과 일정">
                   {factRows.map(({ label, value, href }) => (
-                    <div key={label}>
+                    <div key={label} id={factAnchors[label]}>
                       <dt>{label}</dt>
                       <dd title={value}>
                         {href ? (
@@ -437,7 +437,7 @@ export function ContestDetailPage({
                 <MobileOnly>{summaryBox}</MobileOnly>
                 {/* Figma image 16 자리 — 공고 상세 안내(서식 HTML·이미지)를 제목 없이 본문 맨 위에 둔다. */}
                 {challenge.description && (
-                  <DescriptionBody aria-label="상세 안내">
+                  <DescriptionBody id="description" aria-label="상세 안내">
                     <RichDescription
                       value={
                         isRichHtml(challenge.description)
@@ -678,6 +678,14 @@ const Intro = styled.div({
   },
 });
 // Figma 195:1153 — 22px Bold, 한 줄(넘치면 말줄임).
+const factAnchors: Record<string, string> = {
+  '자격 / 대상': 'eligibility',
+  접수기간: 'application-period',
+  '행사 기간': 'event-period',
+  '총 상금': 'prize',
+  모집방법: 'how-to-apply',
+};
+
 const IntroTitle = styled.h1({
   margin: 0,
   fontSize: mobileFontSize(22),
@@ -803,7 +811,7 @@ const Tabs = styled.nav({
     boxShadow: `inset 0 -2px 0 ${c.primary}`,
   },
 });
-const DescriptionBody = styled.div({
+const DescriptionBody = styled.section({
   ...textStyle.body,
   color: c.gray900,
   '& img': { display: 'block', maxWidth: '100%', height: 'auto' },

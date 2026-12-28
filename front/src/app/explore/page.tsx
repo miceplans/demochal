@@ -10,6 +10,8 @@ import {
   PASS_RATE_HREF,
   popularTopParams,
 } from '@/components/contests/explore-queries';
+import { JsonLd } from '@/lib/JsonLd';
+import { DEFAULT_SITE_ORIGIN, SITE_ORIGIN } from '@/lib/biz';
 import { pageMetadata, srOnlyStyle } from '@/lib/seo';
 import { isPrefetchedListEmpty, prefetchServerQueries } from '@/lib/server-api';
 
@@ -26,7 +28,15 @@ type SearchParams = Promise<{
 async function resolveParams(searchParams: SearchParams) {
   const { category, q, sort, target, organizer, page } = await searchParams;
   const filtered = category || q || sort || target || organizer;
-  return { category, q, sort, target, organizer, page: filtered ? 1 : parsePageParam(page) };
+  return {
+    filtered: Boolean(filtered),
+    category,
+    q,
+    sort,
+    target,
+    organizer,
+    page: filtered ? 1 : parsePageParam(page),
+  };
 }
 
 export async function generateMetadata({
@@ -34,14 +44,15 @@ export async function generateMetadata({
 }: {
   searchParams: SearchParams;
 }): Promise<Metadata> {
-  const { page } = await resolveParams(searchParams);
-  return pageMetadata({
+  const { page, filtered } = await resolveParams(searchParams);
+  const metadata = pageMetadata({
     title: `공모전 찾기 - 진행 중인 공모전·대외활동 모음${page > 1 ? ` (${page}페이지)` : ''}`,
     description:
       '진행 중인 공모전과 대외활동을 분야·상금·마감일 기준으로 찾아보세요. 마감임박 공모전, 대학생 공모전, 해커톤 정보를 세모챌에서 한 번에 확인할 수 있습니다.',
     path: listPageHref('/explore', page),
     keywords: ['공모전 찾기', '공모전 검색', '진행중인 공모전'],
   });
+  return filtered ? { ...metadata, robots: { index: false, follow: true } } : metadata;
 }
 
 // D-day가 서버 HTML과 하이드레이션 결과에서 어긋나지 않게 렌더 시각을 함께 넘긴다.
@@ -74,7 +85,8 @@ async function loadExploreQueries(category: string | undefined, page: number, sk
 }
 
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
-  const { category, q, sort, target, organizer, page } = await resolveParams(searchParams);
+  const { filtered, category, q, sort, target, organizer, page } =
+    await resolveParams(searchParams);
   // 합격확률순 예전 주소(북마크·공유 링크)는 전용 페이지로 보낸다. 다른 필터가 함께 있으면 탐색 목록을 그대로 쓴다.
   if (sort === 'passRate' && !(category || q || target || organizer)) redirect(PASS_RATE_HREF);
   // 첫 화면 목록(공모전 상세 링크)이 서버 HTML에 담기도록 클라이언트 쿼리 캐시를 미리 채운다(크롤러용).
@@ -87,8 +99,22 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
     Boolean(q || sort || target || organizer),
   );
   if (outOfRange) notFound();
+  const origin = SITE_ORIGIN || DEFAULT_SITE_ORIGIN;
+  const url = origin + listPageHref('/explore', page);
   return (
     <HydrationBoundary state={state}>
+      {!filtered && (
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            '@id': url + '#webpage',
+            url,
+            name: '공모전 찾기 - 진행 중인 공모전·대외활동 모음',
+            isPartOf: { '@id': origin + '/#website' },
+          }}
+        />
+      )}
       <h1 style={srOnlyStyle}>공모전 찾기 - 진행 중인 공모전·대외활동 모음</h1>
       <ChallengeListPage
         key={`${category ?? ''}|${q ?? ''}|${sort ?? ''}|${target ?? ''}|${organizer ?? ''}`}

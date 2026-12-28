@@ -5,7 +5,7 @@ import { configureServerApi } from '@/lib/server-api';
 import { isUuid } from '@/lib/uuid';
 
 type ChallengeLookup = {
-  /** 공개(published) 공모전. 미공개·조회 실패면 null. */
+  /** 공개(published·closed) 공모전. 미공개·조회 실패면 null. */
   challenge:
     Extract<Awaited<ReturnType<typeof generated.getChallenge>>, { status: 200 }>['data'] | null;
   /** 조회된 공모전의 UUID와 대표 주소 키(순번, 없으면 UUID). 마감된 공고도 담는다. 조회 실패면 null. */
@@ -25,12 +25,16 @@ export const loadChallenge = cache(async (id: string): Promise<ChallengeLookup> 
   }
   try {
     const res = await generated.getChallenge(id);
+    if (
+      res.status !== 200 ||
+      res.data.visibility === 'private' ||
+      !['published', 'closed'].includes(res.data.status)
+    ) {
+      return { challenge: null, ref: null, missing: true };
+    }
     return {
-      challenge: res.status === 200 && res.data.status === 'published' ? res.data : null,
-      ref:
-        res.status === 200
-          ? { id: res.data.id, key: String(res.data.publicNo ?? res.data.id) }
-          : null,
+      challenge: res.data,
+      ref: { id: res.data.id, key: String(res.data.publicNo ?? res.data.id) },
       missing: false,
     };
   } catch (error) {
