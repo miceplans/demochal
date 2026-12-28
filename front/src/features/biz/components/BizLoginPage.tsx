@@ -39,7 +39,7 @@ export function BizLoginPage() {
   return (
     <Wrap>
       {BizGlobalStyles}
-      <Card>
+      <Content>
         <Header>
           <Logo size={31} />
           <Title>기업 로그인</Title>
@@ -60,7 +60,7 @@ export function BizLoginPage() {
         <SignupPrompt>
           아직 계정이 없나요? <SignupLink href={hrefOf('/signup')}>회원가입</SignupLink>
         </SignupPrompt>
-      </Card>
+      </Content>
     </Wrap>
   );
 }
@@ -69,16 +69,17 @@ const Wrap = styled.div({
   minHeight: '100vh',
   display: 'flex',
   justifyContent: 'center',
+  alignItems: 'center',
   padding: '80px 120px',
   background: c.white,
   [mobile]: { padding: '40px 16px' },
 });
-const Card = styled.div({
+const Content = styled.div({
   width: '100%',
-  maxWidth: 426,
+  maxWidth: 400,
   display: 'flex',
   flexDirection: 'column',
-  gap: 36,
+  gap: 56,
 });
 const Header = styled.div({
   display: 'flex',
@@ -87,7 +88,7 @@ const Header = styled.div({
   gap: 24,
 });
 const Title = styled.h1({ margin: 0, ...textStyle.h2_2, color: c.gray900 });
-const SocialSection = styled.section({ display: 'flex', flexDirection: 'column', gap: 8 });
+const SocialSection = styled.section({ display: 'flex', flexDirection: 'column', gap: 16 });
 // 제공자 브랜드 색은 일반 로그인(AuthPages) 버튼과 같다.
 const SocialButton = styled('button', { shouldForwardProp: (prop) => prop !== 'provider' })<{
   provider: SocialProvider;
@@ -95,10 +96,11 @@ const SocialButton = styled('button', { shouldForwardProp: (prop) => prop !== 'p
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
-  gap: 12,
-  height: 44,
-  borderRadius: 8,
+  gap: 8,
+  height: 48,
+  borderRadius: 12,
   ...textStyle.mListText,
+  fontWeight: 700,
   background: provider === 'Kakao' ? '#fee500' : provider === 'Naver' ? '#06be34' : c.white,
   color: provider === 'Naver' ? c.white : c.gray900,
   border: provider === 'Google' ? `0.5px solid ${c.gray200}` : 0,
